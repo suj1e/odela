@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.dev/contracts/workspace/v1/command-thinking-set.json",
+  "$id": "https://odela.beer/contracts/workspace/v1/command-thinking-set.json",
   "title": "CommandThinkingSet",
   "description": "Select the reasoning effort used by the session.",
   "type": "object",

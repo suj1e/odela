@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.dev/contracts/control/v1/control-command-name.json",
+  "$id": "https://odela.beer/contracts/control/v1/control-command-name.json",
   "title": "ControlCommandName",
   "description": "Stable semantic CLI command names. Names are public API and additive only.",
   "type": "string",

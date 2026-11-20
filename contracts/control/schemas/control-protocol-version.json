@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.dev/contracts/control/v1/control-protocol-version.json",
+  "$id": "https://odela.beer/contracts/control/v1/control-protocol-version.json",
   "title": "ControlProtocolVersion",
   "description": "Control protocol version carried by every request and response frame.",
   "type": "string",

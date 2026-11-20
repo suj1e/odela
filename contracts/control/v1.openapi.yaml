@@ -12,7 +12,7 @@ info:
     app running. Every other operation requires the app.
   license:
     name: Apache-2.0
-    url: https://github.com/odela-dev/odela/blob/main/LICENSE
+    url: https://github.com/suj1e/odela/blob/main/LICENSE
 servers:
   - url: local://control/v1
     description: Logical boundary; requests travel over the desktop local socket.

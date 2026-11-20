@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.dev/contracts/control/v1/interactive-element.json",
+  "$id": "https://odela.beer/contracts/control/v1/interactive-element.json",
   "title": "InteractiveElement",
   "description": "An element addressable from the CLI by DOM ref, never by coordinate.",
   "type": "object",

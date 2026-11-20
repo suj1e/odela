@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.dev/contracts/workspace/v1/command-model-set.json",
+  "$id": "https://odela.beer/contracts/workspace/v1/command-model-set.json",
   "title": "CommandModelSet",
   "description": "Select the model used by the session.",
   "type": "object",

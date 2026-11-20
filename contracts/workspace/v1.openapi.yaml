@@ -11,7 +11,7 @@ info:
     envelope with a stable error code. Every frame carries `protocolVersion`.
   license:
     name: Apache-2.0
-    url: https://github.com/odela-dev/odela/blob/main/LICENSE
+    url: https://github.com/suj1e/odela/blob/main/LICENSE
 servers:
   - url: local://workspace/v1
     description: Logical boundary; frames travel over local IPC, not HTTP.

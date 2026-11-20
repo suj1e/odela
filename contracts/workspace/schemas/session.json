@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.dev/contracts/workspace/v1/session.json",
+  "$id": "https://odela.beer/contracts/workspace/v1/session.json",
   "title": "Session",
   "description": "Session record owned by core.",
   "type": "object",

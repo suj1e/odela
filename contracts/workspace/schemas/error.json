@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.dev/contracts/workspace/v1/error.json",
+  "$id": "https://odela.beer/contracts/workspace/v1/error.json",
   "title": "Error",
   "description": "Stable, displayable workspace failure. Codes are public API and must not be renamed without a version bump.",
   "type": "object",

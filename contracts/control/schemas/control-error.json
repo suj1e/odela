@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.dev/contracts/control/v1/control-error.json",
+  "$id": "https://odela.beer/contracts/control/v1/control-error.json",
   "title": "ControlError",
   "description": "Stable control-plane failure. Codes and CLI exit codes are public API.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.dev/contracts/workspace/v1/ui-option.json",
+  "$id": "https://odela.beer/contracts/workspace/v1/ui-option.json",
   "title": "UiOption",
   "description": "Selectable option for a workspace UI request.",
   "type": "object",
