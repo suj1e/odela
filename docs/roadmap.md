@@ -21,6 +21,8 @@
 - Shell：三栏布局、spaces/sessions、agent 状态、空状态、错误状态。
 - Chat：流式 Markdown、工具卡片、gen UI 卡片、审批、消息操作、session 重命名/压缩。
 - Composer：模型切换、思考等级、context 用量、附件、slash、语音转文字。
+- UI：纯原生 shell；browser pane 是唯一 WebView（`ui.WebView`，untrusted）。
+- CLI：`--skills` 清单、pane/browser/files 命令、本机 socket + token；OMP / Pi 通过 shell 控制 pane。
 - Panes：browser、files（树、diff、branches、预览）、terminal；多 pane 调整、最大化、固定顺序。
 - Sidebar：spaces、agents。
 - Settings：常规、外观、alerts、updates、plugins。
@@ -34,8 +36,9 @@
 1. 0.1.0 公开安装包可下载、安装、启动、升级、回滚。
 2. OMP 与 Pi 各完成一次会话：流式、工具、审批、取消、恢复。
 3. browser / files / terminal 三类 pane 可用；多 pane 可调整。
-4. 关窗重开、core 重启、网络断开后都能恢复。
-5. 无 P0；P1 有明确列表与规避方式。
+4. OMP 用 `odela --skills` 发现能力，打开 browser pane 加载 URL，再打开 files / terminal。
+5. 关窗重开、core 重启、网络断开后都能恢复。
+6. 无 P0；P1 有明确列表与规避方式。
 
 M1 不做：mobile、relay、remote machines、screen、配对。
 

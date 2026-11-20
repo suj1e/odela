@@ -1,10 +1,11 @@
 # desktop
 
-MyGo 桌面应用。窗口可选系统 webview 网页或 MyGo 原生 UI，逻辑用 Go。
+MyGo 桌面应用。主界面是纯原生 UI（Go + `ui`），不写 HTML/CSS/JS；唯一 WebView 是 browser pane。
 
 - MyGo 文档：https://mygo.run/zh/docs
 - 契约：`docs/subsystems/desktop.md`
-- 依赖：Go 1.27+；Web 前端另需 Bun
+- 依赖：Go 1.27+；browser pane 在 Windows 需要 WebView2，Linux 需要 WebKitGTK
+- CLI：`odela --skills` 暴露 pane/browser/files 命令，见 ADR-0005
 - 状态：应用骨架尚未创建
 
 创建后把 `dev` / `test` / `release` 接进根 `justfile`。

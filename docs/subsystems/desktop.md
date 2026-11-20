@@ -3,26 +3,31 @@
 ## 职责边界
 
 - MyGo 桌面应用，运行在 macOS 12+、Windows 10/11、Linux（x64/arm64）。
-- 窗口可用系统 webview 加载网页，也可用 MyGo 原生 UI；同一应用可混合。
+- 主界面是**纯原生 UI**：Go + `ui` 包，不使用网页窗口、HTML/CSS/JS 前端或 Bun 构建。
+- 唯一 WebView 是 browser pane：`ui.WebView`，默认 untrusted，不绑定 Go 服务。
 - 负责桌面交互与本地能力：窗口、菜单、托盘、文件、通知。
-- core 持有 session 与 harness 进程；desktop 走本地 IPC，不经过 relay。
-- relay 只服务 mobile。
+- core 持有 session 与 harness 进程；desktop 走本地 IPC，不直接连 harness。
+- relay 只服务 mobile（M2）。
 
 ## UI 形态
 
-MyGo 支持三种形态，同一应用可混用：
-
-| 形态 | 写法 | 代价 |
-| --- | --- | --- |
-| 网页窗口 | HTML/CSS/JS，系统 webview | Windows 需 WebView2，Linux 需 WebKitGTK |
-| 原生 UI | Go + `ui` 包，GPU 绘制 | 无 webview 依赖；组件与布局用 Go 写 |
-| 混合 | 原生 UI 中嵌 `ui.WebView` | 两套能力都要维护 |
-
-原生 UI 的现成控件覆盖了 desktop 原型的主要表面：侧边栏、分栏、列表/树、代码编辑器、diff、Markdown（含流式回复）、视频、图表、对话框；终端用 `plugins/terminal`（Ghostty 的 libghostty-vt），浏览器 pane 用 `ui.WebView`。
-
-建议：chat / sidebar / dock 用原生 UI；browser pane 用 `ui.WebView`；终端用 terminal 插件；files/diff 用 editor/diff 控件；screen 用 image/video 或原生模块。原型 HTML 作为视觉参考，不直接进产品。首个切片验证后再定稿。
+- shell、chat、sidebar、dock、settings、onboarding 全部用原生 UI。
+- browser pane 用 `Window.NewWebView` 创建，`ui.WebView` 显示；页面加载外部 URL 时按 `PageOptions.Untrusted` 处理，不给绑定方法、不继承应用权限。
+- 不做整窗网页、不做原生 + 网页混合 shell；原型 HTML 只作视觉参考。
+- 原生 UI 的现成控件覆盖 desktop 原型：侧边栏、分栏、列表/树、代码编辑器、diff、Markdown（含流式回复）、视频、图表、对话框；终端用 `plugins/terminal`（Ghostty 的 libghostty-vt）。
+- browser pane 是唯一需要 WebView2（Windows）或 WebKitGTK（Linux）的地方；缺失时隐藏或禁用该 pane，不退回网页 shell。
 
 性能边界（官方基准，Apple M5）：1,000 个静态标签约 397 µs/帧；3,000 行 `List` 中一行变化约 0.2 ms；50 KB Markdown 约 1.3 ms/帧；流式 Markdown 每帧 16 字节约 0.8 ms。长列表必须用 `List`/`Table`，不要用会构建每一行的 `Scroll`。
+
+## CLI 控制面
+
+- `odela --skills [--json]` 输出能力清单：参数、权限、app 是否在运行；不需要 app 运行。
+- M1 命令：`status`、`pane`、`browser`、`files`；详见 ADR-0005。
+- CLI 连 desktop 的用户级本地 socket；0600 token；不开 TCP。
+- browser pane 内容按 untrusted 处理；`browser open` 只允许 http/https；不绑定 Go 服务。
+- CLI 不提供 shell 执行、坐标点击或秘密读取。
+- 安装器把 CLI 放进 PATH；core 启动 harness 时注入该 PATH，OMP / Pi 可直接 `odela ...`。
+- 同一套 handler 以后可注册成 host tools，CLI 与 host tools 不写两遍。
 
 ## MyGo 能力与约束
 
@@ -43,26 +48,26 @@ MyGo 支持三种形态，同一应用可混用：
 
 - 所有公开 API 可从任意 goroutine 调用；事件监听器在主线程同步运行，回调要尽快返回。
 - 绑定方法每次调用在独立 goroutine 运行，可以阻塞；页面导航离开会取消 context。
-- 受信任页面能调用全部绑定方法；第三方或用户 HTML 必须用 `Untrusted` 页面，否则等于交出应用权限。
-- WebView2 的自定义协议不适合 SSE/长轮询，流式数据走绑定通道或事件。
-- Linux 的 WebKitGTK 不能从自定义协议播放音视频，媒体改走环回 HTTP。
-- 手机端需要 cgo 与 Xcode / NDK；Android 的自定义协议落在 `https://<scheme>.localhost`。
+- browser pane 不绑定应用服务；受信任页面只用于应用自己的内容，第三方页面一律 untrusted。
+- 原生 UI 在 Linux 需要 GTK 3；browser pane 另需 WebKitGTK 4.1。
+- 手机端需要 cgo 与 Xcode / NDK。
 
 ## 状态与数据
 
-- 业务状态与持久化方案未定，定了写这里。
-- 本地数据库候选：MyGo SQLite 插件（不使用 cgo）。
+- 本地数据库用 MyGo SQLite 插件（不使用 cgo），schema 带版本号。
+- session 索引与 transcript 缓存可重建；native session 文件是事实源。
 - 与服务端的协议只来自 `contracts/`。
 
 ## 会怎么坏
 
-- 网页窗口缺少 WebView2（Windows）或 WebKitGTK（Linux）时打不开；启动前用 `mygo.WebViewAvailable()` 判断并回退原生 UI。
-- 只用原生 UI 时不依赖 webview，但 Linux 仍需要 GTK 3。
+- 原生 UI 在 Linux 缺少 GTK 3 时无法启动；browser pane 缺少 WebKitGTK 时只影响该 pane。
+- Windows 缺少 WebView2 时 browser pane 不可用；原生 UI 不受影响。
 - macOS 签名与安装包必须在 Mac 上完成。
-- 窗口关闭后进程退出，长任务不能在桌面进程里假设自己一直活着。
+- 窗口关闭后 desktop 进程退出；session 由 core 继续持有。
 
 ## 怎么验证
 
 - `mygo doctor` 检查开发环境。
-- 启动冒烟：应用能开窗、响应事件、正常退出。
+- 原生 UI 用 `ui.Tester` 跑视图测试；启动冒烟覆盖开窗、交互、退出。
+- browser pane 冒烟：打开外部页面、导航、关闭，不影响主 UI。
 - 具体命令在第一个可运行版本落地时补进 `justfile`（`just dev` / `just test`）。

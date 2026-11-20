@@ -18,7 +18,6 @@
 | 长列表、表格、树 | `ui.List`、`ui.Table`、`ui.Tree` | `Scroll` 里堆全部行 |
 | Markdown、代码编辑器、diff | `ui` 的 Markdown 与 `ui/editor` | 自写解析器、编辑器、diff |
 | 浏览器 pane | `ui.WebView` | 自己嵌一个浏览器内核 |
-| Web 前端调 Go | `mygo generate` + `mygo-runtime` | 手写 postMessage 协议 |
 | OMP / Pi 协议 | 官方 RPC 客户端或生成的 wire 类型 | 手写 JSONL 解析、帧关联、分片重组 |
 | HTTP、JSON、日志 | `net/http`、`encoding/json`、`log/slog` | 自写框架 |
 | 重试、退避、并发限制 | 标准库 + 仓库内已有工具 | 复制一套新实现 |
@@ -59,17 +58,15 @@
 - 一个实现先写具体类型，不为「以后可能」提前抽接口。
 - 日志用 `log/slog`；库代码不 `fmt.Println`。
 
-## 4. TypeScript 与 UI
+## 4. UI（原生）
 
-- 用 Bun 安装与构建；锁文件进仓库；`tsc --noEmit` 必须通过。
-- 只用生成的类型化客户端调用 Go，不手写桥接协议。
-- 不用 `any` 逃逸检查；外部输入先校验再使用。
-- 视图只做展示与交互，不写业务规则、不解析协议、不直接拼 URL。
+- 主界面只用 MyGo 原生 UI（Go + `ui`）；不引入 HTML/CSS/JS 前端、Bun、Vite 或生成的 TS 客户端。
+- shell、chat、sidebar、dock、settings、onboarding 全部原生。
+- browser pane 是唯一 `ui.WebView`，默认 `PageOptions.Untrusted`：不绑定应用服务、不继承权限、不读应用秘密。
 - 长集合用 `List` / `Table`；流式文本用 Markdown 控件，不每帧重建整棵树。
-- 流式数据走绑定 Channel 或 Event；不在 WebView2 自定义协议里做 SSE/长轮询。
-- 第三方或用户 HTML 放 `Untrusted` 页面；受信任页面不加载不可信内容。
-- 颜色、间距、字体走主题 token；不散落硬编码样式。
-- 交互元素要有可访问名称与键盘路径。
+- 视图只做展示与交互；状态、IPC、协议放在 client/state 层。
+- 颜色、间距、字体走主题 token；交互元素要有可访问名称与键盘路径。
+- 原型 HTML 只作视觉参考，不进入产品。
 
 ## 5. 契约与生成
 

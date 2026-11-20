@@ -1,12 +1,12 @@
 # odela
 
-围绕 [MyGo](https://mygo.run/zh/docs) 构建的跨端产品。桌面端就是一个 MyGo 应用：Go 写逻辑，窗口可以是系统 webview 里的网页，也可以是 MyGo 原生 UI。
+围绕 [MyGo](https://mygo.run/zh/docs) 构建的跨端产品。桌面端是纯原生 MyGo 应用：Go 写界面，不使用网页窗口或前端构建；唯一 WebView 是 browser pane。
 
 ## 应用
 
 | 目录 | 是什么 | 技术栈 | 状态 |
 | --- | --- | --- | --- |
-| `apps/desktop` | 桌面客户端 | MyGo（Go 1.27+，可选 Bun 前端） | 初始化 |
+| `apps/desktop` | 桌面客户端 | MyGo（Go 1.27+，原生 UI；browser pane 用 `ui.WebView`） | 初始化 |
 | `apps/mobile` | 手机端 | MyGo mobile（Go + Swift/Kotlin 插件） | 未开始 |
 | `apps/relay` | 跨网络中继 | Go | 未开始 |
 | `apps/core` | 网关与核心服务 | Go | 未开始 |

@@ -2,17 +2,18 @@
 
 ## 约束
 
-- 桌面端是 MyGo 应用：Go 1.27+，不使用 cgo；窗口可选 webview 网页或 MyGo 原生 UI，也可混合。
+- 桌面端是纯原生 MyGo 应用：Go 1.27+，不使用 cgo；主界面不用网页窗口、HTML/CSS/JS 前端或 Bun。
+- 唯一 WebView 是 browser pane：`ui.WebView`，默认 untrusted，不绑定应用服务。
 - 手机端走 MyGo mobile：Go 加 Swift / Kotlin 插件。
 - `relay`、`core` 是 Go 服务。
-- Web 前端用 Bun 安装与构建；只用原生 UI 的窗口不需要前端工具。
 - 跨端协议只存在于 `contracts/`。
 
 ## 组成
 
 | 层 | 位置 | 说明 |
 | --- | --- | --- |
-| desktop | `apps/desktop` | MyGo；窗口、菜单、托盘、本地能力 |
+| desktop | `apps/desktop` | MyGo 原生 UI；browser pane 用 `ui.WebView` |
+| control | desktop 本地 socket | `odela` CLI 的语义命令，见 ADR-0005 |
 | mobile | `apps/mobile` | MyGo mobile；配对与远程访问 |
 | relay | `apps/relay` | 手机端跨网络中继；只转发 workspace 流量 |
 | core | `apps/core` | 网关、会话宿主、harness 适配 |
@@ -22,6 +23,7 @@
 ## 数据流
 
 ```txt
+odela CLI ── local socket ──> desktop
 desktop ── local IPC ──────────────┐
                                    ├─> core ── stdio RPC ──> harness 进程
 mobile  ── relay 隧道 ─────────────┘
@@ -37,13 +39,15 @@ mobile  ── relay 隧道 ─────────────┘
 
 - **单仓库**：四端共享契约与版本，避免协议漂移；代价是 CI 要按路径裁剪。
 - **Go 为中心**：桌面与手机共用业务逻辑；UI 层各自原生。
-- **不使用 cgo**：交叉编译简单，符合 MyGo 的构建方式。
+- **不使用 cgo**：桌面端交叉编译简单，符合 MyGo 的构建方式；手机端是例外。
+- **纯原生 UI**：shell 全部用 Go + `ui`，启动快、内存低、不依赖 webview；browser pane 是唯一例外。
+- **CLI 控制面**：agent 通过 `odela --skills` 发现能力，再用语义命令控制 pane；不靠坐标点击，也不给 CLI 开 shell。
 - **多 harness adapter**：OMP / Pi 各一个驱动，向上归一成 workspace 模型；代价是每个 harness 一套协议测试，收益是新增 harness 不动客户端。
 - **native session 为事实源**：直接复用 harness 的 resume / fork；core 的 transcript 只是可重建缓存。
 
 ## 未定
 
-- 桌面端窗口形态（webview / 原生 UI / 混合）与首个切片。
+- browser pane 的下载、证书与外部页面权限策略。
 - core 的宿主形态：独立 daemon，还是 MyGo 托盘应用；前者不依赖 GUI，后者需要 `Power.KeepRunning`。
 - relay 是否也复用于远程 desktop；当前只按手机流量设计。
 - 移动端与 core 的配对协议、鉴权与端到端加密。

@@ -29,4 +29,4 @@
 
 - 桌面端不使用 cgo；iOS/Android 是例外，需要 Xcode / NDK 与 cgo。
 - 桌面端能力受 MyGo 插件生态约束。
-- 原生 UI 与 webview 可以混用，窗口形态按场景选择。
+- MyGo 支持混用；本项目选择纯原生 shell，browser pane 例外，见 ADR-0004。

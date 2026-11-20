@@ -5,11 +5,10 @@
 | 工具 | 版本 | 用途 |
 | --- | --- | --- |
 | Go | 1.27+ | 全部应用；MyGo 的最低要求 |
-| Bun | 最新 | desktop 的 Web 前端；只用原生 UI 时不需要 |
 | just | 最新 | 唯一命令入口 |
 | gh | 最新 | PR、发布、`just status` |
 
-MyGo 桌面端不使用 cgo，不需要 C 工具链。手机端是例外：iOS 用 Xcode 的 clang 链接，Android 用 NDK 构建，两者都需要 cgo。装好 MyGo CLI 后运行 `mygo doctor` 检查环境。
+原生 UI 不需要 Bun、Vite 或任何前端构建。装好 MyGo CLI 后运行 `mygo doctor` 检查环境。桌面端不使用 cgo；iOS / Android 是例外：iOS 用 Xcode 的 clang 链接，Android 用 NDK 构建，两者都需要 cgo。
 
 ## 命令
 
@@ -22,9 +21,9 @@ MyGo 桌面端不使用 cgo，不需要 C 工具链。手机端是例外：iOS �
 
 ## 平台要求
 
-- macOS 12+：网页窗口用系统 WKWebView；原生 UI 用 Metal。
-- Windows 10/11：网页窗口需要 WebView2 Runtime；原生 UI 用 Direct3D 11。
-- Linux（x64/arm64）：网页窗口需要 GTK 3 + WebKitGTK 4.1；原生 UI 只需 GTK 3。
+- macOS 12+：原生 UI 用 Metal；browser pane 用系统 WKWebView。
+- Windows 10/11：原生 UI 用 Direct3D 11；browser pane 需要 WebView2 Runtime。
+- Linux（x64/arm64）：原生 UI 需要 GTK 3 + OpenGL；browser pane 还需要 WebKitGTK 4.1。
 
 细节以 MyGo 文档为准：https://mygo.run/zh/docs
 

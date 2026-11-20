@@ -16,6 +16,7 @@ MyGo 文档：https://mygo.run/zh/docs
 4. **协议单一事实源**：跨端类型只来自 `contracts/`；harness 原始帧不出 core。
 5. **安全默认**：审批没有可用 UI 时 fail closed；密钥进系统凭据存储；第三方页面按 untrusted 处理。
 6. **可验证**：`just check` + adapter conformance + 本地 smoke，不靠口头「跑过了」。
+7. **Agent 可控**：`odela` CLI 暴露语义命令；OMP / Pi 通过 shell 发现并控制 pane，不依赖坐标点击。
 
 ## 明确不做
 
