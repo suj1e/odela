@@ -36,7 +36,7 @@
 
 - 一个文件一个主类型或一个明确关注点。文件名说明它是什么：`session_manager.go`、`omp_adapter.go`，不要 `core.go`、`misc.go`。
 - 一个包一个职责。禁止 `utils/`、`common/`、`helpers/`、`misc/` 垃圾场；`shared` 只放跨模块类型，不放逻辑。
-- 多 module：每个 app 自己 `go.mod`；`contracts/` 只有 JSON Schema；生成代码放各 app 的 `internal/protocol/`，不共享 Go 包。
+- 多 module：每个 app 自己 `go.mod`；`contracts/` 只有 OpenAPI；生成代码放各 app 的 `internal/protocol/`，不共享 Go 包。
 - 禁止 god file。同一文件不能同时做 transport、协议编解码、领域逻辑、持久化、UI。例如：
   - `core.go` 里同时放 session 管理、OMP 协议、HTTP 路由 → 拆成 `session_manager.go`、`harness/omp/adapter.go`、`transport/http.go`。
   - `desktop.go` 里同时放视图、状态、IPC → 拆成 `state/`、`view/`、`client/`。
