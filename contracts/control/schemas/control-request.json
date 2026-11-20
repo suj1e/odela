@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/control/v1/control-request.json",
+  "title": "ControlRequest",
+  "description": "Control request envelope sent over the desktop local socket. Args are command-specific.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "protocolVersion", "command", "args"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "protocolVersion": {
+      "$ref": "control-protocol-version.json"
+    },
+    "command": {
+      "$ref": "control-command-name.json"
+    },
+    "args": {
+      "type": "object",
+      "description": "Command-specific arguments; see the matching OpenAPI operation.",
+      "additionalProperties": true
+    }
+  }
+}

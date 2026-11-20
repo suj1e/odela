@@ -1,0 +1,10 @@
+{
+  "id": "req_2",
+  "protocolVersion": "1",
+  "ok": false,
+  "error": {
+    "code": "not_running",
+    "message": "The Odela app is not running.",
+    "exitCode": 2
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "code": "permission_denied",
+  "message": "browser.eval is disabled for this window.",
+  "exitCode": 4
+}

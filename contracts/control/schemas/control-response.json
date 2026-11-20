@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/control/v1/control-response.json",
+  "title": "ControlResponse",
+  "description": "Control response envelope. Exactly one of data or error is meaningful; ok states which.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "protocolVersion", "ok"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Echoes the request id."
+    },
+    "protocolVersion": {
+      "$ref": "control-protocol-version.json"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {
+      "type": "object",
+      "description": "Command-specific result when ok is true.",
+      "additionalProperties": true
+    },
+    "error": {
+      "$ref": "control-error.json"
+    }
+  }
+}

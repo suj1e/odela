@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/control/v1/control-error.json",
+  "title": "ControlError",
+  "description": "Stable control-plane failure. Codes and CLI exit codes are public API.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "message"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "invalid_argument",
+        "not_running",
+        "permission_denied",
+        "not_found",
+        "conflict",
+        "unsupported",
+        "timeout",
+        "internal"
+      ],
+      "x-enum-varnames": [
+        "ControlErrorInvalidArgument",
+        "ControlErrorNotRunning",
+        "ControlErrorPermissionDenied",
+        "ControlErrorNotFound",
+        "ControlErrorConflict",
+        "ControlErrorUnsupported",
+        "ControlErrorTimeout",
+        "ControlErrorInternal"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1
+    },
+    "exitCode": {
+      "type": "integer",
+      "description": "Process exit code the CLI must return for this error.",
+      "enum": [2, 3, 4],
+      "x-enum-varnames": [
+        "ExitCodeNotRunning",
+        "ExitCodeInvalidArgument",
+        "ExitCodePermissionDenied"
+      ]
+    }
+  }
+}
