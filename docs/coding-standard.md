@@ -36,11 +36,11 @@
 
 - 一个文件一个主类型或一个明确关注点。文件名说明它是什么：`session_manager.go`、`omp_adapter.go`，不要 `core.go`、`misc.go`。
 - 一个包一个职责。禁止 `utils/`、`common/`、`helpers/`、`misc/` 垃圾场；`shared` 只放跨模块类型，不放逻辑。
-- 多 module：每个 app 自己 `go.mod`；`contracts/` 只有 OpenAPI；生成代码放各 app 的 `internal/protocol/`，不共享 Go 包。
+- 多 module：每个 app 自己 `go.mod`；`contracts/` 只有 OpenAPI + JSON Schema + examples；生成代码放各 app 的 `internal/protocol/`，不共享 Go 包。
 - 禁止 god file。同一文件不能同时做 transport、协议编解码、领域逻辑、持久化、UI。例如：
   - `core.go` 里同时放 session 管理、OMP 协议、HTTP 路由 → 拆成 `session_manager.go`、`harness/omp/adapter.go`、`transport/http.go`。
   - `desktop.go` 里同时放视图、状态、IPC → 拆成 `state/`、`view/`、`client/`。
-  - 一个 adapter 同时处理 OMP 和 Pi → 各一个包，接口放 `harness/adapter.go`。
+  - OMP / Pi 各一个 adapter 包；`harness/adapter.go` 只放接口、能力与注册表，不 import `omp` / `pi`；公共帧处理放 `harness/ndjson`，禁止在 adapter 里写 `switch harness == "omp"`。
 - 依赖方向固定：`apps` → `internal`；adapter 不 import UI；transport 不 import UI；UI 不解析协议；`contracts` 不 import 实现。
 - 预算：文件超过 300 行要在 PR 说明为什么不能拆；超过 500 行 `just check` 直接失败。函数超过 60 行评审触发，超过 100 行必须拆。嵌套超过 3 层拆；参数超过 5 个改用 struct。
 - 导出 API 写 Go doc。注释写「为什么」，不写代码已经说清的「是什么」。

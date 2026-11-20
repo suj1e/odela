@@ -8,6 +8,6 @@ MyGo 桌面应用。主界面是纯原生 UI（Go + `ui`），不写 HTML/CSS/JS
 - 标识：`org.flooc.odela`；图标 `resources/icon.png`
 - 界面默认中文；License Apache-2.0；遥测默认关
 - CLI：`odela --skills` 暴露 pane/browser/files 命令，见 ADR-0005
-- 状态：应用骨架尚未创建
+- 状态：应用代码未开始；`mygo.json` 与图标已建立
 
 创建后把 `dev` / `test` / `release` 接进根 `justfile`。

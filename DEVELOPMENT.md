@@ -14,10 +14,10 @@
 
 | 命令 | 作用 |
 | --- | --- |
-| `just check` | 文档结构与链接、`AGENTS.md` 行数、源文件布局；有 Go 代码后追加 `go vet` / `go test` |
+| `just check` | 文档结构与链接、`AGENTS.md` 行数、源文件布局、Go module vet/test；没有 `go.mod` 时跳过 Go |
 | `just status` | 当前分支、未发布提交数、开放 issue |
 
-`dev` / `test` / `release` 在第一个应用落地时加入 justfile，避免现在出现空转命令。
+`dev` / `test` / `contracts` / `site-*` 按 `docs/milestones/m1.md` 的 Wave 顺序加入，避免空转 recipe。
 
 ## 平台要求
 
@@ -29,4 +29,4 @@
 
 ## 多应用结构
 
-每个 `apps/<app>` 是独立构建单元。共享代码先提炼成独立 Go 包或写进 `contracts/`，不要在应用之间用相对路径互相引源码。
+每个 `apps/<app>` 是独立构建单元，各自有 `go.mod`；不共享 Go 包。跨端协议写在 `contracts/`，生成到各 app 的 `internal/protocol/`，不在应用之间用相对路径引源码。

@@ -16,6 +16,8 @@
 | 发布记录与规则 | `release.md` |
 | 发布、回滚、事故步骤 | `runbooks/` |
 | 限时验证 | `spikes/` |
+| 命令入口 | `../justfile` |
+| 事故账本与评审 | `../LESSONS.md`、`../REVIEW.md` |
 
 ## 规则
 

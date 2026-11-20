@@ -7,7 +7,8 @@
 | 文档与规则 | 已建立 |
 | 编码规范与布局检查 | 已建立 |
 | 应用配置 | `mygo.json` + 图标已建立 |
-| `just check` | 可用（文档 + 布局校验） |
+| 契约 v1 | workspace/control 已完成，bundle + 生成 + examples 校验通过 |
+| `just check` | 可用（文档 + 布局 + Go module） |
 | CI | 已配置，billing 阻塞 |
 | 分支保护 | 待配置 |
 | 应用代码 | 未开始 |
