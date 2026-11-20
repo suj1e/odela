@@ -37,10 +37,8 @@ OMP / Pi 需要直接控制 odela：打开 browser pane、导航、放内容、�
 | `odela browser open <url>` | 新标签页打开 browser pane 并加载 URL |
 | `odela browser tabs list` / `new` / `close` / `select` | 管理标签页 |
 | `odela browser history list` / `clear` | 历史 |
-| `odela browser bookmarks list` / `add` / `remove` | 书签 |
 | `odela browser find <text>` | 页面查找 |
 | `odela browser zoom <percent>` | 页面缩放 |
-| `odela browser print` | 打印页面 |
 | `odela browser navigate <url>` / `reload` / `back` / `forward` | 导航 |
 | `odela browser click <selector>` | 点击页面元素，DOM 语义，不是坐标 |
 | `odela browser fill <selector> <text>` / `type <selector> <text>` | 填写 / 键入 |

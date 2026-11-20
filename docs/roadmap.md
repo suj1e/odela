@@ -21,8 +21,8 @@
 - Shell：三栏布局、spaces/sessions、agent 状态、空状态、错误状态。
 - Chat：流式 Markdown、工具卡片、审批、消息操作、session 重命名/压缩。
 - Composer：模型切换、思考等级、context 用量、附件、slash。
-- UI：纯原生 shell + mods；内置 pane 也是 mod；browser pane 是唯一 WebView（`ui.WebView`，untrusted），按标准浏览器做：多标签、地址栏、前进/后退/刷新、历史、书签、下载、查找、缩放、打印、真实页面交互；OMP 可操作页面。
-- CLI：`--skills` 清单；pane / browser / files 命令（含 tabs/history/bookmarks、click/fill/snapshot/screenshot）；本机 socket + token。
+- UI：纯原生 shell + mods；内置 pane 也是 mod；browser pane 是唯一 WebView（`ui.WebView`，untrusted），按标准浏览器做：多标签、地址栏、前进/后退/刷新、历史、下载、查找、缩放、真实页面交互；OMP 可操作页面。
+- CLI：`--skills` 清单；pane / browser / files 命令（含 tabs/history、click/fill/snapshot/screenshot）；本机 socket + token。
 - Panes：browser、files（树、编辑、保存、diff、branches、预览）、terminal；多 pane 调整、最大化、固定顺序。
 - Sidebar：spaces、agents。
 - Settings：常规、外观、alerts、updates、plugins / UI mods（内置 + 声明式）。
