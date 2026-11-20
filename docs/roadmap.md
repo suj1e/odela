@@ -6,48 +6,49 @@
 
 | 里程碑 | 主题 | 交付 | 发布 |
 | --- | --- | --- | --- |
-| M1 | 桌面完整形态 | desktop + core + OMP/Pi + 所有桌面 panes、remote machines、settings、更新；不含 mobile/relay | 0.1.0 公开发布 |
-| M2 | 手机与中继 | relay + mobile + 配对、会话、审批、重连 | 0.2.0 公开发布 |
+| M1 | 本地桌面核心 | desktop + core + OMP/Pi + browser/files/terminal、settings、更新；不含 mobile/relay/remote/screen/配对 | 0.1.0 公开发布 |
+| M2 | 手机、远程与中继 | relay + mobile + 配对 + remote machines + screen | 0.2.0 公开发布 |
 | M3 | 生态与扩展 | 插件市场、更多 harness、mobile 补齐 | 0.3.0 |
 | M4 | 稳定与 1.0 | 契约冻结、兼容、性能/安全、迁移、支持矩阵 | 1.0.0 |
 
-## M1 桌面完整形态
+## M1 本地桌面核心
 
-目标：0.1.0 公开发布。**除了 mobile 和 relay，桌面端与 core 的能力都要有。**
+目标：0.1.0 公开发布。M1 只做本地桌面核心；mobile、relay、remote machines、screen、配对都在 M2。
 
 范围：
 
-- Core：gateway / session host、OMP + Pi adapter、workspace 协议、持久化/恢复/重连、UI 路由、host tools、远程机器连接。
+- Core：gateway / session host、OMP + Pi adapter、workspace 协议、持久化/恢复/重连、UI 路由、host tools。
 - Shell：三栏布局、spaces/sessions、agent 状态、空状态、错误状态。
 - Chat：流式 Markdown、工具卡片、gen UI 卡片、审批、消息操作、session 重命名/压缩。
 - Composer：模型切换、思考等级、context 用量、附件、slash、语音转文字。
-- Panes：browser、files（树、diff、branches、预览）、terminal、screen；多 pane 调整、最大化、固定顺序。
-- Sidebar：spaces、agents、remote machines、add remote machine、配对。
-- Settings：常规、外观、machines、alerts、updates、plugins。
+- Panes：browser、files（树、diff、branches、预览）、terminal；多 pane 调整、最大化、固定顺序。
+- Sidebar：spaces、agents。
+- Settings：常规、外观、alerts、updates、plugins。
 - Onboarding；签名/公证、自动更新、崩溃恢复；macOS / Windows / Linux 安装包。
 - 质量：OMP / Pi 两套 conformance、fake harness、真实 smoke、性能预算。
 
-依赖顺序（不是版本拆分）：core + OMP → shell/chat → panes/remote → Pi → 发布硬化。
+依赖顺序（不是版本拆分）：core + OMP → shell/chat → panes → Pi → 发布硬化。
 
 出口：
 
 1. 0.1.0 公开安装包可下载、安装、启动、升级、回滚。
 2. OMP 与 Pi 各完成一次会话：流式、工具、审批、取消、恢复。
-3. browser / files / terminal / screen 四类 pane 可用；多 pane 可调整。
-4. 添加 remote machine，连接并打开其 session / screen。
-5. 关窗重开、core 重启、网络断开后都能恢复。
-6. 无 P0；P1 有明确列表与规避方式。
+3. browser / files / terminal 三类 pane 可用；多 pane 可调整。
+4. 关窗重开、core 重启、网络断开后都能恢复。
+5. 无 P0；P1 有明确列表与规避方式。
 
-M1 不做：mobile、relay。
+M1 不做：mobile、relay、remote machines、screen、配对。
 
-## M2 手机与中继
+## M2 手机、远程与中继
 
 - relay：手机隧道、鉴权、重连；不解析 harness 帧。
 - mobile：machines、spaces、sessions、chat、审批；后台恢复。
 - 配对：扫码或六位码；设备列表与撤销。
+- remote machines：添加、连接、spaces/agents/screens；settings 增加 machines。
+- screen pane：远程画面与控制，权限与断线处理。
 - 多客户端：desktop 与 mobile 同时在线时的审批所有权。
 
-出口：真机配对、prompt、审批；切网重连不丢 session；0.2.0 公开发布。
+出口：真机配对、prompt、审批；远程机器完成一次会话与 screen；切网重连不丢 session；0.2.0 公开发布。
 
 M2 不做：mobile 全量 panes、远程桌面串流。
 
