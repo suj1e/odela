@@ -25,7 +25,7 @@
 - CLI：`--skills` 清单；pane / browser / files 命令（含 tabs/history、click/fill/snapshot/screenshot）；本机 socket + token。
 - Panes：browser、files（树、编辑、保存、diff、branches、预览）、terminal；多 pane 调整、最大化、固定顺序。
 - Sidebar：spaces、agents。
-- Settings：常规、外观、alerts、updates；不做 plugins / UI mods。
+- Settings：常规、外观、alerts、updates。
 - Onboarding；未签名安装包、崩溃恢复；macOS / Windows / Linux。
 - 界面默认中文；License MIT；遥测默认关，崩溃报告 opt-in。
 - 质量：OMP / Pi 两套 conformance、fake harness、真实 smoke、性能预算。
@@ -41,7 +41,7 @@
 5. 关窗重开、core 重启、网络断开后都能恢复。
 6. 无 P0；P1 有明确列表与规避方式。
 
-M1 不做：mobile、relay、remote machines、screen、配对；UI mods/插件系统；签名/公证/自动更新放到 M1 之后。
+M1 不做：mobile、relay、remote machines、screen、配对；签名/公证/自动更新放到 M1 之后。
 
 ## M2 手机、远程与中继
 

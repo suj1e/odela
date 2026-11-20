@@ -35,7 +35,7 @@
 - desktop UI = shell + 内置 panes。shell 负责窗口、三栏布局、拆分/最大化、焦点、命令总线、状态存储、pane 生命周期、持久化和错误隔离。
 - 内置 pane：chat、browser、files、terminal；shell 不为某个 pane 写特例。
 - pane 之间不互相 import，不直接改别的 pane 状态；通过 shell 的命令总线和 capability 交互。
-- 不做 UI mods、plugins 页面或 mod 加载器；主题、布局、快捷键、pane 顺序/可见性是普通应用设置。
+- 主题、布局、快捷键、pane 顺序/可见性是普通应用设置。
 - 代码落点：`apps/desktop/internal/shell/`、`apps/desktop/internal/panes/{chat,browser,files,terminal}/`。
 - CLI `--skills` 只列内置命令。
 

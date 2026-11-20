@@ -41,7 +41,7 @@ mobile  ── relay 隧道 ─────────────┘
 - **Go 为中心**：桌面与手机共用业务逻辑；UI 层各自原生。
 - **不使用 cgo**：桌面端交叉编译简单，符合 MyGo 的构建方式；手机端是例外。
 - **纯原生 UI**：shell 全部用 Go + `ui`，启动快、内存低、不依赖 webview；browser pane 是唯一例外。
-- **shell + 内置 panes**：shell 管布局/命令/状态；chat、browser、files、terminal 是内置 pane，不做第三方 UI mods。
+- **shell + 内置 panes**：shell 管布局/命令/状态；chat、browser、files、terminal 是内置 pane。
 - **CLI 控制面**：agent 通过 `odela --skills` 发现能力，再用语义命令控制 pane；不靠坐标点击，也不给 CLI 开 shell。
 - **多 harness adapter**：OMP / Pi 各一个驱动，向上归一成 workspace 模型；代价是每个 harness 一套协议测试，收益是新增 harness 不动客户端。
 - **native session 为事实源**：直接复用 harness 的 resume / fork；core 的 transcript 只是可重建缓存。

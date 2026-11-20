@@ -64,7 +64,7 @@
 - shell、chat、sidebar、dock、settings、onboarding 全部原生。
 - desktop 按 shell + 内置 panes 组织：shell 管布局/命令/状态/生命周期；chat、browser、files、terminal 是内置 pane，shell 不写具体 pane 业务。
 - pane 之间不互相 import，不直接改别的 pane 状态；通过 shell 的命令总线和 capability 交互。
-- 不做 UI mods、plugins 页面或 mod 加载器；主题、布局、快捷键是普通应用设置。
+- 主题、布局、快捷键、pane 顺序/可见性是普通应用设置。
 - browser pane 是唯一 `ui.WebView`，默认 `PageOptions.Untrusted`：不绑定应用服务、不继承权限、不读应用秘密。
 - 长集合用 `List` / `Table`；流式文本用 Markdown 控件，不每帧重建整棵树。
 - 视图只做展示与交互；状态、IPC、协议放在 client/state 层。
