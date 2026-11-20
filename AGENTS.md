@@ -32,6 +32,7 @@ MyGo 文档：https://mygo.run/zh/docs
 - `apps`：desktop / mobile / relay / core
 - `contracts/`：OpenAPI + JSON Schema + examples；只给 apps 用
 - `docs/`：需求、架构、子系统、决策、手册；入口 `docs/README.md`
+- `website/`：M1 静态站（Astro + Starlight，GitHub Pages / `odela.beer`）
 - `scripts/`：check-docs / check-layout / check-go / contracts
 - `justfile`：唯一命令入口；`just check` 是门禁，`just --list` 看全部
 - `LESSONS.md` / `REVIEW.md` / `CONTRIBUTING.md` / `DEVELOPMENT.md`：事故、评审、PR、本地开发

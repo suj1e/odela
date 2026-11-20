@@ -17,7 +17,7 @@
 | `just check` | 文档结构与链接、`AGENTS.md` 行数、源文件布局、Go module vet/test；没有 `go.mod` 时跳过 Go |
 | `just status` | 当前分支、未发布提交数、开放 issue |
 
-`dev` / `test` / `contracts` 按 `docs/milestones/m1.md` 的 Wave 顺序加入，避免空转 recipe。`website/` 是独立静态站，不属于 M1，不进入 `just check`。
+`dev` / `test` / `contracts` 按 `docs/milestones/m1.md` 的 Wave 顺序加入，避免空转 recipe。`website/` 是 M1 交付的一部分，但走独立的 `just site-*`，不进入 Go 的 `just check`；`just release-check` 必须包含 `site-check`。
 
 ## 平台要求
 
