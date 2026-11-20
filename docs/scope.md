@@ -22,15 +22,16 @@ M1 的目标是 0.1.0 公开发布，只做本地桌面核心：**mobile、relay
 ### 做
 
 - Core：gateway / session host、OMP + Pi adapter、workspace 协议、持久化/恢复/重连、UI 路由、host tools。
-- Desktop：纯原生 UI；browser pane 用 `ui.WebView`（untrusted）；三栏壳、spaces/sessions、agent 状态、chat（流式、工具卡、gen UI、审批）、composer（模型/思考/context/附件/slash/语音）、files/terminal pane、多 pane 调整。
-- CLI：`odela --skills` 能力清单；pane / browser / files 命令；本机 socket + token；OMP / Pi 可直接调。
+- Desktop：纯原生 UI；browser pane 用 `ui.WebView`（untrusted），按标准浏览器做；三栏壳、spaces/sessions、agent 状态、chat（流式、工具卡、gen UI、审批）、composer（模型/思考/context/附件/slash）、files（可编辑保存）/terminal pane、多 pane 调整。
+- CLI：`odela --skills` 能力清单；pane / browser / files 命令（含 browser click/fill/snapshot/screenshot）；本机 socket + token；OMP / Pi 可直接调。
 - Settings：常规、外观、alerts、updates、plugins。
-- Onboarding；签名/公证、自动更新、崩溃恢复；macOS / Windows / Linux 安装包。
+- Onboarding；未签名安装包、崩溃恢复；macOS / Windows / Linux。
 - OMP / Pi 两套 conformance 与真实 smoke。
 
 ### 不做
 
-- mobile、relay、remote machines、screen、配对（M2）。
+- mobile、relay、remote machines、screen、配对；语音转文字（M2）。
+- 签名、公证、自动更新（M1 之后）。
 - 主界面不做网页窗口、HTML 前端或 Bun 构建；browser pane 例外。
 - 不实现 agent 循环、模型推理、工具运行时；用 OMP / Pi。
 - 不 fork MyGo。

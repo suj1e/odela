@@ -19,9 +19,10 @@ OMP / Pi 需要直接控制 odela：打开 browser pane、导航、放内容、�
 
 - `odela --skills` 输出能力清单；`--json` 给机器读，默认给人读。无需 app 运行。
 - M1 命令：`status`、`pane`、`browser`、`files`。
+- browser 是标准浏览器：真实渲染、地址栏、前进/后退/刷新、下载、查找；CLI 能操作页面。
 - CLI 连 desktop 的用户级本地 socket；Unix 0600 / Windows named pipe ACL + token；不开 TCP。
 - browser pane 的内容按 untrusted 处理；`browser open` 只允许 http/https；不绑定 Go 服务。
-- CLI 不提供 shell 执行、任意 UI 坐标点击或秘密读取。
+- CLI 不提供 shell 执行、坐标点击或秘密读取；`browser eval` 只在页面上下文执行，不接触应用绑定。
 - 同一套 handler 以后可注册成 host tools，CLI 与 host tools 不写两遍逻辑。
 
 ## 命令清单（M1）
@@ -35,6 +36,12 @@ OMP / Pi 需要直接控制 odela：打开 browser pane、导航、放内容、�
 | `odela pane close <name>` / `focus <name>` | 关闭 / 聚焦 |
 | `odela browser open <url>` | 打开 browser pane 并加载 URL |
 | `odela browser navigate <url>` / `reload` / `back` / `forward` | 导航 |
+| `odela browser click <selector>` | 点击页面元素，DOM 语义，不是坐标 |
+| `odela browser fill <selector> <text>` / `type <selector> <text>` | 填写 / 键入 |
+| `odela browser press <key>` | 发送按键 |
+| `odela browser snapshot [--json]` | 读取页面结构 / 可交互元素 |
+| `odela browser screenshot [--output <path>]` | 截图 |
+| `odela browser eval <script>` | 在页面上下文执行 JS；不接触应用绑定 |
 | `odela browser content --file <path>` / `--stdin` | 把本地 HTML 作为 untrusted 内容加载 |
 | `odela files reveal <path>` | 在 files pane 显示路径 |
 | `odela files open <path>` | 在 files pane 打开预览 |
@@ -54,7 +61,7 @@ OMP / Pi 需要直接控制 odela：打开 browser pane、导航、放内容、�
 ## 后果
 
 - OMP / Pi 用 shell 就能控制 pane，不需要各自实现 UI 自动化。
-- browser pane 是唯一 WebView，CLI 只控制它的 URL/内容，不让页面拿到应用权限。
+- browser pane 是唯一 WebView，按标准浏览器工作；CLI 控制 URL、页面交互和截图，不让页面拿到应用权限。
 - 远程控制不走该 socket；M2 通过 workspace / relay，不暴露本地控制面。
 - 需要 CLI 契约测试：清单 schema、每个命令、未运行/拒绝/非法参数。
 

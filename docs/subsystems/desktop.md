@@ -12,7 +12,8 @@
 ## UI 形态
 
 - shell、chat、sidebar、dock、settings、onboarding 全部用原生 UI。
-- browser pane 用 `Window.NewWebView` 创建，`ui.WebView` 显示；页面加载外部 URL 时按 `PageOptions.Untrusted` 处理，不给绑定方法、不继承应用权限。
+- browser pane 用 `Window.NewWebView` 创建，`ui.WebView` 显示；按标准浏览器做：地址栏、前进/后退/刷新、真实页面交互、下载、查找。页面加载外部 URL 时按 `PageOptions.Untrusted` 处理，不给绑定方法、不继承应用权限。
+- files pane 可编辑保存，使用 `ui/editor` 与 diff 控件；不只是预览。
 - 不做整窗网页、不做原生 + 网页混合 shell；原型 HTML 只作视觉参考。
 - 原生 UI 的现成控件覆盖 desktop 原型：侧边栏、分栏、列表/树、代码编辑器、diff、Markdown（含流式回复）、视频、图表、对话框；终端用 `plugins/terminal`（Ghostty 的 libghostty-vt）。
 - browser pane 是唯一需要 WebView2（Windows）或 WebKitGTK（Linux）的地方；缺失时隐藏或禁用该 pane，不退回网页 shell。
@@ -22,7 +23,7 @@
 ## CLI 控制面
 
 - `odela --skills [--json]` 输出能力清单：参数、权限、app 是否在运行；不需要 app 运行。
-- M1 命令：`status`、`pane`、`browser`、`files`；详见 ADR-0005。
+- M1 命令：`status`、`pane`、`browser`、`files`；browser 支持 open/navigate/reload/back/forward/click/fill/press/snapshot/screenshot/eval；详见 ADR-0005。
 - CLI 连 desktop 的用户级本地 socket；0600 token；不开 TCP。
 - browser pane 内容按 untrusted 处理；`browser open` 只允许 http/https；不绑定 Go 服务。
 - CLI 不提供 shell 执行、坐标点击或秘密读取。
@@ -62,12 +63,13 @@
 
 - 原生 UI 在 Linux 缺少 GTK 3 时无法启动；browser pane 缺少 WebKitGTK 时只影响该 pane。
 - Windows 缺少 WebView2 时 browser pane 不可用；原生 UI 不受影响。
-- macOS 签名与安装包必须在 Mac 上完成。
+- macOS 安装包与签名必须在 Mac 上完成；M1 只发未签名包。
 - 窗口关闭后 desktop 进程退出；session 由 core 继续持有。
 
 ## 怎么验证
 
 - `mygo doctor` 检查开发环境。
 - 原生 UI 用 `ui.Tester` 跑视图测试；启动冒烟覆盖开窗、交互、退出。
-- browser pane 冒烟：打开外部页面、导航、关闭，不影响主 UI。
+- browser pane 冒烟：打开外部页面、导航、点击/填表、截图、关闭，不影响主 UI。
+- files pane 冒烟：打开文件、编辑、保存、看 diff；保存失败有可读错误。
 - 具体命令在第一个可运行版本落地时补进 `justfile`（`just dev` / `just test`）。
