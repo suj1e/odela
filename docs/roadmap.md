@@ -19,14 +19,15 @@
 
 - Core：gateway / session host、OMP + Pi adapter、workspace 协议、持久化/恢复/重连、UI 路由、host tools。
 - Shell：三栏布局、spaces/sessions、agent 状态、空状态、错误状态。
-- Chat：流式 Markdown、工具卡片、gen UI 卡片、审批、消息操作、session 重命名/压缩。
+- Chat：流式 Markdown、工具卡片、审批、消息操作、session 重命名/压缩。
 - Composer：模型切换、思考等级、context 用量、附件、slash。
-- UI：纯原生 shell；browser pane 是唯一 WebView（`ui.WebView`，untrusted），按标准浏览器做：地址栏、前进/后退/刷新、真实页面交互、下载、查找；OMP 可操作页面。
-- CLI：`--skills` 清单；pane / browser / files 命令（含 browser click/fill/snapshot/screenshot）；本机 socket + token。
+- UI：纯原生 shell + mods；内置 pane 也是 mod；browser pane 是唯一 WebView（`ui.WebView`，untrusted），按标准浏览器做：多标签、地址栏、前进/后退/刷新、历史、书签、下载、查找、缩放、打印、真实页面交互；OMP 可操作页面。
+- CLI：`--skills` 清单；pane / browser / files 命令（含 tabs/history/bookmarks、click/fill/snapshot/screenshot）；本机 socket + token。
 - Panes：browser、files（树、编辑、保存、diff、branches、预览）、terminal；多 pane 调整、最大化、固定顺序。
 - Sidebar：spaces、agents。
-- Settings：常规、外观、alerts、updates、plugins。
+- Settings：常规、外观、alerts、updates、plugins / UI mods（内置 + 声明式）。
 - Onboarding；未签名安装包、崩溃恢复；macOS / Windows / Linux。
+- 界面默认中文；License MIT；遥测默认关，崩溃报告 opt-in。
 - 质量：OMP / Pi 两套 conformance、fake harness、真实 smoke、性能预算。
 
 依赖顺序（不是版本拆分）：core + OMP → shell/chat → panes → Pi → 发布硬化。
@@ -37,8 +38,9 @@
 2. OMP 与 Pi 各完成一次会话：流式、工具、审批、取消、恢复。
 3. browser 是标准浏览器；files 可编辑保存；terminal 可用；多 pane 可调整。
 4. OMP 用 `odela --skills` 发现能力，打开 browser pane 加载 URL、点击/填表，再打开 files / terminal。
-5. 关窗重开、core 重启、网络断开后都能恢复。
-6. 无 P0；P1 有明确列表与规避方式。
+5. UI mods：内置 mod 与声明式外部 mod 可启用/禁用，坏 mod 不影响启动。
+6. 关窗重开、core 重启、网络断开后都能恢复。
+7. 无 P0；P1 有明确列表与规避方式。
 
 M1 不做：mobile、relay、remote machines、screen、配对；签名/公证/自动更新放到 M1 之后。
 

@@ -6,6 +6,7 @@ MyGo 桌面应用。主界面是纯原生 UI（Go + `ui`），不写 HTML/CSS/JS
 - 契约：`docs/subsystems/desktop.md`
 - 依赖：Go 1.27+；browser pane 在 Windows 需要 WebView2，Linux 需要 WebKitGTK
 - 标识：`org.flooc.odela`；图标 `resources/icon.png`
+- 界面默认中文；License MIT；遥测默认关
 - CLI：`odela --skills` 暴露 pane/browser/files 命令，见 ADR-0005
 - 状态：应用骨架尚未创建
 

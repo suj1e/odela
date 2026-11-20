@@ -17,6 +17,7 @@ MyGo 文档：https://mygo.run/zh/docs
 5. **安全默认**：审批没有可用 UI 时 fail closed；密钥进系统凭据存储；第三方页面按 untrusted 处理。
 6. **可验证**：`just check` + adapter conformance + 本地 smoke，不靠口头「跑过了」。
 7. **Agent 可控**：`odela` CLI 暴露语义命令；OMP / Pi 通过 shell 发现并控制 pane，不依赖坐标点击。
+8. **发布口径**：界面默认中文；License MIT；遥测默认关，崩溃报告 opt-in。
 
 ## 明确不做
 

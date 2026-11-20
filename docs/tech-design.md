@@ -12,7 +12,7 @@
 
 | 层 | 位置 | 说明 |
 | --- | --- | --- |
-| desktop | `apps/desktop` | MyGo 原生 UI；browser pane 用 `ui.WebView` |
+| desktop | `apps/desktop` | MyGo 原生 UI；shell + mods；browser pane 用 `ui.WebView` |
 | control | desktop 本地 socket | `odela` CLI 的语义命令，见 ADR-0005 |
 | mobile | `apps/mobile` | MyGo mobile；配对与远程访问 |
 | relay | `apps/relay` | 手机端跨网络中继；只转发 workspace 流量 |
@@ -41,6 +41,7 @@ mobile  ── relay 隧道 ─────────────┘
 - **Go 为中心**：桌面与手机共用业务逻辑；UI 层各自原生。
 - **不使用 cgo**：桌面端交叉编译简单，符合 MyGo 的构建方式；手机端是例外。
 - **纯原生 UI**：shell 全部用 Go + `ui`，启动快、内存低、不依赖 webview；browser pane 是唯一例外。
+- **shell + mods**：桌面 UI 由 shell 和 pane/区块 mod 组合；内置 pane 也是 mod，外部 mod 只做声明式贡献。
 - **CLI 控制面**：agent 通过 `odela --skills` 发现能力，再用语义命令控制 pane；不靠坐标点击，也不给 CLI 开 shell。
 - **多 harness adapter**：OMP / Pi 各一个驱动，向上归一成 workspace 模型；代价是每个 harness 一套协议测试，收益是新增 harness 不动客户端。
 - **native session 为事实源**：直接复用 harness 的 resume / fork；core 的 transcript 只是可重建缓存。

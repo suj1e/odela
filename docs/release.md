@@ -3,6 +3,7 @@
 ## 规则
 
 - M1 发未签名安装包：macOS / Windows / Linux 可下载、可安装、可运行。
+- 界面默认中文；License MIT；遥测默认关，崩溃报告 opt-in。
 - M1 不做签名、公证、自动更新；升级用手动覆盖，签名后补。
 - tag 等于版本号；版本号只在发布 PR 改。
 - tag 所在 commit 的 CI 全绿才发。

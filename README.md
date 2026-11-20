@@ -22,7 +22,7 @@
 
 ## 状态
 
-仓库骨架初始化阶段，尚无应用代码。当前阶段与下一步见 `docs/status.md`、`docs/roadmap.md`。
+仓库骨架初始化阶段，尚无应用代码。界面默认中文；当前阶段与下一步见 `docs/status.md`、`docs/roadmap.md`。
 
 ## 许可
 

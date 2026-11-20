@@ -34,7 +34,13 @@ OMP / Pi 需要直接控制 odela：打开 browser pane、导航、放内容、�
 | `odela pane list` | 列出 pane |
 | `odela pane open <browser\|files\|terminal>` | 打开或聚焦 pane |
 | `odela pane close <name>` / `focus <name>` | 关闭 / 聚焦 |
-| `odela browser open <url>` | 打开 browser pane 并加载 URL |
+| `odela browser open <url>` | 新标签页打开 browser pane 并加载 URL |
+| `odela browser tabs list` / `new` / `close` / `select` | 管理标签页 |
+| `odela browser history list` / `clear` | 历史 |
+| `odela browser bookmarks list` / `add` / `remove` | 书签 |
+| `odela browser find <text>` | 页面查找 |
+| `odela browser zoom <percent>` | 页面缩放 |
+| `odela browser print` | 打印页面 |
 | `odela browser navigate <url>` / `reload` / `back` / `forward` | 导航 |
 | `odela browser click <selector>` | 点击页面元素，DOM 语义，不是坐标 |
 | `odela browser fill <selector> <text>` / `type <selector> <text>` | 填写 / 键入 |
@@ -61,6 +67,7 @@ OMP / Pi 需要直接控制 odela：打开 browser pane、导航、放内容、�
 ## 后果
 
 - OMP / Pi 用 shell 就能控制 pane，不需要各自实现 UI 自动化。
+- mod 注册的命令也进入 `--skills`；外部 mod 的命令带 mod id，避免命名冲突。
 - browser pane 是唯一 WebView，按标准浏览器工作；CLI 控制 URL、页面交互和截图，不让页面拿到应用权限。
 - 远程控制不走该 socket；M2 通过 workspace / relay，不暴露本地控制面。
 - 需要 CLI 契约测试：清单 schema、每个命令、未运行/拒绝/非法参数。

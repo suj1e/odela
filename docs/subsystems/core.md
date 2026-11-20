@@ -79,6 +79,32 @@ adapter 的硬性要求：
 | OMP | `omp --mode rpc-ui` | 先 `ready`；`ask` 要 `set_ask_dialog`；结束信号 `session_settled` |
 | Pi | `pi --mode rpc` | 无 `ready`；结束信号 `agent_settled`；命令与 entry 形状不同 |
 
+## 代码落点
+
+```txt
+apps/core/
+  cmd/cored/main.go              # 进程入口，只做装配
+  internal/harness/
+    adapter.go                   # HarnessAdapter、能力、registry
+    ndjson/                      # 共用 JSONL 帧读写与背压
+    omp/                         # OMP adapter、fixtures、测试
+    pi/                          # Pi adapter、fixtures、测试
+    fake/                        # CI 用 fake harness
+  internal/workspace/            # Session/Turn/Message/Event 归一模型
+  internal/session/              # session 记录、租约、进程池
+  internal/transport/            # 本地 IPC、relay client
+  internal/store/                # session 索引、transcript 缓存
+  internal/protocol/             # contracts 生成代码
+```
+
+规则：
+
+- `adapter.go` 只放接口与注册表，不放具体 harness 逻辑。
+- `omp/` 与 `pi/` 不互相 import；共享逻辑上移到 `ndjson/` 或 `workspace/`。
+- adapter 不 import UI、不 import `transport`；只依赖 `workspace` 与各自的协议类型。
+- 每个 adapter 的测试与 fixture 放在自己目录下；`fake/` 实现同一接口，CI 不依赖真实模型。
+- `cmd/cored` 只做 wire-up；业务逻辑不进 main。
+
 ## Workspace 模型
 
 上层只认这些对象：`Session`、`Turn`、`Message`、`ToolCall`、`UIRequest`、`Usage`、`Error`。每个 session 的事件带单调递增 `seq`，客户端靠 `seq` 去重和补齐。

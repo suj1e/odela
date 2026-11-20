@@ -12,7 +12,7 @@
 ## UI 形态
 
 - shell、chat、sidebar、dock、settings、onboarding 全部用原生 UI。
-- browser pane 用 `Window.NewWebView` 创建，`ui.WebView` 显示；按标准浏览器做：地址栏、前进/后退/刷新、真实页面交互、下载、查找。页面加载外部 URL 时按 `PageOptions.Untrusted` 处理，不给绑定方法、不继承应用权限。
+- browser pane 用 `Window.NewWebView` 创建，`ui.WebView` 显示；每个标签页一个 WebView，只显示当前页；历史、书签、下载记录存本地 SQLite。按标准浏览器做：多标签、地址栏、前进/后退/刷新、历史、书签、下载、查找、缩放、打印、真实页面交互。页面加载外部 URL 时按 `PageOptions.Untrusted` 处理，不给绑定方法、不继承应用权限。
 - files pane 可编辑保存，使用 `ui/editor` 与 diff 控件；不只是预览。
 - 不做整窗网页、不做原生 + 网页混合 shell；原型 HTML 只作视觉参考。
 - 原生 UI 的现成控件覆盖 desktop 原型：侧边栏、分栏、列表/树、代码编辑器、diff、Markdown（含流式回复）、视频、图表、对话框；终端用 `plugins/terminal`（Ghostty 的 libghostty-vt）。
@@ -23,12 +23,22 @@
 ## CLI 控制面
 
 - `odela --skills [--json]` 输出能力清单：参数、权限、app 是否在运行；不需要 app 运行。
-- M1 命令：`status`、`pane`、`browser`、`files`；browser 支持 open/navigate/reload/back/forward/click/fill/press/snapshot/screenshot/eval；详见 ADR-0005。
+- M1 命令：`status`、`pane`、`browser`、`files`；browser 支持 tabs/history/bookmarks、open/navigate/reload/back/forward/click/fill/press/snapshot/screenshot/eval；详见 ADR-0005。
 - CLI 连 desktop 的用户级本地 socket；0600 token；不开 TCP。
 - browser pane 内容按 untrusted 处理；`browser open` 只允许 http/https；不绑定 Go 服务。
 - CLI 不提供 shell 执行、坐标点击或秘密读取。
 - 安装器把 CLI 放进 PATH；core 启动 harness 时注入该 PATH，OMP / Pi 可直接 `odela ...`。
 - 同一套 handler 以后可注册成 host tools，CLI 与 host tools 不写两遍。
+
+## Shell 与 mods
+
+- desktop UI = shell + mods。shell 负责窗口、三栏布局、拆分/最大化、焦点、命令总线、状态存储、mod 生命周期、持久化和错误隔离。
+- 内置 pane 都是 mod：chat、browser、files、terminal；shell 不为某个 pane 写特例。
+- mod 类型：pane、sidebar-section、topbar-action、settings-section、command、theme。
+- 外部 mod 在 M1 只支持声明式：`<user data>/mods/<id>/mod.json`，不执行 HTML/JS/代码；内置 mod 编译进应用。
+- 不是每个 widget 都是 mod；mod 之间不互相 import，通过 shell 的命令总线和 capability 交互。
+- 代码落点：`apps/desktop/internal/shell/`、`apps/desktop/internal/mods/`、`apps/desktop/internal/mods/builtin/{chat,browser,files,terminal}`。
+- 坏 mod 只影响自己，不阻塞 shell 启动；CLI `--skills` 会列出 mod 注册的命令。
 
 ## MyGo 能力与约束
 
@@ -56,6 +66,7 @@
 ## 状态与数据
 
 - 本地数据库用 MyGo SQLite 插件（不使用 cgo），schema 带版本号。
+- 界面默认中文；i18n 目录随 UI 字符串一起落地。
 - session 索引与 transcript 缓存可重建；native session 文件是事实源。
 - 与服务端的协议只来自 `contracts/`。
 
