@@ -1,0 +1,39 @@
+name: Feature
+description: 提出一个可验收的需求
+labels: [feature]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决什么问题
+      description: 描述场景与当前阻碍，不先写方案
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 什么算完成
+      description: 可观察、可判定的结果
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 明确不做什么
+      description: 防止范围膨胀
+    validations:
+      required: false
+  - type: dropdown
+    id: app
+    attributes:
+      label: 影响的应用
+      multiple: true
+      options:
+        - desktop
+        - mobile
+        - relay
+        - core
+        - contracts
+        - docs
+    validations:
+      required: true

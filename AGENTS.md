@@ -1,0 +1,43 @@
+# odela
+
+围绕 MyGo 构建的跨端产品。桌面端就是 MyGo 应用（Go 1.27+）；`apps/` 另有 mobile、relay、core。
+
+MyGo 文档：https://mygo.run/zh/docs
+
+## 路由：动手前先读
+
+| 要做的事 | 读 |
+| --- | --- |
+| 确认产品范围、明确不做什么 | `docs/requirements.md` |
+| 看架构、模块边界、数据流 | `docs/tech-design.md` |
+| 改某个应用 | `docs/subsystems/`、`apps/<app>/README.md` |
+| 写代码、审代码 | `docs/coding-standard.md`、`REVIEW.md` |
+| 提 PR、判断能否合 | `CONTRIBUTING.md`、`REVIEW.md` |
+| 本地开发、构建、测试 | `DEVELOPMENT.md` |
+| 改协议、事件、错误码 | `contracts/README.md` |
+| 发布、回滚、事故处置 | `docs/runbooks/`、`docs/release.md` |
+| 决定下一件做什么 | `docs/roadmap.md`、`docs/status.md` |
+| 避免重犯旧错 | `LESSONS.md` |
+
+## 目录地图
+
+- `apps/desktop`：MyGo 桌面应用，macOS / Windows / Linux
+- `apps/mobile`：iOS / Android
+- `apps/relay`：跨网络中继
+- `apps/core`：网关与核心服务
+- `contracts/`：应用之间的协议与数据格式，单一事实源
+- `docs/`：需求、架构、子系统、决策、手册
+- `scripts/`：可机检的仓库规则
+
+## 红线
+
+- 不直接推 `main`；PR 必须过 CI。
+- 改接口、事件、错误码，必须同 PR 改 `contracts/` 与对应 `docs/subsystems/` 页。
+- 发布、删除数据、改权限、动密钥：先问人。
+- 不把密钥、令牌、用户数据写进仓库或日志。
+- 范围外的问题另开 issue，不顺手改。
+
+## 验证
+
+- 唯一入口：`just check`。
+- 没跑的检查写成「未跑」，不能省略。
