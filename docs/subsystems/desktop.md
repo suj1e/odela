@@ -30,15 +30,14 @@
 - 安装器把 CLI 放进 PATH；core 启动 harness 时注入该 PATH，OMP / Pi 可直接 `odela ...`。
 - 同一套 handler 以后可注册成 host tools，CLI 与 host tools 不写两遍。
 
-## Shell 与 mods
+## Shell 与内置 panes
 
-- desktop UI = shell + mods。shell 负责窗口、三栏布局、拆分/最大化、焦点、命令总线、状态存储、mod 生命周期、持久化和错误隔离。
-- 内置 pane 都是 mod：chat、browser、files、terminal；shell 不为某个 pane 写特例。
-- mod 类型：pane、sidebar-section、topbar-action、settings-section、command、theme。
-- 外部 mod 在 M1 只支持声明式：`<user data>/mods/<id>/mod.json`，不执行 HTML/JS/代码；内置 mod 编译进应用。
-- 不是每个 widget 都是 mod；mod 之间不互相 import，通过 shell 的命令总线和 capability 交互。
-- 代码落点：`apps/desktop/internal/shell/`、`apps/desktop/internal/mods/`、`apps/desktop/internal/mods/builtin/{chat,browser,files,terminal}`。
-- 坏 mod 只影响自己，不阻塞 shell 启动；CLI `--skills` 会列出 mod 注册的命令。
+- desktop UI = shell + 内置 panes。shell 负责窗口、三栏布局、拆分/最大化、焦点、命令总线、状态存储、pane 生命周期、持久化和错误隔离。
+- 内置 pane：chat、browser、files、terminal；shell 不为某个 pane 写特例。
+- pane 之间不互相 import，不直接改别的 pane 状态；通过 shell 的命令总线和 capability 交互。
+- 不做 UI mods、plugins 页面或 mod 加载器；主题、布局、快捷键、pane 顺序/可见性是普通应用设置。
+- 代码落点：`apps/desktop/internal/shell/`、`apps/desktop/internal/panes/{chat,browser,files,terminal}/`。
+- CLI `--skills` 只列内置命令。
 
 ## MyGo 能力与约束
 

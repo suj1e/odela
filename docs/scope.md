@@ -22,9 +22,9 @@ M1 的目标是 0.1.0 公开发布，只做本地桌面核心：**mobile、relay
 ### 做
 
 - Core：gateway / session host、OMP + Pi adapter、workspace 协议、持久化/恢复/重连、UI 路由、host tools。
-- Desktop：纯原生 UI，shell + mods；browser pane 用 `ui.WebView`（untrusted），按标准浏览器做（多标签、历史、下载、查找、缩放）；三栏壳、spaces/sessions、agent 状态、chat（流式、工具卡、审批）、composer（模型/思考/context/附件/slash）、files（可编辑保存）/terminal pane、多 pane 调整。
+- Desktop：纯原生 UI，shell + 内置 panes；browser pane 用 `ui.WebView`（untrusted），按标准浏览器做（多标签、历史、下载、查找、缩放）；三栏壳、spaces/sessions、agent 状态、chat（流式、工具卡、审批）、composer（模型/思考/context/附件/slash）、files（可编辑保存）/terminal pane、多 pane 调整。
 - CLI：`odela --skills` 能力清单；pane / browser / files 命令（含 tabs/history、click/fill/snapshot/screenshot）；本机 socket + token；OMP / Pi 可直接调。
-- Settings：常规、外观、alerts、updates、plugins / UI mods（内置 + 声明式）。
+- Settings：常规、外观、alerts、updates；不做 plugins / UI mods。
 - Onboarding；未签名安装包、崩溃恢复；macOS / Windows / Linux；界面默认中文；License MIT；遥测默认关。
 - OMP / Pi 两套 conformance 与真实 smoke。
 
@@ -36,7 +36,7 @@ M1 的目标是 0.1.0 公开发布，只做本地桌面核心：**mobile、relay
 - 不实现 agent 循环、模型推理、工具运行时；用 OMP / Pi。
 - 不 fork MyGo。
 - 不把 OMP / Pi 协议直接暴露给 desktop / mobile。
-- M1 不做插件市场与第三方插件分发；插件只在 settings 里管理。
+- M1 不做 UI mods、插件系统与插件市场。
 - M1 不做多用户、团队权限、云端多租户。
 
 ## 里程碑边界
@@ -45,7 +45,7 @@ M1 的目标是 0.1.0 公开发布，只做本地桌面核心：**mobile、relay
 | --- | --- | --- |
 | M1 | 本地桌面核心：除 mobile/relay/remote/screen/配对 外 | 0.1.0 公开发布 |
 | M2 | 手机、远程与中继：mobile + relay + remote machines + screen + 配对 | 0.2.0 公开发布 |
-| M3 | 生态与扩展 | 0.3.0 |
+| M3 | 扩展与补齐 | 0.3.0 |
 | M4 | 稳定与 1.0 | 1.0.0 |
 
 里程碑决定范围，版本号是发布结果；M1 内不再按版本切。每版完整范围、依赖顺序与出口见 `docs/roadmap.md`。

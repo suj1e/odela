@@ -65,7 +65,7 @@ OMP / Pi 需要直接控制 odela：打开 browser pane、导航、放内容、�
 ## 后果
 
 - OMP / Pi 用 shell 就能控制 pane，不需要各自实现 UI 自动化。
-- mod 注册的命令也进入 `--skills`；外部 mod 的命令带 mod id，避免命名冲突。
+- `--skills` 只列内置命令；不做第三方 mod 命令注册。
 - browser pane 是唯一 WebView，按标准浏览器工作；CLI 控制 URL、页面交互和截图，不让页面拿到应用权限。
 - 远程控制不走该 socket；M2 通过 workspace / relay，不暴露本地控制面。
 - 需要 CLI 契约测试：清单 schema、每个命令、未运行/拒绝/非法参数。

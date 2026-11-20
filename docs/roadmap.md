@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | M1 | 本地桌面核心 | desktop + core + OMP/Pi + browser/files/terminal、settings、更新；不含 mobile/relay/remote/screen/配对 | 0.1.0 公开发布 |
 | M2 | 手机、远程与中继 | relay + mobile + 配对 + remote machines + screen | 0.2.0 公开发布 |
-| M3 | 生态与扩展 | 插件市场、更多 harness、mobile 补齐 | 0.3.0 |
+| M3 | 扩展与补齐 | 更多 harness、mobile 补齐、自动化 | 0.3.0 |
 | M4 | 稳定与 1.0 | 契约冻结、兼容、性能/安全、迁移、支持矩阵 | 1.0.0 |
 
 ## M1 本地桌面核心
@@ -21,11 +21,11 @@
 - Shell：三栏布局、spaces/sessions、agent 状态、空状态、错误状态。
 - Chat：流式 Markdown、工具卡片、审批、消息操作、session 重命名/压缩。
 - Composer：模型切换、思考等级、context 用量、附件、slash。
-- UI：纯原生 shell + mods；内置 pane 也是 mod；browser pane 是唯一 WebView（`ui.WebView`，untrusted），按标准浏览器做：多标签、地址栏、前进/后退/刷新、历史、下载、查找、缩放、真实页面交互；OMP 可操作页面。
+- UI：纯原生 shell + 内置 panes；browser pane 是唯一 WebView（`ui.WebView`，untrusted），按标准浏览器做：多标签、地址栏、前进/后退/刷新、历史、下载、查找、缩放、真实页面交互；OMP 可操作页面。
 - CLI：`--skills` 清单；pane / browser / files 命令（含 tabs/history、click/fill/snapshot/screenshot）；本机 socket + token。
 - Panes：browser、files（树、编辑、保存、diff、branches、预览）、terminal；多 pane 调整、最大化、固定顺序。
 - Sidebar：spaces、agents。
-- Settings：常规、外观、alerts、updates、plugins / UI mods（内置 + 声明式）。
+- Settings：常规、外观、alerts、updates；不做 plugins / UI mods。
 - Onboarding；未签名安装包、崩溃恢复；macOS / Windows / Linux。
 - 界面默认中文；License MIT；遥测默认关，崩溃报告 opt-in。
 - 质量：OMP / Pi 两套 conformance、fake harness、真实 smoke、性能预算。
@@ -38,11 +38,10 @@
 2. OMP 与 Pi 各完成一次会话：流式、工具、审批、取消、恢复。
 3. browser 是标准浏览器；files 可编辑保存；terminal 可用；多 pane 可调整。
 4. OMP 用 `odela --skills` 发现能力，打开 browser pane 加载 URL、点击/填表，再打开 files / terminal。
-5. UI mods：内置 mod 与声明式外部 mod 可启用/禁用，坏 mod 不影响启动。
-6. 关窗重开、core 重启、网络断开后都能恢复。
-7. 无 P0；P1 有明确列表与规避方式。
+5. 关窗重开、core 重启、网络断开后都能恢复。
+6. 无 P0；P1 有明确列表与规避方式。
 
-M1 不做：mobile、relay、remote machines、screen、配对；签名/公证/自动更新放到 M1 之后。
+M1 不做：mobile、relay、remote machines、screen、配对；UI mods/插件系统；签名/公证/自动更新放到 M1 之后。
 
 ## M2 手机、远程与中继
 
@@ -58,14 +57,13 @@ M1 不做：mobile、relay、remote machines、screen、配对；签名/公证/�
 
 M2 不做：mobile 全量 panes、远程桌面串流。
 
-## M3 生态与扩展
+## M3 扩展与补齐
 
-- 插件市场与插件 SDK；插件只在受控权限下运行。
 - 更多 harness：一版一个 adapter；没有原生 RPC 的走 ACP fallback。
 - mobile 补齐桌面 panes 的常用子集。
 - 自动化：关键路径 E2E、回放 fixture、发布前自检。
 
-出口：第三方插件可安装/卸载；新增 harness 不改 desktop / mobile；0.3.0 公开发布。
+出口：新增 harness 不改 desktop / mobile；0.3.0 公开发布。
 
 ## M4 稳定与 1.0
 

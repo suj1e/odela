@@ -11,4 +11,5 @@
 | 0003 | 多 harness 适配器架构 | 已采纳 |
 | 0004 | 纯原生 UI，browser pane 唯一 WebView | 已采纳 |
 | 0005 | CLI 控制面与能力清单 | 已采纳 |
-| 0006 | Desktop UI = shell + mods | 已采纳 |
+| 0006 | Desktop UI = shell + mods | 已废弃（0007） |
+| 0007 | M1 不做 UI mods | 已采纳 |
