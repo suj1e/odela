@@ -15,7 +15,7 @@ odela 是以 MyGo 桌面端为入口、由 core 托管多个 agent harness、手
 5. **安全默认**：审批没有可用 UI 时 fail closed；密钥进系统凭据存储；第三方页面按 untrusted 处理。
 6. **可验证**：`just check` + adapter conformance + 本地 smoke，不靠口头「跑过了」。
 7. **Agent 可控**：`odela` CLI 暴露语义命令；OMP / Pi 通过 shell 发现并控制 pane，不依赖坐标点击。
-8. **发布口径**：界面默认中文；License MIT；遥测默认关，崩溃报告 opt-in。
+8. **发布口径**：界面默认中文；License Apache-2.0；遥测默认关，崩溃报告 opt-in。
 
 ## 应用边界
 
