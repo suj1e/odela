@@ -7,6 +7,7 @@
 - 手机端走 MyGo mobile：Go 加 Swift / Kotlin 插件。
 - `relay`、`core` 是 Go 服务。
 - 跨端协议只存在于 `contracts/`。
+- `contracts` 是独立 Go module；`apps/core`、`apps/desktop` 各自 `go.mod`；本地用 replace 指向 contracts。
 
 ## 组成
 

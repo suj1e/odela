@@ -1,19 +1,17 @@
 default:
     @just --list
 
-# 文档结构/链接、源文件布局、AGENTS.md 行数；有 Go 代码后追加 go vet / go test
-check: check-docs check-layout
-    @if [ -f go.work ]; then \
-        go vet ./... && go test ./...; \
-    else \
-        echo "check: 暂无 go.work，跳过 go vet / go test"; \
-    fi
+# 文档结构、源文件布局、Go module vet/test
+check: check-docs check-layout check-go
 
 check-docs:
     node scripts/check-docs.mjs
 
 check-layout:
     node scripts/check-layout.mjs
+
+check-go:
+    node scripts/check-go.mjs
 
 # 当前分支、未发布提交数、开放 issue
 status:

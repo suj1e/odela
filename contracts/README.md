@@ -26,4 +26,6 @@ M1 第一批协议，不是 M2：
 
 先写 schema，再生成类型，再实现；harness 的 stdio 协议是 core 内部实现，不进 `contracts/`。
 
+`contracts` 是独立 Go module；消费方用本地 `replace` 指向它。发布后去掉 replace，换正式版本。
+
 M2 再加 relay / mobile 的协议。
