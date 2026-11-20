@@ -11,11 +11,11 @@ MyGo 文档：https://mygo.run/zh/docs
 | 应用 | 职责 | 状态 |
 | --- | --- | --- |
 | `apps/desktop` | 用户日常使用的桌面客户端，MyGo 应用 | 初始化 |
-| `apps/mobile` | 手机端，配对与远程访问 | 未开始 |
-| `apps/relay` | 跨网络中继，连接不可直连的两端 | 未开始 |
-| `apps/core` | 网关与核心服务 | 未开始 |
+| `apps/mobile` | 手机端，经 relay 配对与远程访问 | 未开始 |
+| `apps/relay` | 手机端跨网络中继；不解析 harness 协议 | 未开始 |
+| `apps/core` | 网关、会话宿主与 harness 适配 | 未开始 |
 
-`relay` 与 `core` 的边界、连接拓扑、配对协议尚未定。在首个相关 ADR 落地前，代码里不要假设其中一种切分。
+`relay` 只承载手机流量：desktop 走 core 的本地 IPC。`core` 如何接入 OMP / Pi 见 `docs/subsystems/core.md`。
 
 ## 明确不做
 

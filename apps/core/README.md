@@ -1,9 +1,10 @@
 # core
 
-网关与核心服务：会话、路由、鉴权。
+网关、会话宿主与 harness 适配：持有 OMP / Pi 子进程、session 和 workspace 事件流。
 
 - 技术栈：Go
-- 契约：`contracts/` 尚未定义；与 relay 的切分待 ADR
+- 契约：`docs/subsystems/core.md`（多 harness adapter 方案）
+- 接入：desktop 走本地 IPC；mobile 经 relay
 - 状态：未开始
 
-协议字段只来自 `contracts/`，不在本应用里私自定义线上格式。
+协议字段只来自 `contracts/`；harness 的原始帧不出 core。

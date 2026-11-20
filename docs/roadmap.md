@@ -19,17 +19,27 @@
 
 出口：至少一个平台跑通启动、交互、退出的冒烟。
 
-## M2 core + relay 连通
+## M2 core 本地回路 + OMP
 
-- `contracts/` 定义首个协议
-- desktop 经 core / relay 建立连接
-- 失败、超时、重连有测试
+- `contracts/` 定义 workspace 契约
+- fake adapter 跑通会话回放
+- core 持有 OMP session，desktop 走本地 IPC
+- prompt、流式渲染、abort、resume、`ask` 可用
 
-出口：一次真实跨网络连接可复现。
+出口：关掉桌面窗口，core 里的 session 还在，重开能接上。
 
-## M3 mobile 配对
+## M3 Pi adapter
 
-- 扫码或配对流程可用
+- Pi adapter 过同一套 conformance
+- UI 可切换 OMP / Pi，不支持的能力由能力表隐藏
+- 升级 harness 先跑 fixture 回放
+
+出口：同一 UI 对两种 harness 行为一致。
+
+## M4 mobile 经 relay
+
+- relay 隧道与配对
+- mobile 看到同一 session，审批所有权明确
 - 与 desktop 共享同一 `contracts/` 版本
 
 出口：真机完成配对与最小操作。

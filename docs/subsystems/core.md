@@ -1,0 +1,170 @@
+# core
+
+## 职责边界
+
+- 网关与会话宿主：持有 harness 子进程、session、事件流和 UI 请求。
+- 桌面窗口关闭后继续运行；desktop 只是本地客户端。
+- 对 desktop 走本机 IPC；对 mobile 走 relay 隧道。relay 只转发手机流量。
+- 把不同 harness 的协议归一成 workspace 模型；上层的 desktop / mobile 不接触 OMP 或 Pi 的原始帧。
+- 不渲染 UI，不承担公网入口，不解析 relay 的传输细节。
+
+## 组成
+
+```mermaid
+flowchart LR
+  D[desktop] <-->|local IPC| G[core gateway]
+  M[mobile] <-->|workspace over relay| R[relay]
+  R <-->|tunnel| G
+  G --> S[session manager]
+  G --> H[harness registry]
+  H --> A1[omp adapter]
+  H --> A2[pi adapter]
+  A1 <-->|stdio JSONL| O[omp process]
+  A2 <-->|stdio JSONL| P[pi process]
+  G --> T[transcript cache]
+  G --> U[UI router]
+```
+
+| 组件 | 负责 |
+| --- | --- |
+| session manager | session 记录、租约、启动/恢复/销毁、进程池 |
+| harness registry | `harnessId → adapter`，版本与能力声明 |
+| adapter | 启动进程、编码命令、解码帧、映射 transcript |
+| event normalizer | 把 harness 事件变成带 `seq` 的 workspace 事件 |
+| transcript cache | 从 native session 文件派生的消息索引，可重建 |
+| UI router | 把 `ui.requested` 派给有权的客户端，收答案，处理超时 |
+| transport gateway | 本地 IPC 与 relay 的接入、鉴权、快照与重连 |
+
+## 适配器契约
+
+每个 harness 一个 adapter，只做协议翻译，不做业务判断。
+
+```ts
+type HarnessAdapter = {
+  id: "omp" | "pi" | string;
+  capabilities: {
+    ui: Array<"select" | "confirm" | "input" | "editor" | "ask">;
+    hostTools: boolean;
+    subagents: boolean;
+    fork: boolean;
+    resume: boolean;
+  };
+  spawn(input: { cwd: string; sessionFile?: string; model?: string }): HarnessProcess;
+  encode(cmd: WorkspaceCommand): unknown[];
+  decode(frame: unknown): WorkspaceEvent[];
+  readTranscript(session: SessionRecord): Promise<WorkspaceMessage[]>;
+  dispose(): Promise<void>;
+};
+```
+
+adapter 的硬性要求：
+
+1. **不向上泄漏 harness 名称**。事件只能是 workspace 类型；`agent_settled` / `session_settled` 这类差异在 adapter 内消化。
+2. **协议版本自己协商**。OMP 的 `ready`、v1/v2 分片、Pi 的无 `ready`，都由 adapter 处理；上层只看到统一事件。
+3. **能力显式声明**。UI 方法、host tools、subagents、fork、resume 逐项声明；不支持的能力让上层隐藏入口，而不是运行时报错。
+4. **失败可归因**。解析失败、进程退出、协议不兼容，都转成 workspace `error`，附 `harnessId` 与原始帧摘要。
+5. **transcript 可重建**。native session 文件是事实源；adapter 负责映射成 workspace 消息。
+
+首批 adapter：
+
+| harness | 启动 | 关键差异 |
+| --- | --- | --- |
+| OMP | `omp --mode rpc-ui` | 先 `ready`；`ask` 要 `set_ask_dialog`；结束信号 `session_settled` |
+| Pi | `pi --mode rpc` | 无 `ready`；结束信号 `agent_settled`；命令与 entry 形状不同 |
+
+## Workspace 模型
+
+上层只认这些对象：`Session`、`Turn`、`Message`、`ToolCall`、`UIRequest`、`Usage`、`Error`。每个 session 的事件带单调递增 `seq`，客户端靠 `seq` 去重和补齐。
+
+核心事件：
+
+| 事件 | 含义 |
+| --- | --- |
+| `session.snapshot` | 重连或首次接入的完整状态，含 `seq` |
+| `turn.started` | 一轮开始；带 `turnId` |
+| `message.delta` | 流式文本/思考增量 |
+| `message.completed` | 权威消息，替换 delta 累积结果 |
+| `tool.started` / `tool.updated` / `tool.completed` | 工具卡片 |
+| `ui.requested` / `ui.resolved` | 需要人回答的对话框 |
+| `turn.settled` | 本轮已 yield，模型不再自动继续这一轮 |
+| `session.settled` | 没有排队、后台任务或子代理能再唤醒 session |
+| `error` | 可展示的失败，带 `retryable` |
+
+规则：
+
+- `message.delta` 只用于即时渲染；历史与复制一律用 `message.completed`。
+- `turn.settled` 与 `session.settled` 分开。前者对应 OMP `prompt_result` / Pi prompt 结果，后者对应 OMP `session_settled` / Pi `agent_settled` 加 core 自己的后台任务。
+- 大消息、长历史走分页或快照，不依赖单帧无限增长。
+- 客户端断线重连先拿 `session.snapshot`，再按 `seq` 续流。
+
+## 进程与 session
+
+- 一个活动 session 一个 harness 进程；进程池设上限，空闲超时回收。
+- `SessionRecord` 至少存：`id`、`harnessId`、`cwd`、`nativeSessionFile`、`model`、`title`、`createdAt`、`lastSeq`。
+- native session 文件是事实源；`transcript cache` 只是派生索引，损坏可重建。
+- 桌面关闭不结束 session；只有显式关闭或空闲回收才 dispose。
+- 同一 native session 同时只允许一个 core 持有，启动前查租约。
+- 进程异常退出：标记 session `disconnected`，保留 native 文件；下一次打开走 resume，不自动重放旧 turn。
+
+## UI 请求路由
+
+- adapter 把 harness 的 UI 请求转成 `ui.requested`，带方法、选项、超时和默认值。
+- 所有权顺序：已连接的 desktop → 允许审批的 mobile → 挂起等待 → 超时取 adapter 默认值。
+- 同一请求只接受第一个有效答案，重复答案忽略；关闭对话框发 `cancel`。
+- `secret` 输入不进 workspace 事件；OMP 的 secret 提示本身不支持 RPC，由 core 本地终端或桌面本地流程处理。
+- 审批类请求没有可用 UI 时 **fail closed**，不自动放行。
+- 挂起请求随 `session.snapshot` 重发；客户端重连不会丢对话框。
+
+## Host tools
+
+- 只有 `capabilities.hostTools` 为真的 adapter 才注册。
+- core 通过 `set_host_tools` 暴露工具；harness 的 `host_tool_call` 转成 workspace 请求，交给拥有该资源的客户端执行。
+- 调用带 `toolCallId`、超时与取消；客户端断线则取消并回错误，不让 harness 永久等待。
+- 工具参数与结果都按 workspace schema 校验；桌面 pane 能力（files/browser/terminal/screen）后续按此接入。
+- MVP 先不开放 host tools，避免第一版就引入跨端资源所有权问题。
+
+## 传输与背压
+
+- desktop：Unix socket / Windows named pipe，本地 token 鉴权；默认不开 TCP。
+- mobile：relay 隧道；配对后鉴权，只传 workspace 子集。
+- 两种传输都用 JSONL；单帧有上限，超出走分页或快照。
+- 每个客户端独立的有界发送队列；慢客户端降级为「只收快照」，不能阻塞 harness 读取。
+- relay 只做字节转发与连接管理，不解析 harness 帧，也不持有 session 状态。
+
+## 失败处理
+
+| 情况 | 行为 |
+| --- | --- |
+| harness 启动失败 | session 标记 `failed`，返回可读错误；不自动重试超过一次 |
+| 进程崩溃 | 标记 `disconnected`，保留 native 文件；恢复由用户或下一次打开触发 |
+| 帧解析失败 | 记录原始帧摘要，结束当前 turn，core 继续服务其他 session |
+| 协议版本不兼容 | adapter 拒绝启动，提示支持的版本；不降级猜测 |
+| UI 超时 | 发 `cancel`，按 adapter 默认值继续，并通知发起方 |
+| 客户端过慢 | 断开或降级为快照模式；不影响 session 运行 |
+| 重复 session | 租约拒绝第二个 core；不并发写同一 native 文件 |
+
+## 版本与测试
+
+- adapter 声明支持的 harness 版本范围；启动握手校验，未知版本拒绝。
+- 每个 adapter 一份 **conformance suite**：spawn、prompt、delta、tool、UI、abort、settle、resume、崩溃恢复。
+- 用 fake harness 二进制跑 CI，不依赖真实模型；真实 OMP/Pi 只做本地 smoke。
+- 保存脱敏的协议 fixture，升级 harness 后先跑回放，再改 adapter。
+- OMP 注意：`--mode rpc` 不带 `--no-ui` 仍可能发 `setWidget`，adapter 必须过滤未知 UI 帧。
+- Pi 注意：无 `ready`，adapter 启动后发一次 `get_state` 作为健康检查，再对外宣告 session ready。
+
+## 实施阶段
+
+| 阶段 | 内容 | 出口 |
+| --- | --- | --- |
+| P0 | workspace 契约、fake adapter、错误路径 | 不接真 harness 也能回放完整会话 |
+| P1 | OMP adapter 端到端 | 桌面能 prompt、流式渲染、abort、恢复 session、回答 `ask` |
+| P2 | Pi adapter + 双 adapter conformance | 同一 UI 切换 OMP/Pi，行为一致 |
+| P3 | mobile 经 relay 接入 | 手机看到同一 session，审批所有权明确 |
+| P4 | host tools / pane 桥接 | 工具调用可路由到桌面资源并安全取消 |
+
+## 怎么验证
+
+- `just check` 通过。
+- P0 后用 fake harness 跑：正常 turn、工具调用、UI 请求超时、进程崩溃、重连快照。
+- P1/P2 本地 smoke：真实 `omp --mode rpc-ui` 与 `pi --mode rpc` 各跑一轮 prompt，确认 delta、settle、abort、resume。
+- 每次升级 harness 版本，先跑 fixture 回放与 conformance，再更新能力表。

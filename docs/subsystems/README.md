@@ -5,9 +5,9 @@
 | 应用 | 页面 | 状态 |
 | --- | --- | --- |
 | desktop | `desktop.md` | 初版 |
+| core | `core.md` | 初版（含 harness adapter 方案） |
 | mobile | 待建 | 未开始 |
 | relay | 待建 | 未开始 |
-| core | 待建 | 未开始 |
 
 规则：
 

@@ -5,7 +5,8 @@
 - MyGo 桌面应用，运行在 macOS 12+、Windows 10/11、Linux（x64/arm64）。
 - 窗口可用系统 webview 加载网页，也可用 MyGo 原生 UI；同一应用可混合。
 - 负责桌面交互与本地能力：窗口、菜单、托盘、文件、通知。
-- 不承担长期在线；跨端连接经 `core` / `relay`。
+- core 持有 session 与 harness 进程；desktop 走本地 IPC，不经过 relay。
+- relay 只服务 mobile。
 
 ## 状态与数据
 

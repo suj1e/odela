@@ -1,9 +1,10 @@
 # relay
 
-跨网络中继服务，连接不可直连的两端。
+手机端跨网络中继：把 mobile 连接到 core，只转发 workspace 流量。
 
 - 技术栈：Go
-- 契约：`contracts/` 尚未定义；职责边界与拓扑待 ADR
+- 不解析 OMP / Pi 帧，不持有 session 状态
+- 契约：`contracts/` 尚未定义；配对与鉴权待 ADR
 - 状态：未开始
 
-不在此应用里放业务渲染或产品界面。
+desktop 不走 relay；窗口关闭后的存活由 core 负责。
