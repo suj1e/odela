@@ -20,7 +20,8 @@
 - 架构与边界：`docs/tech-design.md`
 - 本地开发：`DEVELOPMENT.md`
 - 参与贡献：`CONTRIBUTING.md`
-- MyGo 官方文档：https://mygo.run/zh/docs
+- 网站：独立仓库 https://github.com/suj1e/odela-website
+- 下载与发布产物：https://github.com/suj1e/odela-releases
 
 ## 状态
 

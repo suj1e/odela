@@ -22,6 +22,7 @@ MyGo 文档：https://mygo.run/zh/docs
 | 提 PR、判断能否合 | `CONTRIBUTING.md`、`REVIEW.md` |
 | 本地开发、构建、测试 | `DEVELOPMENT.md` |
 | 跑命令 / 加 recipe | `justfile`、`DEVELOPMENT.md`、`docs/milestones/m1.md` |
+| 改网站 / 下载页 | `suj1e/odela-website`（独立仓库） |
 | 改协议、事件、错误码 | `contracts/README.md` |
 | 发布、回滚、事故处置 | `docs/runbooks/`、`docs/release.md` |
 | 决定下一件做什么 | `docs/roadmap.md`、`docs/status.md` |
@@ -32,7 +33,7 @@ MyGo 文档：https://mygo.run/zh/docs
 - `apps`：desktop / mobile / relay / core
 - `contracts/`：OpenAPI + JSON Schema + examples；只给 apps 用
 - `docs/`：需求、架构、子系统、决策、手册；入口 `docs/README.md`
-- `website/`：M1 静态站（Astro + Starlight，GitHub Pages / `odela.beer`）
+- 网站：独立仓库 `suj1e/odela-website`，不在本仓库
 - `scripts/`：check-docs / check-layout / check-go / contracts
 - `justfile`：唯一命令入口；`just check` 是门禁，`just --list` 看全部
 - `LESSONS.md` / `REVIEW.md` / `CONTRIBUTING.md` / `DEVELOPMENT.md`：事故、评审、PR、本地开发

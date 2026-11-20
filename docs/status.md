@@ -8,7 +8,8 @@
 | 编码规范与布局检查 | 已建立 |
 | 应用配置 | `mygo.json` + 图标已建立 |
 | 契约 v1 | workspace/control 已完成，bundle + 生成 + examples 校验通过 |
-| Website | 未开始（M1 交付；Astro + Starlight，GitHub Pages） |
+| Website | `odela-website` 仓库已建；站点未开始（M1 交付；Astro + Starlight，GitHub Pages） |
+| Releases | `odela-releases` 仓库已建；暂无产物 |
 | `just check` | 可用（文档 + 布局 + Go module） |
 | CI | 已配置，billing 阻塞 |
 | 分支保护 | 待配置 |
