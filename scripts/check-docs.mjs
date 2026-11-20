@@ -24,7 +24,7 @@ const required = [
   "apps/mobile/README.md",
   "apps/relay/README.md",
   "apps/core/README.md",
-  "docs/requirements.md",
+  "docs/README.md",
   "docs/scope.md",
   "docs/tech-design.md",
   "docs/coding-standard.md",

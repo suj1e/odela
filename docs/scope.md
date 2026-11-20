@@ -1,10 +1,21 @@
 # 范围
 
-本页是范围边界的单一事实源：先定不做什么，再定怎么做。范围变化先改这里，再改 `docs/roadmap.md` 和代码。
+本页只写产品边界、核心需求和应用职责。里程碑见 `roadmap.md`，M1 细节见 `milestones/m1.md`。
 
 ## 一句话
 
 odela 是以 MyGo 桌面端为入口、由 core 托管多个 agent harness、手机经 relay 接入的工作台。
+
+## 核心需求
+
+1. **本地优先**：desktop 走 core 的本地 IPC，不经过 relay；只有 mobile 走 relay。
+2. **多 harness**：OMP 与 Pi 首批接入；新增 harness 只加 adapter，不改 desktop / mobile。
+3. **窗口关闭后继续**：core 持有 session 与 harness 进程，重开桌面能接上。
+4. **协议单一事实源**：跨端类型只来自 `contracts/`；harness 原始帧不出 core。
+5. **安全默认**：审批没有可用 UI 时 fail closed；密钥进系统凭据存储；第三方页面按 untrusted 处理。
+6. **可验证**：`just check` + adapter conformance + 本地 smoke，不靠口头「跑过了」。
+7. **Agent 可控**：`odela` CLI 暴露语义命令；OMP / Pi 通过 shell 发现并控制 pane，不依赖坐标点击。
+8. **发布口径**：界面默认中文；License MIT；遥测默认关，崩溃报告 opt-in。
 
 ## 应用边界
 
@@ -13,45 +24,20 @@ odela 是以 MyGo 桌面端为入口、由 core 托管多个 agent harness、手
 | desktop | MyGo 客户端；chat、panes、审批、设置 | 不持有 session；不直接连 harness |
 | core | 网关与会话宿主；持有 harness 进程、session、事件流 | 不渲染 UI；不解析 relay 传输细节 |
 | relay | 手机端隧道 | 不承载 desktop；不解析 harness 帧；不存 session |
-| mobile | 配对、会话、审批、远程使用 | M2 起复制桌面常用子集 |
+| mobile | 配对、会话、审批、远程使用 | 不复制桌面全部能力 |
 
-## M1 / 0.1.0 范围
+## 全局不做
 
-M1 的目标是 0.1.0 公开发布，只做本地桌面核心：**mobile、relay、remote machines、screen、配对都在 M2。**
-
-### 做
-
-- Core：gateway / session host、OMP + Pi adapter、workspace 协议、持久化/恢复/重连、UI 路由、host tools。
-- Desktop：纯原生 UI，shell + 内置 panes；browser pane 用 `ui.WebView`（untrusted），按标准浏览器做（多标签、历史、下载、查找、缩放）；三栏壳、spaces/sessions、agent 状态、chat（流式、工具卡、审批）、composer（模型/思考/context/附件/slash）、files（可编辑保存）/terminal pane、多 pane 调整。
-- CLI：`odela --skills` 能力清单；pane / browser / files 命令（含 tabs/history、click/fill/snapshot/screenshot）；本机 socket + token；OMP / Pi 可直接调。
-- Settings：常规、外观、alerts；updates 随签名后置。
-- Onboarding；未签名安装包、崩溃恢复；macOS / Windows / Linux；界面默认中文；License MIT；遥测默认关。
-- OMP / Pi 两套 conformance 与真实 smoke。
-
-### 不做
-
-- mobile、relay、remote machines、screen、配对；语音转文字（M2）。
-- 签名、公证、自动更新（M1 之后）。
-- 主界面不做网页窗口、HTML 前端或 Bun 构建；browser pane 例外。
 - 不实现 agent 循环、模型推理、工具运行时；用 OMP / Pi。
 - 不 fork MyGo。
 - 不把 OMP / Pi 协议直接暴露给 desktop / mobile。
-- M1 不做多用户、团队权限、云端多租户。
-
-## 里程碑边界
-
-| 里程碑 | 主题 | 发布 |
-| --- | --- | --- |
-| M1 | 本地桌面核心：除 mobile/relay/remote/screen/配对 外 | 0.1.0 公开发布 |
-| M2 | 手机、远程与中继：mobile + relay + remote machines + screen + 配对 | 0.2.0 公开发布 |
-| M3 | 扩展与补齐 | 0.3.0 |
-| M4 | 稳定与 1.0 | 1.0.0 |
-
-里程碑决定范围，版本号是发布结果；M1 内不再按版本切。每版完整范围、依赖顺序与出口见 `docs/roadmap.md`。
+- 不做 UI mods 或第三方 UI 扩展。
+- relay 不做通用 VPN，不承载 desktop。
+- 不做多用户、团队权限、云端多租户。
 
 ## 范围变更
 
-新增以下任一项，先写 ADR，再改本页与 roadmap，最后动代码：
+新增以下任一项，先写 ADR，再改本页与 `roadmap.md`，最后动代码：
 
 - 新应用、新平台、新 harness。
 - 新网络边界或远程访问方式。

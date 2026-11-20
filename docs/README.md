@@ -1,0 +1,25 @@
+# 文档
+
+一个关注点一个源；其他文档只链接，不复制。
+
+| 问题 | 唯一来源 |
+| --- | --- |
+| 产品边界、核心需求、应用职责 | `scope.md` |
+| 里程碑、版本发布、阶段性结果 | `roadmap.md` |
+| M1 范围、验收、执行波次、justfile | `milestones/m1.md` |
+| 当前做到哪 | `status.md` |
+| 架构、模块边界、数据流 | `tech-design.md` |
+| 应用契约 | `subsystems/` |
+| 方向性决策 | `decisions/` |
+| 跨端协议 | `../contracts/README.md` |
+| 编码规范与文件边界 | `coding-standard.md` |
+| 发布记录与规则 | `release.md` |
+| 发布、回滚、事故步骤 | `runbooks/` |
+| 限时验证 | `spikes/` |
+
+## 规则
+
+- 一个事实只写一处；其他文档用链接。
+- 范围变化先改 `scope.md`；里程碑变化改 `roadmap.md`；M1 执行变化改 `milestones/m1.md`。
+- 新增文档先登记到本表，再被其他文档引用。
+- 文档里的旧结论被新决定取代时，改源文件；不要在两处各留一半。
