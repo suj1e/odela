@@ -27,6 +27,6 @@
 
 ## 后果
 
-- 工具链要求 Go 1.27+；Web 前端另需 Bun。
+- 桌面端不使用 cgo；iOS/Android 是例外，需要 Xcode / NDK 与 cgo。
 - 桌面端能力受 MyGo 插件生态约束。
 - 原生 UI 与 webview 可以混用，窗口形态按场景选择。

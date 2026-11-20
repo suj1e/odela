@@ -9,7 +9,7 @@
 | just | 最新 | 唯一命令入口 |
 | gh | 最新 | PR、发布、`just status` |
 
-MyGo 不使用 cgo，不需要 C 工具链。装好 MyGo CLI 后运行 `mygo doctor` 检查环境。
+MyGo 桌面端不使用 cgo，不需要 C 工具链。手机端是例外：iOS 用 Xcode 的 clang 链接，Android 用 NDK 构建，两者都需要 cgo。装好 MyGo CLI 后运行 `mygo doctor` 检查环境。
 
 ## 命令
 

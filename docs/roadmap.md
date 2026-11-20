@@ -13,6 +13,7 @@
 
 ## M1 desktop 最小可运行
 
+- 确定 UI 形态（原生 / webview / 混合），做一个 pane 原型
 - MyGo 应用能启动，有窗口与基本导航
 - `dev` / `test` / `release` 进 justfile
 - `docs/subsystems/desktop.md` 契约稳定

@@ -44,6 +44,7 @@ mobile  ── relay 隧道 ─────────────┘
 ## 未定
 
 - 桌面端窗口形态（webview / 原生 UI / 混合）与首个切片。
+- core 的宿主形态：独立 daemon，还是 MyGo 托盘应用；前者不依赖 GUI，后者需要 `Power.KeepRunning`。
 - relay 是否也复用于远程 desktop；当前只按手机流量设计。
 - 移动端与 core 的配对协议、鉴权与端到端加密。
 - host tools 的资源所有权：哪些工具由 core 执行，哪些必须回到 desktop。

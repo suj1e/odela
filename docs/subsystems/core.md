@@ -8,6 +8,13 @@
 - 把不同 harness 的协议归一成 workspace 模型；上层的 desktop / mobile 不接触 OMP 或 Pi 的原始帧。
 - 不渲染 UI，不承担公网入口，不解析 relay 的传输细节。
 
+## 宿主形态
+
+- 默认是独立的 headless Go 服务：不渲染 UI，不依赖 MyGo，窗口关闭与它无关。
+- 可选打包成 MyGo 托盘应用；窗口全关时用 `mygo.Power.KeepRunning` 阻止 macOS App Nap，托盘图标本身也算可见窗口。
+- 不要把 core 塞进 desktop 进程：desktop 退出会连带 session，违背「窗口关了东西还在」。
+- 首个版本建议独立 daemon + 可选托盘控制面；core 的崩溃/重启不影响 relay 自身。
+
 ## 组成
 
 ```mermaid
