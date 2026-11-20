@@ -37,17 +37,18 @@ odela 是以 MyGo 桌面端为入口、由 core 托管多个 agent harness、手
 - 首版不做远程 desktop；需要时另写 ADR。
 - mobile 首版不做桌面全部 panes。
 
-## 阶段边界
+## 版本边界
 
-| 阶段 | 范围 | 出口 |
+| 版本 | 主题 | 边界 |
 | --- | --- | --- |
-| M0 | 仓库骨架、规范、检查 | `just check` 绿，CI 与分支保护生效 |
-| M1 | desktop 壳：UI 形态、窗口、导航 | 至少一个平台完成启动/交互/退出冒烟 |
-| M2 | core + OMP + 本地 IPC | 关掉桌面窗口，session 还在，重开能接上 |
-| M3 | Pi adapter + conformance | 同一 UI 可切换 OMP / Pi，行为一致 |
-| M4 | mobile 经 relay 配对与审批 | 真机完成配对与最小操作 |
+| 0.1.0 | 本地 alpha | 仅 OMP；desktop + core；macOS / Windows dev build |
+| 0.2.0 | 双 harness | 加 Pi；不改 desktop / mobile 协议 |
+| 0.3.0 | 手机接入 | 加 relay 与 mobile；relay 只服务手机 |
+| 0.4.0 | 工作区深度 | 多 pane、browser、diff、附件、slash |
+| 0.5.0 | 远程与自动化 | remote machines、screen、host tools、ACP fallback |
+| 1.0.0 | 公开发布 | 签名、更新、Linux、稳定契约 |
 
-任务与细节见 `docs/roadmap.md`。
+每版的范围、出口与不做项见 `docs/roadmap.md`。任务拆分在版本启动时再做，不提前写进当前 PR。
 
 ## 范围变更
 
