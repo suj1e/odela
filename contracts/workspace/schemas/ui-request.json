@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/ui-request.json",
+  "title": "UiRequest",
+  "description": "Question routed from the harness to a client with approval rights.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "sessionId", "method", "title", "createdAt"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "turnId": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string",
+      "enum": ["select", "confirm", "input", "editor", "ask"],
+      "x-enum-varnames": [
+        "UiMethodSelect",
+        "UiMethodConfirm",
+        "UiMethodInput",
+        "UiMethodEditor",
+        "UiMethodAsk"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message": {
+      "type": "string"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "$ref": "ui-option.json"
+      }
+    },
+    "defaultValue": {
+      "type": "string"
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

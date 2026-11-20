@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/control/v1/interactive-element.json",
+  "title": "InteractiveElement",
+  "description": "An element addressable from the CLI by DOM ref, never by coordinate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ref", "role", "name", "tag"],
+  "properties": {
+    "ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable selector or accessibility reference accepted by click/fill."
+    },
+    "role": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "tag": {
+      "type": "string"
+    },
+    "value": {
+      "type": "string"
+    }
+  }
+}

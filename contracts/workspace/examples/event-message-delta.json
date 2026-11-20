@@ -1,0 +1,10 @@
+{
+  "type": "message.delta",
+  "protocolVersion": "1",
+  "seq": 14,
+  "sessionId": "ses_1",
+  "turnId": "turn_1",
+  "messageId": "msg_1",
+  "part": "text",
+  "delta": "Opening "
+}

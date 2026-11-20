@@ -1,0 +1,6 @@
+{
+  "name": "path",
+  "type": "path",
+  "required": true,
+  "description": "Absolute path inside the opened workspace."
+}

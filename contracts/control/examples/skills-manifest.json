@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1",
+  "appVersion": "0.1.0",
+  "running": true,
+  "commands": [
+    {
+      "name": "browser.open",
+      "summary": "Open a URL in a new browser tab",
+      "category": "browser",
+      "permission": "control",
+      "args": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "description": "http or https URL."
+        }
+      ]
+    },
+    {
+      "name": "files.open",
+      "summary": "Open a file in the files pane",
+      "category": "files",
+      "permission": "control",
+      "args": [
+        {
+          "name": "path",
+          "type": "path",
+          "required": true,
+          "description": "Absolute path inside the opened workspace."
+        }
+      ]
+    }
+  ]
+}

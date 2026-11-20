@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/command-abort.json",
+  "title": "CommandAbort",
+  "description": "Abort the active turn or a named turn.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["abort"],
+      "x-enum-varnames": ["CommandTypeAbort"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "turnId": {
+      "type": "string",
+      "description": "Turn to abort; the active turn when omitted."
+    }
+  }
+}

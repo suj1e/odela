@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/session.json",
+  "title": "Session",
+  "description": "Session record owned by core.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "harnessId", "cwd", "status", "createdAt", "lastSeq"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "harnessId": {
+      "$ref": "harness-id.json"
+    },
+    "cwd": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["running", "idle", "failed", "disconnected"],
+      "x-enum-varnames": [
+        "SessionStatusRunning",
+        "SessionStatusIdle",
+        "SessionStatusFailed",
+        "SessionStatusDisconnected"
+      ]
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "lastSeq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "nativeSessionFile": {
+      "type": "string",
+      "description": "Harness-native session file used for resume. Null when the harness keeps no file."
+    }
+  }
+}

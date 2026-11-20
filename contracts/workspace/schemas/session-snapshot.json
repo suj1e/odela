@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/session-snapshot.json",
+  "title": "SessionSnapshot",
+  "description": "Complete resumable session state sent on first attach and after reconnect.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["session", "seq", "messages", "tools", "uiRequests"],
+  "properties": {
+    "session": {
+      "$ref": "session.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Sequence number the snapshot is current through."
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "$ref": "message.json"
+      }
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "$ref": "tool.json"
+      }
+    },
+    "uiRequests": {
+      "type": "array",
+      "description": "Requests still waiting for an answer; resent so reconnect never loses a dialog.",
+      "items": {
+        "$ref": "ui-request.json"
+      }
+    },
+    "activeTurnId": {
+      "type": "string"
+    }
+  }
+}

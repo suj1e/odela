@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/control/v1/eval-result.json",
+  "title": "EvalResult",
+  "description": "Result of `browser eval`. Runs in the page context only and cannot reach application bindings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["value"],
+  "properties": {
+    "value": {
+      "description": "JSON-serializable value returned by the page script."
+    }
+  }
+}

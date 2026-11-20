@@ -1,0 +1,11 @@
+{
+  "type": "ui.resolved",
+  "protocolVersion": "1",
+  "seq": 20,
+  "sessionId": "ses_1",
+  "requestId": "ui_1",
+  "resolution": "answered",
+  "answer": {
+    "choice": "allow"
+  }
+}

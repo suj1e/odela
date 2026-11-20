@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/command-session-list.json",
+  "title": "CommandSessionList",
+  "description": "List sessions known to core.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["session.list"],
+      "x-enum-varnames": ["CommandTypeSessionList"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "cwd": {
+      "type": "string",
+      "description": "Only list sessions rooted at this working directory."
+    }
+  }
+}

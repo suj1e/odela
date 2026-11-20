@@ -1,0 +1,14 @@
+{
+  "name": "browser.open",
+  "summary": "Open a URL in a new browser tab",
+  "category": "browser",
+  "permission": "control",
+  "args": [
+    {
+      "name": "url",
+      "type": "string",
+      "required": true,
+      "description": "http or https URL."
+    }
+  ]
+}

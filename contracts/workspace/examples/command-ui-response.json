@@ -1,0 +1,11 @@
+{
+  "id": "cmd_6",
+  "type": "ui.response",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "requestId": "ui_1",
+  "action": "submit",
+  "value": {
+    "choice": "allow"
+  }
+}

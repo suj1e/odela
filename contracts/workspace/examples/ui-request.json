@@ -1,0 +1,21 @@
+{
+  "id": "ui_1",
+  "sessionId": "ses_1",
+  "turnId": "turn_1",
+  "method": "select",
+  "title": "Allow browser navigation?",
+  "message": "The agent wants to open https://example.com.",
+  "options": [
+    {
+      "value": "allow",
+      "label": "Allow"
+    },
+    {
+      "value": "deny",
+      "label": "Deny"
+    }
+  ],
+  "defaultValue": "deny",
+  "timeoutMs": 30000,
+  "createdAt": "2026-11-20T10:00:03Z"
+}

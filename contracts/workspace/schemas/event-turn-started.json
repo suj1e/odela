@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/event-turn-started.json",
+  "title": "EventTurnStarted",
+  "description": "A new turn started.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "turnId", "startedAt"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["turn.started"],
+      "x-enum-varnames": ["EventTypeTurnStarted"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "turnId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

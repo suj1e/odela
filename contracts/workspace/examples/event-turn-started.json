@@ -1,0 +1,8 @@
+{
+  "type": "turn.started",
+  "protocolVersion": "1",
+  "seq": 13,
+  "sessionId": "ses_1",
+  "turnId": "turn_1",
+  "startedAt": "2026-11-20T10:00:00Z"
+}

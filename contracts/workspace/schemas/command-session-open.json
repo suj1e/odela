@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/command-session-open.json",
+  "title": "CommandSessionOpen",
+  "description": "Open a new session or resume a harness-native one.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "harnessId", "cwd"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["session.open"],
+      "x-enum-varnames": ["CommandTypeSessionOpen"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "harnessId": {
+      "$ref": "harness-id.json"
+    },
+    "cwd": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "sessionFile": {
+      "type": "string",
+      "description": "Harness-native session file to resume instead of starting fresh."
+    }
+  }
+}

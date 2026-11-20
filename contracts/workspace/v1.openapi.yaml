@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: Odela Workspace Protocol
+  version: 1.0.0
+  description: |
+    Logical contract between core and its workspace clients (desktop, and later
+    mobile via relay). The wire transport is local IPC using one JSON object per
+    line; the HTTP paths below only name request/response and event frames.
+
+    Commands and events carry a `type` discriminator. Responses carry an `ok`
+    envelope with a stable error code. Every frame carries `protocolVersion`.
+  license:
+    name: Apache-2.0
+    url: https://github.com/odela-dev/odela/blob/main/LICENSE
+servers:
+  - url: local://workspace/v1
+    description: Logical boundary; frames travel over local IPC, not HTTP.
+security: []
+paths:
+  /rpc:
+    post:
+      summary: Send one workspace command and receive its response
+      description: |
+        Request body is a `Command`; response body is a `Response`. Frames are
+        correlated by `id`. Events are delivered out of band as `Event` frames
+        in the same direction (core to client).
+      operationId: sendCommand
+      tags:
+        - rpc
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Command'
+      responses:
+        '200':
+          description: Command response envelope; `ok` distinguishes success from failure.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/response.json
+        '400':
+          description: Frame could not be decoded as a command.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/error.json
+components:
+  schemas:
+    Command:
+      title: Command
+      description: Discriminated workspace command union.
+      oneOf:
+        - $ref: ./schemas/command-session-open.json
+        - $ref: ./schemas/command-session-list.json
+        - $ref: ./schemas/command-session-get.json
+        - $ref: ./schemas/command-prompt.json
+        - $ref: ./schemas/command-abort.json
+        - $ref: ./schemas/command-ui-response.json
+        - $ref: ./schemas/command-model-set.json
+        - $ref: ./schemas/command-thinking-set.json
+      discriminator:
+        propertyName: type
+        mapping:
+          session.open: ./schemas/command-session-open.json
+          session.list: ./schemas/command-session-list.json
+          session.get: ./schemas/command-session-get.json
+          prompt: ./schemas/command-prompt.json
+          abort: ./schemas/command-abort.json
+          ui.response: ./schemas/command-ui-response.json
+          model.set: ./schemas/command-model-set.json
+          thinking.set: ./schemas/command-thinking-set.json
+    Event:
+      title: Event
+      description: Discriminated workspace event union, ordered by `seq`.
+      oneOf:
+        - $ref: ./schemas/event-session-snapshot.json
+        - $ref: ./schemas/event-turn-started.json
+        - $ref: ./schemas/event-turn-settled.json
+        - $ref: ./schemas/event-message-delta.json
+        - $ref: ./schemas/event-message-completed.json
+        - $ref: ./schemas/event-tool-started.json
+        - $ref: ./schemas/event-tool-updated.json
+        - $ref: ./schemas/event-tool-completed.json
+        - $ref: ./schemas/event-ui-requested.json
+        - $ref: ./schemas/event-ui-resolved.json
+        - $ref: ./schemas/event-session-settled.json
+        - $ref: ./schemas/event-error.json
+      discriminator:
+        propertyName: type
+        mapping:
+          session.snapshot: ./schemas/event-session-snapshot.json
+          turn.started: ./schemas/event-turn-started.json
+          turn.settled: ./schemas/event-turn-settled.json
+          message.delta: ./schemas/event-message-delta.json
+          message.completed: ./schemas/event-message-completed.json
+          tool.started: ./schemas/event-tool-started.json
+          tool.updated: ./schemas/event-tool-updated.json
+          tool.completed: ./schemas/event-tool-completed.json
+          ui.requested: ./schemas/event-ui-requested.json
+          ui.resolved: ./schemas/event-ui-resolved.json
+          session.settled: ./schemas/event-session-settled.json
+          error: ./schemas/event-error.json

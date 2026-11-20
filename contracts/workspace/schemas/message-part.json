@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/message-part.json",
+  "title": "MessagePart",
+  "description": "One ordered content part of a message.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["text", "thinking", "tool"],
+      "x-enum-varnames": ["MessagePartTypeText", "MessagePartTypeThinking", "MessagePartTypeTool"]
+    },
+    "text": {
+      "type": "string",
+      "description": "Text or thinking content for text and thinking parts."
+    },
+    "toolCallId": {
+      "type": "string",
+      "description": "Tool call reference for tool parts."
+    }
+  }
+}

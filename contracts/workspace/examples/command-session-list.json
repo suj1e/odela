@@ -1,0 +1,6 @@
+{
+  "id": "cmd_2",
+  "type": "session.list",
+  "protocolVersion": "1",
+  "cwd": "/home/user/project"
+}

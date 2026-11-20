@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/control/v1/pane.json",
+  "title": "Pane",
+  "description": "A shell pane as reported by `pane list`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "title", "focused", "visible"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["chat", "browser", "files", "terminal"],
+      "x-enum-varnames": [
+        "PaneKindChat",
+        "PaneKindBrowser",
+        "PaneKindFiles",
+        "PaneKindTerminal"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "focused": {
+      "type": "boolean"
+    },
+    "visible": {
+      "type": "boolean"
+    }
+  }
+}

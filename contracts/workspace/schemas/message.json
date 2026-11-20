@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/message.json",
+  "title": "Message",
+  "description": "Authoritative transcript message. Streaming deltas are not messages.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "sessionId", "role", "parts", "createdAt"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "turnId": {
+      "type": "string",
+      "description": "Turn that produced the message, when it belongs to one."
+    },
+    "role": {
+      "type": "string",
+      "enum": ["user", "assistant", "tool", "system"],
+      "x-enum-varnames": [
+        "MessageRoleUser",
+        "MessageRoleAssistant",
+        "MessageRoleTool",
+        "MessageRoleSystem"
+      ]
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "$ref": "message-part.json"
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

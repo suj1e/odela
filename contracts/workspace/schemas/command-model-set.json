@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/command-model-set.json",
+  "title": "CommandModelSet",
+  "description": "Select the model used by the session.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "model"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["model.set"],
+      "x-enum-varnames": ["CommandTypeModelSet"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

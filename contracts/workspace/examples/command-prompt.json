@@ -1,0 +1,7 @@
+{
+  "id": "cmd_4",
+  "type": "prompt",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "text": "Open https://example.com in the browser pane."
+}

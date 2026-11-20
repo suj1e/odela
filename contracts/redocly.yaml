@@ -1,0 +1,10 @@
+extends:
+  - recommended
+rules:
+  # The contract schemas are standalone JSON Schema documents: `$schema` and
+  # `$id` are required there even though OpenAPI 3.0 schema objects do not
+  # declare them. Keep the rest of struct validation on.
+  struct: off
+  # Event schemas are components-only by design (events travel on the same
+  # JSONL stream, not over an HTTP path).
+  no-unused-components: off

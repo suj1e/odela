@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/harness-id.json",
+  "title": "HarnessId",
+  "description": "Harness adapter identifier. New adapters are additive.",
+  "type": "string",
+  "enum": ["omp", "pi"],
+  "x-enum-varnames": ["HarnessIdOmp", "HarnessIdPi"]
+}

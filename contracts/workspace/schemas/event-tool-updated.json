@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/event-tool-updated.json",
+  "title": "EventToolUpdated",
+  "description": "A running tool call changed state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "tool"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["tool.updated"],
+      "x-enum-varnames": ["EventTypeToolUpdated"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tool": {
+      "$ref": "tool.json"
+    }
+  }
+}

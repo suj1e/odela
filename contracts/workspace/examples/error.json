@@ -1,0 +1,7 @@
+{
+  "code": "timeout",
+  "message": "The UI request timed out; the adapter default was used.",
+  "retryable": false,
+  "harnessId": "omp",
+  "sessionId": "ses_1"
+}

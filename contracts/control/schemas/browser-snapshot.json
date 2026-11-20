@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/control/v1/browser-snapshot.json",
+  "title": "BrowserSnapshot",
+  "description": "Page structure returned by `browser snapshot`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["url", "title", "elements"],
+  "properties": {
+    "url": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "$ref": "interactive-element.json"
+      }
+    }
+  }
+}

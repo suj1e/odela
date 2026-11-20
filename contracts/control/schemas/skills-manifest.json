@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/control/v1/skills-manifest.json",
+  "title": "SkillsManifest",
+  "description": "Machine-readable output of `odela --skills --json`. Available without the app running.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "appVersion", "running", "commands"],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "enum": ["1"],
+      "x-enum-varnames": ["SkillsSchemaVersionV1"]
+    },
+    "appVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "running": {
+      "type": "boolean"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "$ref": "skills-command.json"
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "error",
+  "protocolVersion": "1",
+  "seq": 22,
+  "sessionId": "ses_1",
+  "turnId": "turn_1",
+  "error": {
+    "code": "harness_crashed",
+    "message": "The harness process exited unexpectedly.",
+    "retryable": true,
+    "harnessId": "omp",
+    "sessionId": "ses_1",
+    "details": {
+      "signal": "SIGKILL"
+    }
+  }
+}

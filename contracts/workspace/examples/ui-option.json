@@ -1,0 +1,5 @@
+{
+  "value": "allow",
+  "label": "Allow for this session",
+  "description": "Runs the requested browser action without asking again this session."
+}

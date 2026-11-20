@@ -1,0 +1,11 @@
+{
+  "id": "cmd_9",
+  "ok": false,
+  "protocolVersion": "1",
+  "error": {
+    "code": "not_found",
+    "message": "No session with id ses_404.",
+    "retryable": false,
+    "sessionId": "ses_404"
+  }
+}

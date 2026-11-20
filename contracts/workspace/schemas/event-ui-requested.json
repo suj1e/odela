@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/event-ui-requested.json",
+  "title": "EventUiRequested",
+  "description": "A harness question is waiting for an authorized client.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "request"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["ui.requested"],
+      "x-enum-varnames": ["EventTypeUiRequested"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "request": {
+      "$ref": "ui-request.json"
+    }
+  }
+}

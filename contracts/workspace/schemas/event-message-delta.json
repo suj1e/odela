@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/event-message-delta.json",
+  "title": "EventMessageDelta",
+  "description": "Streaming text or thinking increment. Use only for live rendering, never for history.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "turnId", "messageId", "part", "delta"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["message.delta"],
+      "x-enum-varnames": ["EventTypeMessageDelta"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "turnId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "part": {
+      "type": "string",
+      "enum": ["text", "thinking"],
+      "x-enum-varnames": ["MessageDeltaPartText", "MessageDeltaPartThinking"]
+    },
+    "delta": {
+      "type": "string"
+    }
+  }
+}

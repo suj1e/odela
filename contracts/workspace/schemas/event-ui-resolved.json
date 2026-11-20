@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/event-ui-resolved.json",
+  "title": "EventUiResolved",
+  "description": "A UI request was answered, cancelled, timed out or defaulted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "requestId", "resolution"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["ui.resolved"],
+      "x-enum-varnames": ["EventTypeUiResolved"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resolution": {
+      "type": "string",
+      "enum": ["answered", "cancelled", "timeout", "default"],
+      "x-enum-varnames": [
+        "UiResolutionAnswered",
+        "UiResolutionCancelled",
+        "UiResolutionTimeout",
+        "UiResolutionDefault"
+      ]
+    },
+    "answer": {
+      "type": "object",
+      "description": "Submitted answer, when the request was answered.",
+      "additionalProperties": true
+    }
+  }
+}

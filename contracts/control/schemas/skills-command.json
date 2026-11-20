@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/control/v1/skills-command.json",
+  "title": "SkillsCommand",
+  "description": "One command advertised by `odela --skills`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "summary", "category", "permission", "args"],
+  "properties": {
+    "name": {
+      "$ref": "control-command-name.json"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "enum": ["pane", "browser", "files"],
+      "x-enum-varnames": [
+        "SkillsCategoryPane",
+        "SkillsCategoryBrowser",
+        "SkillsCategoryFiles"
+      ]
+    },
+    "permission": {
+      "type": "string",
+      "enum": ["read", "control"],
+      "x-enum-varnames": ["SkillsPermissionRead", "SkillsPermissionControl"]
+    },
+    "args": {
+      "type": "array",
+      "items": {
+        "$ref": "skills-arg.json"
+      }
+    }
+  }
+}

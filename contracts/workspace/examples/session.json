@@ -1,0 +1,10 @@
+{
+  "id": "ses_1",
+  "harnessId": "omp",
+  "cwd": "/home/user/project",
+  "model": "default",
+  "title": "Browser check",
+  "status": "idle",
+  "createdAt": "2026-11-20T09:59:00Z",
+  "lastSeq": 12
+}

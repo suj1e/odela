@@ -1,0 +1,9 @@
+{
+  "id": "cmd_1",
+  "type": "session.open",
+  "protocolVersion": "1",
+  "harnessId": "omp",
+  "cwd": "/home/user/project",
+  "model": "default",
+  "title": "Browser check"
+}

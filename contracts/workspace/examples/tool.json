@@ -1,0 +1,15 @@
+{
+  "id": "tool_1",
+  "sessionId": "ses_1",
+  "turnId": "turn_1",
+  "name": "browser.open",
+  "status": "completed",
+  "input": {
+    "url": "https://example.com"
+  },
+  "result": {
+    "tabId": "tab_1"
+  },
+  "startedAt": "2026-11-20T10:00:01Z",
+  "completedAt": "2026-11-20T10:00:02Z"
+}

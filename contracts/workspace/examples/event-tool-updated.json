@@ -1,0 +1,20 @@
+{
+  "type": "tool.updated",
+  "protocolVersion": "1",
+  "seq": 17,
+  "sessionId": "ses_1",
+  "tool": {
+    "id": "tool_1",
+    "sessionId": "ses_1",
+    "turnId": "turn_1",
+    "name": "browser.open",
+    "status": "running",
+    "input": {
+      "url": "https://example.com"
+    },
+    "result": {
+      "loaded": true
+    },
+    "startedAt": "2026-11-20T10:00:01Z"
+  }
+}

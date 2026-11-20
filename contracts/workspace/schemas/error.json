@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/error.json",
+  "title": "Error",
+  "description": "Stable, displayable workspace failure. Codes are public API and must not be renamed without a version bump.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "message", "retryable"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "Stable machine-readable error code.",
+      "enum": [
+        "bad_request",
+        "unauthorized",
+        "forbidden",
+        "not_found",
+        "conflict",
+        "unsupported",
+        "protocol_unsupported",
+        "harness_unavailable",
+        "harness_crashed",
+        "timeout",
+        "cancelled",
+        "internal"
+      ],
+      "x-enum-varnames": [
+        "ErrorCodeBadRequest",
+        "ErrorCodeUnauthorized",
+        "ErrorCodeForbidden",
+        "ErrorCodeNotFound",
+        "ErrorCodeConflict",
+        "ErrorCodeUnsupported",
+        "ErrorCodeProtocolUnsupported",
+        "ErrorCodeHarnessUnavailable",
+        "ErrorCodeHarnessCrashed",
+        "ErrorCodeTimeout",
+        "ErrorCodeCancelled",
+        "ErrorCodeInternal"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable summary safe to show in the UI."
+    },
+    "retryable": {
+      "type": "boolean",
+      "description": "Whether the caller may retry the failed operation without changing input."
+    },
+    "harnessId": {
+      "type": "string",
+      "description": "Adapter that produced the error, when known."
+    },
+    "sessionId": {
+      "type": "string",
+      "description": "Session the error belongs to, when known."
+    },
+    "details": {
+      "type": "object",
+      "description": "Additional machine-readable context. Must not contain secrets.",
+      "additionalProperties": true
+    }
+  }
+}

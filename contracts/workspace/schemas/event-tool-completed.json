@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/event-tool-completed.json",
+  "title": "EventToolCompleted",
+  "description": "A tool call finished.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "tool"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["tool.completed"],
+      "x-enum-varnames": ["EventTypeToolCompleted"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tool": {
+      "$ref": "tool.json"
+    }
+  }
+}

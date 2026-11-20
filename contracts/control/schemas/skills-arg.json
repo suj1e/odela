@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/control/v1/skills-arg.json",
+  "title": "SkillsArg",
+  "description": "One argument accepted by a command in the `--skills` manifest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "type", "required", "description"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["string", "integer", "boolean", "path"],
+      "x-enum-varnames": [
+        "SkillsArgTypeString",
+        "SkillsArgTypeInteger",
+        "SkillsArgTypeBoolean",
+        "SkillsArgTypePath"
+      ]
+    },
+    "required": {
+      "type": "boolean"
+    },
+    "description": {
+      "type": "string"
+    }
+  }
+}

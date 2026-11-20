@@ -1,0 +1,20 @@
+{
+  "type": "message.completed",
+  "protocolVersion": "1",
+  "seq": 15,
+  "sessionId": "ses_1",
+  "message": {
+    "id": "msg_1",
+    "sessionId": "ses_1",
+    "turnId": "turn_1",
+    "role": "assistant",
+    "parts": [
+      {
+        "id": "part_1",
+        "type": "text",
+        "text": "Opening the browser pane."
+      }
+    ],
+    "createdAt": "2026-11-20T10:00:05Z"
+  }
+}

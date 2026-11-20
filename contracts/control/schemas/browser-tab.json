@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/control/v1/browser-tab.json",
+  "title": "BrowserTab",
+  "description": "One browser pane tab.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "url", "title", "active"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "url": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "active": {
+      "type": "boolean"
+    },
+    "loading": {
+      "type": "boolean"
+    }
+  }
+}

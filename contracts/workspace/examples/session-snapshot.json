@@ -1,0 +1,45 @@
+{
+  "session": {
+    "id": "ses_1",
+    "harnessId": "omp",
+    "cwd": "/home/user/project",
+    "model": "default",
+    "title": "Browser check",
+    "status": "idle",
+    "createdAt": "2026-11-20T09:59:00Z",
+    "lastSeq": 12
+  },
+  "seq": 12,
+  "messages": [
+    {
+      "id": "msg_1",
+      "sessionId": "ses_1",
+      "turnId": "turn_1",
+      "role": "assistant",
+      "parts": [
+        {
+          "id": "part_1",
+          "type": "text",
+          "text": "Opening the browser pane."
+        }
+      ],
+      "createdAt": "2026-11-20T10:00:05Z"
+    }
+  ],
+  "tools": [
+    {
+      "id": "tool_1",
+      "sessionId": "ses_1",
+      "turnId": "turn_1",
+      "name": "browser.open",
+      "status": "completed",
+      "input": {
+        "url": "https://example.com"
+      },
+      "startedAt": "2026-11-20T10:00:01Z",
+      "completedAt": "2026-11-20T10:00:02Z"
+    }
+  ],
+  "uiRequests": [],
+  "activeTurnId": "turn_1"
+}

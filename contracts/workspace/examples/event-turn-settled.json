@@ -1,0 +1,8 @@
+{
+  "type": "turn.settled",
+  "protocolVersion": "1",
+  "seq": 18,
+  "sessionId": "ses_1",
+  "turnId": "turn_1",
+  "status": "completed"
+}

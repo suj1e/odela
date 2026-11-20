@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/event-tool-started.json",
+  "title": "EventToolStarted",
+  "description": "A tool call started.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "tool"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["tool.started"],
+      "x-enum-varnames": ["EventTypeToolStarted"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tool": {
+      "$ref": "tool.json"
+    }
+  }
+}

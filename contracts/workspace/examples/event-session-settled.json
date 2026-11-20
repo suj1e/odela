@@ -1,0 +1,7 @@
+{
+  "type": "session.settled",
+  "protocolVersion": "1",
+  "seq": 21,
+  "sessionId": "ses_1",
+  "reason": "idle"
+}

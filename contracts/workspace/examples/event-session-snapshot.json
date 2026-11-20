@@ -1,0 +1,21 @@
+{
+  "type": "session.snapshot",
+  "protocolVersion": "1",
+  "seq": 12,
+  "sessionId": "ses_1",
+  "snapshot": {
+    "session": {
+      "id": "ses_1",
+      "harnessId": "omp",
+      "cwd": "/home/user/project",
+      "title": "Browser check",
+      "status": "idle",
+      "createdAt": "2026-11-20T09:59:00Z",
+      "lastSeq": 12
+    },
+    "seq": 12,
+    "messages": [],
+    "tools": [],
+    "uiRequests": []
+  }
+}

@@ -1,0 +1,388 @@
+openapi: 3.0.3
+info:
+  title: Odela Control Protocol
+  version: 1.0.0
+  description: |
+    Logical contract between the `odela` CLI and the desktop control server.
+    The real transport is a user-local socket with a 0600 token, one JSON
+    object per line. Each request is a `Request` envelope (`id`, `command`,
+    `args`); each response is a `Response` envelope with a stable error code.
+
+    `GET /skills` describes `odela --skills --json`, which works without the
+    app running. Every other operation requires the app.
+  license:
+    name: Apache-2.0
+    url: https://github.com/odela-dev/odela/blob/main/LICENSE
+servers:
+  - url: local://control/v1
+    description: Logical boundary; requests travel over the desktop local socket.
+security: []
+tags:
+  - name: skills
+    description: Capability discovery.
+  - name: pane
+    description: Shell pane lifecycle.
+  - name: browser
+    description: Browser pane tabs, history and page interaction.
+  - name: files
+    description: Files pane navigation.
+paths:
+  /skills:
+    get:
+      summary: List CLI capabilities
+      description: Machine-readable `--skills` manifest. Requires no running app.
+      operationId: skills
+      tags:
+        - skills
+      responses:
+        '200':
+          description: Capability manifest.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/skills-manifest.json
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /pane/list:
+    post:
+      summary: List panes
+      description: 'Args: none. Data: `panes` (Pane[]).'
+      operationId: paneList
+      tags:
+        - pane
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /pane/open:
+    post:
+      summary: Open or focus a pane
+      description: 'Args: `name` (string, required; chat|browser|files|terminal). Data: `pane` (Pane).'
+      operationId: paneOpen
+      tags:
+        - pane
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /pane/close:
+    post:
+      summary: Close a pane
+      description: 'Args: `name` (string, required). Data: none.'
+      operationId: paneClose
+      tags:
+        - pane
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /pane/focus:
+    post:
+      summary: Focus a pane
+      description: 'Args: `name` (string, required). Data: `pane` (Pane).'
+      operationId: paneFocus
+      tags:
+        - pane
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/tabs/list:
+    post:
+      summary: List browser tabs
+      description: 'Args: none. Data: `tabs` (BrowserTab[]).'
+      operationId: browserTabsList
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/tabs/new:
+    post:
+      summary: Open a browser tab
+      description: 'Args: `url` (string, optional). Data: `tab` (BrowserTab).'
+      operationId: browserTabsNew
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/tabs/close:
+    post:
+      summary: Close a browser tab
+      description: 'Args: `tabId` (string, required). Data: none.'
+      operationId: browserTabsClose
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/tabs/select:
+    post:
+      summary: Select a browser tab
+      description: 'Args: `tabId` (string, required). Data: `tab` (BrowserTab).'
+      operationId: browserTabsSelect
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/history/list:
+    post:
+      summary: List browser history
+      description: 'Args: `limit` (integer, optional). Data: `entries` (HistoryEntry[]).'
+      operationId: browserHistoryList
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/history/clear:
+    post:
+      summary: Clear browser history
+      description: 'Args: none. Data: none.'
+      operationId: browserHistoryClear
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/open:
+    post:
+      summary: Open a URL in a new tab
+      description: 'Args: `url` (string, required; http/https only). Data: `tab` (BrowserTab).'
+      operationId: browserOpen
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/navigate:
+    post:
+      summary: Navigate the active tab
+      description: 'Args: `url` (string, required; http/https only). Data: `tab` (BrowserTab).'
+      operationId: browserNavigate
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/reload:
+    post:
+      summary: Reload the active tab
+      description: 'Args: `tabId` (string, optional). Data: `tab` (BrowserTab).'
+      operationId: browserReload
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/back:
+    post:
+      summary: Go back in the active tab
+      description: 'Args: `tabId` (string, optional). Data: `tab` (BrowserTab).'
+      operationId: browserBack
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/forward:
+    post:
+      summary: Go forward in the active tab
+      description: 'Args: `tabId` (string, optional). Data: `tab` (BrowserTab).'
+      operationId: browserForward
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/click:
+    post:
+      summary: Click a page element
+      description: 'Args: `selector` (string, required; DOM semantics, never coordinates). Data: none.'
+      operationId: browserClick
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/fill:
+    post:
+      summary: Fill a page field
+      description: 'Args: `selector` (string, required), `text` (string, required). Data: none.'
+      operationId: browserFill
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/press:
+    post:
+      summary: Press a key
+      description: 'Args: `key` (string, required). Data: none.'
+      operationId: browserPress
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/snapshot:
+    post:
+      summary: Read page structure
+      description: 'Args: none. Data: a BrowserSnapshot.'
+      operationId: browserSnapshot
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/screenshot:
+    post:
+      summary: Capture the page
+      description: 'Args: `output` (path, optional). Data: a Screenshot.'
+      operationId: browserScreenshot
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/eval:
+    post:
+      summary: Evaluate script in the page context
+      description: 'Args: `script` (string, required). Data: an EvalResult. Never reaches application bindings.'
+      operationId: browserEval
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /files/reveal:
+    post:
+      summary: Reveal a path in the files pane
+      description: 'Args: `path` (path, required). Data: none.'
+      operationId: filesReveal
+      tags:
+        - files
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /files/open:
+    post:
+      summary: Open a file in the files pane
+      description: 'Args: `path` (path, required). Data: none.'
+      operationId: filesOpen
+      tags:
+        - files
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+components:
+  requestBodies:
+    ControlRpc:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/control-request.json
+  responses:
+    ControlResult:
+      description: Response envelope; `data` holds command-specific fields.
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/control-response.json
+    ControlBadRequest:
+      description: Frame could not be decoded.
+      content:
+        application/json:
+          schema:
+            $ref: ./schemas/control-error.json

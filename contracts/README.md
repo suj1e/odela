@@ -6,22 +6,25 @@
 
 ```txt
 contracts/
+├─ redocly.yaml              # lint 配置：关闭与独立 JSON Schema 冲突的 struct 规则
 ├─ workspace/
-│  ├─ v1.openapi.yaml
+│  ├─ v1.openapi.yaml        # Command / Event 的 oneOf + discriminator
 │  ├─ schemas/
-│  │  ├─ message.json
-│  │  ├─ tool.json
-│  │  ├─ ui-request.json
-│  │  ├─ event.json
-│  │  └─ error.json
-│  └─ examples/
-│     ├─ message.json
-│     ├─ tool.json
-│     ├─ ui-request.json
-│     └─ error.json
+│  │  ├─ command-*.json      # session.open/list/get、prompt、abort、ui.response、model.set、thinking.set
+│  │  ├─ event-*.json        # session.snapshot、turn.*、message.*、tool.*、ui.*、session.settled、error
+│  │  ├─ message.json  message-part.json
+│  │  ├─ tool.json  ui-request.json  ui-option.json
+│  │  ├─ session.json  session-snapshot.json
+│  │  ├─ response.json  error.json  protocol-version.json
+│  │  └─ harness-id.json
+│  └─ examples/              # 每个 schema 至少一个 golden fixture
 └─ control/
-   ├─ v1.openapi.yaml
+   ├─ v1.openapi.yaml        # --skills 与 pane / browser / files 命令
    ├─ schemas/
+   │  ├─ control-request.json  control-response.json  control-error.json  control-command-name.json
+   │  ├─ skills-manifest.json  skills-command.json  skills-arg.json
+   │  └─ pane.json  browser-tab.json  browser-snapshot.json  history-entry.json
+   │     interactive-element.json  screenshot.json  eval-result.json  control-protocol-version.json
    └─ examples/
 ```
 
@@ -40,6 +43,12 @@ contracts/
 4. `just check` 重新生成到临时目录并 diff。
 
 `scripts/contracts.mjs` 负责整条链；`build/contracts/*.bundle.yaml` 不提交。
+
+- `node scripts/contracts.mjs`：bundle 后写到各 app 的 `internal/protocol/<boundary>.types.gen.go`，两个边界可以同包共存。
+- `node scripts/contracts.mjs --out <dir>`：写到 `<dir>/<boundary>/<boundary>.types.gen.go`，用于临时校验。
+- `node scripts/contracts.mjs --check-examples`：用 ajv（draft 2020-12）逐个校验 examples。
+- 生成器加 `skip-prune`：`Event` / `Command` 是 components 里的 union，不被 path 直接引用，默认会被裁掉。
+- lint 用 `--config contracts/redocly.yaml`；`$schema` / `$id` 是独立 JSON Schema 的必需关键字，OpenAPI 3.0 的 `struct` 规则会误报，故关闭。
 
 ## 规则
 

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odela.dev/contracts/workspace/v1/event-turn-settled.json",
+  "title": "EventTurnSettled",
+  "description": "The model yielded for this turn and will not continue it automatically.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "turnId", "status"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["turn.settled"],
+      "x-enum-varnames": ["EventTypeTurnSettled"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "turnId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": ["completed", "aborted", "failed"],
+      "x-enum-varnames": [
+        "TurnStatusCompleted",
+        "TurnStatusAborted",
+        "TurnStatusFailed"
+      ]
+    },
+    "error": {
+      "$ref": "error.json"
+    }
+  }
+}

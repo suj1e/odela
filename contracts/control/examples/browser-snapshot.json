@@ -1,0 +1,18 @@
+{
+  "url": "https://example.com/login",
+  "title": "Example Login",
+  "elements": [
+    {
+      "ref": "#login-submit",
+      "role": "button",
+      "name": "Sign in",
+      "tag": "button"
+    },
+    {
+      "ref": "#username",
+      "role": "textbox",
+      "name": "Username",
+      "tag": "input"
+    }
+  ]
+}
