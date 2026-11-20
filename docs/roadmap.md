@@ -15,6 +15,8 @@
 
 目标：0.1.0 公开发布。M1 只做本地桌面核心；mobile、relay、remote machines、screen、配对都在 M2。
 
+执行计划：`docs/milestones/m1.md`。
+
 范围：
 
 - Core：gateway / session host、OMP + Pi adapter、workspace 协议、持久化/恢复/重连、UI 路由、host tools。

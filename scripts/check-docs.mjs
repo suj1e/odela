@@ -37,6 +37,8 @@ const required = [
   "docs/subsystems/desktop.md",
   "docs/runbooks/README.md",
   "docs/spikes/README.md",
+  "docs/milestones/README.md",
+  "docs/milestones/m1.md",
   ".github/PULL_REQUEST_TEMPLATE.md",
   ".github/ISSUE_TEMPLATE/bug.yml",
   ".github/ISSUE_TEMPLATE/feature.yml",
