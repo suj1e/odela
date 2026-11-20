@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/control/v1/control-request.json",
+  "$id": "urn:odela:contracts:control/v1/control-request.json",
   "title": "ControlRequest",
   "description": "Control request envelope sent over the desktop local socket. Args are command-specific.",
   "type": "object",

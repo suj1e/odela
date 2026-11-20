@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/workspace/v1/message-part.json",
+  "$id": "urn:odela:contracts:workspace/v1/message-part.json",
   "title": "MessagePart",
   "description": "One ordered content part of a message.",
   "type": "object",

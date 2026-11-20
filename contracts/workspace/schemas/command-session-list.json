@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/workspace/v1/command-session-list.json",
+  "$id": "urn:odela:contracts:workspace/v1/command-session-list.json",
   "title": "CommandSessionList",
   "description": "List sessions known to core.",
   "type": "object",

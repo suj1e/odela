@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/workspace/v1/command-session-get.json",
+  "$id": "urn:odela:contracts:workspace/v1/command-session-get.json",
   "title": "CommandSessionGet",
   "description": "Get one session and its snapshot.",
   "type": "object",

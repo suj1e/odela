@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/workspace/v1/event-tool-updated.json",
+  "$id": "urn:odela:contracts:workspace/v1/event-tool-updated.json",
   "title": "EventToolUpdated",
   "description": "A running tool call changed state.",
   "type": "object",

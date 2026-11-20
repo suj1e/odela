@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/workspace/v1/event-session-settled.json",
+  "$id": "urn:odela:contracts:workspace/v1/event-session-settled.json",
   "title": "EventSessionSettled",
   "description": "Nothing queued, background or subagent can wake the session.",
   "type": "object",

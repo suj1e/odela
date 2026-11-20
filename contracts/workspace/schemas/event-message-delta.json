@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/workspace/v1/event-message-delta.json",
+  "$id": "urn:odela:contracts:workspace/v1/event-message-delta.json",
   "title": "EventMessageDelta",
   "description": "Streaming text or thinking increment. Use only for live rendering, never for history.",
   "type": "object",

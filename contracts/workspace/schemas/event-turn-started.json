@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/workspace/v1/event-turn-started.json",
+  "$id": "urn:odela:contracts:workspace/v1/event-turn-started.json",
   "title": "EventTurnStarted",
   "description": "A new turn started.",
   "type": "object",

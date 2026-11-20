@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/workspace/v1/harness-id.json",
+  "$id": "urn:odela:contracts:workspace/v1/harness-id.json",
   "title": "HarnessId",
   "description": "Harness adapter identifier. New adapters are additive.",
   "type": "string",

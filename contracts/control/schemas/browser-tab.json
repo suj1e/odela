@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/control/v1/browser-tab.json",
+  "$id": "urn:odela:contracts:control/v1/browser-tab.json",
   "title": "BrowserTab",
   "description": "One browser pane tab.",
   "type": "object",

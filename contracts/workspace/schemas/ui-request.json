@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/workspace/v1/ui-request.json",
+  "$id": "urn:odela:contracts:workspace/v1/ui-request.json",
   "title": "UiRequest",
   "description": "Question routed from the harness to a client with approval rights.",
   "type": "object",

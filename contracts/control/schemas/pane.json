@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/control/v1/pane.json",
+  "$id": "urn:odela:contracts:control/v1/pane.json",
   "title": "Pane",
   "description": "A shell pane as reported by `pane list`.",
   "type": "object",

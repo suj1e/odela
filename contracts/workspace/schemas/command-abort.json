@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://odela.beer/contracts/workspace/v1/command-abort.json",
+  "$id": "urn:odela:contracts:workspace/v1/command-abort.json",
   "title": "CommandAbort",
   "description": "Abort the active turn or a named turn.",
   "type": "object",
