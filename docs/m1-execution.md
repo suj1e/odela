@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | contracts | `contracts/`、`apps/core/internal/protocol/` | workspace/control schema、生成类型、fixtures |
 | core skeleton | `apps/core/cmd/`、`internal/harness/adapter.go`、`ndjson/`、`fake/`、`session/`、`transport/` | 可启动的 core、fake harness 往返、session/transport 接口 |
-| desktop skeleton | `apps/desktop/main.go`、`internal/shell/`、`internal/client/` | 三栏壳、pane 接口、fake client、`--skills` 骨架 |
+| desktop skeleton | `apps/desktop/main.go`、`internal/shell/`、`internal/client/` | 三栏壳、pane 接口、fake client；CLI 留给 Wave 2 |
 
 依赖：contracts 先冻结；core/desktop skeleton 只在接口层并行。
 

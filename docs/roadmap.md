@@ -6,7 +6,7 @@
 
 | 里程碑 | 主题 | 交付 | 发布 |
 | --- | --- | --- | --- |
-| M1 | 本地桌面核心 | desktop + core + OMP/Pi + browser/files/terminal、settings、更新；不含 mobile/relay/remote/screen/配对 | 0.1.0 公开发布 |
+| M1 | 本地桌面核心 | desktop + core + OMP/Pi + browser/files/terminal、settings；不含 mobile/relay/remote/screen/配对 | 0.1.0 公开发布 |
 | M2 | 手机、远程与中继 | relay + mobile + 配对 + remote machines + screen | 0.2.0 公开发布 |
 | M3 | 扩展与补齐 | 更多 harness、mobile 补齐、自动化 | 0.3.0 |
 | M4 | 稳定与 1.0 | 契约冻结、兼容、性能/安全、迁移、支持矩阵 | 1.0.0 |
@@ -25,12 +25,12 @@
 - CLI：`--skills` 清单；pane / browser / files 命令（含 tabs/history、click/fill/snapshot/screenshot）；本机 socket + token。
 - Panes：browser、files（树、编辑、保存、diff、branches、预览）、terminal；多 pane 调整、最大化、固定顺序。
 - Sidebar：spaces、agents。
-- Settings：常规、外观、alerts、updates。
+- Settings：常规、外观、alerts；updates 随签名后置。
 - Onboarding；未签名安装包、崩溃恢复；macOS / Windows / Linux。
 - 界面默认中文；License MIT；遥测默认关，崩溃报告 opt-in。
 - 质量：OMP / Pi 两套 conformance、fake harness、真实 smoke、性能预算。
 
-依赖顺序（不是版本拆分）：contracts → core + OMP → shell/chat → panes → Pi → 发布硬化。
+依赖顺序（不是版本拆分）：contracts → core + OMP → shell/chat → panes → CLI / Pi → 发布硬化。
 
 出口：
 

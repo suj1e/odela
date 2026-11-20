@@ -8,8 +8,8 @@
 | --- | --- | --- | --- |
 | `apps/desktop` | 桌面客户端 | MyGo（Go 1.27+，原生 UI；browser pane 用 `ui.WebView`） | 初始化 |
 | `apps/mobile` | 手机端 | MyGo mobile（Go + Swift/Kotlin 插件） | 未开始 |
-| `apps/relay` | 跨网络中继 | Go | 未开始 |
-| `apps/core` | 网关与核心服务 | Go | 未开始 |
+| `apps/relay` | 手机端跨网络中继 | Go | 未开始 |
+| `apps/core` | 网关、会话宿主与 harness 适配 | Go | 未开始 |
 
 ## 文档
 

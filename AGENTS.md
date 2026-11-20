@@ -28,8 +28,8 @@ MyGo 文档：https://mygo.run/zh/docs
 
 - `apps/desktop`：MyGo 桌面应用，macOS / Windows / Linux
 - `apps/mobile`：iOS / Android
-- `apps/relay`：跨网络中继
-- `apps/core`：网关与核心服务
+- `apps/relay`：手机端跨网络中继
+- `apps/core`：网关、会话宿主、harness 适配
 - `contracts/`：应用之间的协议与数据格式，单一事实源
 - `docs/`：需求、架构、子系统、决策、手册
 - `scripts/`：可机检的仓库规则
