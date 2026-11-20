@@ -19,4 +19,11 @@
 
 ## 当前
 
-尚无协议。首个协议在 M2 定义：先写 ADR，再落文件。
+M1 第一批协议，不是 M2：
+
+- `contracts/workspace.md`：desktop ↔ core 的命令、事件、快照、错误码、版本。
+- `contracts/control.md`：`odela` CLI ↔ desktop 的能力清单、命令、权限、错误码。
+
+先写 schema，再生成类型，再实现；harness 的 stdio 协议是 core 内部实现，不进 `contracts/`。
+
+M2 再加 relay / mobile 的协议。

@@ -30,7 +30,7 @@
 - 界面默认中文；License MIT；遥测默认关，崩溃报告 opt-in。
 - 质量：OMP / Pi 两套 conformance、fake harness、真实 smoke、性能预算。
 
-依赖顺序（不是版本拆分）：core + OMP → shell/chat → panes → Pi → 发布硬化。
+依赖顺序（不是版本拆分）：contracts → core + OMP → shell/chat → panes → Pi → 发布硬化。
 
 出口：
 

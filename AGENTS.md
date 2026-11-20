@@ -13,6 +13,7 @@ MyGo 文档：https://mygo.run/zh/docs
 | 看架构、模块边界、数据流 | `docs/tech-design.md` |
 | 改某个应用 | `docs/subsystems/`、`apps/<app>/README.md` |
 | 加 / 改 harness 适配器 | `docs/subsystems/core.md` |
+| M1 执行顺序 / 子代理拆分 | `docs/m1-execution.md` |
 | 改 CLI / 自动化面 | `docs/subsystems/desktop.md`、`docs/decisions/0005-cli-control-plane.md` |
 | 查 MyGo 能力与平台约束 | `docs/subsystems/desktop.md`、https://mygo.run/zh/docs |
 | 写代码、审代码 | `docs/coding-standard.md`、`REVIEW.md` |
