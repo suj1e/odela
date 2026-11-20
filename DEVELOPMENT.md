@@ -15,7 +15,7 @@ MyGo 桌面端不使用 cgo，不需要 C 工具链。手机端是例外：iOS �
 
 | 命令 | 作用 |
 | --- | --- |
-| `just check` | 文档结构、链接、`AGENTS.md` 行数；有 Go 代码后追加 `go vet` / `go test` |
+| `just check` | 文档结构与链接、`AGENTS.md` 行数、源文件布局；有 Go 代码后追加 `go vet` / `go test` |
 | `just status` | 当前分支、未发布提交数、开放 issue |
 
 `dev` / `test` / `release` 在第一个应用落地时加入 justfile，避免现在出现空转命令。

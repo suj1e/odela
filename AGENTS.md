@@ -35,6 +35,9 @@ MyGo 文档：https://mygo.run/zh/docs
 
 - 不直接推 `main`；PR 必须过 CI。
 - 改接口、事件、错误码，必须同 PR 改 `contracts/` 与对应 `docs/subsystems/` 页。
+- 不手搓：能用 MyGo API、官方插件、官方客户端或生成代码的，不自己实现。
+- 一个文件一个职责；不建 `utils` / `common` / `helpers` 垃圾场，不把 transport、协议、领域、UI 混在一起。
+- 新增依赖必须说明为什么标准库或现有依赖不够。
 - 发布、删除数据、改权限、动密钥：先问人。
 - 不把密钥、令牌、用户数据写进仓库或日志。
 - 范围外的问题另开 issue，不顺手改。

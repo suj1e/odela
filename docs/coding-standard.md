@@ -1,30 +1,93 @@
 # 编码规范
 
-只写能判定、值得反复检查的规则。工具能抓的交给 `just check`，不抄进文档。
+三条原则：先用手边的，再写新的；一个文件一个职责；能机检的交给 `just check`。
 
-## Go
+## 1. 不手搓
 
-- `gofmt` 必须无 diff；`go vet ./...` 必须通过。
-- 不引入 cgo；需要原生能力走 MyGo 插件机制。
-- `context.Context` 作为第一个参数；取消与超时向上传递。
-- 错误用 `%w` 包装；对外错误码只来自 `contracts/`。
+「不手搓」不是不写代码，而是不重新实现已经有的能力。评审看到下表任一情况直接打回。
+
+| 要做的事 | 先用 | 不要 |
+| --- | --- | --- |
+| 系统对话框、通知、剪贴板、密钥、文件监视、全局快捷键 | `mygo.Dialog`、`Notification`、`Clipboard`、`Secrets`、`WatchFiles`、`GlobalShortcut` | 手写平台 API 或再包一层第三方库 |
+| 终端 | `plugins/terminal` | 自己接 PTY 和终端模拟器 |
+| 长列表、表格、树 | `ui.List`、`ui.Table`、`ui.Tree` | `Scroll` 里堆全部行 |
+| Markdown、代码编辑器、diff | `ui` 的 Markdown 与 `ui/editor` | 自写解析器、编辑器、diff |
+| 浏览器 pane | `ui.WebView` | 自己嵌一个浏览器内核 |
+| Web 前端调 Go | `mygo generate` + `mygo-runtime` | 手写 postMessage 协议 |
+| OMP / Pi 协议 | 官方 RPC 客户端或生成的 wire 类型 | 手写 JSONL 解析、帧关联、分片重组 |
+| HTTP、JSON、日志 | `net/http`、`encoding/json`、`log/slog` | 自写框架 |
+| 重试、退避、并发限制 | 标准库 + 仓库内已有工具 | 复制一套新实现 |
+| 配置与令牌 | 配置文件 + `mygo.Secrets` | 明文令牌、自己加密 |
+
+补充规则：
+
+- 新增依赖必须在 PR 写清：标准库或现有依赖为什么不够。能标准库不引三方，能一个包不引框架。
+- 不 fork MyGo。缺能力先写最小 adapter 或原生模块，并在 PR 说明上游为什么不能满足。
+- 生成代码不改。接口变了改 schema / 生成器，再重新生成；手改生成文件视为错误。
+- 已有同类实现先复用；确实要替换，先删旧的，不留两套。
+
+## 2. 文件与职责
+
+- 一个文件一个主类型或一个明确关注点。文件名说明它是什么：`session_manager.go`、`omp_adapter.go`，不要 `core.go`、`misc.go`。
+- 一个包一个职责。禁止 `utils/`、`common/`、`helpers/`、`misc/` 垃圾场；`shared` 只放跨模块类型，不放逻辑。
+- 禁止 god file。同一文件不能同时做 transport、协议编解码、领域逻辑、持久化、UI。例如：
+  - `core.go` 里同时放 session 管理、OMP 协议、HTTP 路由 → 拆成 `session_manager.go`、`harness/omp/adapter.go`、`transport/http.go`。
+  - `desktop.go` 里同时放视图、状态、IPC → 拆成 `state/`、`view/`、`client/`。
+  - 一个 adapter 同时处理 OMP 和 Pi → 各一个包，接口放 `harness/adapter.go`。
+- 依赖方向固定：`apps` → `internal`；adapter 不 import UI；transport 不 import UI；UI 不解析协议；`contracts` 不 import 实现。
+- 预算：文件超过 300 行要在 PR 说明为什么不能拆；超过 500 行 `just check` 直接失败。函数超过 60 行评审触发，超过 100 行必须拆。嵌套超过 3 层拆；参数超过 5 个改用 struct。
+- 导出 API 写 Go doc。注释写「为什么」，不写代码已经说清的「是什么」。
+- 测试与代码同包或同目录；fake 放 `internal/.../fake`；生产代码里不放 test-only 分支。
+- 不留注释掉的代码、死代码、无 issue 的 TODO。
+
+## 3. Go
+
+- `gofmt` 无 diff；`go vet ./...` 通过。
+- 桌面端不引入 cgo；需要系统能力走 MyGo API 或原生模块。手机端的 cgo 只用于平台链接。
+- `context.Context` 作为第一个参数；取消与超时向上传递；不把 context 存进 struct。
+- 错误用 `%w` 包装；对外错误码只来自 `contracts/`；不靠错误字符串做判断。
 - goroutine 必须有退出路径；禁止启动后不管生命周期的裸 `go func()`。
-- 不吞错误；确实忽略时写明原因。
+- 不吞错误；忽略时写明原因。库代码不 panic。
+- 不引入可变全局状态；依赖显式传入。接口定义在消费方，保持小。
+- 一个实现先写具体类型，不为「以后可能」提前抽接口。
+- 日志用 `log/slog`；库代码不 `fmt.Println`。
 
-## 前端（desktop webview）
+## 4. TypeScript 与 UI
 
-- 用 Bun 安装与构建；锁文件进仓库。
-- TypeScript 必须过 `tsc --noEmit`；不用 `any` 逃逸检查。
-- 调 Go 只通过 MyGo 生成的类型化客户端，不手写桥接协议。
+- 用 Bun 安装与构建；锁文件进仓库；`tsc --noEmit` 必须通过。
+- 只用生成的类型化客户端调用 Go，不手写桥接协议。
+- 不用 `any` 逃逸检查；外部输入先校验再使用。
+- 视图只做展示与交互，不写业务规则、不解析协议、不直接拼 URL。
+- 长集合用 `List` / `Table`；流式文本用 Markdown 控件，不每帧重建整棵树。
+- 流式数据走绑定 Channel 或 Event；不在 WebView2 自定义协议里做 SSE/长轮询。
+- 第三方或用户 HTML 放 `Untrusted` 页面；受信任页面不加载不可信内容。
+- 颜色、间距、字体走主题 token；不散落硬编码样式。
+- 交互元素要有可访问名称与键盘路径。
 
-## 契约
+## 5. 契约与生成
 
-- 改 `contracts/` 必须同 PR 改消费方与 `docs/subsystems/`。
-- 优先做加法；破坏性变更要升版本并写迁移说明。
-- 事件、错误码、字段名是公开 API，改名等于破坏性变更。
+- 线上类型只来自 `contracts/` 或生成器；不手写第二份同构类型。
+- 优先做加法；破坏性变更升版本并写迁移说明。
+- 改接口、事件、错误码，必须同 PR 改消费方与 `docs/subsystems/`。
+- schema、生成代码、文档三者不一致时，先修 schema，再重新生成。
 
-## 文档
+## 6. 评审触发
 
-- 相对链接必须可解析，由 `just check` 校验。
-- `AGENTS.md` 只放路由，≤60 行。
-- 一条规则只存在一个地方；别处只放指针。
+出现任一条，评审必须停下来处理，不能「先合后补」：
+
+| 触发 | 处理 |
+| --- | --- |
+| 重新实现了已有 API / 库 / 生成器 | 删掉，改用现成的 |
+| 新增依赖没有理由 | 补理由，或去掉 |
+| 文件混合 transport / 协议 / 领域 / 持久化 / UI | 拆 |
+| 文件 >300 行、函数 >60 行、嵌套 >3 层 | 拆，或写清为什么不能拆 |
+| 出现 `utils` / `common` / `helpers` / `misc` | 按职责重新归位 |
+| 生成文件被手改 | 改 schema / 生成器，重新生成 |
+| 手写协议、帧解析、重试框架 | 用官方客户端或仓库内已有实现 |
+| 注释掉的代码、无 issue 的 TODO | 删除或补 issue |
+
+## 7. 执行
+
+- `just check` 跑 `check-docs`、`check-layout`，有 Go 代码时再跑 `go vet` / `go test`。
+- `check-layout` 机检文件行数上限、垃圾场目录、`package main` 位置；其余靠评审。
+- 规范不是建议：评审按第 6 节打回。例外必须在 PR 写理由和后续拆分 issue，不能长期豁免。

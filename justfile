@@ -1,8 +1,8 @@
 default:
     @just --list
 
-# 文档结构、链接、AGENTS.md 行数；有 Go 代码后追加 go vet / go test
-check: check-docs
+# 文档结构/链接、源文件布局、AGENTS.md 行数；有 Go 代码后追加 go vet / go test
+check: check-docs check-layout
     @if [ -f go.work ]; then \
         go vet ./... && go test ./...; \
     else \
@@ -11,6 +11,9 @@ check: check-docs
 
 check-docs:
     node scripts/check-docs.mjs
+
+check-layout:
+    node scripts/check-layout.mjs
 
 # 当前分支、未发布提交数、开放 issue
 status:
