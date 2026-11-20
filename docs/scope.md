@@ -13,42 +13,40 @@ odela 是以 MyGo 桌面端为入口、由 core 托管多个 agent harness、手
 | desktop | MyGo 客户端；chat、panes、审批、设置 | 不持有 session；不直接连 harness |
 | core | 网关与会话宿主；持有 harness 进程、session、事件流 | 不渲染 UI；不解析 relay 传输细节 |
 | relay | 手机端隧道 | 不承载 desktop；不解析 harness 帧；不存 session |
-| mobile | 配对、会话、审批、远程使用 | 首版不复制桌面全部能力 |
+| mobile | 配对、会话、审批、远程使用 | M2 起复制桌面常用子集 |
 
-## 首版范围
+## M1 / 0.1.0 范围
+
+M1 的目标是 0.1.0 公开发布：**除了 mobile 和 relay，桌面端与 core 的能力都要有。**
 
 ### 做
 
-- OMP + Pi 两个 harness，经 adapter 接入；后续 harness 只加 adapter。
-- 会话创建、恢复、切换；桌面关闭后 core 继续运行。
-- desktop ↔ core 本地 IPC；mobile ↔ core 经 relay。
-- workspace 协议是 desktop / mobile 的唯一协议；harness 原始帧不出 core。
-- MyGo 原生 UI 为主；浏览器 pane 嵌 WebView；终端用官方插件。
-- macOS 12+ / Windows 10/11 / Linux x64/arm64；桌面端不使用 cgo。
+- Core：gateway / session host、OMP + Pi adapter、workspace 协议、持久化/恢复/重连、UI 路由、host tools、远程机器连接。
+- Desktop：三栏壳、spaces/sessions、agent 状态、chat（流式、工具卡、gen UI、审批）、composer（模型/思考/context/附件/slash/语音）、browser/files/terminal/screen 四类 pane、多 pane 调整、remote machines、配对。
+- Settings：常规、外观、machines、alerts、updates、plugins。
+- Onboarding；签名/公证、自动更新、崩溃恢复；macOS / Windows / Linux 安装包。
+- OMP / Pi 两套 conformance 与真实 smoke。
 
 ### 不做
 
+- mobile 与 relay（M2）。
 - 不实现 agent 循环、模型推理、工具运行时；用 OMP / Pi。
 - 不 fork MyGo。
 - 不把 OMP / Pi 协议直接暴露给 desktop / mobile。
-- relay 不做通用 VPN，不承载 desktop。
-- 首版不做多用户、团队权限、云端多租户；按本地单用户设计。
-- 首版不做插件市场与第三方插件分发。
-- 首版不做远程 desktop；需要时另写 ADR。
-- mobile 首版不做桌面全部 panes。
+- M1 不做插件市场与第三方插件分发；插件只在 settings 里管理。
+- M1 不做多用户、团队权限、云端多租户。
+- M1 不做经 relay 的远程 desktop；remote machines 走直连。
 
-## 版本边界
+## 里程碑边界
 
-| 版本 | 主题 | 边界 |
+| 里程碑 | 主题 | 发布 |
 | --- | --- | --- |
-| 0.1.0 | 本地 alpha | 仅 OMP；desktop + core；macOS / Windows dev build |
-| 0.2.0 | 双 harness | 加 Pi；不改 desktop / mobile 协议 |
-| 0.3.0 | 手机接入 | 加 relay 与 mobile；relay 只服务手机 |
-| 0.4.0 | 工作区深度 | 多 pane、browser、diff、附件、slash |
-| 0.5.0 | 远程与自动化 | remote machines、screen、host tools、ACP fallback |
-| 1.0.0 | 公开发布 | 签名、更新、Linux、稳定契约 |
+| M1 | 桌面完整形态：除 mobile/relay 外全部 | 0.1.0 公开发布 |
+| M2 | 手机与中继 | 0.2.0 公开发布 |
+| M3 | 生态与扩展 | 0.3.0 |
+| M4 | 稳定与 1.0 | 1.0.0 |
 
-每版的范围、出口与不做项见 `docs/roadmap.md`。任务拆分在版本启动时再做，不提前写进当前 PR。
+里程碑决定范围，版本号是发布结果；M1 内不再按版本切。每版完整范围、依赖顺序与出口见 `docs/roadmap.md`。
 
 ## 范围变更
 
