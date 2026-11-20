@@ -21,6 +21,7 @@ MyGo 文档：https://mygo.run/zh/docs
 | 写代码、审代码 | `docs/coding-standard.md`、`REVIEW.md` |
 | 提 PR、判断能否合 | `CONTRIBUTING.md`、`REVIEW.md` |
 | 本地开发、构建、测试 | `DEVELOPMENT.md` |
+| 跑命令 / 加 recipe | `justfile`、`DEVELOPMENT.md`、`docs/milestones/m1.md` |
 | 改协议、事件、错误码 | `contracts/README.md` |
 | 发布、回滚、事故处置 | `docs/runbooks/`、`docs/release.md` |
 | 决定下一件做什么 | `docs/roadmap.md`、`docs/status.md` |
@@ -28,13 +29,14 @@ MyGo 文档：https://mygo.run/zh/docs
 
 ## 目录地图
 
-- `apps/desktop`：MyGo 桌面应用，macOS / Windows / Linux
-- `apps/mobile`：iOS / Android
-- `apps/relay`：手机端跨网络中继
-- `apps/core`：网关、会话宿主、harness 适配
-- `contracts/`：应用之间的协议与数据格式，单一事实源
-- `docs/`：需求、架构、子系统、决策、手册
-- `scripts/`：可机检的仓库规则
+- `apps`：desktop / mobile / relay / core
+- `contracts/`：OpenAPI + JSON Schema + examples；只给 apps 用
+- `docs/`：需求、架构、子系统、决策、手册；入口 `docs/README.md`
+- `scripts/`：check-docs / check-layout / check-go / contracts
+- `justfile`：唯一命令入口；`just check` 是门禁，`just --list` 看全部
+- `LESSONS.md` / `REVIEW.md` / `CONTRIBUTING.md` / `DEVELOPMENT.md`：事故、评审、PR、本地开发
+- `AGENTS.md` / `README.md` / `LICENSE`：入口路由、用户说明、Apache-2.0
+- `.github/`：CI、PR/issue 模板
 
 ## 红线
 
