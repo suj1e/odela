@@ -1,0 +1,13 @@
+{
+  "name": "odela",
+  "slug": "odela",
+  "identifier": "org.flooc.odela",
+  "version": "0.1.0",
+  "license": "MIT",
+  "icon": "resources/icon.png",
+  "out": "build",
+  "linux": {
+    "webview": true,
+    "command": "odela"
+  }
+}

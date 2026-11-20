@@ -19,6 +19,8 @@ const required = [
   "contracts/README.md",
   "apps/README.md",
   "apps/desktop/README.md",
+  "apps/desktop/mygo.json",
+  "apps/desktop/resources/icon.png",
   "apps/mobile/README.md",
   "apps/relay/README.md",
   "apps/core/README.md",
