@@ -13,7 +13,8 @@
 
 ## 文档
 
-- 产品范围：`docs/requirements.md`
+- 产品范围：`docs/scope.md`
+- 产品需求：`docs/requirements.md`
 - 架构与边界：`docs/tech-design.md`
 - 本地开发：`DEVELOPMENT.md`
 - 参与贡献：`CONTRIBUTING.md`

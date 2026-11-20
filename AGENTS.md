@@ -8,7 +8,8 @@ MyGo 文档：https://mygo.run/zh/docs
 
 | 要做的事 | 读 |
 | --- | --- |
-| 确认产品范围、明确不做什么 | `docs/requirements.md` |
+| 确认产品范围、明确不做什么 | `docs/scope.md` |
+| 确认产品需求 | `docs/requirements.md` |
 | 看架构、模块边界、数据流 | `docs/tech-design.md` |
 | 改某个应用 | `docs/subsystems/`、`apps/<app>/README.md` |
 | 加 / 改 harness 适配器 | `docs/subsystems/core.md` |

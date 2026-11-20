@@ -23,6 +23,7 @@ const required = [
   "apps/relay/README.md",
   "apps/core/README.md",
   "docs/requirements.md",
+  "docs/scope.md",
   "docs/tech-design.md",
   "docs/coding-standard.md",
   "docs/roadmap.md",
