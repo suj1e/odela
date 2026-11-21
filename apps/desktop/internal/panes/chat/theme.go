@@ -37,3 +37,21 @@ func minf(a, b float32) float32 {
 	}
 	return b
 }
+
+// SetPalette keeps chat colors in step with the window theme.
+func SetPalette(t *ui.Theme) {
+	colCanvas = t.Background
+	colSubtle = t.Surface
+	colRaised = t.Surface
+	colText = t.Text
+	colSecondary = t.TextMuted
+	colTertiary = t.TextMuted.Mix(t.Background, 0.25)
+	colBorderStrong = t.Border
+	colSelected = t.SurfacePressed
+	colHover = t.SurfaceHover
+	colSuccess = t.Success
+	colWarning = t.Warning
+	colDanger = t.Danger
+	colPrime = t.Accent
+	colFocus = t.Accent
+}

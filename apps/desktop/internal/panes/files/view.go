@@ -152,3 +152,20 @@ func (p *Pane) action(c *ui.Context, label string) bool {
 	})
 	return b.Clicked()
 }
+
+// SetPalette applies the window theme to the files pane.
+func SetPalette(t *ui.Theme) {
+	colSidebar = t.Surface
+	colSurfaceSubtle = t.Surface
+	colSurfaceHover = t.SurfaceHover
+	colSurfaceSelect = t.SurfacePressed
+	colSurfaceRaised = t.Surface
+	colText = t.Text
+	colTextSecondary = t.TextMuted
+	colTextTertiary = t.TextMuted.Mix(t.Background, 0.25)
+	colBorder = t.Border
+	colBorderStrong = t.Border.Mix(t.TextMuted, 0.35)
+	colSuccess = t.Success
+	colWarning = t.Warning
+	colDanger = t.Danger
+}

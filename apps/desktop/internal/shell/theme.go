@@ -38,3 +38,26 @@ func minf(a, b float32) float32 {
 	}
 	return b
 }
+
+// SetPalette applies a theme to the shell's custom chrome. The shell keeps
+// its own color variables so the browser and terminal panes can stay dark
+// where they need to; the desktop palette follows the user's appearance.
+func SetPalette(t *ui.Theme) {
+	colCanvas = t.Background
+	colFrame = t.Background
+	colSidebar = t.Surface
+	colSubtle = t.Surface
+	colHover = t.SurfaceHover
+	colSelected = t.SurfacePressed
+	colRaised = t.Surface
+	colText = t.Text
+	colSecondary = t.TextMuted
+	colTertiary = t.TextMuted.Mix(t.Background, 0.25)
+	colBorder = t.Border
+	colBorderStrong = t.Border.Mix(t.TextMuted, 0.35)
+	colFocus = t.Accent
+	colPrime = t.Accent
+	colSuccess = t.Success
+	colWarning = t.Warning
+	colDanger = t.Danger
+}
