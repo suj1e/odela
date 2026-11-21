@@ -95,6 +95,9 @@ type entry struct {
 	toolStatus string
 	detail     string
 	at         time.Time
+	// expanded is only used by thinking rows. Thinking starts collapsed
+	// and collapses again when its stream finishes.
+	expanded bool
 }
 
 // New returns a chat pane bound to c and sessionID.
@@ -259,7 +262,7 @@ func (p *Pane) View(c *ui.Context) {
 									}
 									continue
 								}
-								transcriptEntry(c, e, now)
+								p.transcriptEntry(c, i, e, now)
 							}
 							for _, req := range pending {
 								p.requestCard(c, req)

@@ -171,6 +171,17 @@ func (p *Pane) apply(ev protocol.Event) {
 }
 
 // streamEntry returns the block a delta grows, creating it the first time.
+// toggleThinking flips one thinking row. The index is the one the view
+// rendered; bounds are checked because a concurrent trim may have moved it.
+func (p *Pane) toggleThinking(index int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if index < 0 || index >= len(p.entries) || p.entries[index].kind != entryThinking {
+		return
+	}
+	p.entries[index].expanded = !p.entries[index].expanded
+}
+
 func (p *Pane) streamEntry(kind entryKind, idx *int) *entry {
 	if *idx < 0 || *idx >= len(p.entries) || p.entries[*idx].kind != kind {
 		p.addEntry(entry{kind: kind, at: time.Now()})
@@ -186,6 +197,7 @@ func (p *Pane) finishStream(idx *int, kind entryKind, text string, at time.Time)
 			p.entries[*idx].text = ""
 			return
 		}
+		// A completed thinking block always starts collapsed.
 		p.entries[*idx] = entry{kind: kind, text: text, at: at}
 		return
 	}

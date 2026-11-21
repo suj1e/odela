@@ -19,7 +19,7 @@ func emptyState(c *ui.Context) {
 	})
 }
 
-func transcriptEntry(c *ui.Context, e entry, now time.Time) {
+func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time) {
 	switch e.kind {
 	case entryUser:
 		userBubble(c, e)
@@ -44,8 +44,26 @@ func transcriptEntry(c *ui.Context, e entry, now time.Time) {
 	case entryThinking:
 		ui.Column(c).FillWidth().Padding(0, 0, 0, 10).Gap(3).
 			BorderWidth(0, 0, 0, 2).BorderColor(colBorderStrong).Children(func() {
-			ui.Text(c, "思考").FontSize(9.5).Bold().TextColor(colTertiary)
-			ui.Text(c, e.text).FontSize(12.5).Italic().TextColor(colTertiary).MaxLines(3)
+			header := ui.ButtonBase(c).FillWidth().Height(22).Padding(0, 6).Gap(5).
+				Radius(5).AlignItems(ui.Center).Justify(ui.Start).
+				Label(fmt.Sprintf("Toggle thinking %d", index+1))
+			header.Children(func() {
+				icon := ui.Icon(c, shell.Glyph("caret")).Size(10, 10).TextColor(colTertiary)
+				if e.expanded {
+					icon.Rotate(90)
+				}
+				ui.Text(c, "思考").FontSize(9.5).Bold().TextColor(colTertiary)
+			})
+			if header.Hovered() {
+				header.Background(colHover)
+			}
+			if header.Clicked() {
+				p.toggleThinking(index)
+				c.Invalidate()
+			}
+			if e.expanded {
+				ui.Text(c, e.text).FontSize(12.5).Italic().TextColor(colTertiary)
+			}
 		})
 	case entryTool:
 		ui.Column(c).FillWidth().Padding(7, 10).Radius(8).Gap(3).

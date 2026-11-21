@@ -166,10 +166,25 @@ func TestUserAndThinkingRendering(t *testing.T) {
 		},
 	})
 	tt := ui.NewTester(pane.View, 800, 600)
-	for _, want := range []string{"问题", "这是回答", "思考", "先看一下文件"} {
+	for _, want := range []string{"问题", "这是回答", "思考"} {
 		if !tt.HasText(want) {
 			t.Fatalf("texts %q missing %q", tt.Texts(), want)
 		}
+	}
+	if tt.HasText("先看一下文件") {
+		t.Fatalf("thinking should start collapsed: %q", tt.Texts())
+	}
+	if err := tt.Click("Toggle thinking 2"); err != nil {
+		t.Fatalf("expand thinking: %v", err)
+	}
+	if !tt.HasText("先看一下文件") {
+		t.Fatalf("thinking did not expand: %q", tt.Texts())
+	}
+	if err := tt.Click("Toggle thinking 2"); err != nil {
+		t.Fatalf("collapse thinking: %v", err)
+	}
+	if tt.HasText("先看一下文件") {
+		t.Fatalf("thinking stayed expanded: %q", tt.Texts())
 	}
 	if tt.HasText("助手") || tt.HasText("你") {
 		t.Fatalf("role labels leaked: %q", tt.Texts())
