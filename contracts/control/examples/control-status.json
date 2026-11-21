@@ -1,0 +1,30 @@
+{
+  "app": {
+    "running": true,
+    "version": "0.1.0"
+  },
+  "panes": [
+    {
+      "id": "chat_1",
+      "kind": "chat",
+      "title": "Chat",
+      "focused": false,
+      "visible": true
+    },
+    {
+      "id": "browser_1",
+      "kind": "browser",
+      "title": "Browser",
+      "focused": true,
+      "visible": true
+    }
+  ],
+  "sessions": [
+    {
+      "id": "ses_1",
+      "harnessId": "omp",
+      "title": "Browser check",
+      "status": "idle"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/usage.json",
+  "title": "Usage",
+  "description": "Token and cost accounting reported by the harness for one message or turn.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "inputTokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "outputTokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cacheReadTokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cacheWriteTokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "totalTokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reasoningTokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cost": {
+      "type": "number",
+      "minimum": 0
+    }
+  }
+}

@@ -1,5 +1,6 @@
 {
   "id": "part_1",
-  "type": "text",
-  "text": "Opening the browser pane."
+  "type": "thinking",
+  "text": "Opening the browser pane.",
+  "narration": true
 }

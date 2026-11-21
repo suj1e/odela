@@ -1,4 +1,7 @@
 .prototypes/
+.dev/
+.mygo/
+apps/desktop/resources/*/bin/
 .DS_Store
 Thumbs.db
 node_modules/

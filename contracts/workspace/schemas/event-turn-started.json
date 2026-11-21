@@ -27,6 +27,11 @@
       "type": "string",
       "minLength": 1
     },
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Prompt command id that started this turn, when known."
+    },
     "startedAt": {
       "type": "string",
       "format": "date-time"

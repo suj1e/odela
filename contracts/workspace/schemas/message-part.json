@@ -23,6 +23,10 @@
     "toolCallId": {
       "type": "string",
       "description": "Tool call reference for tool parts."
+    },
+    "narration": {
+      "type": "boolean",
+      "description": "Thinking content that should also be shown as answer text."
     }
   }
 }

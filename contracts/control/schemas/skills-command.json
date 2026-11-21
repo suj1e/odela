@@ -16,8 +16,9 @@
     },
     "category": {
       "type": "string",
-      "enum": ["pane", "browser", "files"],
+      "enum": ["status", "pane", "browser", "files"],
       "x-enum-varnames": [
+        "SkillsCategoryStatus",
         "SkillsCategoryPane",
         "SkillsCategoryBrowser",
         "SkillsCategoryFiles"

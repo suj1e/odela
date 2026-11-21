@@ -7,13 +7,18 @@
 | 文档与规则 | 已建立 |
 | 编码规范与布局检查 | 已建立 |
 | 应用配置 | `mygo.json` + 图标已建立 |
-| 契约 v1 | workspace/control 已完成，bundle + 生成 + examples 校验通过 |
-| Website | `odela-website` S0 已交付：Astro + Starlight、中文 `/docs` / English `/en/docs`、GitHub Pages workflow 已部署；`odela.beer` DNS/HTTPS 已生效 |
-| Releases | `odela-releases` 仓库已建；暂无产物 |
-| `just check` | 可用（文档 + 布局 + Go module） |
-| CI | 已配置，billing 阻塞 |
+| 工具链 | Go 1.27.4 + MyGo 0.10.0；`.mise.toml` 固定 Go |
+| 应用代码 | M1 功能完成：core + OMP/Pi + desktop shell/panes + CLI + settings/onboarding；本地包与网站已就绪 |
+| UI | 原型 shell + chat transcript + approval/abort 控件；browser/files/terminal dock cards；SVG icons |
+| Recovery | core 重启 resume + transcript cache E2E 通过；关窗重开复用同一 session 并 seed transcript 通过 |
+| Packaging | 三平台未签名包 + SHA256SUMS 已生成；`just release-check` 通过；未发布 |
+| Website | S0 + S1 + S2：中英站、文档、下载页、真实 app 截图；`npm run check/build` 通过；未发布 0.1.0 |
+| Adapters | OMP/Pi fixture 回放；OMP 真实 prompt + 工具 + 审批（桌面卡）通过；Pi 真实 prompt 通过 |
+| 契约 v1 | workspace/control 生成 + examples 通过；control 28 个命令；fixture P0 字段（usage/state/ui-answer/requestId）已补 |
+| Releases | `odela-releases` 仓库已建；0.1.0 产物仅本地生成，未上传 |
+| `just check` | 可用（文档 + 布局 + 契约 drift + Go tests） |
+| CI | 已配置，billing 阻塞（当前以本地 `just check` 为准） |
 | 分支保护 | 待配置 |
-| 应用代码 | 未开始 |
 
 ## 事实来源
 

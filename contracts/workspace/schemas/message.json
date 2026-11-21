@@ -2,14 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:odela:contracts:workspace/v1/message.json",
   "title": "Message",
-  "description": "Authoritative transcript message. Streaming deltas are not messages.",
+  "description": "Authoritative transcript message. Streaming deltas are not messages. `id` is stable across resume; the adapter synthesizes an id when the harness does not provide one.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "sessionId", "role", "parts", "createdAt"],
   "properties": {
     "id": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Stable message identity, preserved across resume. Synthesized by the adapter when the harness has no id."
     },
     "sessionId": {
       "type": "string",
@@ -34,6 +35,9 @@
       "items": {
         "$ref": "message-part.json"
       }
+    },
+    "usage": {
+      "$ref": "usage.json"
     },
     "createdAt": {
       "type": "string",

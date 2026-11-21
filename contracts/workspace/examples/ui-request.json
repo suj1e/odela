@@ -3,6 +3,8 @@
   "sessionId": "ses_1",
   "turnId": "turn_1",
   "method": "select",
+  "kind": "approval",
+  "required": true,
   "title": "Allow browser navigation?",
   "message": "The agent wants to open https://example.com.",
   "options": [

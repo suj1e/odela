@@ -1,0 +1,107 @@
+package session
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"time"
+
+	"github.com/suj1e/odela/apps/core/internal/harness"
+	"github.com/suj1e/odela/apps/core/internal/protocol"
+)
+
+// newRecord reserves a session id, native file path and record.
+func (m *Manager) newRecord(adapter harness.Adapter, cmd protocol.CommandSessionOpen) (protocol.Session, error) {
+	id, err := newID()
+	if err != nil {
+		return protocol.Session{}, err
+	}
+	record := protocol.Session{
+		Id:        id,
+		HarnessId: cmd.HarnessId,
+		Cwd:       cmd.Cwd,
+		Status:    protocol.SessionStatusIdle,
+		CreatedAt: time.Now().UTC(),
+	}
+	if cmd.Model != nil {
+		record.Model = cmd.Model
+	}
+	if cmd.Title != nil {
+		record.Title = cmd.Title
+	}
+	if cmd.SessionFile != nil && *cmd.SessionFile != "" {
+		record.NativeSessionFile = cmd.SessionFile
+	} else if adapter.Capabilities().Resume {
+		if path := m.store.nativePath(id); path != "" {
+			record.NativeSessionFile = &path
+		}
+	}
+	return record, nil
+}
+
+// spawn starts the harness process for live and pumps its events.
+func (m *Manager) spawn(ctx context.Context, live *liveSession) error {
+	if live.adapter == nil {
+		return fmt.Errorf("session: no adapter for %q", live.record.HarnessId)
+	}
+	input := harness.SpawnInput{
+		SessionID: live.record.Id,
+		Cwd:       live.record.Cwd,
+	}
+	if live.record.NativeSessionFile != nil {
+		input.SessionFile = *live.record.NativeSessionFile
+	}
+	if live.record.Model != nil {
+		input.Model = *live.record.Model
+	}
+	// A harness process outlives the request that started it; only explicit
+	// Close or idle reclamation may stop it.
+	lifetime := context.WithoutCancel(ctx)
+	process, err := live.adapter.Spawn(lifetime, input)
+	if err != nil {
+		return err
+	}
+	if reporter, ok := process.(harness.NativeSessionReporter); ok {
+		live.setNativeSessionFile(reporter.NativeSessionFile())
+	}
+	history, err := live.adapter.ReadTranscript(lifetime, live.currentRecord())
+	if err != nil {
+		_ = process.Close(context.Background())
+		return err
+	}
+	live.attach(process, history)
+	go m.pump(live, process)
+	return nil
+}
+
+func (m *Manager) pump(live *liveSession, process harness.Process) {
+	events := process.Events()
+	for {
+		select {
+		case <-m.done:
+			return
+		case event, ok := <-events:
+			if !ok {
+				m.sessionEnded(live)
+				return
+			}
+			live.consume(event)
+		}
+	}
+}
+
+func (m *Manager) sessionEnded(live *liveSession) {
+	if m.closing.Load() {
+		return
+	}
+	live.detach()
+}
+
+func newID() (string, error) {
+	var raw [12]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", err
+	}
+	return "s-" + hex.EncodeToString(raw[:]), nil
+}

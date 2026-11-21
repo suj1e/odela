@@ -11,3 +11,4 @@
 | 0003 | 多 harness 适配器架构 | 已采纳 |
 | 0004 | 纯原生 UI，browser pane 唯一 WebView | 已采纳 |
 | 0005 | CLI 控制面与能力清单 | 已采纳 |
+| 0006 | core 独立 daemon 与本地 IPC | 已采纳 |

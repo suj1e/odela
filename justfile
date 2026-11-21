@@ -1,8 +1,21 @@
 default:
     @just --list
 
-# 文档结构、源文件布局、Go module vet/test
-check: check-docs check-layout check-go
+# 检查 Go、MyGo CLI、just、gh、Node 与平台依赖
+doctor:
+    @go version
+    @mygo doctor
+    @node --version
+    @just --version
+    @gh --version | head -1
+
+# 格式化各 Go module
+fmt:
+    cd apps/core && go fmt ./...
+    cd apps/desktop && go fmt ./...
+
+# 唯一门禁：文档/布局 → 契约 drift → Go vet/test
+check: check-docs check-layout _check-contracts check-go
 
 check-docs:
     node scripts/check-docs.mjs
@@ -10,8 +23,47 @@ check-docs:
 check-layout:
     node scripts/check-layout.mjs
 
+# 重新生成 contracts 的 Go 类型
+contracts:
+    node scripts/contracts.mjs
+
+_check-contracts:
+    node scripts/check-contracts.mjs
+
 check-go:
     node scripts/check-go.mjs
+
+# 单测 + fake E2E；不依赖真实模型
+test:
+    node scripts/check-go.mjs
+
+# 编译 core + desktop（本机平台）
+build:
+    mkdir -p build/core build/desktop
+    cd apps/core && go build -o ../../build/core/cored ./cmd/cored
+    cd apps/desktop && go build -o ../../build/desktop/odela .
+
+# 三平台未签名安装包 + SHA256SUMS；不发布
+package:
+    node scripts/package.mjs
+
+# 校验版本、产物、校验值；不发布
+release-check:
+    node scripts/release-check.mjs
+
+# core + fake harness 的脚本化端到端
+e2e: build
+    node scripts/e2e.mjs
+
+# 本地支持包：版本、设置、会话摘要、日志；不含令牌/transcript
+support:
+    node scripts/support.mjs
+
+dev-core:
+    cd apps/core && go run ./cmd/cored
+
+dev-desktop:
+    cd apps/desktop && go tool mygo dev
 
 # 当前分支、未发布提交数、开放 issue
 status:

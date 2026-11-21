@@ -34,8 +34,11 @@
     },
     "value": {
       "type": "object",
-      "description": "Submitted answer shape depends on the UI method.",
+      "description": "Generic legacy answer payload; prefer `answer` for new clients.",
       "additionalProperties": true
+    },
+    "answer": {
+      "$ref": "ui-answer.json"
     }
   }
 }

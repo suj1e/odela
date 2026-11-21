@@ -20,6 +20,8 @@ security: []
 tags:
   - name: skills
     description: Capability discovery.
+  - name: status
+    description: App, pane and session status.
   - name: pane
     description: Shell pane lifecycle.
   - name: browser
@@ -41,6 +43,20 @@ paths:
             application/json:
               schema:
                 $ref: ./schemas/skills-manifest.json
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /status:
+    post:
+      summary: Show app and pane status
+      description: 'Args: none. Data: a ControlStatus (`app` with `running` and `version`, `panes` (Pane[]), `sessions`). Works without the app running; `app.running` is then false.'
+      operationId: status
+      tags:
+        - status
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
         '400':
           $ref: '#/components/responses/ControlBadRequest'
   /pane/list:
@@ -253,6 +269,34 @@ paths:
           $ref: '#/components/responses/ControlResult'
         '400':
           $ref: '#/components/responses/ControlBadRequest'
+  /browser/find:
+    post:
+      summary: Find text in the page
+      description: 'Args: `text` (string, required), `forward` (boolean, optional; default true). Data: `matches` (string[]), `activeMatch` (integer, 0-based index into `matches`; -1 when there is no match).'
+      operationId: browserFind
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/zoom:
+    post:
+      summary: Set page zoom
+      description: 'Args: `percent` (integer, required; 100 is the default zoom). Data: `percent` (integer).'
+      operationId: browserZoom
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
   /browser/click:
     post:
       summary: Click a page element
@@ -272,6 +316,20 @@ paths:
       summary: Fill a page field
       description: 'Args: `selector` (string, required), `text` (string, required). Data: none.'
       operationId: browserFill
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
+  /browser/type:
+    post:
+      summary: Type into a page field
+      description: 'Args: `selector` (string, required; DOM semantics, never coordinates), `text` (string, required). Types without replacing existing field content. Data: none.'
+      operationId: browserType
       tags:
         - browser
       requestBody:
@@ -337,6 +395,20 @@ paths:
           $ref: '#/components/responses/ControlResult'
         '400':
           $ref: '#/components/responses/ControlBadRequest'
+  /browser/content:
+    post:
+      summary: Load local HTML content
+      description: 'Args: `file` (path, optional) or `stdin` (boolean, optional); exactly one. Data: none. Loads the HTML as untrusted page content with no access to application bindings.'
+      operationId: browserContent
+      tags:
+        - browser
+      requestBody:
+        $ref: '#/components/requestBodies/ControlRpc'
+      responses:
+        '200':
+          $ref: '#/components/responses/ControlResult'
+        '400':
+          $ref: '#/components/responses/ControlBadRequest'
   /files/reveal:
     post:
       summary: Reveal a path in the files pane
@@ -386,3 +458,20 @@ components:
         application/json:
           schema:
             $ref: ./schemas/control-error.json
+  schemas:
+    ControlPane:
+      $ref: ./schemas/pane.json
+    ControlBrowserTab:
+      $ref: ./schemas/browser-tab.json
+    ControlBrowserSnapshot:
+      $ref: ./schemas/browser-snapshot.json
+    ControlHistoryEntry:
+      $ref: ./schemas/history-entry.json
+    ControlInteractiveElement:
+      $ref: ./schemas/interactive-element.json
+    ControlScreenshot:
+      $ref: ./schemas/screenshot.json
+    ControlEvalResult:
+      $ref: ./schemas/eval-result.json
+    ControlStatusResult:
+      $ref: ./schemas/control-status.json

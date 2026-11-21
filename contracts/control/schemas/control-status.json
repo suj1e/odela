@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:control/v1/control-status.json",
+  "title": "ControlStatus",
+  "description": "App, pane and session state returned by `status`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["app", "panes", "sessions"],
+  "properties": {
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["running", "version"],
+      "properties": {
+        "running": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "panes": {
+      "type": "array",
+      "items": {
+        "$ref": "pane.json"
+      }
+    },
+    "sessions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "harnessId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["running", "idle", "failed", "disconnected"],
+            "x-enum-varnames": [
+              "ControlStatusSessionStatusRunning",
+              "ControlStatusSessionStatusIdle",
+              "ControlStatusSessionStatusFailed",
+              "ControlStatusSessionStatusDisconnected"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

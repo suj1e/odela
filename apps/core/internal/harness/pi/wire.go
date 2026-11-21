@@ -1,0 +1,243 @@
+package pi
+
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/suj1e/odela/apps/core/internal/protocol"
+)
+
+// wireFrame is the union of every Pi RPC frame the adapter consumes. Pi and
+// OMP share message shapes; unknown frame types stay zero and are dropped.
+type wireFrame struct {
+	Type string `json:"type"`
+	Id   string `json:"id"`
+
+	Command string          `json:"command"`
+	Success bool            `json:"success"`
+	Data    json.RawMessage `json:"data"`
+	Error   json.RawMessage `json:"error"`
+
+	Message               json.RawMessage `json:"message"`
+	AssistantMessageEvent json.RawMessage `json:"assistantMessageEvent"`
+	Usage                 *piUsage        `json:"usage"`
+
+	ToolCallId    string          `json:"toolCallId"`
+	ToolName      string          `json:"toolName"`
+	Args          json.RawMessage `json:"args"`
+	PartialResult json.RawMessage `json:"partialResult"`
+	Result        json.RawMessage `json:"result"`
+	IsError       bool            `json:"isError"`
+
+	Messages  []json.RawMessage `json:"messages"`
+	WillRetry bool              `json:"willRetry"`
+	Aborted   bool              `json:"aborted"`
+
+	Method       string          `json:"method"`
+	Title        string          `json:"title"`
+	Options      []string        `json:"options"`
+	TargetId     string          `json:"targetId"`
+	Secret       bool            `json:"secret"`
+	Multiple     bool            `json:"multiple"`
+	DefaultValue *string         `json:"defaultValue"`
+	Value        json.RawMessage `json:"value"`
+}
+
+// piMessage is the AgentMessage shape Pi uses for streaming and history.
+type piMessage struct {
+	Role         string          `json:"role"`
+	Content      json.RawMessage `json:"content"`
+	ToolCallId   string          `json:"toolCallId"`
+	ToolName     string          `json:"toolName"`
+	IsError      bool            `json:"isError"`
+	StopReason   string          `json:"stopReason"`
+	ErrorMessage string          `json:"errorMessage"`
+	Timestamp    int64           `json:"timestamp"`
+	Usage        *piUsage        `json:"usage"`
+
+	// Sections belongs to the system message Pi injects into agent_end; it is
+	// deliberately decoded only so the adapter can recognize and drop it.
+	Sections json.RawMessage `json:"sections"`
+}
+
+// piContent is one content block. Plain string content (system prompts) is
+// normalized into a single text block by decodeContent.
+type piContent struct {
+	Type      string          `json:"type"`
+	Text      string          `json:"text"`
+	Thinking  string          `json:"thinking"`
+	Narration bool            `json:"narration"`
+	Id        string          `json:"id"`
+	Name      string          `json:"name"`
+	Arguments json.RawMessage `json:"arguments"`
+}
+
+// piUsage normalizes Pi's usage. Pi calls reasoning tokens "reasoning" while
+// the workspace contract calls them "reasoningTokens".
+type piUsage struct {
+	Input       int     `json:"input"`
+	Output      int     `json:"output"`
+	CacheRead   int     `json:"cacheRead"`
+	CacheWrite  int     `json:"cacheWrite"`
+	TotalTokens int     `json:"totalTokens"`
+	Reasoning   int     `json:"reasoning"`
+	Cost        *piCost `json:"cost"`
+}
+
+type piCost struct {
+	Total float64 `json:"total"`
+}
+
+type piAssistantEvent struct {
+	Type         string          `json:"type"`
+	Delta        string          `json:"delta"`
+	ContentIndex int             `json:"contentIndex"`
+	Content      string          `json:"content"`
+	ToolCall     json.RawMessage `json:"toolCall"`
+}
+
+// getStateData is the subset of the get_state response the adapter keeps.
+type getStateData struct {
+	Model *struct {
+		Id string `json:"id"`
+	} `json:"model"`
+	ThinkingLevel   string `json:"thinkingLevel"`
+	IsStreaming     bool   `json:"isStreaming"`
+	SessionId       string `json:"sessionId"`
+	MessageCount    int    `json:"messageCount"`
+	PendingMessages int    `json:"pendingMessageCount"`
+}
+
+// decodeContent turns Pi's content union (string or block array) into blocks.
+func decodeContent(raw json.RawMessage) []piContent {
+	if len(raw) == 0 {
+		return nil
+	}
+	var text string
+	if err := json.Unmarshal(raw, &text); err == nil {
+		if text == "" {
+			return nil
+		}
+		return []piContent{{Type: "text", Text: text}}
+	}
+	var blocks []piContent
+	if err := json.Unmarshal(raw, &blocks); err != nil {
+		return nil
+	}
+	return blocks
+}
+
+// messageRole maps a Pi role to the workspace role. System and unknown roles
+// report ok=false so their frames never reach the transcript.
+func messageRole(role string) (protocol.MessageRole, bool) {
+	switch role {
+	case "user":
+		return protocol.MessageRoleUser, true
+	case "assistant":
+		return protocol.MessageRoleAssistant, true
+	case "toolResult", "tool":
+		return protocol.MessageRoleTool, true
+	default:
+		return "", false
+	}
+}
+
+// messageID synthesizes a stable message id. Pi provides no ids; the pair of
+// role and millisecond timestamp is stable across resume and replay, and the
+// ordinal disambiguates messages sharing a timestamp within one run.
+func messageID(role string, timestamp int64, ordinal int) string {
+	id := fmt.Sprintf("pi-%s-%d", role, timestamp)
+	if ordinal > 0 {
+		id = fmt.Sprintf("%s-%d", id, ordinal)
+	}
+	return id
+}
+
+// messageParts converts Pi content blocks into workspace parts. Part ids are
+// unique within the message, which is all the contract requires.
+func messageParts(id string, blocks []piContent) []protocol.MessagePart {
+	parts := make([]protocol.MessagePart, 0, len(blocks))
+	for index, block := range blocks {
+		partID := fmt.Sprintf("%s-p%d", id, index)
+		switch block.Type {
+		case "thinking":
+			text := block.Thinking
+			part := protocol.MessagePart{Id: partID, Type: protocol.MessagePartTypeThinking, Text: &text}
+			if block.Narration {
+				part.Narration = new(true)
+			}
+			parts = append(parts, part)
+		case "toolCall":
+			callID := block.Id
+			if callID == "" {
+				callID = partID
+			}
+			parts = append(parts, protocol.MessagePart{
+				Id:         partID,
+				Type:       protocol.MessagePartTypeTool,
+				ToolCallId: &callID,
+			})
+		case "text":
+			text := block.Text
+			parts = append(parts, protocol.MessagePart{Id: partID, Type: protocol.MessagePartTypeText, Text: &text})
+		default:
+			if block.Text != "" {
+				text := block.Text
+				parts = append(parts, protocol.MessagePart{Id: partID, Type: protocol.MessagePartTypeText, Text: &text})
+			}
+		}
+	}
+	return parts
+}
+
+// workspaceMessage maps one Pi message to a workspace message. It reports
+// ok=false for system messages and content Pi uses for its own bookkeeping.
+func workspaceMessage(sessionID, id string, message piMessage, turnID *string) (protocol.Message, bool) {
+	role, ok := messageRole(message.Role)
+	if !ok {
+		return protocol.Message{}, false
+	}
+	result := protocol.Message{
+		Id:        id,
+		SessionId: sessionID,
+		Role:      role,
+		TurnId:    turnID,
+		Parts:     messageParts(id, decodeContent(message.Content)),
+		Usage:     workspaceUsage(message.Usage),
+	}
+	if message.Timestamp > 0 {
+		result.CreatedAt = unixMilli(message.Timestamp)
+	}
+	if message.ToolCallId != "" && len(result.Parts) == 0 {
+		callID := message.ToolCallId
+		result.Parts = []protocol.MessagePart{{
+			Id:         id + "-p0",
+			Type:       protocol.MessagePartTypeTool,
+			ToolCallId: &callID,
+		}}
+	}
+	return result, true
+}
+
+// workspaceUsage normalizes Pi usage, including reasoning → reasoningTokens.
+func workspaceUsage(usage *piUsage) *protocol.Usage {
+	if usage == nil {
+		return nil
+	}
+	input, output := usage.Input, usage.Output
+	cacheRead, cacheWrite := usage.CacheRead, usage.CacheWrite
+	total, reasoning := usage.TotalTokens, usage.Reasoning
+	result := &protocol.Usage{
+		InputTokens:      &input,
+		OutputTokens:     &output,
+		CacheReadTokens:  &cacheRead,
+		CacheWriteTokens: &cacheWrite,
+		TotalTokens:      &total,
+		ReasoningTokens:  &reasoning,
+	}
+	if usage.Cost != nil {
+		cost := float32(usage.Cost.Total)
+		result.Cost = &cost
+	}
+	return result
+}

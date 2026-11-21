@@ -11,9 +11,10 @@
 ## 宿主形态
 
 - 默认是独立的 headless Go 服务：不渲染 UI，不依赖 MyGo，窗口关闭与它无关。
-- 可选打包成 MyGo 托盘应用；窗口全关时用 `mygo.Power.KeepRunning` 阻止 macOS App Nap，托盘图标本身也算可见窗口。
+- 后续可选打包成 MyGo 托盘应用；窗口全关时用 `mygo.Power.KeepRunning` 阻止 macOS App Nap，托盘图标本身也算可见窗口。M1 不做托盘。
 - 不要把 core 塞进 desktop 进程：desktop 退出会连带 session，违背「窗口关了东西还在」。
-- 首个版本建议独立 daemon + 可选托盘控制面；core 的崩溃/重启不影响 relay 自身。
+- M1 是独立 headless daemon：desktop 首次启动拉起，已运行则 attach；托盘、开机自启、崩溃自动重启不在 M1。见 [ADR-0006](../decisions/0006-core-host-and-ipc.md)。
+- core 崩溃/重启不影响 relay 自身；desktop 重连后按 `session.snapshot` 恢复。
 
 ## 组成
 
@@ -77,7 +78,13 @@ adapter 的硬性要求：
 | harness | 启动 | 关键差异 |
 | --- | --- | --- |
 | OMP | `omp --mode rpc-ui` | 先 `ready`；`ask` 要 `set_ask_dialog`；结束信号 `session_settled` |
-| Pi | `pi --mode rpc` | 无 `ready`；结束信号 `agent_settled`；命令与 entry 形状不同 |
+| Pi | `pi --mode rpc` | 无 `ready`；1.6.0 结束信号 `agent_settled`（0.73.1 是 `agent_end`）；命令与 entry 形状不同 |
+
+OMP 19.0.1 的真实帧基线与完整映射见 `docs/spikes/0001-harness-fixtures.md`。adapter 必须按这些规则实现：
+
+- `get_state` 不返回 messages/tools；snapshot 由 core 事件日志重建，resume 后用 `get_entries` 的稳定 entry id 生成 message id，不能用 OMP 进程内 `messageId`。
+- `message_end.usage` 映射到 `Message.usage`；`prompt_result` 只结束 turn，`session_settled` 才结束 session，`prompt_result.sessionSettled` 用于去重。
+- abort 时工具是 `isError:true` + `Aborted: Cancelled`，adapter 依据 abort 状态映射 `cancelled`；`extension_ui_request.cancel` 映射 `ui.resolved(cancelled)`；`setWidget`/`notify` 等 M1 过滤。
 
 ## 代码落点
 
@@ -126,7 +133,7 @@ apps/core/
 规则：
 
 - `message.delta` 只用于即时渲染；历史与复制一律用 `message.completed`。
-- `turn.settled` 与 `session.settled` 分开。前者对应 OMP `prompt_result` / Pi prompt 结果，后者对应 OMP `session_settled` / Pi `agent_settled` 加 core 自己的后台任务。
+- `turn.settled` 与 `session.settled` 分开。前者对应 OMP `prompt_result` / Pi 合成结果，后者对应 OMP `session_settled` / Pi `agent_settled`（1.6.0）加 core 自己的后台任务。
 - 大消息、长历史走分页或快照，不依赖单帧无限增长。
 - 客户端断线重连先拿 `session.snapshot`，再按 `seq` 续流。
 
@@ -154,11 +161,11 @@ apps/core/
 - core 通过 `set_host_tools` 暴露工具；harness 的 `host_tool_call` 转成 workspace 请求，交给拥有该资源的客户端执行。
 - 调用带 `toolCallId`、超时与取消；客户端断线则取消并回错误，不让 harness 永久等待。
 - 工具参数与结果都按 workspace schema 校验；桌面 pane 能力（files/browser/terminal/screen）后续按此接入。
-- MVP 先不开放 host tools，避免第一版就引入跨端资源所有权问题。
+- M1 不开放 host tools，只保留 capability 声明与 P4 设计；范围见 `docs/milestones/m1.md`。
 
 ## 传输与背压
 
-- desktop：Unix socket / Windows named pipe，本地 token 鉴权；默认不开 TCP。
+- desktop：Unix socket / Windows named pipe，本地 token 鉴权；默认不开 TCP。socket 路径、0600 token 与 desktop 拉起/attach 见 [ADR-0006](../decisions/0006-core-host-and-ipc.md)；与 CLI control socket 分离。
 - mobile：relay 隧道；配对后鉴权，只传 workspace 子集。
 - 两种传输都用 JSONL；单帧有上限，超出走分页或快照。
 - 每个客户端独立的有界发送队列；慢客户端降级为「只收快照」，不能阻塞 harness 读取。
@@ -170,6 +177,8 @@ apps/core/
 | --- | --- |
 | harness 启动失败 | session 标记 `failed`，返回可读错误；不自动重试超过一次 |
 | 进程崩溃 | 标记 `disconnected`，保留 native 文件；恢复由用户或下一次打开触发 |
+| core 重启 | desktop 重连先拿 `session.snapshot`；未完成 turn 标记 aborted，不自动重放；有 native 文件的 session 走 resume |
+| token 失效 | desktop 重新读取 token 后重连；不降级为无鉴权 |
 | 帧解析失败 | 记录原始帧摘要，结束当前 turn，core 继续服务其他 session |
 | 协议版本不兼容 | adapter 拒绝启动，提示支持的版本；不降级猜测 |
 | UI 超时 | 发 `cancel`，按 adapter 默认值继续，并通知发起方 |
@@ -183,13 +192,13 @@ apps/core/
 - 用 fake harness 二进制跑 CI，不依赖真实模型；真实 OMP/Pi 只做本地 smoke。
 - 保存脱敏的协议 fixture，升级 harness 后先跑回放，再改 adapter。
 - OMP 注意：`--mode rpc` 不带 `--no-ui` 仍可能发 `setWidget`，adapter 必须过滤未知 UI 帧。
-- Pi 注意：无 `ready`，adapter 启动后发一次 `get_state` 作为健康检查，再对外宣告 session ready。
+- Pi 注意：1.6.0 无 `ready`，adapter 启动后发一次 `get_state` 作为健康检查，再对外宣告 session ready；`agent_settled` 驱动 session settle，turn settle 由 adapter 合成；必须显式指定可用 model，并丢弃 `agent_end` 里的 system/sections 帧。
 
 ## 实施阶段
 
 | 阶段 | 内容 | 出口 |
 | --- | --- | --- |
-| P0 | workspace 契约、fake adapter、错误路径 | 不接真 harness 也能回放完整会话 |
+| P0 | workspace 契约、fake adapter、错误路径、重连快照 | 不接真 harness 也能回放完整会话并恢复 |
 | P1 | OMP adapter 端到端 | 桌面能 prompt、流式渲染、abort、恢复 session、回答 `ask` |
 | P2 | Pi adapter + 双 adapter conformance | 同一 UI 切换 OMP/Pi，行为一致 |
 | P3 | mobile 经 relay 接入 | 手机看到同一 session，审批所有权明确 |
@@ -198,6 +207,6 @@ apps/core/
 ## 怎么验证
 
 - `just check` 通过。
-- P0 后用 fake harness 跑：正常 turn、工具调用、UI 请求超时、进程崩溃、重连快照。
+- P0 后用 fake harness 跑：正常 turn、工具调用、UI 请求超时、进程崩溃、重连快照、core 重启 resume、token 失效重连。
 - P1/P2 本地 smoke：真实 `omp --mode rpc-ui` 与 `pi --mode rpc` 各跑一轮 prompt，确认 delta、settle、abort、resume。
 - 每次升级 harness 版本，先跑 fixture 回放与 conformance，再更新能力表。

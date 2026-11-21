@@ -29,6 +29,24 @@
         "UiMethodAsk"
       ]
     },
+    "kind": {
+      "type": "string",
+      "enum": ["approval", "question"],
+      "x-enum-varnames": ["UiKindApproval", "UiKindQuestion"],
+      "description": "Approval requests fail closed when unanswered; questions may be dismissed."
+    },
+    "required": {
+      "type": "boolean",
+      "description": "An answer is mandatory; an unanswered request must not be treated as consent."
+    },
+    "secret": {
+      "type": "boolean",
+      "description": "Input must be masked and never written to logs or events."
+    },
+    "multiple": {
+      "type": "boolean",
+      "description": "Select or ask accepts more than one value."
+    },
     "title": {
       "type": "string",
       "minLength": 1

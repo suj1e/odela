@@ -6,10 +6,10 @@
 
 | 目录 | 是什么 | 技术栈 | 状态 |
 | --- | --- | --- | --- |
-| `apps/desktop` | 桌面客户端 | MyGo（Go 1.27+，原生 UI；browser pane 用 `ui.WebView`） | 初始化 |
+| `apps/desktop` | 桌面客户端 | MyGo（Go 1.27+，原生 UI；browser pane 用 `ui.WebView`） | M1 已实现 |
 | `apps/mobile` | 手机端 | MyGo mobile（Go + Swift/Kotlin 插件） | 未开始 |
 | `apps/relay` | 手机端跨网络中继 | Go | 未开始 |
-| `apps/core` | 网关、会话宿主与 harness 适配 | Go | 未开始 |
+| `apps/core` | 网关、会话宿主与 harness 适配 | Go | M1 已实现 |
 
 ## 文档
 
@@ -25,7 +25,7 @@
 
 ## 状态
 
-仓库骨架初始化阶段，尚无应用代码。界面默认中文；当前阶段与下一步见 `docs/status.md`、`docs/roadmap.md`。
+M1 本地桌面核心已实现，0.1.0 安装包与网站内容已准备；发布状态见 `docs/status.md`、`docs/roadmap.md`。
 
 ## 许可
 

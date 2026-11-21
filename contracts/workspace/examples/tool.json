@@ -10,6 +10,14 @@
   "result": {
     "tabId": "tab_1"
   },
+  "partialResult": {
+    "content": [
+      {
+        "type": "text",
+        "text": "chunk1"
+      }
+    ]
+  },
   "startedAt": "2026-11-20T10:00:01Z",
   "completedAt": "2026-11-20T10:00:02Z"
 }

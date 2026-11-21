@@ -1,0 +1,177 @@
+package chat
+
+import (
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/suj1e/odela/apps/desktop/internal/protocol"
+)
+
+func testEvent(t *testing.T, build func(*protocol.Event) error) protocol.Event {
+	t.Helper()
+	var ev protocol.Event
+	if err := build(&ev); err != nil {
+		t.Fatalf("event: %v", err)
+	}
+	return ev
+}
+
+func applyTest(p *Pane, ev protocol.Event) {
+	p.mu.Lock()
+	p.apply(ev)
+	p.mu.Unlock()
+}
+
+func TestTurnStatusIsOneRunningLine(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventTurnStarted(protocol.EventTurnStarted{
+			Seq: 1, SessionId: "session-1", TurnId: "turn-1",
+			Type: protocol.EventTypeTurnStarted,
+		})
+	}))
+	tt := ui.NewTester(pane.View, 800, 600)
+	if !tt.HasText("正在运行…") {
+		t.Fatalf("texts %q missing running line", tt.Texts())
+	}
+	if tt.HasText("系统") || tt.HasText("turn-1") {
+		t.Fatalf("turn debug row leaked: %q", tt.Texts())
+	}
+
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventTurnSettled(protocol.EventTurnSettled{
+			Seq: 2, SessionId: "session-1", TurnId: "turn-1",
+			Status: protocol.TurnStatusCompleted, Type: protocol.EventTypeTurnSettled,
+		})
+	}))
+	tt.Frame()
+	if tt.HasText("正在运行…") {
+		t.Fatalf("running line stayed after settle: %q", tt.Texts())
+	}
+	if tt.HasText("回合结束") || tt.HasText("completed") {
+		t.Fatalf("turn status became a row: %q", tt.Texts())
+	}
+}
+
+func TestToolRowsShowNameAndStatus(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+
+	tool := protocol.Tool{
+		Id: "tool-1", Name: "read", SessionId: "session-1",
+		Status: protocol.ToolStatusRunning, StartedAt: time.Unix(1, 0),
+	}
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventToolStarted(protocol.EventToolStarted{
+			Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolStarted,
+		})
+	}))
+	tt := ui.NewTester(pane.View, 800, 600)
+	if !tt.HasText("read") || !tt.HasText("running") {
+		t.Fatalf("running tool row texts %q", tt.Texts())
+	}
+	if tt.HasText("开始") {
+		t.Fatalf("tool start leaked as prose: %q", tt.Texts())
+	}
+
+	tool.Status = protocol.ToolStatusCompleted
+	completed := time.Unix(2, 0)
+	tool.CompletedAt = &completed
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventToolCompleted(protocol.EventToolCompleted{
+			Seq: 2, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
+		})
+	}))
+	tt.Frame()
+	if !tt.HasText("read") || !tt.HasText("completed") {
+		t.Fatalf("completed tool row texts %q", tt.Texts())
+	}
+	if tt.HasText("开始") {
+		t.Fatalf("tool completion leaked as prose: %q", tt.Texts())
+	}
+}
+
+func TestCompletedMessageReplacesDeltas(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventMessageDelta(protocol.EventMessageDelta{
+			Seq: 1, Delta: "hel", MessageId: "m1", Part: protocol.MessageDeltaPartText,
+			SessionId: "session-1", TurnId: "t1", Type: protocol.EventTypeMessageDelta,
+		})
+	}))
+	text := "hello world"
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventMessageCompleted(protocol.EventMessageCompleted{
+			Seq: 2, SessionId: "session-1", Type: protocol.EventTypeMessageCompleted,
+			Message: protocol.Message{
+				Id: "m1", SessionId: "session-1", Role: protocol.MessageRoleAssistant,
+				CreatedAt: time.Now(),
+				Parts: []protocol.MessagePart{{
+					Id: "p1", Text: &text, Type: protocol.MessagePartTypeText,
+				}},
+			},
+		})
+	}))
+
+	pane.mu.Lock()
+	entries := append([]entry(nil), pane.entries...)
+	pane.mu.Unlock()
+	assistant := 0
+	for _, e := range entries {
+		if e.kind == entryAssistant {
+			assistant++
+			if e.text != text {
+				t.Fatalf("assistant text = %q, want %q", e.text, text)
+			}
+		}
+	}
+	if assistant != 1 {
+		t.Fatalf("assistant entries = %d, want 1 (%+v)", assistant, entries)
+	}
+	tt := ui.NewTester(pane.View, 800, 600)
+	if !tt.HasText(text) {
+		t.Fatalf("texts %q missing completed text", tt.Texts())
+	}
+}
+
+func TestUserAndThinkingRendering(t *testing.T) {
+	thinking := "先看一下文件"
+	answer := "这是回答"
+	turn := "t1"
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	pane.Seed(protocol.SessionSnapshot{
+		Seq: 3,
+		Messages: []protocol.Message{
+			{
+				Id: "u1", SessionId: "session-1", Role: protocol.MessageRoleUser,
+				CreatedAt: time.Now(), Parts: []protocol.MessagePart{{
+					Id: "up", Text: new("问题"), Type: protocol.MessagePartTypeText,
+				}},
+			},
+			{
+				Id: "a1", SessionId: "session-1", Role: protocol.MessageRoleAssistant,
+				TurnId: &turn, CreatedAt: time.Now(),
+				Parts: []protocol.MessagePart{
+					{Id: "tp", Text: &thinking, Type: protocol.MessagePartTypeThinking},
+					{Id: "ap", Text: &answer, Type: protocol.MessagePartTypeText},
+				},
+			},
+		},
+	})
+	tt := ui.NewTester(pane.View, 800, 600)
+	for _, want := range []string{"问题", "这是回答", "思考", "先看一下文件"} {
+		if !tt.HasText(want) {
+			t.Fatalf("texts %q missing %q", tt.Texts(), want)
+		}
+	}
+	if tt.HasText("助手") || tt.HasText("你") {
+		t.Fatalf("role labels leaked: %q", tt.Texts())
+	}
+}

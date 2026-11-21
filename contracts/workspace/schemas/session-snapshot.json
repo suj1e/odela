@@ -36,6 +36,9 @@
     },
     "activeTurnId": {
       "type": "string"
+    },
+    "state": {
+      "$ref": "session-state.json"
     }
   }
 }

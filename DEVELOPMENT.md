@@ -4,20 +4,33 @@
 
 | 工具 | 版本 | 用途 |
 | --- | --- | --- |
-| Go | 1.27+ | 全部应用；MyGo 的最低要求 |
+| Go | 1.27.4 | 全部应用；`.mise.toml` 已固定，MyGo v0.10.0 要求 1.27.3+ |
+| MyGo CLI | 0.10.0 | 开发、构建、打包；`go install github.com/egoist/mygo/cmd/mygo@latest` |
+| Node | 22+ | `scripts/` 的文档、契约与布局校验 |
 | just | 最新 | 唯一命令入口 |
 | gh | 最新 | PR、发布、`just status` |
 
-原生 UI 不需要 Bun、Vite 或任何前端构建。装好 MyGo CLI 后运行 `mygo doctor` 检查环境。桌面端不使用 cgo；iOS / Android 是例外：iOS 用 Xcode 的 clang 链接，Android 用 NDK 构建，两者都需要 cgo。
+原生 UI 不需要 Bun、Vite 或任何前端构建。`mise exec -- just doctor` 会检查 Go、MyGo、Node、just、gh 与平台依赖。desktop 的视觉参考在 `.prototypes/desktop/index.html`（只作参考，不进入产品）；桌面端不使用 cgo；iOS / Android 是例外：iOS 用 Xcode 的 clang 链接，Android 用 NDK 构建，两者都需要 cgo。
 
 ## 命令
 
 | 命令 | 作用 |
 | --- | --- |
-| `just check` | 文档结构与链接、`AGENTS.md` 行数、源文件布局、Go module vet/test；没有 `go.mod` 时跳过 Go |
+| `just doctor` | 检查 Go、MyGo CLI、Node、just、gh 与平台依赖 |
+| `just fmt` | 格式化各 Go module |
+| `just check` | 文档结构与链接、`AGENTS.md` 行数、源文件布局、契约 drift、Go module vet/test |
+| `just contracts` | 生成 `contracts/` 的 Go 类型 |
+| `just test` | 各 Go module 的 vet/test |
+| `just build` | 编译 core + desktop（本机平台） |
+| `just e2e` | core + fake harness 的脚本化端到端（含 core 重启 resume） |
+| `just package` | 三平台未签名安装包 + SHA256SUMS；不发布 |
+| `just release-check` | 校验版本、产物、校验值；不发布 |
+| `just support` | 生成本地支持包；不含令牌、transcript、native session |
+| `just dev-core` | 运行 core |
+| `just dev-desktop` | 用 MyGo 热重载运行 desktop |
 | `just status` | 当前分支、未发布提交数、开放 issue |
 
-`dev` / `test` / `contracts` 按 `docs/milestones/m1.md` 的 Wave 顺序加入，避免空转 recipe。网站是独立仓库 `suj1e/odela-website`，不在本仓库的 justfile 里；M1 发布检查确认 `odela.beer` 已部署。
+`just dev` / `just package` 还没落地，按 `docs/milestones/m1.md` 的 Wave 顺序补，避免空转 recipe。网站是独立仓库 `suj1e/odela-website`，不在本仓库的 justfile 里；M1 发布检查确认 `odela.beer` 已部署。
 
 ## 平台要求
 

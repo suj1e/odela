@@ -6,6 +6,6 @@
   "requestId": "ui_1",
   "resolution": "answered",
   "answer": {
-    "choice": "allow"
+    "value": "allow"
   }
 }

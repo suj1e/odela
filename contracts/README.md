@@ -66,6 +66,11 @@ M1 第一批协议：
 - `contracts/workspace/v1.openapi.yaml`：desktop ↔ core 的命令、响应、事件、快照、错误码、版本。
 - `contracts/control/v1.openapi.yaml`：`odela` CLI ↔ desktop 的能力清单、命令、权限、错误码。
 
+Wave 0 状态：
+
+- `control` 已补齐 ADR-0005 的 `status`、`browser.find`、`browser.zoom`、`browser.type`、`browser.content`，并生成 `Pane`/`ControlStatus` 等结果类型。
+- `workspace` v1 已能 bundle 生成并通过 examples 校验；OMP 19.0.1 fixture 已捕获，`docs/spikes/0001-harness-fixtures.md` 列出的 P0 缺口（message usage、stable id、UI answer、snapshot 分页）在 OMP adapter 前补齐。
+
 OpenAPI 的 path 只描述逻辑请求/响应；实际传输是本地 JSONL。harness 的 stdio 协议是 core 内部实现，不进 `contracts/`。
 
 M2 再加 relay / mobile 的协议。

@@ -1,0 +1,393 @@
+// Package desktop wires the MyGo application: settings, core connection,
+// panes, window and the local control server.
+package desktop
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/suj1e/odela/apps/desktop/internal/client"
+	"github.com/suj1e/odela/apps/desktop/internal/control"
+	"github.com/suj1e/odela/apps/desktop/internal/onboarding"
+	"github.com/suj1e/odela/apps/desktop/internal/panes/browser"
+	"github.com/suj1e/odela/apps/desktop/internal/panes/chat"
+	"github.com/suj1e/odela/apps/desktop/internal/panes/files"
+	"github.com/suj1e/odela/apps/desktop/internal/panes/terminal"
+	"github.com/suj1e/odela/apps/desktop/internal/protocol"
+	"github.com/suj1e/odela/apps/desktop/internal/settings"
+	"github.com/suj1e/odela/apps/desktop/internal/shell"
+)
+
+// BrowserPane is the browser controller the shell registers and the control
+// dispatcher calls. *browser.Pane implements it.
+type BrowserPane interface {
+	shell.Pane
+	browser.Controller
+}
+
+// SessionOpener is the narrow client capability the desktop uses to open a
+// session on real core when no ODELA_SESSION_ID is set. The fake client need not
+// implement it.
+type SessionOpener interface {
+	OpenSession(ctx context.Context, harnessID protocol.HarnessId, cwd string) (protocol.SessionSnapshot, error)
+}
+
+// SessionAttacher is the narrow client capability that tells a SocketClient
+// which session Snapshot and prompts use.
+type SessionAttacher interface {
+	Attach(sessionID string)
+}
+
+// Options configure New and Run. Zero values load the platform paths and probe
+// the real core.
+type Options struct {
+	SettingsStore   *settings.Store
+	OnboardingStore *onboarding.Store
+	SkipOnboarding  bool
+	SkipSettings    bool
+
+	// SessionID is the core session to attach. Empty reads ODELA_SESSION_ID,
+	// then the persisted last-session state when SessionState is set.
+	SessionID string
+	// SessionState persists the last session id across launches. Run sets the
+	// default store; tests use NewSessionStore.
+	SessionState *SessionStore
+	// Root is the files and terminal working directory. Empty uses the
+	// process working directory.
+	Root string
+
+	Connect ConnectFunc
+	// FakeCore forces the fake client; tests and ODELA_FAKE=1 use it.
+	FakeCore bool
+	// Launcher starts core when Connect fails; tests replace it.
+	Launcher   Launcher
+	LaunchWait time.Duration
+
+	// Browser, Files and Terminal override the built-in panes in tests.
+	Browser  BrowserPane
+	Files    shell.Pane
+	Terminal shell.Pane
+
+	// ControlPaths overrides the control endpoint; DisableControl skips it.
+	ControlPaths   control.Paths
+	DisableControl bool
+}
+
+// App owns the desktop process's state.
+type App struct {
+	shell    *shell.Shell
+	core     client.CoreClient
+	prefs    *settings.View
+	onboard  *onboarding.Flow
+	browser  BrowserPane
+	files    shell.Pane
+	terminal shell.Pane
+	chat     shell.Pane
+	note     string
+	session  string
+
+	opts Options
+
+	win          *mygo.Window
+	showSettings bool
+	server       *control.Server
+	realCore     bool
+	syncCancel   context.CancelFunc
+	syncWG       sync.WaitGroup
+
+	uiMu      sync.RWMutex
+	uiCtx     *ui.Context
+	closeOnce sync.Once
+	closeErr  error
+}
+
+// New loads settings, chooses a core client and builds the shell with panes.
+// It does not create a window or start the control server.
+func New(opts Options) (*App, error) {
+	app := &App{opts: opts}
+
+	store := opts.SettingsStore
+	if store == nil {
+		if path, err := settings.DefaultPath(); err == nil {
+			store = settings.NewStore(path)
+		}
+	}
+	if opts.SkipSettings {
+		app.prefs = settings.New(nil)
+	} else {
+		app.prefs = settings.New(store)
+	}
+
+	if !opts.SkipOnboarding {
+		onboardStore := opts.OnboardingStore
+		if onboardStore == nil {
+			if path, err := onboarding.DefaultPath(); err == nil {
+				onboardStore = onboarding.NewStore(path)
+			}
+		}
+		if onboardStore != nil {
+			show := true
+			if should, err := onboardStore.ShouldShow(); err == nil {
+				show = should
+			}
+			if show {
+				app.onboard = onboarding.NewFlow(onboardStore)
+			}
+		}
+	}
+
+	explicit := opts.SessionID
+	if explicit == "" {
+		explicit = os.Getenv("ODELA_SESSION_ID")
+	}
+	candidate := explicit
+	if candidate == "" && opts.SessionState != nil {
+		if saved, err := opts.SessionState.Load(); err == nil {
+			candidate = saved
+		}
+	}
+	core, note, mode := chooseCore(opts, candidate)
+	initialSnapshot := (*protocol.SessionSnapshot)(nil)
+	sessionID := candidate
+	switch mode {
+	case modeFake:
+		sessionID = client.FakeSessionID
+	case modeUnavailable:
+		sessionID = ""
+	case modeReal:
+		sessionID, initialSnapshot, note = app.recoverSession(core, explicit, candidate, opts.Root)
+	}
+	app.core = core
+	app.note = note
+	app.session = sessionID
+	app.realCore = mode == modeReal
+
+	s := shell.New(core)
+	s.SessionID = sessionID
+	s.StatusNote = note
+	app.shell = s
+	s.SettingsButton = func(c *ui.Context) {
+		app.showSettings = true
+		c.Invalidate()
+	}
+
+	app.chat = chat.New(core, sessionID)
+	app.applySnapshot(initialSnapshot, opts.Root)
+	if initialSnapshot != nil {
+		if seeder, ok := app.chat.(transcriptSeeder); ok {
+			seeder.Seed(*initialSnapshot)
+		}
+	}
+	app.browser = opts.Browser
+	if app.browser == nil {
+		app.browser = browser.New()
+	}
+	app.files = opts.Files
+	if app.files == nil {
+		app.files = files.New(files.Config{Root: opts.Root})
+	}
+	app.terminal = opts.Terminal
+	if app.terminal == nil {
+		app.terminal = terminal.New(terminal.Config{Dir: opts.Root})
+	}
+
+	for _, pane := range []shell.Pane{app.chat, app.browser, app.files, app.terminal} {
+		if pane != nil {
+			s.Register(pane)
+		}
+	}
+	s.Focus("chat")
+	return app, nil
+}
+
+// View renders the first-run flow, or the shell with the settings page modal
+// over it.
+func (a *App) View(c *ui.Context) {
+	a.uiMu.Lock()
+	a.uiCtx = c
+	a.uiMu.Unlock()
+	if a.onboard != nil && !a.onboard.Done() {
+		a.onboard.View(c)
+		return
+	}
+	ui.Column(c).Fill().Children(func() {
+		a.shell.View(c)
+		a.settingsView(c)
+	})
+}
+
+// invalidate asks for the next UI frame from any goroutine.
+func (a *App) invalidate() {
+	a.uiMu.RLock()
+	c := a.uiCtx
+	a.uiMu.RUnlock()
+	if c != nil {
+		c.Invalidate()
+	}
+}
+
+// settingsView is a page modal over the still-visible shell state.
+func (a *App) settingsView(c *ui.Context) {
+	open := a.showSettings
+	ui.Modal(c, &open, func() {
+		t := c.Theme()
+		ui.Column(c).Width(640).Height(560).Radius(12).
+			Background(t.Background).Border(1, t.Border).Clip().Children(func() {
+			ui.Row(c).FillWidth().Height(44).Padding(0, 12).Gap(8).
+				AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).
+				BorderColor(t.Border).Children(func() {
+				ui.Spacer(c).Grow(1)
+				if ui.Button(c, "返回").FontSize(12).Clicked() {
+					open = false
+					c.Invalidate()
+				}
+			})
+			ui.Column(c).Grow(1).FillWidth().Children(func() { a.prefs.View(c) })
+		})
+	})
+	a.showSettings = open
+}
+
+// Start creates the window, hands it to panes and starts the control server.
+// Call it from mygo.App.WhenReady, as Run does.
+func (a *App) Start() (*mygo.Window, error) {
+	if a.win != nil {
+		return a.win, nil
+	}
+	win := mygo.NewWindow(mygo.WindowOptions{
+		Title:     "odela",
+		Width:     1120,
+		Height:    720,
+		MinWidth:  760,
+		MinHeight: 480,
+		StateKey:  "main",
+		Content:   ui.View(a.View),
+	})
+	a.win = win
+	win.OnClosed(func() { _ = a.Close() })
+
+	attachErr := a.shell.AttachWindow(win)
+	if attachErr != nil {
+		log.Printf("desktop: attach panes: %v", attachErr)
+	}
+	if setter, ok := a.chat.(interface{ SetInvalidate(func()) }); ok {
+		setter.SetInvalidate(a.invalidate)
+	}
+	a.startControl()
+	a.startTranscriptSync()
+	return win, attachErr
+}
+
+func (a *App) startControl() {
+	if a.opts.DisableControl {
+		return
+	}
+	paths := a.opts.ControlPaths
+	if paths.Socket == "" || paths.Token == "" {
+		resolved, err := control.DefaultPaths()
+		if err != nil {
+			log.Printf("desktop: control paths: %v", err)
+			return
+		}
+		paths = resolved
+	}
+	server, err := control.NewServer(control.ServerConfig{
+		Paths:      paths,
+		Dispatcher: a.dispatcher(),
+	})
+	if err != nil {
+		log.Printf("desktop: control server: %v", err)
+		return
+	}
+	if err := server.Start(); err != nil {
+		if !errors.Is(err, control.ErrAlreadyRunning) {
+			log.Printf("desktop: start control server: %v", err)
+		}
+		return
+	}
+	a.server = server
+	go func() {
+		if err := server.Serve(); err != nil {
+			log.Printf("desktop: control server: %v", err)
+		}
+	}()
+}
+
+// Close stops the control server, closes the core connection and every pane.
+// It is safe to call more than once.
+func (a *App) Close() error {
+	a.closeOnce.Do(func() {
+		if a.syncCancel != nil {
+			a.syncCancel()
+			a.syncWG.Wait()
+		}
+		var errs []error
+		if a.server != nil {
+			errs = append(errs, a.server.Close())
+		}
+		if closer, ok := a.core.(interface{ Close() error }); ok {
+			errs = append(errs, closer.Close())
+		}
+		if a.shell != nil {
+			errs = append(errs, a.shell.CloseAll())
+		}
+		a.win = nil
+		a.closeErr = errors.Join(errs...)
+	})
+	return a.closeErr
+}
+
+// Run starts MyGo, opens the window and blocks until quit. It always closes the
+// server, client and panes on the way out.
+func Run() error {
+	logFile, err := setupLogging()
+	if err != nil {
+		log.Printf("desktop: logging: %v", err)
+	} else {
+		defer logFile.Close()
+	}
+	app, err := New(Options{SessionState: DefaultSessionStore()})
+	if err != nil {
+		return err
+	}
+	mygo.App.WhenReady(func() {
+		if _, err := app.Start(); err != nil {
+			log.Printf("desktop: start: %v", err)
+		}
+	})
+	runErr := mygo.App.Run()
+	closeErr := app.Close()
+	if runErr != nil {
+		return runErr
+	}
+	if closeErr != nil {
+		return fmt.Errorf("desktop: close: %w", closeErr)
+	}
+	return nil
+}
+
+// Shell returns the shell, for tests and integration wiring.
+func (a *App) Shell() *shell.Shell { return a.shell }
+
+// Client returns the chosen core client.
+func (a *App) Client() client.CoreClient { return a.core }
+
+// Settings returns the loaded preferences.
+func (a *App) Settings() settings.Settings { return a.prefs.Settings() }
+
+// Note returns the core-selection status line.
+func (a *App) Note() string { return a.note }
+
+// ControlServer returns the running control server, or nil.
+func (a *App) ControlServer() *control.Server { return a.server }
+
+// Dispatcher returns the control dispatcher wired to this app.
+func (a *App) Dispatcher() control.Dispatcher { return a.dispatcher() }

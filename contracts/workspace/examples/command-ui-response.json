@@ -5,7 +5,7 @@
   "sessionId": "ses_1",
   "requestId": "ui_1",
   "action": "submit",
-  "value": {
-    "choice": "allow"
+  "answer": {
+    "value": "allow"
   }
 }

@@ -1,0 +1,139 @@
+package chat
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
+
+	"github.com/suj1e/odela/apps/desktop/internal/protocol"
+	"github.com/suj1e/odela/apps/desktop/internal/shell"
+)
+
+func emptyState(c *ui.Context) {
+	ui.Column(c).FillWidth().PaddingY(60).Center().Gap(6).Children(func() {
+		ui.Text(c, "开始对话").FontSize(14).Bold().TextColor(colSecondary)
+		ui.Text(c, "输入提示，或用 / 打开命令").FontSize(11.5).TextColor(colTertiary)
+		ui.Text(c, "等待 core 事件…").FontSize(11).TextColor(colTertiary)
+	})
+}
+
+func transcriptEntry(c *ui.Context, e entry, now time.Time) {
+	switch e.kind {
+	case entryUser:
+		ui.Row(c).FillWidth().Justify(ui.End).Children(func() {
+			ui.Box(c).MaxWidthPercent(78).Padding(9, 13).Radius(15, 15, 5, 15).
+				Background(colSelected).Children(func() {
+				ui.Text(c, e.text).FontSize(14).LineHeight(1.55).TextColor(colText)
+			})
+		})
+	case entryAssistant:
+		ui.Column(c).FillWidth().Gap(6).Children(func() {
+			markdown.View(c, e.text, nil).FillWidth()
+			ui.Row(c).Gap(2).AlignItems(ui.Center).Children(func() {
+				copyButton(c, e.text)
+				if rel := relativeTime(e.at, now); rel != "" {
+					ui.Text(c, rel).FontSize(10).TextColor(colTertiary)
+				}
+			})
+		})
+	case entryThinking:
+		ui.Column(c).FillWidth().Padding(0, 0, 0, 10).Gap(3).
+			BorderWidth(0, 0, 0, 2).BorderColor(colBorderStrong).Children(func() {
+			ui.Text(c, "思考").FontSize(9.5).Bold().TextColor(colTertiary)
+			ui.Text(c, e.text).FontSize(12.5).Italic().TextColor(colTertiary).MaxLines(3)
+		})
+	case entryTool:
+		ui.Column(c).FillWidth().Padding(7, 10).Radius(8).Gap(3).
+			Background(colSubtle).Children(func() {
+			ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, e.toolName).FontSize(11.5).Bold().TextColor(colText)
+				ui.Spacer(c).Grow(1)
+				ui.Text(c, toolStatusLabel(e.toolStatus)).FontSize(10.5).
+					TextColor(toolStatusColor(e.toolStatus))
+			})
+			if e.detail != "" {
+				ui.Text(c, e.detail).FontSize(10.5).TextColor(colTertiary)
+			}
+		})
+	case entryError:
+		ui.Column(c).FillWidth().Padding(8, 10).Radius(8).Gap(2).
+			Background(colSubtle).BorderWidth(0, 0, 0, 2).BorderColor(colDanger).Children(func() {
+			ui.Text(c, "错误").FontSize(9.5).Bold().TextColor(colDanger)
+			ui.Text(c, e.text).FontSize(12).TextColor(colDanger)
+		})
+	case entryNotice:
+		ui.Row(c).FillWidth().Padding(7, 10).Radius(8).Gap(8).
+			AlignItems(ui.Center).Background(colSubtle).Children(func() {
+			ui.Text(c, "等待回答").FontSize(10).Bold().TextColor(colPrime)
+			ui.Text(c, e.text).FontSize(12).TextColor(colSecondary).Grow(1)
+		})
+	case entryResolved:
+		ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+			ui.Box(c).Size(5, 5).Radius(999).Background(colTertiary)
+			ui.Text(c, e.text).FontSize(10.5).TextColor(colTertiary)
+		})
+	}
+}
+
+func runningLine(c *ui.Context) {
+	ui.Row(c).FillWidth().Padding(2, 0).Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Box(c).Size(6, 6).Radius(999).Background(colWarning)
+		ui.Text(c, "正在运行…").FontSize(11).TextColor(colTertiary)
+	})
+}
+
+func copyButton(c *ui.Context, text string) {
+	b := ui.ButtonBase(c).Size(24, 24).Radius(5).
+		AlignItems(ui.Center).Justify(ui.Center).Label("Copy")
+	b.Children(func() {
+		ui.Icon(c, shell.Glyph("copy")).Size(12, 12).TextColor(colTertiary)
+	})
+	if b.Hovered() {
+		b.Background(colHover)
+	}
+	if b.Clicked() {
+		c.WriteClipboard(text)
+	}
+}
+
+func relativeTime(at, now time.Time) string {
+	if at.IsZero() {
+		return ""
+	}
+	d := now.Sub(at)
+	if d < 0 {
+		d = 0
+	}
+	switch {
+	case d < time.Minute:
+		return "now"
+	case d < time.Hour:
+		return fmt.Sprintf("%dm", int(d.Minutes()))
+	case d < 24*time.Hour:
+		return fmt.Sprintf("%dh", int(d.Hours()))
+	default:
+		return at.Format("Jan 2")
+	}
+}
+
+func toolStatusLabel(status string) string {
+	if status == "" {
+		return "running"
+	}
+	return status
+}
+
+func toolStatusColor(status string) ui.Color {
+	switch status {
+	case string(protocol.ToolStatusCompleted):
+		return colSuccess
+	case string(protocol.ToolStatusFailed):
+		return colDanger
+	case string(protocol.ToolStatusCancelled):
+		return colTertiary
+	default:
+		return colWarning
+	}
+}

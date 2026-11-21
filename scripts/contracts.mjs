@@ -96,7 +96,7 @@ async function bundle(boundary) {
 }
 
 function generate(boundary, bundlePath, configPath, outDir) {
-  const packageDir = path.join(root, outDir);
+  const packageDir = path.resolve(root, outDir);
   return mkdir(packageDir, { recursive: true }).then(() => {
     const output = path.join(packageDir, `${boundary.name}.types.gen.go`);
     run("go", [

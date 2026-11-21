@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/session-state.json",
+  "title": "SessionState",
+  "description": "Live harness state that is not part of the transcript, such as model, context usage and queues.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "thinkingLevel": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contextUsage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tokens", "contextWindow", "percent"],
+      "properties": {
+        "tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "contextWindow": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "queuedMessages": {
+      "type": "object",
+      "description": "Messages queued behind the active turn.",
+      "additionalProperties": true
+    },
+    "todoPhases": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

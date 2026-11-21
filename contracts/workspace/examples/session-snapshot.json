@@ -41,5 +41,20 @@
     }
   ],
   "uiRequests": [],
-  "activeTurnId": "turn_1"
+  "activeTurnId": "turn_1",
+  "state": {
+    "model": "example-model",
+    "thinkingLevel": "low",
+    "contextUsage": {
+      "tokens": 6993,
+      "contextWindow": 1000000,
+      "percent": 0.6993
+    },
+    "queuedMessages": {
+      "steering": [],
+      "followUp": [],
+      "liveSteered": 0
+    },
+    "todoPhases": ["inspect", "implement"]
+  }
 }

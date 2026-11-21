@@ -39,7 +39,12 @@
     },
     "result": {
       "type": "object",
-      "description": "Tool result as reported by the harness.",
+      "description": "Final tool result as reported by the harness.",
+      "additionalProperties": true
+    },
+    "partialResult": {
+      "type": "object",
+      "description": "Accumulated streaming output while the tool is running; same shape as result.",
       "additionalProperties": true
     },
     "error": {

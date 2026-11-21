@@ -7,11 +7,13 @@
 - 唯一 WebView 是 browser pane：`ui.WebView`，默认 untrusted，不绑定 Go 服务。
 - 负责桌面交互与本地能力：窗口、菜单、托盘、文件、通知。
 - core 持有 session 与 harness 进程；desktop 走本地 IPC，不直接连 harness。
+- 启动时探测并拉起 core，窗口关闭不结束 core；core IPC 见 [ADR-0006](../decisions/0006-core-host-and-ipc.md)。
 - relay 只服务 mobile（M2）。
 
 ## UI 形态
 
 - shell、chat、sidebar、dock、settings、onboarding 全部用原生 UI。
+- 布局与视觉以 `.prototypes/desktop` 为准：40px top bar、可折叠 sidebar、chat 画布、右侧 pane dock；原型只作参考，不嵌入产品。
 - browser pane 用 `Window.NewWebView` 创建，`ui.WebView` 显示；每个标签页一个 WebView，只显示当前页；历史、下载记录存本地 SQLite。按标准浏览器做：多标签、地址栏、前进/后退/刷新、历史、下载、查找、缩放、真实页面交互。页面加载外部 URL 时按 `PageOptions.Untrusted` 处理，不给绑定方法、不继承应用权限。
 - files pane 可编辑保存，使用 `ui/editor` 与 diff 控件；不只是预览。
 - 不做整窗网页、不做原生 + 网页混合 shell；原型 HTML 只作视觉参考。
@@ -23,7 +25,7 @@
 ## CLI 控制面
 
 - `odela --skills [--json]` 输出能力清单：参数、权限、app 是否在运行；不需要 app 运行。
-- M1 命令：`status`、`pane`、`browser`、`files`；browser 支持 tabs/history、open/navigate/reload/back/forward/click/fill/press/snapshot/screenshot/eval；详见 ADR-0005。
+- M1 命令：`status`、`pane`、`browser`、`files`；browser 支持 tabs/history、open/navigate/reload/back/forward/find/zoom/click/fill/type/press/snapshot/screenshot/eval/content；详见 ADR-0005。
 - CLI 连 desktop 的用户级本地 socket；0600 token；不开 TCP。
 - browser pane 内容按 untrusted 处理；`browser open` 只允许 http/https；不绑定 Go 服务。
 - CLI 不提供 shell 执行、坐标点击或秘密读取。
@@ -80,6 +82,7 @@
 
 - `mygo doctor` 检查开发环境。
 - 原生 UI 用 `ui.Tester` 跑视图测试；启动冒烟覆盖开窗、交互、退出。
+- core 冒烟：desktop 拉起 core、关窗重开 attach、core 重启后恢复 session。
 - browser pane 冒烟：打开外部页面、导航、点击/填表、截图、关闭，不影响主 UI。
 - files pane 冒烟：打开文件、编辑、保存、看 diff；保存失败有可读错误。
 - 具体命令在第一个可运行版本落地时补进 `justfile`（`just dev` / `just test`）。
