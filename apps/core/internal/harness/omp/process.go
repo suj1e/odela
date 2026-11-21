@@ -63,6 +63,7 @@ type Process struct {
 	lastStatus    string
 	lastResultID  string
 	state         *protocol.SessionState
+	modelProvider string
 	nativeFile    string
 }
 

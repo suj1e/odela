@@ -93,6 +93,7 @@ func (p *Pane) metaRow(c *ui.Context, meta Meta, active, aborted bool) {
 			ui.Text(c, modelLabel(meta.Model)).FontSize(10.5).TextColor(colSecondary)
 		})
 		if model.Clicked() {
+			p.refreshMeta()
 			p.modelDraft = meta.Model
 			p.modelOpen = true
 			c.Invalidate()

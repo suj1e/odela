@@ -57,6 +57,32 @@ func TestTurnStatusIsOneRunningLine(t *testing.T) {
 	}
 }
 
+func TestStatusIntents(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	var got []Status
+	pane.SetStatusHandler(func(s Status) { got = append(got, s) })
+
+	if !pane.sendText("hello") {
+		t.Fatal("sendText returned false")
+	}
+	pane.dispatchStatus(testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventTurnSettled(protocol.EventTurnSettled{
+			Seq: 1, SessionId: "session-1", TurnId: "turn-1",
+			Status: protocol.TurnStatusCompleted, Type: protocol.EventTypeTurnSettled,
+		})
+	}))
+	pane.dispatchStatus(testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventUiRequested(protocol.EventUiRequested{
+			Seq: 2, SessionId: "session-1", Type: protocol.EventTypeUiRequested,
+			Request: protocol.UiRequest{Id: "ui-1", Method: protocol.UiMethodConfirm, Title: "允许？"},
+		})
+	}))
+	if len(got) < 3 || got[0] != StatusWorking || got[1] != StatusDone || got[2] != StatusBlocked {
+		t.Fatalf("statuses = %v", got)
+	}
+}
+
 func TestAlertIntents(t *testing.T) {
 	pane := New(quietClient{}, "session-1")
 	defer pane.Close()

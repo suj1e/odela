@@ -88,7 +88,8 @@ type omAssistantEvent struct {
 // getStateData is the subset of get_state used for workspace SessionState.
 type getStateData struct {
 	Model *struct {
-		Id string `json:"id"`
+		Id       string `json:"id"`
+		Provider string `json:"provider"`
 	} `json:"model"`
 	ThinkingLevel  string                 `json:"thinkingLevel"`
 	SessionFile    string                 `json:"sessionFile"`
@@ -133,9 +134,10 @@ type outSetAskDialog struct {
 }
 
 type outSetModel struct {
-	Type  string `json:"type"`
-	Id    string `json:"id"`
-	Model string `json:"model"`
+	Type     string `json:"type"`
+	Id       string `json:"id"`
+	Provider string `json:"provider"`
+	ModelID  string `json:"modelId"`
 }
 
 type outSetThinking struct {

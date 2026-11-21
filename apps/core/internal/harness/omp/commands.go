@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
@@ -38,13 +39,39 @@ func (p *Process) Send(ctx context.Context, cmd protocol.Command) error {
 		if err != nil {
 			return err
 		}
-		return p.write(outSetModel{Type: "set_model", Id: value.Id, Model: value.Model})
+		provider, modelID := splitModelRef(value.Model)
+		p.mu.Lock()
+		fallback := p.modelProvider
+		p.mu.Unlock()
+		if provider == "" || provider == "auto" {
+			if fallback == "" {
+				return fmt.Errorf("omp: model must be provider/modelId, got %q", value.Model)
+			}
+			provider = fallback
+			modelID = value.Model
+		}
+		if modelID == "" {
+			return fmt.Errorf("omp: model must be provider/modelId, got %q", value.Model)
+		}
+		if err := p.write(outSetModel{
+			Type: "set_model", Id: value.Id, Provider: provider, ModelID: modelID,
+		}); err != nil {
+			return err
+		}
+		p.rememberModel(provider + "/" + modelID)
+		return nil
 	case string(protocol.CommandTypeThinkingSet):
 		value, err := cmd.AsCommandThinkingSet()
 		if err != nil {
 			return err
 		}
-		return p.write(outSetThinking{Type: "set_thinking_level", Id: value.Id, Level: string(value.Level)})
+		if err := p.write(outSetThinking{
+			Type: "set_thinking_level", Id: value.Id, Level: string(value.Level),
+		}); err != nil {
+			return err
+		}
+		p.rememberThinking(string(value.Level))
+		return nil
 	default:
 		return fmt.Errorf("%w: %s", ErrUnsupportedCommand, disc)
 	}
@@ -131,4 +158,32 @@ func uiAnswer(cmd protocol.CommandUiResponse) (map[string]interface{}, interface
 		return *cmd.Value, *cmd.Value
 	}
 	return nil, nil
+}
+
+// splitModelRef splits the workspace's single model string into the pair
+// OMP expects. Provider names never contain a slash; model ids may.
+func splitModelRef(value string) (string, string) {
+	provider, modelID, ok := strings.Cut(strings.TrimSpace(value), "/")
+	if !ok {
+		return "", ""
+	}
+	return provider, modelID
+}
+
+func (p *Process) rememberModel(model string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.state == nil {
+		p.state = &protocol.SessionState{}
+	}
+	p.state.Model = &model
+}
+
+func (p *Process) rememberThinking(level string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.state == nil {
+		p.state = &protocol.SessionState{}
+	}
+	p.state.ThinkingLevel = &level
 }

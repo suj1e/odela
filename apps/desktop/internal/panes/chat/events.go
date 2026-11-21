@@ -29,6 +29,7 @@ func (p *Pane) consume() {
 			p.apply(ev)
 			p.mu.Unlock()
 			p.dispatchAlert(ev)
+			p.dispatchStatus(ev)
 		default:
 			goto running
 		}
@@ -49,6 +50,7 @@ running:
 			p.apply(ev)
 			p.mu.Unlock()
 			p.dispatchAlert(ev)
+			p.dispatchStatus(ev)
 			p.requestFrame()
 		}
 	}
@@ -344,4 +346,33 @@ func derefObject(value *map[string]interface{}) map[string]interface{} {
 		return nil
 	}
 	return *value
+}
+
+// dispatchStatus maps turn and UI-request events to the sidebar's live state.
+func (p *Pane) dispatchStatus(ev protocol.Event) {
+	kind, err := ev.Discriminator()
+	if err != nil {
+		return
+	}
+	switch kind {
+	case string(protocol.EventTypeTurnStarted):
+		p.notifyStatus(StatusWorking)
+	case string(protocol.EventTypeUiRequested):
+		p.notifyStatus(StatusBlocked)
+	case string(protocol.EventTypeUiResolved):
+		p.notifyStatus(StatusWorking)
+	case string(protocol.EventTypeTurnSettled):
+		settled, err := ev.AsEventTurnSettled()
+		if err != nil {
+			return
+		}
+		switch settled.Status {
+		case protocol.TurnStatusCompleted:
+			p.notifyStatus(StatusDone)
+		case protocol.TurnStatusFailed:
+			p.notifyStatus(StatusBlocked)
+		default:
+			p.notifyStatus(StatusIdle)
+		}
+	}
 }

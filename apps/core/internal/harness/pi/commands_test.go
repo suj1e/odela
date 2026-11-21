@@ -2,7 +2,6 @@ package pi
 
 import (
 	"context"
-	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -44,9 +43,28 @@ func TestSendEncodesCommands(t *testing.T) {
 		t.Fatalf("ui response frame = %v", frames[2])
 	}
 
-	unsupported := command(t, `{"id":"m1","type":"model.set","protocolVersion":"1","sessionId":"session-test","model":"x"}`)
-	if err := process.Send(context.Background(), unsupported); !errors.Is(err, ErrUnsupportedCommand) {
-		t.Fatalf("model.set error = %v, want ErrUnsupportedCommand", err)
+	model := command(t, `{"id":"m1","type":"model.set","protocolVersion":"1","sessionId":"session-test","model":"auto/deepseek"}`)
+	if err := process.Send(context.Background(), model); err != nil {
+		t.Fatalf("model.set: %v", err)
+	}
+	thinking := command(t, `{"id":"t1","type":"thinking.set","protocolVersion":"1","sessionId":"session-test","level":"high"}`)
+	if err := process.Send(context.Background(), thinking); err != nil {
+		t.Fatalf("thinking.set: %v", err)
+	}
+	frames = collector.frames(t)
+	if len(frames) != 5 {
+		t.Fatalf("frames = %d, want 5: %v", len(frames), frames)
+	}
+	if frames[3]["type"] != "set_model" || frames[3]["provider"] != "auto" || frames[3]["modelId"] != "deepseek" {
+		t.Fatalf("model frame = %v", frames[3])
+	}
+	if frames[4]["type"] != "set_thinking_level" || frames[4]["level"] != "high" {
+		t.Fatalf("thinking frame = %v", frames[4])
+	}
+
+	bad := command(t, `{"id":"m2","type":"model.set","protocolVersion":"1","sessionId":"session-test","model":"x"}`)
+	if err := process.Send(context.Background(), bad); err == nil {
+		t.Fatal("model.set without provider succeeded")
 	}
 }
 

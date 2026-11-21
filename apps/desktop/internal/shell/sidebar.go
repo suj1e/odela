@@ -31,8 +31,7 @@ func (s *Shell) sidebarTabs(c *ui.Context) {
 		})
 		ui.Spacer(c).Grow(1)
 		iconButton(c, "panel", "Collapse sidebar", false, false, 26, func() {
-			s.expandedPercent = s.SidebarPercent
-			s.Collapsed = true
+			s.collapseSidebar()
 			c.Invalidate()
 		})
 	})
@@ -61,20 +60,17 @@ func (s *Shell) rail(c *ui.Context) {
 	ui.Column(c).FillHeight().FillWidth().PaddingY(10).Gap(4).
 		AlignItems(ui.Center).Children(func() {
 		iconButton(c, "panel", "Expand sidebar", false, false, 26, func() {
-			s.Collapsed = false
-			if s.expandedPercent > 0 {
-				s.SidebarPercent = s.expandedPercent
-			}
+			s.expandSidebar()
 			c.Invalidate()
 		})
 		ui.Box(c).Width(18).Height(1).Background(colBorder).Margin(2, 0)
 		iconButton(c, "folder", "Spaces", s.Tab == "spaces", false, 26, func() {
-			s.Collapsed = false
+			s.expandSidebar()
 			s.Tab = "spaces"
 			c.Invalidate()
 		})
 		iconButton(c, "bot", "Agents", s.Tab == "agents", false, 26, func() {
-			s.Collapsed = false
+			s.expandSidebar()
 			s.Tab = "agents"
 			c.Invalidate()
 		})
@@ -205,8 +201,8 @@ func spaceAvatar(space Space) string {
 }
 
 func (s *Shell) spaceSession(c *ui.Context, space Space) {
-	ui.Row(c).FillWidth().Padding(1, 6, 4, 6).Children(func() {
-		ui.Box(c).Width(15)
+	ui.Row(c).FillWidth().Padding(1, 0, 4, 6).Children(func() {
+		ui.Box(c).Width(14)
 		ui.Column(c).Grow(1).Gap(1).
 			BorderWidth(0, 0, 0, 1).BorderColor(colBorder).Children(func() {
 			s.sessionRow(c, space)
@@ -358,4 +354,25 @@ func agentIcon(c *ui.Context, harness string) {
 	default:
 		ui.Icon(c, Glyph("bolt")).Size(13, 13).TextColor(colWarning)
 	}
+}
+
+// collapseSidebar remembers the expanded share before switching to the rail.
+func (s *Shell) collapseSidebar() {
+	if s.Collapsed {
+		return
+	}
+	s.expandedPercent = s.SidebarPercent
+	s.Collapsed = true
+}
+
+// expandSidebar restores the share saved by collapseSidebar, whether the
+// reader uses the rail arrow or one of the rail's section buttons.
+func (s *Shell) expandSidebar() {
+	s.Collapsed = false
+	if s.expandedPercent > 0 {
+		s.SidebarPercent = s.expandedPercent
+	}
+	// The first rebuild still contains the rail's intrinsic width; don't
+	// let that transient split value overwrite the remembered share.
+	s.skipSidebarSync = true
 }

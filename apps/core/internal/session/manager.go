@@ -262,21 +262,27 @@ func (m *Manager) SetModel(ctx context.Context, cmd protocol.CommandModelSet) er
 	if err != nil {
 		return err
 	}
+	cmd.Type = protocol.CommandTypeModelSet
+	if err := live.send(ctx, commandOf(cmd)); err != nil {
+		return err
+	}
 	live.mu.Lock()
 	model := cmd.Model
 	live.record.Model = &model
 	record := live.record
 	live.mu.Unlock()
 	live.save(record)
-	cmd.Type = protocol.CommandTypeModelSet
-	return live.send(ctx, commandOf(cmd))
+	return nil
 }
 
-// SetThinking is accepted by the skeleton; harnesses that lack thinking simply
-// ignore it.
-func (m *Manager) SetThinking(_ context.Context, cmd protocol.CommandThinkingSet) error {
-	_, err := m.live(cmd.SessionId)
-	return err
+// SetThinking forwards the selected thinking level to the harness.
+func (m *Manager) SetThinking(ctx context.Context, cmd protocol.CommandThinkingSet) error {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return err
+	}
+	cmd.Type = protocol.CommandTypeThinkingSet
+	return live.send(ctx, commandOf(cmd))
 }
 
 func (m *Manager) live(sessionID string) (*liveSession, error) {

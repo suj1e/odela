@@ -94,6 +94,7 @@ type Shell struct {
 	defaulted   bool
 	// expandedPercent remembers the sidebar width across a collapse.
 	expandedPercent float32
+	skipSidebarSync bool
 }
 
 // New builds a shell around c. The client may be a fake in tests and Wave 0.
@@ -303,13 +304,14 @@ func (s *Shell) body(c *ui.Context) {
 	}
 	if s.Collapsed {
 		side = 58 / maxf(width, 1) * 100
-	} else {
+	} else if !s.skipSidebarSync {
 		s.expandedPercent = side
 	}
 	ui.SplitPercent(c, &side, func() { s.sidebar(c) }, func() { s.workspace(c) }).Fill()
-	if !s.Collapsed && side > 0 && side < 90 {
+	if !s.Collapsed && side > 0 && side < 90 && !s.skipSidebarSync {
 		s.SidebarPercent = side
 	}
+	s.skipSidebarSync = false
 }
 
 // workspace draws chat beside the dock, or one maximized dock pane.

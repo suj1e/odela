@@ -37,8 +37,8 @@ func TestFixtureTurnMappingAndAbort(t *testing.T) {
 	})
 
 	state := process.State()
-	if state == nil || state.Model == nil || *state.Model != "<model-id>" {
-		t.Fatalf("state = %+v, want model <model-id>", state)
+	if state == nil || state.Model == nil || *state.Model != "example-provider/<model-id>" {
+		t.Fatalf("state = %+v, want model example-provider/<model-id>", state)
 	}
 	if state.ThinkingLevel == nil || *state.ThinkingLevel != "low" {
 		t.Fatalf("thinking level = %v, want low", state.ThinkingLevel)

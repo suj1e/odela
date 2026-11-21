@@ -105,6 +105,7 @@ func (a *App) activateSpace(id string) {
 	}
 	space := a.spaces[i]
 	a.activeSpace = id
+	a.liveState.Store(-1)
 	a.session = space.SessionID
 	if a.session != "" {
 		a.saveSession(a.session)
@@ -183,6 +184,7 @@ func (a *App) addSpace(path, harness string) error {
 	}
 	a.spaces = append(a.spaces, space)
 	a.activeSpace = space.ID
+	a.liveState.Store(-1)
 	a.session = space.SessionID
 	a.saveSession(space.SessionID)
 	if attacher, ok := a.core.(SessionAttacher); ok {

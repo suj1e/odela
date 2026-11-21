@@ -3,6 +3,7 @@ package omp
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -84,6 +85,9 @@ func (p *Process) handleResponse(frame *wireFrame) {
 	}
 	p.mu.Lock()
 	p.state = state.toWorkspace()
+	if state.Model != nil && state.Model.Provider != "" {
+		p.modelProvider = state.Model.Provider
+	}
 	if state.SessionFile != "" {
 		p.nativeFile = state.SessionFile
 	}
@@ -94,6 +98,9 @@ func (d getStateData) toWorkspace() *protocol.SessionState {
 	state := &protocol.SessionState{}
 	if d.Model != nil && d.Model.Id != "" {
 		model := d.Model.Id
+		if d.Model.Provider != "" && !strings.Contains(model, "/") {
+			model = d.Model.Provider + "/" + model
+		}
 		state.Model = &model
 	}
 	if d.ThinkingLevel != "" {

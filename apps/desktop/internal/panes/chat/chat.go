@@ -38,6 +38,7 @@ type Pane struct {
 	meta       Meta
 	invalidate func()
 	alert      func(Alert)
+	status     func(Status)
 	stop       chan struct{}
 	done       chan struct{}
 	stopOnce   sync.Once
@@ -62,6 +63,16 @@ type Pane struct {
 	sparseTicks bool
 }
 
+// Status is the live turn phase the sidebar groups sessions by.
+type Status int
+
+const (
+	StatusWorking Status = iota
+	StatusBlocked
+	StatusDone
+	StatusIdle
+)
+
 // AlertKind identifies the desktop alert a chat event should raise.
 type AlertKind int
 
@@ -83,6 +94,22 @@ func (p *Pane) SetAlertHandler(fn func(Alert)) {
 	p.mu.Lock()
 	p.alert = fn
 	p.mu.Unlock()
+}
+
+// SetStatusHandler installs the callback used for the live session state.
+func (p *Pane) SetStatusHandler(fn func(Status)) {
+	p.mu.Lock()
+	p.status = fn
+	p.mu.Unlock()
+}
+
+func (p *Pane) notifyStatus(status Status) {
+	p.mu.Lock()
+	fn := p.status
+	p.mu.Unlock()
+	if fn != nil {
+		fn(status)
+	}
 }
 
 // Meta is the environment line under the composer. It comes from the
@@ -341,6 +368,7 @@ func (p *Pane) sendText(text string) bool {
 	if err != nil {
 		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("发送失败：%v", err), at: time.Now()})
 		p.mu.Unlock()
+		p.notifyStatus(StatusIdle)
 		p.requestFrame()
 		return false
 	}
@@ -350,10 +378,44 @@ func (p *Pane) sendText(text string) bool {
 	p.follow = true
 	p.scrollEnd = true
 	p.mu.Unlock()
+	p.notifyStatus(StatusWorking)
 	p.requestFrame()
 	return true
 }
 
+// refreshMeta asks core for the live session state, so an OMP process that
+// started after the desktop attached can replace a stale cached model or
+// thinking level.
+func (p *Pane) refreshMeta() {
+	p.mu.Lock()
+	c := p.client
+	sessionID := p.sessionID
+	p.mu.Unlock()
+	if c == nil || sessionID == "" {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		event, err := c.Snapshot(ctx)
+		if err != nil || event.Snapshot.Session.Id != sessionID || event.Snapshot.State == nil {
+			return
+		}
+		state := event.Snapshot.State
+		p.mu.Lock()
+		if state.Model != nil {
+			p.meta.Model = *state.Model
+		}
+		if state.ThinkingLevel != nil {
+			p.meta.Thinking = *state.ThinkingLevel
+		}
+		p.mu.Unlock()
+		p.requestFrame()
+	}()
+}
+
+// consume drains events for the pane's whole life. Every event requests a
+// frame after its state change, so streaming does not wait for another click.
 // consume drains events for the pane's whole life. Every event requests a
 // frame after its state change, so streaming does not wait for another click.
 

@@ -116,6 +116,7 @@ type App struct {
 	server       *control.Server
 	realCore     bool
 	winFocused   atomic.Bool
+	liveState    atomic.Int32
 	syncCancel   context.CancelFunc
 	syncWG       sync.WaitGroup
 
@@ -129,6 +130,7 @@ type App struct {
 // It does not create a window or start the control server.
 func New(opts Options) (*App, error) {
 	app := &App{opts: opts}
+	app.liveState.Store(-1)
 
 	store := opts.SettingsStore
 	if store == nil {
@@ -233,6 +235,9 @@ func New(opts Options) (*App, error) {
 	if handler, ok := app.chat.(interface{ SetAlertHandler(func(chat.Alert)) }); ok {
 		handler.SetAlertHandler(app.chatAlert)
 	}
+	if handler, ok := app.chat.(interface{ SetStatusHandler(func(chat.Status)) }); ok {
+		handler.SetStatusHandler(app.chatStatus)
+	}
 	if store, ok := app.chat.(interface{ SetComposerHeight(*float32) }); ok {
 		store.SetComposerHeight(s.ComposerHeightStore())
 	}
@@ -280,6 +285,7 @@ func (a *App) View(c *ui.Context) {
 	a.uiMu.Lock()
 	a.uiCtx = c
 	a.uiMu.Unlock()
+	a.applyLiveState()
 	a.applyPreferences(c)
 	if a.onboard != nil && !a.onboard.Done() {
 		a.onboard.View(c)

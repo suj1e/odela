@@ -357,3 +357,23 @@ func TestMachineAndScreensPopoversHaveNoFakeRows(t *testing.T) {
 		}
 	}
 }
+
+func TestRailSectionRestoresExpandedSidebar(t *testing.T) {
+	s, _, _, _ := newTestShell()
+	s.SidebarPercent = 31
+	tt := ui.NewTester(s.View, 1200, 800)
+	if err := tt.Click("Collapse sidebar"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Click("Spaces"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if s.Collapsed {
+		t.Fatal("Spaces in the rail did not expand the sidebar")
+	}
+	if s.SidebarPercent != 31 {
+		t.Fatalf("restored width = %v, want 31", s.SidebarPercent)
+	}
+}

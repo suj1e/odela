@@ -3,6 +3,7 @@ package pi
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
@@ -32,6 +33,34 @@ func (p *Process) Send(ctx context.Context, cmd protocol.Command) error {
 			return err
 		}
 		return p.sendUIResponse(value)
+	case string(protocol.CommandTypeModelSet):
+		value, err := cmd.AsCommandModelSet()
+		if err != nil {
+			return err
+		}
+		provider, modelID := splitModelRef(value.Model)
+		if provider == "" || modelID == "" {
+			return fmt.Errorf("pi: model must be provider/modelId, got %q", value.Model)
+		}
+		if err := p.write(outSetModel{
+			Type: "set_model", Id: value.Id, Provider: provider, ModelID: modelID,
+		}); err != nil {
+			return err
+		}
+		p.rememberModel(value.Model)
+		return nil
+	case string(protocol.CommandTypeThinkingSet):
+		value, err := cmd.AsCommandThinkingSet()
+		if err != nil {
+			return err
+		}
+		if err := p.write(outSetThinking{
+			Type: "set_thinking_level", Id: value.Id, Level: string(value.Level),
+		}); err != nil {
+			return err
+		}
+		p.rememberThinking(string(value.Level))
+		return nil
 	default:
 		return fmt.Errorf("%w: %s", ErrUnsupportedCommand, disc)
 	}
@@ -81,4 +110,30 @@ type outUiResponse struct {
 	Type  string      `json:"type"`
 	Id    string      `json:"id"`
 	Value interface{} `json:"value"`
+}
+
+func splitModelRef(value string) (string, string) {
+	provider, modelID, ok := strings.Cut(strings.TrimSpace(value), "/")
+	if !ok {
+		return "", ""
+	}
+	return provider, modelID
+}
+
+func (p *Process) rememberModel(model string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.state == nil {
+		p.state = &protocol.SessionState{}
+	}
+	p.state.Model = &model
+}
+
+func (p *Process) rememberThinking(level string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.state == nil {
+		p.state = &protocol.SessionState{}
+	}
+	p.state.ThinkingLevel = &level
 }

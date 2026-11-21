@@ -241,3 +241,16 @@ func workspaceUsage(usage *piUsage) *protocol.Usage {
 	}
 	return result
 }
+
+type outSetModel struct {
+	Type     string `json:"type"`
+	Id       string `json:"id"`
+	Provider string `json:"provider"`
+	ModelID  string `json:"modelId"`
+}
+
+type outSetThinking struct {
+	Type  string `json:"type"`
+	Id    string `json:"id"`
+	Level string `json:"level"`
+}
