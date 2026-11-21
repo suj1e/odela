@@ -112,8 +112,8 @@ func TestComposerDragKeyboardAndPersistence(t *testing.T) {
 	tt.Frame()
 	tt.Release(x, y-40)
 	tt.Frame()
-	if got := pane.composerHeight(); got < 90 {
-		t.Fatalf("composer height = %v after drag, want ~94", got)
+	if got := pane.composerHeight(); got < 70 {
+		t.Fatalf("composer height = %v after drag, want ~78", got)
 	}
 
 	// Up and Down step by 24 while the grip has the focus.
@@ -200,7 +200,7 @@ func TestComposerDoubleClickResets(t *testing.T) {
 		t.Fatalf("second click: %v", err)
 	}
 	tt.Frame()
-	if got := pane.composerHeight(); got != 54 {
-		t.Fatalf("height after double click = %v, want 54", got)
+	if got := pane.composerHeight(); got != 38 {
+		t.Fatalf("height after double click = %v, want 38", got)
 	}
 }

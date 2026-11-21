@@ -7,6 +7,7 @@ package chat
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -108,7 +109,7 @@ func New(c client.CoreClient, sessionID string) *Pane {
 		uiDraft:        make(map[string]*string),
 		uiSent:         make(map[string]bool),
 		uiPicked:       make(map[string]map[string]bool),
-		localHeight:    54,
+		localHeight:    38,
 		scrollTo:       -1,
 	}
 	go p.consume()
@@ -250,25 +251,39 @@ func (p *Pane) View(c *ui.Context) {
 	}
 }
 
-func (p *Pane) send(c *ui.Context) {
-	p.mu.Lock()
-	text := p.prompt
-	p.mu.Unlock()
+// sendText is the one send path for Enter and the button. It ignores an
+// empty or whitespace-only draft and clears the draft it sent on success.
+func (p *Pane) sendText(text string) bool {
+	text = strings.TrimSpace(text)
 	if text == "" {
-		return
+		return false
 	}
 	cmd, err := client.Prompt(p.sessionID, text)
 	if err == nil {
-		err = p.client.Send(context.Background(), cmd)
+		p.mu.Lock()
+		client := p.client
+		p.mu.Unlock()
+		if client == nil {
+			err = fmt.Errorf("core 未连接")
+		} else {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			err = client.Send(ctx, cmd)
+			cancel()
+		}
 	}
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	if err != nil {
 		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("发送失败：%v", err), at: time.Now()})
-		return
+		p.mu.Unlock()
+		p.requestFrame()
+		return false
 	}
-	p.prompt = ""
-	c.Invalidate()
+	if strings.TrimSpace(p.prompt) == text {
+		p.prompt = ""
+	}
+	p.mu.Unlock()
+	p.requestFrame()
+	return true
 }
 
 // consume drains events for the pane's whole life. Every event requests a

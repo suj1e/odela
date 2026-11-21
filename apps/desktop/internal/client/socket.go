@@ -131,9 +131,14 @@ func (c *SocketClient) Send(ctx context.Context, cmd protocol.Command) error {
 	}
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
+	// A deadline belongs to this call only: leaving it behind makes a later
+	// Send with an expired deadline fail instantly.
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = conn.SetWriteDeadline(deadline)
+	} else {
+		_ = conn.SetWriteDeadline(time.Time{})
 	}
+	defer conn.SetWriteDeadline(time.Time{})
 	if _, err := conn.Write(append(payload, '\n')); err != nil {
 		c.setStatus(CoreStatus{State: StateDisconnected, Endpoint: c.Status().Endpoint, Err: err.Error()})
 		return err

@@ -18,7 +18,18 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 			p.composerGrip(c)
 			ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
 				p.attach(c)
-				ui.TextArea(c, &p.prompt).Grow(1).Height(height).FontSize(14)
+				area := ui.TextAreaBase(c, &p.prompt).Grow(1).Height(height).FontSize(14).
+					Label("Message").Placeholder("输入消息，Enter 发送，Shift+Enter 换行")
+				area.OnTextKey(func(k ui.TextKey) bool {
+					if k.Key != ui.KeyEnter || k.Mods&ui.Shift != 0 {
+						return false
+					}
+					text := k.Text()
+					if p.sendText(text) {
+						k.SetText("")
+					}
+					return true
+				})
 			})
 			p.metaRow(c, meta, active, aborted)
 		})
@@ -39,7 +50,7 @@ func (p *Pane) composerGrip(c *ui.Context) {
 		c.Invalidate()
 	}
 	if handle.DoubleClicked() {
-		p.setComposerHeight(54)
+		p.setComposerHeight(38)
 		c.Invalidate()
 	}
 	handle.OnShortcut(0, ui.KeyUp, func() {
@@ -107,7 +118,7 @@ func (p *Pane) metaRow(c *ui.Context, meta Meta, active, aborted bool) {
 		if active {
 			stopButton(c, aborted, func() { p.abort() })
 		} else {
-			sendButton(c, func() { p.send(c) })
+			sendButton(c, func() { p.sendText(p.prompt) })
 		}
 	})
 }

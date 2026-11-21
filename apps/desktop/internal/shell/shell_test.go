@@ -247,8 +247,8 @@ func TestCollapsedSidebarIsRail(t *testing.T) {
 func TestComposerHeightStoreIsShellState(t *testing.T) {
 	s := New(nil)
 	height := s.ComposerHeightStore()
-	if *height != 54 {
-		t.Fatalf("default height = %v, want 54", *height)
+	if *height != 38 {
+		t.Fatalf("default height = %v, want 38", *height)
 	}
 	*height = 180
 	if s.ComposerHeight != 180 {

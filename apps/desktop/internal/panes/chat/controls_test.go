@@ -126,3 +126,87 @@ func TestContextChipShowsUsage(t *testing.T) {
 		t.Fatalf("texts %q missing context usage", tt.Texts())
 	}
 }
+
+func promptCommand(t *testing.T, cmd protocol.Command) protocol.CommandPrompt {
+	t.Helper()
+	value, err := cmd.AsCommandPrompt()
+	if err != nil {
+		t.Fatalf("not a prompt: %v", err)
+	}
+	return value
+}
+
+func TestEnterSendsOnceAndClears(t *testing.T) {
+	core := &captureClient{}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	tt := ui.NewTester(pane.View, 900, 700)
+	tt.Frame()
+	if err := tt.Click("Message"); err != nil {
+		t.Fatalf("focus composer: %v", err)
+	}
+	tt.Type("hello")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if core.count() != 1 {
+		t.Fatalf("commands = %d, want 1", core.count())
+	}
+	if got := promptCommand(t, core.last(t)).Text; got != "hello" {
+		t.Fatalf("prompt text = %q", got)
+	}
+	if pane.prompt != "" {
+		t.Fatalf("draft = %q, want cleared", pane.prompt)
+	}
+}
+
+func TestShiftEnterDoesNotSend(t *testing.T) {
+	core := &captureClient{}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	tt := ui.NewTester(pane.View, 900, 700)
+	tt.Frame()
+	if err := tt.Click("Message"); err != nil {
+		t.Fatalf("focus composer: %v", err)
+	}
+	tt.Type("line one")
+	tt.Key(ui.Shift, ui.KeyEnter)
+	tt.Frame()
+	if core.count() != 0 {
+		t.Fatalf("Shift+Enter sent %d commands", core.count())
+	}
+	if pane.prompt == "" {
+		t.Fatal("Shift+Enter cleared the draft")
+	}
+}
+
+func TestClickSendAndEmptyDraft(t *testing.T) {
+	core := &captureClient{}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	tt := ui.NewTester(pane.View, 900, 700)
+	tt.Frame()
+
+	pane.prompt = "   "
+	if err := tt.Click("发送"); err != nil {
+		t.Fatalf("click empty send: %v", err)
+	}
+	tt.Frame()
+	if core.count() != 0 {
+		t.Fatalf("empty draft sent %d commands", core.count())
+	}
+
+	pane.prompt = "from button"
+	if err := tt.Click("发送"); err != nil {
+		t.Fatalf("click send: %v", err)
+	}
+	tt.Frame()
+	if core.count() != 1 {
+		t.Fatalf("commands = %d, want 1", core.count())
+	}
+	if got := promptCommand(t, core.last(t)).Text; got != "from button" {
+		t.Fatalf("prompt = %q", got)
+	}
+	if pane.prompt != "" {
+		t.Fatalf("draft = %q, want cleared", pane.prompt)
+	}
+}

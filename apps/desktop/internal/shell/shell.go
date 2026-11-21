@@ -206,7 +206,7 @@ func (s *Shell) CancelRename() { s.renaming = "" }
 // beyond a rebuild and a hidden chat pane loses nothing.
 func (s *Shell) ComposerHeightStore() *float32 {
 	if s.ComposerHeight <= 0 {
-		s.ComposerHeight = 54
+		s.ComposerHeight = 38
 	}
 	return &s.ComposerHeight
 }
