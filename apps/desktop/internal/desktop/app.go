@@ -303,16 +303,11 @@ func (a *App) settingsView(c *ui.Context) {
 		t := c.Theme()
 		ui.Column(c).Width(640).Height(560).Radius(12).
 			Background(t.Background).Border(1, t.Border).Clip().Children(func() {
-			ui.Row(c).FillWidth().Height(44).Padding(0, 12).Gap(8).
-				AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).
-				BorderColor(t.Border).Children(func() {
-				ui.Spacer(c).Grow(1)
-				if ui.Button(c, "返回").FontSize(12).Clicked() {
-					open = false
-					c.Invalidate()
-				}
+			a.prefs.SetBack(func() {
+				open = false
+				c.Invalidate()
 			})
-			ui.Column(c).Grow(1).FillWidth().Children(func() { a.prefs.View(c) })
+			a.prefs.View(c)
 		})
 	})
 	a.showSettings = open

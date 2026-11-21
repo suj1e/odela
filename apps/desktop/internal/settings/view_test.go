@@ -25,6 +25,30 @@ func TestViewTabOrderFollowsPrototype(t *testing.T) {
 	}
 }
 
+func TestViewNavigationIsVerticalSidebar(t *testing.T) {
+	v := New(testStore(t))
+	tt := ui.NewTester(v.View, 900, 700)
+	nav, ok := tt.Find("设置分栏")
+	if !ok {
+		t.Fatalf("settings nav not found: %q", tt.Texts())
+	}
+	content, ok := tt.Find("语言")
+	if !ok {
+		t.Fatalf("general content not found: %q", tt.Texts())
+	}
+	if nav.X >= content.X {
+		t.Fatalf("nav is not left of content: nav=%+v content=%+v", nav, content)
+	}
+	if nav.H < content.H {
+		t.Fatalf("nav is not a full-height sidebar: nav=%+v content=%+v", nav, content)
+	}
+	general, _ := tt.Find("常规")
+	appearance, _ := tt.Find("外观")
+	if appearance.Y <= general.Y {
+		t.Fatalf("nav items are not vertical: general=%+v appearance=%+v", general, appearance)
+	}
+}
+
 func TestViewShowsDefaultsAndSwitchesTabs(t *testing.T) {
 	v := New(testStore(t))
 	tt := ui.NewTester(v.View, 900, 700)

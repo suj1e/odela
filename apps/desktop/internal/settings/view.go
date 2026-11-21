@@ -38,6 +38,8 @@ type View struct {
 
 	status    string
 	statusErr bool
+
+	onBack func()
 }
 
 // New returns a settings view backed by store. A missing or unreadable file
@@ -71,6 +73,9 @@ func NewDefault() (*View, error) {
 	return New(NewStore(path)), nil
 }
 
+// SetBack sets the action for the sidebar's back button.
+func (v *View) SetBack(fn func()) { v.onBack = fn }
+
 // Settings returns a copy of the settings currently shown.
 func (v *View) Settings() Settings { return v.settings }
 
@@ -84,36 +89,84 @@ func (v *View) sync() {
 	v.textScale = v.settings.Appearance.TextScale
 }
 
-// View implements the settings pane.
+// View implements the settings pane. Navigation lives on the left so the
+// content column stays stable when a section's form changes.
 func (v *View) View(c *ui.Context) {
 	t := c.Theme()
-	ui.Column(c).Fill().Padding(24).Gap(14).Children(func() {
-		ui.Text(c, "设置").FontSize(22).Bold()
-		if ui.Segmented(c, &v.tab, tabLabels...).Label("设置分栏").Changed() {
-			c.Invalidate()
-		}
-		ui.Divider(c)
-		switch v.tab {
-		case 1:
-			v.appearance(c)
-		case 2:
-			v.alerts(c)
-		case 3:
-			v.machines(c)
-		case 4:
-			v.updates(c)
-		default:
-			v.general(c)
-		}
-		ui.Column(c).Grow(1)
-		if v.status != "" {
-			color := t.TextMuted
-			if v.statusErr {
-				color = t.Danger
+	ui.Row(c).Fill().Children(func() {
+		ui.Column(c).Width(168).FillHeight().Padding(12, 10).Gap(2).
+			Background(t.Surface).BorderWidth(0, 1, 0, 0).
+			BorderColor(t.Border).Label("设置分栏").Children(func() {
+			ui.Text(c, "设置").FontSize(18).Bold().Padding(4, 6, 14, 6)
+			for i, label := range tabLabels {
+				v.navItem(c, i, label)
 			}
-			ui.Text(c, v.status).FontSize(12).TextColor(color)
-		}
+			ui.Spacer(c).Grow(1)
+			if v.onBack != nil {
+				back := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 8).
+					Radius(7).AlignItems(ui.Center).Label("返回")
+				back.Children(func() {
+					ui.Text(c, "返回").FontSize(12).TextColor(t.TextMuted)
+				})
+				if back.Hovered() {
+					back.Background(t.SurfaceHover)
+				}
+				if back.Clicked() {
+					v.onBack()
+					c.Invalidate()
+				}
+			}
+		})
+		ui.Column(c).Grow(1).FillHeight().Children(func() {
+			ui.Scroll(c).Grow(1).FillWidth().Children(func() {
+				ui.Column(c).FillWidth().Padding(26, 24).Gap(14).Children(func() {
+					switch v.tab {
+					case 1:
+						v.appearance(c)
+					case 2:
+						v.alerts(c)
+					case 3:
+						v.machines(c)
+					case 4:
+						v.updates(c)
+					default:
+						v.general(c)
+					}
+					ui.Column(c).Grow(1)
+					if v.status != "" {
+						color := t.TextMuted
+						if v.statusErr {
+							color = t.Danger
+						}
+						ui.Text(c, v.status).FontSize(12).TextColor(color)
+					}
+				})
+			})
+		})
 	})
+}
+
+func (v *View) navItem(c *ui.Context, index int, label string) {
+	t := c.Theme()
+	b := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 9).Radius(7).
+		AlignItems(ui.Center).Justify(ui.Start).Label(label)
+	b.Children(func() {
+		color := t.TextMuted
+		if v.tab == index {
+			color = t.Text
+		}
+		ui.Text(c, label).FontSize(12.5).TextColor(color)
+	})
+	if v.tab == index {
+		b.Background(t.SurfaceHover)
+		b.BorderWidth(0, 0, 0, 2).BorderColor(t.Accent)
+	} else if b.Hovered() {
+		b.Background(t.SurfaceHover)
+	}
+	if b.Clicked() {
+		v.tab = index
+		c.Invalidate()
+	}
 }
 
 func (v *View) general(c *ui.Context) {
