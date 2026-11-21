@@ -7,6 +7,7 @@ package chat
 import (
 	"context"
 	"fmt"
+	"math"
 	"strings"
 	"sync"
 	"time"
@@ -54,6 +55,8 @@ type Pane struct {
 	modelDraft  string
 	scroll      ui.ScrollState
 	scrollTo    int
+	follow      bool
+	scrollEnd   bool
 	activeTick  int
 	sparseTicks bool
 }
@@ -111,6 +114,7 @@ func New(c client.CoreClient, sessionID string) *Pane {
 		uiPicked:       make(map[string]map[string]bool),
 		localHeight:    38,
 		scrollTo:       -1,
+		follow:         true,
 	}
 	go p.consume()
 	return p
@@ -199,50 +203,75 @@ func (p *Pane) View(c *ui.Context) {
 	aborted := p.abortSent
 	pending := append([]protocol.UiRequest(nil), p.pending...)
 	scrollTo := p.scrollTo
+	follow := p.follow
+	pendingEnd := p.scrollEnd
 	p.mu.Unlock()
+	if p.scroll.MaxY > 0 {
+		if p.scroll.Y < p.scroll.MaxY-8 {
+			follow = false
+		} else {
+			follow = true
+		}
+	}
+	if pendingEnd {
+		follow = true
+		p.scrollEnd = false
+	}
+	if follow {
+		p.scroll.Y = math.MaxFloat32
+	}
+	p.follow = follow
+	showJump := !follow && p.scroll.MaxY > 0
 	now := c.Now()
 	height := p.composerHeight()
 
 	var ticks []userTick
+	var scrollEl ui.Element
 	ui.Column(c).Fill().Children(func() {
 		ui.Row(c).Grow(1).FillWidth().Children(func() {
-			scroll := ui.Scroll(c).Grow(1).FillHeight().TrackScroll(&p.scroll).Children(func() {
-				ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-					ui.Column(c).WidthPercent(100).MaxWidth(820).Padding(24, 26, 10, 26).
-						Gap(16).Children(func() {
-						if len(entries) == 0 && !active && len(pending) == 0 {
-							emptyState(c)
-							return
-						}
-						for i, e := range entries {
-							if e.text == "" && e.kind != entryTool {
-								continue
+			scroll := ui.Scroll(c).Grow(1).FillHeight().TrackScroll(&p.scroll).
+				Draw(func(_ *ui.Painter, _ ui.Rect) { p.noteScroll(c) }).
+				Children(func() {
+					ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
+						ui.Column(c).WidthPercent(100).MaxWidth(820).Padding(24, 26, 10, 26).
+							Gap(16).Children(func() {
+							if len(entries) == 0 && !active && len(pending) == 0 {
+								emptyState(c)
+								return
 							}
-							if e.kind == entryUser {
-								el := userBubble(c, e)
-								ticks = append(ticks, userTick{
-									index: i, preview: firstLine(e.text), el: el,
-								})
-								if scrollTo == i {
-									el.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart})
-									scrollTo = -1
+							for i, e := range entries {
+								if e.text == "" && e.kind != entryTool {
+									continue
 								}
-								continue
+								if e.kind == entryUser {
+									el := userBubble(c, e)
+									ticks = append(ticks, userTick{
+										index: i, preview: firstLine(e.text), el: el,
+									})
+									if scrollTo == i {
+										el.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart})
+										scrollTo = -1
+									}
+									continue
+								}
+								transcriptEntry(c, e, now)
 							}
-							transcriptEntry(c, e, now)
-						}
-						for _, req := range pending {
-							p.requestCard(c, req)
-						}
-						if active {
-							runningLine(c)
-						}
+							for _, req := range pending {
+								p.requestCard(c, req)
+							}
+							if active {
+								runningLine(c)
+							}
+						})
 					})
 				})
-			})
+			scrollEl = scroll
 			p.minimap(c, ticks, scroll)
 		})
 		p.composer(c, meta, active, aborted, height)
+		if showJump {
+			p.jumpButton(c, scrollEl)
+		}
 	})
 	if p.scrollTo >= 0 {
 		p.mu.Lock()
@@ -281,6 +310,8 @@ func (p *Pane) sendText(text string) bool {
 	if strings.TrimSpace(p.prompt) == text {
 		p.prompt = ""
 	}
+	p.follow = true
+	p.scrollEnd = true
 	p.mu.Unlock()
 	p.requestFrame()
 	return true

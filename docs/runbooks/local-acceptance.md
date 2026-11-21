@@ -37,6 +37,7 @@ odela status --json
 - 再发一个会运行 `sleep 30` 的工具请求；允许后点停止按钮。
 - 预期：turn 结束为 aborted，工具为 cancelled，composer 回到发送。
 - 滚动 transcript：右侧 minimap 的用户消息刻度跟随；hover 出现预览；点击跳转。
+- 发送后 transcript 自动到底；上滑后底部出现向下箭头，点击回到底部并恢复跟随。
 - 拖 composer 顶部 grip 改高度，双击复位；hover 助手消息显示复制/时间。
 - model/thinking/context chip 显示当前 snapshot；thinking 可切换，model 可输入 id 设置。
 

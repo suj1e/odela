@@ -50,15 +50,15 @@ func TestMinimapTicksScrollAndPreview(t *testing.T) {
 	if pane.scroll.MaxY <= 0 {
 		t.Fatalf("transcript did not overflow: maxY=%v", pane.scroll.MaxY)
 	}
-	if err := tt.Click("Go to message 30"); err != nil {
-		t.Fatalf("click last tick: %v", err)
+	if err := tt.Click("Go to message 1"); err != nil {
+		t.Fatalf("click first tick: %v", err)
 	}
 	tt.Frame()
 	tt.Frame()
-	if pane.scroll.Y <= 0 {
-		t.Fatalf("scroll.Y = %v, clicking a tick did not scroll", pane.scroll.Y)
+	if pane.scroll.Y >= pane.scroll.MaxY-8 {
+		t.Fatalf("scroll.Y = %v of %v, clicking a tick did not scroll", pane.scroll.Y, pane.scroll.MaxY)
 	}
-	if pane.activeTick <= initialActive {
+	if pane.activeTick >= initialActive {
 		t.Fatalf("active tick %d did not follow scroll from %d", pane.activeTick, initialActive)
 	}
 
