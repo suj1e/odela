@@ -213,6 +213,11 @@ func (p *Pane) View(c *ui.Context) {
 			follow = true
 		}
 	}
+	if scrollTo >= 0 {
+		// An explicit minimap jump owns this frame; do not pull the view
+		// back to the end before ScrollIntoView runs.
+		follow = false
+	}
 	if pendingEnd {
 		follow = true
 		p.scrollEnd = false
@@ -229,7 +234,7 @@ func (p *Pane) View(c *ui.Context) {
 	var scrollEl ui.Element
 	ui.Column(c).Fill().Children(func() {
 		ui.Row(c).Grow(1).FillWidth().Children(func() {
-			scroll := ui.Scroll(c).Grow(1).FillHeight().TrackScroll(&p.scroll).
+			scroll := ui.Scroll(c).Grow(1).FillHeight().TrackScroll(&p.scroll).Scrollbars(false).
 				Draw(func(_ *ui.Painter, _ ui.Rect) { p.noteScroll(c) }).
 				Children(func() {
 					ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {

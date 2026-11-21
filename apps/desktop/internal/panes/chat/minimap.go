@@ -32,13 +32,14 @@ func firstLine(text string) string {
 
 // minimap draws one tick per user message at the chat's right edge. Ticks are
 // vertically centered, the active one follows the scroll, and a hover shows
-// the message's first line.
+// the message's first line. Each tick is its own hit target, so clicking one
+// goes to that message rather than to a coordinate estimate.
 func (p *Pane) minimap(c *ui.Context, ticks []userTick, scroll ui.Element) {
 	if len(ticks) == 0 {
 		return
 	}
 	viewport := scroll.Bounds()
-	active := activeUserTick(ticks, viewport, p.scroll.Y)
+	active := activeUserTick(ticks, viewport, p.scroll.Y, p.scroll.MaxY)
 	p.activeTick = active
 	p.sparseTicks = len(ticks) == 1
 	if viewport.H == 0 {
@@ -52,7 +53,7 @@ func (p *Pane) minimap(c *ui.Context, ticks []userTick, scroll ui.Element) {
 		available = h - 120
 	}
 	step := (available - 24) / float32(len(ticks))
-	step = minf(maxf(step, 3), 10)
+	step = minf(maxf(step, 5), 10)
 	nav := ui.Column(c).Width(30).FillHeight().Padding(12, 4).
 		Justify(ui.Center).AlignItems(ui.End).Label("Message navigator")
 	nav.Children(func() {
@@ -109,12 +110,15 @@ func (p *Pane) minimapTick(c *ui.Context, position int, tick userTick, active in
 	})
 }
 
-func activeUserTick(ticks []userTick, viewport ui.Rect, scrollY float32) int {
+func activeUserTick(ticks []userTick, viewport ui.Rect, scrollY, maxY float32) int {
 	if len(ticks) == 0 {
 		return 0
 	}
 	if viewport.H == 0 {
 		return 0
+	}
+	if maxY > 0 && scrollY >= maxY-8 {
+		return len(ticks) - 1
 	}
 	line := viewport.Y + viewport.H*0.35
 	active := 0
@@ -129,6 +133,5 @@ func activeUserTick(ticks []userTick, viewport ui.Rect, scrollY float32) int {
 		}
 		break
 	}
-	_ = scrollY
 	return active
 }

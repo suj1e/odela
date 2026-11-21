@@ -204,3 +204,14 @@ func TestComposerDoubleClickResets(t *testing.T) {
 		t.Fatalf("height after double click = %v, want 38", got)
 	}
 }
+
+func TestMinimapActiveTickAtBottom(t *testing.T) {
+	pane := New(&captureClient{}, "s")
+	defer pane.Close()
+	pane.Seed(longSnapshot(4))
+	tt := ui.NewTester(pane.View, 800, 500)
+	tt.Frame()
+	if pane.activeTick != 3 {
+		t.Fatalf("active tick at bottom = %d, want 3", pane.activeTick)
+	}
+}
