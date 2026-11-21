@@ -43,9 +43,13 @@ func snapshotAt(seq int, text string) protocol.SessionSnapshot {
 		}},
 		Tools: []protocol.Tool{{
 			Id:        "tool-1",
-			Name:      "read",
+			Name:      "bash",
 			SessionId: "session-1",
 			Status:    protocol.ToolStatusCompleted,
+			Input:     &map[string]interface{}{"command": "echo hi"},
+			Result: &map[string]interface{}{
+				"content": []interface{}{map[string]interface{}{"type": "text", "text": "hi\n"}},
+			},
 			StartedAt: time.Unix(1, 0),
 		}},
 		UiRequests: []protocol.UiRequest{{
@@ -67,7 +71,7 @@ func TestSeedSnapshotWithoutEvents(t *testing.T) {
 		t.Fatalf("lastSeq = %d", pane.lastSeq)
 	}
 	tt := ui.NewTester(pane.View, 800, 600)
-	for _, want := range []string{"恢复的回复", "read", "completed", "允许读取文件吗？"} {
+	for _, want := range []string{"恢复的回复", "bash", "$ echo hi", "hi", "completed", "允许读取文件吗？"} {
 		if !tt.HasText(want) {
 			t.Fatalf("texts %q missing %q", tt.Texts(), want)
 		}

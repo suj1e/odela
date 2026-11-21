@@ -66,12 +66,15 @@ func snapshotEntries(snapshot protocol.SessionSnapshot) []entry {
 			detail = tool.Error.Message
 		}
 		add(entry{
-			kind:       entryTool,
-			toolID:     tool.Id,
-			toolName:   tool.Name,
-			toolStatus: string(tool.Status),
-			detail:     detail,
-			at:         at,
+			kind:        entryTool,
+			toolID:      tool.Id,
+			toolName:    tool.Name,
+			toolStatus:  string(tool.Status),
+			toolInput:   derefObject(tool.Input),
+			toolResult:  derefObject(tool.Result),
+			toolPartial: derefObject(tool.PartialResult),
+			detail:      detail,
+			at:          at,
 		}, at)
 	}
 	sort.SliceStable(timedEntries, func(i, j int) bool {

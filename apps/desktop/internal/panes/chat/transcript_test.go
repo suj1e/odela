@@ -57,6 +57,40 @@ func TestTurnStatusIsOneRunningLine(t *testing.T) {
 	}
 }
 
+func TestToolCardShowsCommandOutputAndExpandedInput(t *testing.T) {
+	input := map[string]interface{}{"command": "echo hi"}
+	result := map[string]interface{}{
+		"content": []interface{}{map[string]interface{}{"type": "text", "text": "hello output"}},
+	}
+	tool := protocol.Tool{
+		Id: "tool-1", Name: "bash", SessionId: "session-1",
+		Status: protocol.ToolStatusCompleted, Input: &input, Result: &result,
+		StartedAt: time.Unix(1, 0),
+	}
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventToolCompleted(protocol.EventToolCompleted{
+			Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
+		})
+	}))
+	tt := ui.NewTester(pane.View, 800, 600)
+	for _, want := range []string{"bash", "$ echo hi", "hello output", "completed"} {
+		if !tt.HasText(want) {
+			t.Fatalf("tool card texts %q missing %q", tt.Texts(), want)
+		}
+	}
+	if tt.HasText("输入") {
+		t.Fatalf("expanded input leaked before click: %q", tt.Texts())
+	}
+	if err := tt.Click("Toggle bash tool"); err != nil {
+		t.Fatalf("expand tool: %v", err)
+	}
+	if !tt.HasText("输入") {
+		t.Fatalf("tool did not expand: %q", tt.Texts())
+	}
+}
+
 func TestToolRowsShowNameAndStatus(t *testing.T) {
 	pane := New(quietClient{}, "session-1")
 	defer pane.Close()

@@ -1,7 +1,10 @@
 package chat
 
 import (
+	"encoding/json"
 	"fmt"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -66,16 +69,66 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 			}
 		})
 	case entryTool:
-		ui.Column(c).FillWidth().Padding(7, 10).Radius(8).Gap(3).
+		inputLine, hasInput := toolInputLine(e.toolInput)
+		output := toolOutputText(e.toolResult, e.toolPartial)
+		if output == "" && e.detail != "" {
+			output = e.detail
+		}
+		if output == "" {
+			output = compactJSON(e.toolResult)
+		}
+		if output == "" {
+			output = compactJSON(e.toolPartial)
+		}
+		ui.Column(c).FillWidth().Padding(7, 10).Radius(8).Gap(4).
 			Background(colSubtle).Children(func() {
-			ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+			header := ui.ButtonBase(c).FillWidth().Height(22).Padding(0, 4).Gap(6).
+				Radius(5).AlignItems(ui.Center).Justify(ui.Start).
+				Label("Toggle " + e.toolName + " tool")
+			header.Children(func() {
+				icon := ui.Icon(c, shell.Glyph("caret")).Size(10, 10).TextColor(colTertiary)
+				if e.expanded {
+					icon.Rotate(90)
+				}
 				ui.Text(c, e.toolName).FontSize(11.5).Bold().TextColor(colText)
 				ui.Spacer(c).Grow(1)
 				ui.Text(c, toolStatusLabel(e.toolStatus)).FontSize(10.5).
 					TextColor(toolStatusColor(e.toolStatus))
 			})
-			if e.detail != "" {
-				ui.Text(c, e.detail).FontSize(10.5).TextColor(colTertiary)
+			if header.Hovered() {
+				header.Background(colHover)
+			}
+			if header.Clicked() {
+				p.toggleTool(index)
+				c.Invalidate()
+			}
+			if hasInput {
+				lines := 2
+				if e.expanded {
+					lines = 0
+				}
+				ui.Text(c, inputLine).Font("monospace").FontSize(10.5).
+					TextColor(colSecondary).MaxLines(lines)
+			}
+			if output != "" {
+				lines := 5
+				if e.expanded {
+					lines = 0
+				}
+				ui.Text(c, output).Font("monospace").FontSize(10.5).
+					TextColor(colTertiary).MaxLines(lines)
+			}
+			if e.expanded {
+				if len(e.toolInput) > 0 {
+					ui.Text(c, "输入").FontSize(9).Bold().TextColor(colTertiary)
+					ui.Text(c, prettyJSON(e.toolInput)).Font("monospace").
+						FontSize(10).TextColor(colSecondary)
+				}
+				if output == "" && len(e.toolResult) > 0 {
+					ui.Text(c, "结果").FontSize(9).Bold().TextColor(colTertiary)
+					ui.Text(c, prettyJSON(e.toolResult)).Font("monospace").
+						FontSize(10).TextColor(colSecondary)
+				}
 			}
 		})
 	case entryError:
@@ -166,4 +219,98 @@ func toolStatusColor(status string) ui.Color {
 	default:
 		return colWarning
 	}
+}
+
+// toolInputLine shows the useful part of a tool's arguments before the raw
+// JSON: bash gets its command, and other tools get their first meaningful
+// string argument.
+func toolInputLine(input map[string]interface{}) (string, bool) {
+	if len(input) == 0 {
+		return "", false
+	}
+	if command, ok := input["command"].(string); ok && strings.TrimSpace(command) != "" {
+		return "$ " + command, true
+	}
+	for _, key := range []string{"cmd", "query", "path", "url", "pattern", "file", "description"} {
+		if value, ok := input[key].(string); ok && strings.TrimSpace(value) != "" {
+			return key + ": " + value, true
+		}
+	}
+	keys := make([]string, 0, len(input))
+	for key := range input {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		if value, ok := input[key].(string); ok && strings.TrimSpace(value) != "" {
+			return key + ": " + value, true
+		}
+	}
+	for _, key := range keys {
+		switch value := input[key].(type) {
+		case float64, bool:
+			return fmt.Sprintf("%s: %v", key, value), true
+		}
+	}
+	if raw := compactJSON(input); raw != "" {
+		return raw, true
+	}
+	return "", false
+}
+
+func toolOutputText(result, partial map[string]interface{}) string {
+	if text := toolText(result); text != "" {
+		return text
+	}
+	return toolText(partial)
+}
+
+func toolText(value map[string]interface{}) string {
+	if value == nil {
+		return ""
+	}
+	if content, ok := value["content"].([]interface{}); ok {
+		var parts []string
+		for _, raw := range content {
+			item, ok := raw.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			kind, _ := item["type"].(string)
+			if kind != "" && kind != "text" {
+				continue
+			}
+			if text, ok := item["text"].(string); ok && strings.TrimSpace(text) != "" {
+				parts = append(parts, text)
+			}
+		}
+		if len(parts) > 0 {
+			return strings.TrimSpace(strings.Join(parts, "\n"))
+		}
+	}
+	for _, key := range []string{"text", "output", "stdout", "stderr", "message", "error"} {
+		if text, ok := value[key].(string); ok && strings.TrimSpace(text) != "" {
+			return text
+		}
+	}
+	return ""
+}
+
+func compactJSON(value map[string]interface{}) string {
+	if len(value) == 0 {
+		return ""
+	}
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return ""
+	}
+	return string(raw)
+}
+
+func prettyJSON(value map[string]interface{}) string {
+	raw, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		return ""
+	}
+	return string(raw)
 }

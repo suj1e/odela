@@ -171,16 +171,19 @@ func (p *Pane) apply(ev protocol.Event) {
 }
 
 // streamEntry returns the block a delta grows, creating it the first time.
-// toggleThinking flips one thinking row. The index is the one the view
+// toggleEntry flips one expandable row. The index is the one the view
 // rendered; bounds are checked because a concurrent trim may have moved it.
-func (p *Pane) toggleThinking(index int) {
+func (p *Pane) toggleEntry(index int, kind entryKind) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if index < 0 || index >= len(p.entries) || p.entries[index].kind != entryThinking {
+	if index < 0 || index >= len(p.entries) || p.entries[index].kind != kind {
 		return
 	}
 	p.entries[index].expanded = !p.entries[index].expanded
 }
+
+func (p *Pane) toggleThinking(index int) { p.toggleEntry(index, entryThinking) }
+func (p *Pane) toggleTool(index int)     { p.toggleEntry(index, entryTool) }
 
 func (p *Pane) streamEntry(kind entryKind, idx *int) *entry {
 	if *idx < 0 || *idx >= len(p.entries) || p.entries[*idx].kind != kind {
@@ -220,18 +223,24 @@ func (p *Pane) applyTool(tool protocol.Tool) {
 		if p.entries[i].kind == entryTool && p.entries[i].toolID == tool.Id {
 			p.entries[i].toolName = tool.Name
 			p.entries[i].toolStatus = string(tool.Status)
+			p.entries[i].toolInput = derefObject(tool.Input)
+			p.entries[i].toolResult = derefObject(tool.Result)
+			p.entries[i].toolPartial = derefObject(tool.PartialResult)
 			p.entries[i].detail = detail
 			p.entries[i].at = at
 			return
 		}
 	}
 	p.addEntry(entry{
-		kind:       entryTool,
-		toolID:     tool.Id,
-		toolName:   tool.Name,
-		toolStatus: string(tool.Status),
-		detail:     detail,
-		at:         at,
+		kind:        entryTool,
+		toolID:      tool.Id,
+		toolName:    tool.Name,
+		toolStatus:  string(tool.Status),
+		toolInput:   derefObject(tool.Input),
+		toolResult:  derefObject(tool.Result),
+		toolPartial: derefObject(tool.PartialResult),
+		detail:      detail,
+		at:          at,
 	})
 }
 
@@ -268,4 +277,11 @@ func messageParts(m protocol.Message) (text, thinking string) {
 		}
 	}
 	return strings.Join(texts, "\n"), strings.Join(thoughts, "\n")
+}
+
+func derefObject(value *map[string]interface{}) map[string]interface{} {
+	if value == nil {
+		return nil
+	}
+	return *value
 }

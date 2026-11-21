@@ -88,15 +88,18 @@ const (
 // entry is one row of the transcript. System and turn-status events never
 // become entries; they drive turnActive and the single running line instead.
 type entry struct {
-	kind       entryKind
-	text       string
-	toolID     string
-	toolName   string
-	toolStatus string
-	detail     string
-	at         time.Time
-	// expanded is only used by thinking rows. Thinking starts collapsed
-	// and collapses again when its stream finishes.
+	kind        entryKind
+	text        string
+	toolID      string
+	toolName    string
+	toolStatus  string
+	toolInput   map[string]interface{}
+	toolResult  map[string]interface{}
+	toolPartial map[string]interface{}
+	detail      string
+	at          time.Time
+	// expanded is used by thinking and tool rows. Thinking starts
+	// collapsed and collapses again when its stream finishes.
 	expanded bool
 }
 
