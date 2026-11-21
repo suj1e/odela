@@ -186,17 +186,24 @@ func New(opts Options) (*App, error) {
 			seeder.Seed(*initialSnapshot)
 		}
 	}
+	root := opts.Root
+	if root == "" && initialSnapshot != nil {
+		root = initialSnapshot.Session.Cwd
+	}
+	if root == "" {
+		root, _ = os.Getwd()
+	}
 	app.browser = opts.Browser
 	if app.browser == nil {
 		app.browser = browser.New()
 	}
 	app.files = opts.Files
 	if app.files == nil {
-		app.files = files.New(files.Config{Root: opts.Root})
+		app.files = files.New(files.Config{Root: root})
 	}
 	app.terminal = opts.Terminal
 	if app.terminal == nil {
-		app.terminal = terminal.New(terminal.Config{Dir: opts.Root})
+		app.terminal = terminal.New(terminal.Config{Dir: root})
 	}
 
 	for _, pane := range []shell.Pane{app.chat, app.browser, app.files, app.terminal} {
