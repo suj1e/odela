@@ -348,9 +348,12 @@ func stateLabel(state SessionState) string {
 }
 
 func agentIcon(c *ui.Context, harness string) {
-	icon, color := "bolt", colWarning
-	if strings.EqualFold(harness, "pi") {
-		icon, color = "pi", colFocus
+	switch strings.ToLower(strings.TrimSpace(harness)) {
+	case "pi":
+		piIcon(c)
+	case "omp", "":
+		ompIcon(c)
+	default:
+		ui.Icon(c, Glyph("bolt")).Size(13, 13).TextColor(colWarning)
 	}
-	ui.Icon(c, Glyph(icon)).Size(13, 13).TextColor(color)
 }
