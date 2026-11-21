@@ -333,9 +333,8 @@ func (s *Shell) workspace(c *ui.Context) {
 	}
 }
 
-// applyDefaults opens the prototype's starting dock: one files card beside the
-// chat canvas, with browser and terminal hidden until their top-bar buttons are
-// used. It runs once, after the app has registered panes.
+// applyDefaults starts with only the chat canvas. Dock panes stay hidden until
+// their top-bar buttons are used; it runs once, after panes are registered.
 func (s *Shell) applyDefaults() {
 	if s.defaulted || len(s.Registry.Panes()) == 0 {
 		return
@@ -346,8 +345,6 @@ func (s *Shell) applyDefaults() {
 		case protocol.PaneKindChat:
 			s.Registry.SetVisible(p.ID(), true)
 			s.Registry.Focus(p.ID())
-		case protocol.PaneKindFiles:
-			s.Registry.SetVisible(p.ID(), true)
 		default:
 			s.Registry.SetVisible(p.ID(), false)
 		}

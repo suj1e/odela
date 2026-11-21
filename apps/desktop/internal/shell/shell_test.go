@@ -59,11 +59,8 @@ func TestTopBarTogglesOpenFocusAndHide(t *testing.T) {
 	s, files, browser, terminal := newTestShell()
 	tt := ui.NewTester(s.View, 1200, 800)
 
-	if !s.Registry.IsVisible("files") {
-		t.Fatal("files card is not open by default")
-	}
-	if s.Registry.IsVisible("browser") || s.Registry.IsVisible("terminal") {
-		t.Fatal("browser or terminal opened by default")
+	if s.Registry.IsVisible("files") || s.Registry.IsVisible("browser") || s.Registry.IsVisible("terminal") {
+		t.Fatal("a dock pane opened by default")
 	}
 
 	if err := tt.Click("Terminal"); err != nil {
@@ -119,6 +116,10 @@ func TestTopBarTogglesOpenFocusAndHide(t *testing.T) {
 func TestCardCloseMaximizeAndEscape(t *testing.T) {
 	s, _, _, _ := newTestShell()
 	tt := ui.NewTester(s.View, 1200, 800)
+	if err := tt.Click("Files"); err != nil {
+		t.Fatalf("open files: %v", err)
+	}
+	tt.Frame()
 
 	if err := tt.Click("Maximize pane"); err != nil {
 		t.Fatalf("maximize: %v", err)
