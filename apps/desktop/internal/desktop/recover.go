@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"context"
+	"errors"
 	"log"
 	"os"
 	"time"
@@ -50,6 +51,16 @@ func (a *App) recoverSession(core client.CoreClient, explicit, candidate, root s
 					return resumed.Session.Id, resumed, note + " · session " + resumed.Session.Id + "（已恢复）"
 				}
 			}
+		}
+		if err != nil && errors.Is(err, context.DeadlineExceeded) {
+			// A slow core is not a stale session. Keep the saved session and
+			// let transcript sync fill it in instead of silently starting a
+			// new conversation and hiding the old one.
+			a.saveSession(candidate)
+			if attacher, ok := core.(SessionAttacher); ok {
+				attacher.Attach(candidate)
+			}
+			return candidate, nil, note + " · session " + candidate + "（恢复中）"
 		}
 		note += "（上次会话不可用，已新建）"
 	}

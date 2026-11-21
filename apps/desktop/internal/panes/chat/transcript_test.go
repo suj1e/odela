@@ -80,14 +80,14 @@ func TestToolCardShowsCommandOutputAndExpandedInput(t *testing.T) {
 			t.Fatalf("tool card texts %q missing %q", tt.Texts(), want)
 		}
 	}
-	if tt.HasText("输入") {
-		t.Fatalf("expanded input leaked before click: %q", tt.Texts())
+	if tt.HasText("参数") {
+		t.Fatalf("expanded params leaked before click: %q", tt.Texts())
 	}
-	if err := tt.Click("Toggle bash tool"); err != nil {
+	if err := tt.Click("Toggle tool details"); err != nil {
 		t.Fatalf("expand tool: %v", err)
 	}
-	if !tt.HasText("输入") {
-		t.Fatalf("tool did not expand: %q", tt.Texts())
+	if !tt.HasText("参数") {
+		t.Fatalf("tool details did not expand: %q", tt.Texts())
 	}
 }
 

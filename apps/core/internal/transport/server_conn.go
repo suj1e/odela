@@ -42,7 +42,7 @@ func (s *Server) handle(parent context.Context, conn net.Conn) {
 	}
 
 	send := make(chan []byte, 256)
-	go writeLoop(ctx, writer, send)
+	go writeLoop(ctx, cancel, writer, send)
 
 	events, unsubscribe := s.hub.SubscribeEvents(ctx)
 	defer unsubscribe()
@@ -113,13 +113,16 @@ func sendResponse(ctx context.Context, send chan<- []byte, response protocol.Res
 	}
 }
 
-func writeLoop(ctx context.Context, writer *ndjson.Writer, send <-chan []byte) {
+func writeLoop(ctx context.Context, cancel context.CancelFunc, writer *ndjson.Writer, send <-chan []byte) {
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case frame := <-send:
 			if err := writer.WriteFrame(ctx, frame); err != nil {
+				// Without closing the connection the peer waits for a response
+				// that can never arrive; fail it now so it can reconnect.
+				cancel()
 				return
 			}
 		}

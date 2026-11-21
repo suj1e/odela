@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/suj1e/odela/apps/core/internal/harness/ndjson"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
@@ -23,6 +22,11 @@ type Hub interface {
 	// SubscribeEvents streams live events for all sessions.
 	SubscribeEvents(ctx context.Context) (<-chan protocol.Event, func())
 }
+
+// LocalMaxFrameSize caps one local IPC frame. Snapshots carry the complete
+// transcript and tool payloads, so they can legitimately exceed the 1 MiB
+// harness frame limit.
+const LocalMaxFrameSize = 64 << 20
 
 // Config configures the local server.
 type Config struct {
@@ -68,7 +72,7 @@ func NewServer(cfg Config, hub Hub) (*Server, error) {
 	}
 	maxFrame := cfg.MaxFrame
 	if maxFrame <= 0 {
-		maxFrame = ndjson.DefaultMaxFrameSize
+		maxFrame = LocalMaxFrameSize
 	}
 	if err := os.MkdirAll(filepath.Dir(socketPath), 0o700); err != nil {
 		return nil, err

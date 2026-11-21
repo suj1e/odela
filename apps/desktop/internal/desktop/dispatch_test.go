@@ -27,6 +27,7 @@ type fakeCore struct {
 	snapshot       protocol.SessionSnapshot
 	snapshotCalls  int
 	snapshotFails  int
+	snapshotErr    error
 	reconnects     int
 	opens          int
 	lastHarness    protocol.HarnessId
@@ -42,6 +43,11 @@ func (f *fakeCore) Send(context.Context, protocol.Command) error { return nil }
 func (f *fakeCore) Events() <-chan protocol.Event                { return make(chan protocol.Event) }
 func (f *fakeCore) Snapshot(context.Context) (protocol.EventSessionSnapshot, error) {
 	f.snapshotCalls++
+	if f.snapshotErr != nil {
+		err := f.snapshotErr
+		f.snapshotErr = nil
+		return protocol.EventSessionSnapshot{}, err
+	}
 	if f.snapshots != nil && f.attached != "" {
 		if snapshot, ok := f.snapshots[f.attached]; ok {
 			return protocol.EventSessionSnapshot{Snapshot: snapshot, Seq: snapshot.Seq}, nil

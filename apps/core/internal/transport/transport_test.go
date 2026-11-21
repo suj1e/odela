@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -56,6 +57,10 @@ func (h *testHub) Handle(_ context.Context, cmd protocol.Command) protocol.Respo
 	if err == nil && disc == string(protocol.CommandTypeSessionList) {
 		value, err := cmd.AsCommandSessionList()
 		if err == nil {
+			if value.Id == "big-snapshot" {
+				result := map[string]interface{}{"data": strings.Repeat("x", 2<<20)}
+				return protocol.Response{Id: value.Id, Ok: true, ProtocolVersion: protocol.V1, Result: &result}
+			}
 			return protocol.Response{Id: value.Id, Ok: true, ProtocolVersion: protocol.V1}
 		}
 	}
@@ -128,6 +133,25 @@ func TestServerClientRoundTrip(t *testing.T) {
 	}
 	if !response.Ok || response.Id != "list-1" {
 		t.Fatalf("response = %+v", response)
+	}
+
+	var bigCommand protocol.Command
+	if err := bigCommand.FromCommandSessionList(protocol.CommandSessionList{
+		Id:              "big-snapshot",
+		ProtocolVersion: protocol.V1,
+	}); err != nil {
+		t.Fatalf("build big command: %v", err)
+	}
+	bigResponse, err := client.Call(context.Background(), bigCommand)
+	if err != nil {
+		t.Fatalf("big call: %v", err)
+	}
+	if bigResponse.Result == nil {
+		t.Fatal("big response has no result")
+	}
+	data, _ := (*bigResponse.Result)["data"].(string)
+	if len(data) <= 1<<20 {
+		t.Fatalf("big response data = %d bytes, want > 1 MiB", len(data))
 	}
 
 	var event protocol.Event

@@ -85,6 +85,29 @@ func TestRecoverLastSession(t *testing.T) {
 	}
 }
 
+func TestSnapshotTimeoutKeepsSavedSession(t *testing.T) {
+	store := NewSessionStore(filepath.Join(t.TempDir(), "session.json"))
+	if err := store.Save("slow-session"); err != nil {
+		t.Fatal(err)
+	}
+	core := &fakeCore{
+		state:       client.StateConnected,
+		snapshotErr: context.DeadlineExceeded,
+	}
+	app := newRecoverApp(t, core, store)
+	defer app.Close()
+
+	if app.Shell().SessionID != "slow-session" {
+		t.Fatalf("session = %q, want saved slow-session", app.Shell().SessionID)
+	}
+	if core.opens != 0 {
+		t.Fatalf("OpenSession called %d times after a slow snapshot", core.opens)
+	}
+	if core.attached != "slow-session" {
+		t.Fatalf("attached = %q, want slow-session", core.attached)
+	}
+}
+
 func TestStaleSessionOpensExactlyOneNewSession(t *testing.T) {
 	store := NewSessionStore(filepath.Join(t.TempDir(), "session.json"))
 	if err := store.Save("stale-session"); err != nil {

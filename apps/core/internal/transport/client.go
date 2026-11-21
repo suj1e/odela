@@ -41,7 +41,7 @@ func Dial(ctx context.Context, socketPath, token string) (*Client, error) {
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = conn.SetDeadline(deadline)
 	}
-	writer := ndjson.NewWriter(conn, ndjson.DefaultMaxFrameSize)
+	writer := ndjson.NewWriter(conn, LocalMaxFrameSize)
 	auth, err := json.Marshal(authFrame{Token: token, ProtocolVersion: string(protocol.V1)})
 	if err != nil {
 		conn.Close()
@@ -51,7 +51,7 @@ func Dial(ctx context.Context, socketPath, token string) (*Client, error) {
 		conn.Close()
 		return nil, err
 	}
-	reader := ndjson.NewReader(conn, ndjson.DefaultMaxFrameSize)
+	reader := ndjson.NewReader(conn, LocalMaxFrameSize)
 	frame, err := reader.ReadFrame(ctx)
 	if err != nil {
 		conn.Close()
@@ -157,7 +157,7 @@ func (c *Client) shutdown(err error) {
 
 func (c *Client) readLoop() {
 	defer close(c.events)
-	reader := ndjson.NewReader(c.conn, ndjson.DefaultMaxFrameSize)
+	reader := ndjson.NewReader(c.conn, LocalMaxFrameSize)
 	for {
 		frame, err := reader.ReadFrame(context.Background())
 		if err != nil {

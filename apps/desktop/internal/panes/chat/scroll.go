@@ -22,7 +22,7 @@ func (p *Pane) jumpButton(c *ui.Context, scroll ui.Element) {
 		if b.Hovered() {
 			b.Background(colHover)
 		}
-		b.AttachTo(scroll, ui.AnchorBottom, ui.AnchorBottom).Margin(0, 0, 10, 0)
+		b.AttachTo(scroll, ui.AnchorBottomRight, ui.AnchorBottomRight).Margin(0, 10, 10, 0)
 		if b.Clicked() {
 			p.follow = true
 			p.scroll.Y = math.MaxFloat32

@@ -80,28 +80,21 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 		if output == "" {
 			output = compactJSON(e.toolPartial)
 		}
+		outputLines := 0
+		if output != "" {
+			outputLines = strings.Count(output, "\n") + 1
+		}
 		ui.Column(c).FillWidth().Padding(7, 10).Radius(8).Gap(4).
 			Background(colSubtle).Children(func() {
-			header := ui.ButtonBase(c).FillWidth().Height(22).Padding(0, 4).Gap(6).
-				Radius(5).AlignItems(ui.Center).Justify(ui.Start).
-				Label("Toggle " + e.toolName + " tool")
-			header.Children(func() {
-				icon := ui.Icon(c, shell.Glyph("caret")).Size(10, 10).TextColor(colTertiary)
-				if e.expanded {
-					icon.Rotate(90)
-				}
+			ui.Row(c).FillWidth().Height(22).Padding(0, 4).Gap(6).
+				AlignItems(ui.Center).Children(func() {
+				ui.Icon(c, shell.Glyph(toolGlyph(e.toolName))).Size(12, 12).
+					TextColor(colTertiary)
 				ui.Text(c, e.toolName).FontSize(11.5).Bold().TextColor(colText)
 				ui.Spacer(c).Grow(1)
 				ui.Text(c, toolStatusLabel(e.toolStatus)).FontSize(10.5).
 					TextColor(toolStatusColor(e.toolStatus))
 			})
-			if header.Hovered() {
-				header.Background(colHover)
-			}
-			if header.Clicked() {
-				p.toggleTool(index)
-				c.Invalidate()
-			}
 			if hasInput {
 				lines := 2
 				if e.expanded {
@@ -111,6 +104,8 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 					TextColor(colSecondary).MaxLines(lines)
 			}
 			if output != "" {
+				ui.Box(c).FillWidth().Height(1).Background(colBorderStrong)
+				ui.Text(c, "输出").FontSize(9).Bold().TextColor(colTertiary)
 				lines := 5
 				if e.expanded {
 					lines = 0
@@ -120,7 +115,7 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 			}
 			if e.expanded {
 				if len(e.toolInput) > 0 {
-					ui.Text(c, "输入").FontSize(9).Bold().TextColor(colTertiary)
+					ui.Text(c, "参数").FontSize(9).Bold().TextColor(colTertiary)
 					ui.Text(c, prettyJSON(e.toolInput)).Font("monospace").
 						FontSize(10).TextColor(colSecondary)
 				}
@@ -128,6 +123,28 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 					ui.Text(c, "结果").FontSize(9).Bold().TextColor(colTertiary)
 					ui.Text(c, prettyJSON(e.toolResult)).Font("monospace").
 						FontSize(10).TextColor(colSecondary)
+				}
+			}
+			if len(e.toolInput) > 0 || len(e.toolResult) > 0 || outputLines > 5 {
+				toggle := ui.ButtonBase(c).Height(20).Padding(0, 4).Radius(4).
+					AlignItems(ui.Center).Gap(4).Label("Toggle tool details")
+				toggle.Children(func() {
+					label := "展开详情"
+					if e.expanded {
+						label = "收起"
+					}
+					ui.Text(c, label).FontSize(9.5).TextColor(colTertiary)
+					icon := ui.Icon(c, shell.Glyph("caret")).Size(9, 9).TextColor(colTertiary)
+					if e.expanded {
+						icon.Rotate(90)
+					}
+				})
+				if toggle.Hovered() {
+					toggle.Background(colHover)
+				}
+				if toggle.Clicked() {
+					p.toggleTool(index)
+					c.Invalidate()
 				}
 			}
 		})
@@ -313,4 +330,23 @@ func prettyJSON(value map[string]interface{}) string {
 		return ""
 	}
 	return string(raw)
+}
+
+func toolGlyph(name string) string {
+	switch {
+	case strings.Contains(name, "bash"), strings.Contains(name, "shell"),
+		strings.Contains(name, "exec"), strings.Contains(name, "terminal"):
+		return "terminal"
+	case strings.Contains(name, "browser"), strings.Contains(name, "web"),
+		strings.Contains(name, "fetch"):
+		return "browser"
+	case strings.Contains(name, "read"), strings.Contains(name, "write"),
+		strings.Contains(name, "edit"), strings.Contains(name, "file"),
+		strings.Contains(name, "glob"):
+		return "folder"
+	case strings.Contains(name, "grep"), strings.Contains(name, "search"):
+		return "more"
+	default:
+		return "bot"
+	}
 }
