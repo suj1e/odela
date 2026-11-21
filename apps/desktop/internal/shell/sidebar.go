@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 )
 
 func (s *Shell) sidebarTabs(c *ui.Context) {
@@ -85,7 +87,7 @@ func (s *Shell) spaces(c *ui.Context) {
 			ui.Column(c).FillWidth().Padding(0, 8, 8, 8).Children(func() {
 				s.spacesHeader(c)
 				if len(s.Spaces) == 0 {
-					ui.Text(c, "还没有空间").FontSize(11).TextColor(colTertiary).Padding(10, 8)
+					ui.Text(c, i18n.L("还没有空间")).FontSize(11).TextColor(colTertiary).Padding(10, 8)
 				}
 				for _, space := range s.Spaces {
 					s.spaceGroup(c, space)
@@ -146,7 +148,7 @@ func (s *Shell) spaceGroup(c *ui.Context, space Space) {
 				s.CommitRename(s.renameDraft)
 				c.Invalidate()
 			})
-			if ui.Button(c, "保存").FontSize(9).Clicked() {
+			if ui.Button(c, i18n.L("保存")).FontSize(9).Clicked() {
 				s.CommitRename(s.renameDraft)
 				c.Invalidate()
 			}
@@ -218,7 +220,7 @@ func (s *Shell) sessionRow(c *ui.Context, space Space) {
 	active := space.ID == s.ActiveSpace
 	title := strings.TrimSpace(space.Name)
 	if title == "" {
-		title = "当前会话"
+		title = i18n.L("当前会话")
 	}
 	b := ui.ButtonBase(c).FillWidth().Height(28).Padding(0, 7).Gap(7).
 		Radius(7).AlignItems(ui.Center).Label("Session " + title + " " + space.ID)

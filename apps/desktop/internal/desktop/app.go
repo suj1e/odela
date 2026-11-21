@@ -9,6 +9,7 @@ import (
 	"log"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/suj1e/odela/apps/desktop/internal/client"
 	"github.com/suj1e/odela/apps/desktop/internal/control"
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/onboarding"
 	"github.com/suj1e/odela/apps/desktop/internal/panes/browser"
 	"github.com/suj1e/odela/apps/desktop/internal/panes/chat"
@@ -114,6 +116,7 @@ type App struct {
 	showSettings bool
 	server       *control.Server
 	realCore     bool
+	winFocused   atomic.Bool
 	syncCancel   context.CancelFunc
 	syncWG       sync.WaitGroup
 
@@ -228,6 +231,9 @@ func New(opts Options) (*App, error) {
 	s.SetSpaces(app.spaces, app.activeSpace)
 
 	app.chat = chat.New(core, sessionID)
+	if handler, ok := app.chat.(interface{ SetAlertHandler(func(chat.Alert)) }); ok {
+		handler.SetAlertHandler(app.chatAlert)
+	}
 	if store, ok := app.chat.(interface{ SetComposerHeight(*float32) }); ok {
 		store.SetComposerHeight(s.ComposerHeightStore())
 	}
@@ -330,7 +336,21 @@ func (a *App) Start() (*mygo.Window, error) {
 		Content:   ui.View(a.View),
 	})
 	a.win = win
-	win.OnClosed(func() { _ = a.Close() })
+	a.winFocused.Store(true)
+	win.OnFocus(func() { a.winFocused.Store(true) })
+	win.OnBlur(func() { a.winFocused.Store(false) })
+	win.OnClosed(func() {
+		a.winFocused.Store(false)
+		_ = a.Close()
+	})
+	mygo.App.OnNotificationClick(func(string) {
+		if a.win == nil {
+			return
+		}
+		a.win.Show()
+		a.win.Restore()
+		a.win.Focus()
+	})
 
 	attachErr := a.shell.AttachWindow(win)
 	if attachErr != nil {
@@ -446,6 +466,7 @@ func (a *App) Client() client.CoreClient { return a.core }
 // OS; explicit light/dark choices override it.
 func (a *App) applyPreferences(c *ui.Context) {
 	prefs := a.prefs.Settings()
+	i18n.SetLanguage(prefs.General.Language)
 	var base *ui.Theme
 	switch prefs.Appearance.Theme {
 	case settings.ThemeLight:
@@ -481,6 +502,51 @@ func accentColor(value string) (ui.Color, bool) {
 	default:
 		return ui.Color{}, false
 	}
+}
+
+// chatAlert turns chat intent into a desktop notification. It is called from
+// the chat consumer goroutine, so it only reads immutable app state and the
+// settings snapshot.
+func (a *App) chatAlert(alert chat.Alert) {
+	prefs := a.prefs.Settings()
+	if !alertEnabled(prefs, alert.Kind) || a.winFocused.Load() || !mygo.NotificationsSupported() {
+		return
+	}
+	mygo.NewNotification(alertOptions(alert)).Show()
+}
+
+func alertEnabled(prefs settings.Settings, kind chat.AlertKind) bool {
+	switch kind {
+	case chat.AlertTurnComplete:
+		return prefs.Alerts.TurnComplete
+	case chat.AlertApprovalNeeded:
+		return prefs.Alerts.ApprovalNeeded
+	case chat.AlertBackgroundFailure:
+		return prefs.Alerts.BackgroundFailure
+	}
+	return false
+}
+
+func alertOptions(alert chat.Alert) mygo.NotificationOptions {
+	var title, body, id string
+	switch alert.Kind {
+	case chat.AlertApprovalNeeded:
+		title = i18n.T("需要审批", "Approval needed")
+		body = alert.Detail
+		id = "odela-approval"
+	case chat.AlertBackgroundFailure:
+		title = i18n.T("后台失败", "Background failure")
+		body = alert.Detail
+		id = "odela-background-failure"
+	default:
+		title = i18n.T("回合完成", "Turn complete")
+		body = i18n.T("回合已完成。", "The turn finished.")
+		id = "odela-turn-complete"
+	}
+	if body == "" {
+		body = i18n.T("会话需要你的注意。", "The session needs your attention.")
+	}
+	return mygo.NotificationOptions{ID: id, Group: "odela", Title: title, Body: body}
 }
 
 // Settings returns the loaded preferences.

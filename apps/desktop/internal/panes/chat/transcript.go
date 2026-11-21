@@ -10,15 +10,16 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
 
 func emptyState(c *ui.Context) {
 	ui.Column(c).FillWidth().PaddingY(60).Center().Gap(6).Children(func() {
-		ui.Text(c, "开始对话").FontSize(14).Bold().TextColor(colSecondary)
-		ui.Text(c, "输入提示，或用 / 打开命令").FontSize(11.5).TextColor(colTertiary)
-		ui.Text(c, "等待 core 事件…").FontSize(11).TextColor(colTertiary)
+		ui.Text(c, i18n.L("开始对话")).FontSize(14).Bold().TextColor(colSecondary)
+		ui.Text(c, i18n.L("输入提示，或用 / 打开命令")).FontSize(11.5).TextColor(colTertiary)
+		ui.Text(c, i18n.L("等待 core 事件…")).FontSize(11).TextColor(colTertiary)
 	})
 }
 
@@ -55,7 +56,7 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 				if e.expanded {
 					icon.Rotate(90)
 				}
-				ui.Text(c, "思考").FontSize(9.5).Bold().TextColor(colTertiary)
+				ui.Text(c, i18n.L("思考")).FontSize(9.5).Bold().TextColor(colTertiary)
 			})
 			if header.Hovered() {
 				header.Background(colHover)
@@ -121,7 +122,7 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 			}
 			if output != "" {
 				ui.Box(c).FillWidth().Height(1).Background(colBorderStrong)
-				ui.Text(c, "输出").FontSize(9).Bold().TextColor(colTertiary)
+				ui.Text(c, i18n.L("输出")).FontSize(9).Bold().TextColor(colTertiary)
 				lines := 5
 				if e.expanded {
 					lines = 0
@@ -131,12 +132,12 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 			}
 			if e.expanded {
 				if len(e.toolInput) > 0 {
-					ui.Text(c, "参数").FontSize(9).Bold().TextColor(colTertiary)
+					ui.Text(c, i18n.L("参数")).FontSize(9).Bold().TextColor(colTertiary)
 					ui.Text(c, prettyJSON(e.toolInput)).Font("monospace").
 						FontSize(10).TextColor(colSecondary)
 				}
 				if output == "" && len(e.toolResult) > 0 {
-					ui.Text(c, "结果").FontSize(9).Bold().TextColor(colTertiary)
+					ui.Text(c, i18n.L("结果")).FontSize(9).Bold().TextColor(colTertiary)
 					ui.Text(c, prettyJSON(e.toolResult)).Font("monospace").
 						FontSize(10).TextColor(colSecondary)
 				}
@@ -145,9 +146,9 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 				toggle := ui.ButtonBase(c).Height(20).Padding(0, 4).Radius(4).
 					AlignItems(ui.Center).Gap(4).Label("Toggle " + e.toolName + " details")
 				toggle.Children(func() {
-					label := "展开详情"
+					label := i18n.L("展开详情")
 					if e.expanded {
-						label = "收起"
+						label = i18n.L("收起")
 					}
 					ui.Text(c, label).FontSize(9.5).TextColor(colTertiary)
 					icon := ui.Icon(c, shell.Glyph("caret")).Size(9, 9).TextColor(colTertiary)
@@ -167,13 +168,13 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 	case entryError:
 		ui.Column(c).FillWidth().Padding(8, 10).Radius(8).Gap(2).
 			Background(colSubtle).BorderWidth(0, 0, 0, 2).BorderColor(colDanger).Children(func() {
-			ui.Text(c, "错误").FontSize(9.5).Bold().TextColor(colDanger)
+			ui.Text(c, i18n.L("错误")).FontSize(9.5).Bold().TextColor(colDanger)
 			ui.Text(c, e.text).FontSize(12).TextColor(colDanger)
 		})
 	case entryNotice:
 		ui.Row(c).FillWidth().Padding(7, 10).Radius(8).Gap(8).
 			AlignItems(ui.Center).Background(colSubtle).Children(func() {
-			ui.Text(c, "等待回答").FontSize(10).Bold().TextColor(colPrime)
+			ui.Text(c, i18n.L("等待回答")).FontSize(10).Bold().TextColor(colPrime)
 			ui.Text(c, e.text).FontSize(12).TextColor(colSecondary).Grow(1)
 		})
 	case entryResolved:
@@ -196,7 +197,7 @@ func userBubble(c *ui.Context, e entry) ui.Element {
 func runningLine(c *ui.Context) {
 	ui.Row(c).FillWidth().Padding(2, 0).Gap(6).AlignItems(ui.Center).Children(func() {
 		ui.Box(c).Size(6, 6).Radius(999).Background(colWarning)
-		ui.Text(c, "正在运行…").FontSize(11).TextColor(colTertiary)
+		ui.Text(c, i18n.L("正在运行…")).FontSize(11).TextColor(colTertiary)
 	})
 }
 

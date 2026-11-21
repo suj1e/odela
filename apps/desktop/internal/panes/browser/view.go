@@ -6,6 +6,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 )
 
 // palette is the prototype's card chrome. The dock card is dark by design;
@@ -190,7 +192,7 @@ func (p *Pane) toolbar(c *ui.Context, pal palette, active *tabView, address stri
 				p.submitAddress(address)
 				c.Invalidate()
 			}
-			if p.labelButton(c, pal, "转到", active == nil, 38).Clicked() {
+			if p.labelButton(c, pal, i18n.L("转到"), active == nil, 38).Clicked() {
 				p.submitAddress(address)
 				c.Invalidate()
 			}
@@ -202,7 +204,7 @@ func (p *Pane) toolbar(c *ui.Context, pal palette, active *tabView, address stri
 	}
 	ui.Row(c).FillWidth().Padding(0, 8, 6, 8).Gap(4).AlignItems(ui.Center).
 		Children(func() {
-			if p.labelButton(c, pal, "查找", active == nil, 38).Clicked() {
+			if p.labelButton(c, pal, i18n.L("查找"), active == nil, 38).Clicked() {
 				p.findOpen = true
 			}
 			ui.Spacer(c).Grow(1)
@@ -240,12 +242,12 @@ func (p *Pane) toolbar(c *ui.Context, pal palette, active *tabView, address stri
 // the untrusted-page note in a small card.
 func (p *Pane) emptyState(c *ui.Context, pal palette) {
 	ui.Column(c).Fill().Padding(14, 10).Gap(6).Children(func() {
-		ui.Text(c, "浏览器尚未就绪").FontSize(17).Bold().TextColor(pal.text)
-		ui.Text(c, "窗口就绪并打开标签页后显示页面").FontSize(11.5).TextColor(pal.muted)
+		ui.Text(c, i18n.L("浏览器尚未就绪")).FontSize(17).Bold().TextColor(pal.text)
+		ui.Text(c, i18n.L("窗口就绪并打开标签页后显示页面")).FontSize(11.5).TextColor(pal.muted)
 		ui.Column(c).Padding(9).Gap(3).Background(pal.field).
 			Border(1, pal.border).Radius(8).Children(func() {
-			ui.Text(c, "页面以不受信任方式加载").FontSize(11).TextColor(pal.muted)
-			ui.Text(c, "仅允许无凭据的 HTTP(S) 导航；每个标签页与项目绑定。").
+			ui.Text(c, i18n.L("页面以不受信任方式加载")).FontSize(11).TextColor(pal.muted)
+			ui.Text(c, i18n.L("仅允许无凭据的 HTTP(S) 导航；每个标签页与项目绑定。")).
 				FontSize(11).TextColor(pal.faint)
 		})
 	})
@@ -350,5 +352,5 @@ func tabLabel(t tabView) string {
 		}
 		return t.url
 	}
-	return "新标签页"
+	return i18n.L("新标签页")
 }

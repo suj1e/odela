@@ -4,7 +4,9 @@ import (
 	"fmt"
 
 	"github.com/egoist/mygo/ui"
+
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 )
 
 // editorPanel is the real editing surface: save, the buffer, and its diff.
@@ -22,20 +24,20 @@ func (p *Pane) editorPanel(c *ui.Context) {
 func (p *Pane) toolbar(c *ui.Context) {
 	ui.Row(c).FillWidth().Padding(6, 10).Gap(6).AlignItems(ui.Center).
 		BorderWidth(0, 0, 1, 0).BorderColor(colBorder).Children(func() {
-		if p.action(c, "文件") {
+		if p.action(c, i18n.L("文件")) {
 			p.showTree = true
 			c.Invalidate()
 		}
 		ui.Text(c, p.rel(p.openPath)).FontSize(10.5).TextColor(colTextTertiary)
 		ui.Spacer(c).Grow(1)
 		if p.showDiff {
-			if p.action(c, "编辑") {
+			if p.action(c, i18n.L("编辑")) {
 				p.showDiff = false
 				c.Invalidate()
 			}
-			layout := "并排"
+			layout := i18n.L("并排")
 			if p.diff != nil && p.diff.Layout == editor.DiffUnified {
-				layout = "统一"
+				layout = i18n.L("统一")
 			}
 			if p.action(c, "视图："+layout) {
 				if p.diff != nil {
@@ -53,7 +55,7 @@ func (p *Pane) toolbar(c *ui.Context) {
 			p.showDiff = true
 			c.Invalidate()
 		}
-		if p.action(c, "保存") {
+		if p.action(c, i18n.L("保存")) {
 			p.save()
 			c.Invalidate()
 		}
@@ -65,7 +67,7 @@ func (p *Pane) toolbar(c *ui.Context) {
 func (p *Pane) diffPanel(c *ui.Context) {
 	ui.Column(c).Grow(1).FillWidth().Padding(8).Gap(4).Children(func() {
 		if p.buffer == nil {
-			ui.Text(c, "打开文件后在这里查看更改。").FontSize(11).TextColor(colTextTertiary)
+			ui.Text(c, i18n.L("打开文件后在这里查看更改。")).FontSize(11).TextColor(colTextTertiary)
 			return
 		}
 		added, deleted := 0, 0
@@ -73,7 +75,7 @@ func (p *Pane) diffPanel(c *ui.Context) {
 			added, deleted = p.diff.Stats()
 		}
 		if added == 0 && deleted == 0 {
-			ui.Text(c, "没有未保存的更改。").FontSize(11).TextColor(colTextTertiary)
+			ui.Text(c, i18n.L("没有未保存的更改。")).FontSize(11).TextColor(colTextTertiary)
 			return
 		}
 		row := ui.ButtonBase(c).FillWidth().Padding(6, 7).Radius(6).Gap(8).
@@ -101,7 +103,7 @@ func (p *Pane) diffPanel(c *ui.Context) {
 func (p *Pane) branchPanel(c *ui.Context) {
 	ui.Column(c).Grow(1).FillWidth().Padding(8).Gap(2).Children(func() {
 		if len(p.branches) == 0 {
-			ui.Text(c, "没有可显示的 git 分支。").FontSize(11).TextColor(colTextTertiary)
+			ui.Text(c, i18n.L("没有可显示的 git 分支。")).FontSize(11).TextColor(colTextTertiary)
 			return
 		}
 		for _, name := range p.branches {

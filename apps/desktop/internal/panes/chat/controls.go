@@ -9,6 +9,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
+
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 )
 
@@ -16,10 +18,10 @@ var slashCommands = []struct {
 	command string
 	detail  string
 }{
-	{"/compact", "压缩上下文"},
-	{"/resume", "恢复会话"},
-	{"/model", "切换模型"},
-	{"/skills", "运行技能"},
+	{"/compact", i18n.L("压缩上下文")},
+	{"/resume", i18n.L("恢复会话")},
+	{"/model", i18n.L("切换模型")},
+	{"/skills", i18n.L("运行技能")},
 }
 
 var thinkingLevels = []string{"low", "medium", "high"}
@@ -87,11 +89,11 @@ func (p *Pane) cycleThinking(current string) {
 		err = client.Send(ctx, cmd)
 		cancel()
 	} else if client == nil {
-		err = fmt.Errorf("core 未连接")
+		err = fmt.Errorf("%s", i18n.L("core 未连接"))
 	}
 	if err != nil {
 		p.mu.Lock()
-		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("设置思考等级失败：%v", err), at: time.Now()})
+		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("%s%v", i18n.L("设置思考等级失败："), err), at: time.Now()})
 		p.mu.Unlock()
 	} else {
 		p.mu.Lock()
@@ -158,11 +160,11 @@ func (p *Pane) setModel(model string) {
 		err = client.Send(ctx, cmd)
 		cancel()
 	} else if client == nil {
-		err = fmt.Errorf("core 未连接")
+		err = fmt.Errorf("%s", i18n.L("core 未连接"))
 	}
 	if err != nil {
 		p.mu.Lock()
-		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("设置模型失败：%v", err), at: time.Now()})
+		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("%s%v", i18n.L("设置模型失败："), err), at: time.Now()})
 		p.mu.Unlock()
 	} else {
 		p.mu.Lock()
@@ -220,7 +222,7 @@ func (p *Pane) modelPopover(c *ui.Context, anchor ui.Element, model string) {
 			ui.Text(c, model).FontSize(10.5).TextColor(colTertiary)
 			ui.TextInput(c, &p.modelDraft).FillWidth().FontSize(11.5)
 			ui.Row(c).FillWidth().Justify(ui.End).Children(func() {
-				if ui.Button(c, "设置").FontSize(10.5).Clicked() {
+				if ui.Button(c, i18n.L("设置")).FontSize(10.5).Clicked() {
 					p.setModel(p.modelDraft)
 					p.modelOpen = false
 					c.Invalidate()

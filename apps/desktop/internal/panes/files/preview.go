@@ -6,7 +6,9 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 )
 
 // filePreview is what the hover card and the centered modal show for one
@@ -28,7 +30,7 @@ func (p *Pane) loadPreview(path string) *filePreview {
 	view := &filePreview{
 		name:     displayName(path),
 		rel:      p.rel(path),
-		language: "纯文本",
+		language: i18n.L("纯文本"),
 	}
 	if language := editor.LanguageFor(filepath.Base(path)); language != nil {
 		view.language = language.Name
@@ -94,7 +96,7 @@ func (p *Pane) hoverPreviewBody(c *ui.Context, data *filePreview) {
 	default:
 		text := previewLines(data.text, 6)
 		if text == "" {
-			text = "（空文件）"
+			text = i18n.L("（空文件）")
 		}
 		ui.Text(c, text).Font("monospace").FontSize(10.5).LineHeight(1.55).
 			TextColor(colTextSecondary).NoWrap().Clip().MaxHeight(108)
@@ -125,7 +127,7 @@ func (p *Pane) previewModal(c *ui.Context) {
 				ui.Text(c, data.language).FontSize(10).TextColor(colTextTertiary)
 			}
 			ui.Spacer(c).Grow(1)
-			if p.action(c, "关闭") {
+			if p.action(c, i18n.L("关闭")) {
 				p.previewOpen = false
 				c.Invalidate()
 			}
@@ -135,7 +137,7 @@ func (p *Pane) previewModal(c *ui.Context) {
 			BorderWidth(0, 0, 1, 0).BorderColor(colBorder)
 		p.previewModalBody(c, data)
 	})
-	modal.Label("文件预览")
+	modal.Label(i18n.L("文件预览"))
 }
 
 func (p *Pane) previewModalBody(c *ui.Context, data *filePreview) {
@@ -149,7 +151,7 @@ func (p *Pane) previewModalBody(c *ui.Context, data *filePreview) {
 	default:
 		text := data.text
 		if text == "" {
-			text = "（空文件）"
+			text = i18n.L("（空文件）")
 		}
 		ui.ScrollBoth(c).FillWidth().MaxHeight(420).Padding(14).Children(func() {
 			ui.Text(c, text).Font("monospace").FontSize(11.5).LineHeight(1.65).

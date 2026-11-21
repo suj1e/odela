@@ -10,6 +10,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
+
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
@@ -60,7 +62,7 @@ func (*Pane) ID() string { return "browser" }
 func (*Pane) Kind() protocol.PaneKind { return protocol.PaneKindBrowser }
 
 // Title implements shell.Pane.
-func (*Pane) Title() string { return "浏览器" }
+func (*Pane) Title() string { return i18n.L("浏览器") }
 
 // Attach implements shell.WindowAttachable. It starts an empty tab once the
 // window exists.

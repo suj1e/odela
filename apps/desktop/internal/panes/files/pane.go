@@ -10,6 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui/editor"
 
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
@@ -98,7 +99,7 @@ func (*Pane) ID() string { return "files" }
 func (*Pane) Kind() protocol.PaneKind { return protocol.PaneKindFiles }
 
 // Title implements shell.Pane.
-func (*Pane) Title() string { return "文件" }
+func (*Pane) Title() string { return i18n.L("文件") }
 
 func (p *Pane) openFlag(dir string) *bool {
 	if open, ok := p.expanded[dir]; ok {

@@ -8,7 +8,9 @@ import (
 	"sync"
 
 	term "github.com/egoist/mygo/plugins/terminal"
+
 	"github.com/egoist/mygo/ui"
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
@@ -58,7 +60,7 @@ func (*Pane) ID() string { return "terminal" }
 func (*Pane) Kind() protocol.PaneKind { return protocol.PaneKindTerminal }
 
 // Title implements shell.Pane.
-func (*Pane) Title() string { return "终端" }
+func (*Pane) Title() string { return i18n.L("终端") }
 
 // Colors and type from the desktop prototype's terminal token.
 var (
@@ -99,9 +101,9 @@ func (p *Pane) Content(c *ui.Context) {
 		}
 		if tt == nil {
 			ui.Column(c).Fill().Center().Gap(8).Children(func() {
-				ui.Text(c, "终端未运行").FontSize(14).Bold().TextColor(termText)
+				ui.Text(c, i18n.L("终端未运行")).FontSize(14).Bold().TextColor(termText)
 				ui.Text(c, p.emptyHint()).FontSize(11).TextColor(termMuted)
-				if ui.Button(c, "重新打开").Clicked() {
+				if ui.Button(c, i18n.L("重新打开")).Clicked() {
 					p.reopen()
 					c.Invalidate()
 				}
@@ -115,12 +117,12 @@ func (p *Pane) Content(c *ui.Context) {
 func (p *Pane) header(c *ui.Context, status string) {
 	ui.Row(c).FillWidth().Padding(8, 12).Gap(8).AlignItems(ui.Center).
 		BorderWidth(0, 0, 1, 0).BorderColor(termBorder).Children(func() {
-		ui.Text(c, "终端").FontSize(12).Bold().TextColor(termText)
+		ui.Text(c, i18n.L("终端")).FontSize(12).Bold().TextColor(termText)
 		ui.Text(c, p.dir()).FontSize(10.5).TextColor(termTertiary)
 		ui.Text(c, status).FontSize(10.5).TextColor(termMuted)
 		ui.Spacer(c).Grow(1)
 		if p.running() {
-			if ui.Button(c, "关闭").FontSize(10.5).Clicked() {
+			if ui.Button(c, i18n.L("关闭")).FontSize(10.5).Clicked() {
 				_ = p.Close()
 				c.Invalidate()
 			}
@@ -225,19 +227,19 @@ func (p *Pane) status() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.err != "" {
-		return "启动失败"
+		return i18n.L("启动失败")
 	}
 	if p.term == nil {
 		if p.closed {
-			return "已关闭"
+			return i18n.L("已关闭")
 		}
-		return "未启动"
+		return i18n.L("未启动")
 	}
 	select {
 	case <-p.term.Done():
 		return fmt.Sprintf("已退出（退出码 %d）", p.term.ExitCode())
 	default:
-		return "运行中"
+		return i18n.L("运行中")
 	}
 }
 

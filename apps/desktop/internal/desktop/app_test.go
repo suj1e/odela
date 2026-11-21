@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/suj1e/odela/apps/desktop/internal/client"
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/onboarding"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 	"github.com/suj1e/odela/apps/desktop/internal/settings"
@@ -134,6 +135,42 @@ func TestSettingsDefaultsAndOverlay(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("· OMP") {
 		t.Fatalf("texts %q missing shell after back", tt.Texts())
+	}
+}
+
+func TestLanguageSwitchTranslatesShellSettings(t *testing.T) {
+	i18n.SetLanguage(i18n.ZH)
+	t.Cleanup(func() { i18n.SetLanguage(i18n.ZH) })
+	store := settings.NewStore(filepath.Join(t.TempDir(), "settings.json"))
+	app, err := New(Options{
+		SkipOnboarding: true,
+		SettingsStore:  store,
+		Root:           t.TempDir(),
+		Connect: func(context.Context) (client.CoreClient, error) {
+			return nil, errors.New("core down")
+		},
+		DisableControl: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Close()
+	tt := ui.NewTester(app.View, 1000, 700)
+	if err := tt.Click("设置"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Click("English"); err != nil {
+		t.Fatalf("click English: %v", err)
+	}
+	tt.Frame()
+	for _, want := range []string{"Settings", "General", "Appearance", "Alerts", "This machine", "Updates"} {
+		if !tt.HasText(want) {
+			t.Fatalf("English UI missing %q in %q", want, tt.Texts())
+		}
+	}
+	if tt.HasText("常规") || tt.HasText("外观") {
+		t.Fatalf("Chinese labels survived language switch: %q", tt.Texts())
 	}
 }
 

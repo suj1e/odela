@@ -28,6 +28,7 @@ func (p *Pane) consume() {
 			p.mu.Lock()
 			p.apply(ev)
 			p.mu.Unlock()
+			p.dispatchAlert(ev)
 		default:
 			goto running
 		}
@@ -47,9 +48,57 @@ running:
 			p.mu.Lock()
 			p.apply(ev)
 			p.mu.Unlock()
+			p.dispatchAlert(ev)
 			p.requestFrame()
 		}
 	}
+}
+
+// dispatchAlert maps settled turns and approval requests to notification
+// intent. It runs after apply, so it never holds the transcript lock.
+func (p *Pane) dispatchAlert(ev protocol.Event) {
+	p.mu.Lock()
+	fn := p.alert
+	p.mu.Unlock()
+	if fn == nil {
+		return
+	}
+	kind, err := ev.Discriminator()
+	if err != nil {
+		return
+	}
+	switch kind {
+	case string(protocol.EventTypeTurnSettled):
+		settled, err := ev.AsEventTurnSettled()
+		if err != nil {
+			return
+		}
+		switch settled.Status {
+		case protocol.TurnStatusFailed:
+			fn(Alert{Kind: AlertBackgroundFailure, Detail: errorDetail(settled.Error)})
+		case protocol.TurnStatusCompleted:
+			fn(Alert{Kind: AlertTurnComplete})
+		}
+	case string(protocol.EventTypeUiRequested):
+		requested, err := ev.AsEventUiRequested()
+		if err != nil {
+			return
+		}
+		fn(Alert{Kind: AlertApprovalNeeded, Detail: requested.Request.Title})
+	case string(protocol.EventTypeError):
+		event, err := ev.AsEventError()
+		if err != nil {
+			return
+		}
+		fn(Alert{Kind: AlertBackgroundFailure, Detail: event.Error.Message})
+	}
+}
+
+func errorDetail(err *protocol.Error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Message
 }
 
 // eventForSession drops events from another space's session. An event without

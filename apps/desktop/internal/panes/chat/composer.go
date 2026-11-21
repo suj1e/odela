@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
 
@@ -18,7 +19,7 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 			p.composerGrip(c)
 			ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
 				area := ui.TextAreaBase(c, &p.prompt).Grow(1).Height(height).FontSize(14).
-					Label("Message").Placeholder("输入消息，Enter 发送，Shift+Enter 换行")
+					Label("Message").Placeholder(i18n.L("输入消息，Enter 发送，Shift+Enter 换行"))
 				area.OnTextKey(func(k ui.TextKey) bool {
 					if k.Key != ui.KeyEnter || k.Mods&ui.Shift != 0 {
 						return false
@@ -125,7 +126,7 @@ func (p *Pane) metaRow(c *ui.Context, meta Meta, active, aborted bool) {
 
 func sendButton(c *ui.Context, onClick func()) {
 	b := ui.ButtonBase(c).Size(26, 26).Radius(999).
-		AlignItems(ui.Center).Justify(ui.Center).Background(colText).Label("发送")
+		AlignItems(ui.Center).Justify(ui.Center).Background(colText).Label(i18n.L("发送"))
 	b.Children(func() {
 		ui.Icon(c, shell.Glyph("arrow-up")).Size(14, 14).TextColor(colCanvas)
 	})
@@ -138,7 +139,7 @@ func sendButton(c *ui.Context, onClick func()) {
 // position so an in-flight turn can be stopped without a second control.
 func stopButton(c *ui.Context, sent bool, onClick func()) {
 	b := ui.ButtonBase(c).Size(26, 26).Radius(999).
-		AlignItems(ui.Center).Justify(ui.Center).Background(colDanger).Label("停止")
+		AlignItems(ui.Center).Justify(ui.Center).Background(colDanger).Label(i18n.L("停止"))
 	b.Children(func() {
 		ui.Icon(c, shell.Glyph("stop")).Size(12, 12).TextColor(colCanvas)
 	})
@@ -159,14 +160,14 @@ func folderLabel(s string) string {
 
 func branchLabel(s string) string {
 	if strings.TrimSpace(s) == "" {
-		return "无 git 分支"
+		return i18n.L("无 git 分支")
 	}
 	return s
 }
 
 func modelLabel(s string) string {
 	if strings.TrimSpace(s) == "" {
-		return "默认模型"
+		return i18n.L("默认模型")
 	}
 	return s
 }

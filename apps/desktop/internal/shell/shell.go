@@ -7,6 +7,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
+
 	"github.com/suj1e/odela/apps/desktop/internal/client"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 )
@@ -104,7 +106,7 @@ func New(c client.CoreClient) *Shell {
 		DockPercent:    40,
 		Tab:            "spaces",
 		Session: SessionInfo{
-			Title:   "未连接",
+			Title:   i18n.L("未连接"),
 			Harness: "omp",
 			State:   SessionIdle,
 			Folder:  "odela",
@@ -216,7 +218,7 @@ func (s *Shell) ComposerHeightStore() *float32 {
 // frame.
 func (s *Shell) SetSession(info SessionInfo) {
 	if info.Title == "" {
-		info.Title = "当前会话"
+		info.Title = i18n.L("当前会话")
 	}
 	if info.Harness == "" {
 		info.Harness = "omp"
@@ -371,7 +373,7 @@ func (s *Shell) chatView(c *ui.Context) {
 	p, ok := s.paneByID("chat")
 	if !ok {
 		ui.Column(c).Fill().Background(colCanvas).Center().Children(func() {
-			ui.Text(c, "聊天 pane 未注册").TextColor(colTertiary)
+			ui.Text(c, i18n.L("聊天 pane 未注册")).TextColor(colTertiary)
 		})
 		return
 	}

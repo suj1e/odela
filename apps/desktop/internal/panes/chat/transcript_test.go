@@ -57,6 +57,40 @@ func TestTurnStatusIsOneRunningLine(t *testing.T) {
 	}
 }
 
+func TestAlertIntents(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	var alerts []Alert
+	pane.SetAlertHandler(func(a Alert) { alerts = append(alerts, a) })
+
+	pane.dispatchAlert(testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventTurnSettled(protocol.EventTurnSettled{
+			Seq: 1, SessionId: "session-1", TurnId: "turn-1",
+			Status: protocol.TurnStatusCompleted, Type: protocol.EventTypeTurnSettled,
+		})
+	}))
+	pane.dispatchAlert(testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventUiRequested(protocol.EventUiRequested{
+			Seq: 2, SessionId: "session-1", Type: protocol.EventTypeUiRequested,
+			Request: protocol.UiRequest{Id: "ui-1", Method: protocol.UiMethodConfirm, Title: "允许写入？"},
+		})
+	}))
+	pane.dispatchAlert(testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventError(protocol.EventError{
+			Seq: 3, SessionId: "session-1", Type: protocol.EventTypeError,
+			Error: protocol.Error{Code: protocol.ErrorCodeInternal, Message: "boom"},
+		})
+	}))
+	if len(alerts) != 3 {
+		t.Fatalf("alerts = %+v", alerts)
+	}
+	if alerts[0].Kind != AlertTurnComplete || alerts[1].Kind != AlertApprovalNeeded ||
+		alerts[1].Detail != "允许写入？" || alerts[2].Kind != AlertBackgroundFailure ||
+		alerts[2].Detail != "boom" {
+		t.Fatalf("alerts = %+v", alerts)
+	}
+}
+
 func TestToolCardShowsCommandOutputAndExpandedInput(t *testing.T) {
 	input := map[string]interface{}{"command": "echo hi"}
 	result := map[string]interface{}{

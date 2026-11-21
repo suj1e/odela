@@ -6,6 +6,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
+
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 )
 
@@ -22,7 +24,7 @@ func (s *Shell) topBar(c *ui.Context) {
 		s.paneToggle(c, "browser", "browser", "Browser")
 		s.paneToggle(c, "files", "folder", "Files")
 		ui.Box(c).Width(1).Height(16).Background(colBorder).Margin(4, 4)
-		iconButton(c, "settings", "设置", false, false, 28, func() {
+		iconButton(c, "settings", i18n.L("设置"), false, false, 28, func() {
 			if s.SettingsButton != nil {
 				s.SettingsButton(c)
 			}

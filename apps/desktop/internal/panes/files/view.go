@@ -2,6 +2,8 @@ package files
 
 import (
 	"github.com/egoist/mygo/ui"
+
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 )
 
 // Colors and sizes from the desktop prototype's tokens.
@@ -22,6 +24,14 @@ var (
 )
 
 var subTabs = []string{"文件夹", "diff", "branches"}
+
+func fileTabs() []string {
+	out := make([]string, len(subTabs))
+	for i, label := range subTabs {
+		out[i] = i18n.L(label)
+	}
+	return out
+}
 
 // View implements shell.Pane: a standalone header above the dock body.
 func (p *Pane) View(c *ui.Context) {
@@ -58,9 +68,9 @@ func (p *Pane) header(c *ui.Context) {
 		ui.Text(c, p.root).FontSize(10.5).TextColor(colTextTertiary)
 		ui.Spacer(c).Grow(1)
 		if p.buffer != nil && p.buffer.Modified() {
-			ui.Text(c, "未保存").FontSize(10.5).TextColor(colWarning)
+			ui.Text(c, i18n.L("未保存")).FontSize(10.5).TextColor(colWarning)
 		}
-		if p.action(c, "刷新") {
+		if p.action(c, i18n.L("刷新")) {
 			p.refresh()
 			c.Invalidate()
 		}
@@ -73,7 +83,7 @@ func (p *Pane) tabs(c *ui.Context) {
 	tabs.List.FillWidth().Padding(6, 8).Gap(2).AlignItems(ui.Center).
 		BorderWidth(0, 0, 1, 0).BorderColor(colBorder)
 	tabs.List.Children(func() {
-		for i, name := range subTabs {
+		for i, name := range fileTabs() {
 			tab := tabs.Tab(i)
 			tab.Height(24).Padding(0, 8).Radius(6).AlignItems(ui.Center)
 			switch {
@@ -135,7 +145,7 @@ func (p *Pane) footer(c *ui.Context) {
 		Justify(ui.End).BorderWidth(1, 0, 0, 0).BorderColor(colBorder).
 		Children(func() {
 			ui.RichText(c,
-				ui.Span{Text: "当前分支 ·", Size: 10, Color: colTextTertiary},
+				ui.Span{Text: i18n.L("当前分支 ·"), Size: 10, Color: colTextTertiary},
 				ui.Span{Text: " " + branch, Font: "monospace", Size: 10, Color: colTextSecondary},
 			)
 		})

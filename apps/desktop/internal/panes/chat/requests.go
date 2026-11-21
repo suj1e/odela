@@ -8,6 +8,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
+
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 )
 
@@ -113,9 +115,9 @@ func (p *Pane) requestSent(id string) bool {
 // requestCard draws one pending harness request at the end of the transcript.
 func (p *Pane) requestCard(c *ui.Context, req protocol.UiRequest) {
 	sent := p.requestSent(req.Id)
-	kind := "需要回答"
+	kind := i18n.L("需要回答")
 	if req.Kind != nil && *req.Kind == protocol.UiKindApproval {
-		kind = "需要批准"
+		kind = i18n.L("需要批准")
 	}
 	ui.Column(c).FillWidth().Padding(10, 12).Radius(10).Gap(8).
 		Background(colRaised).Border(1, colBorderStrong).Children(func() {
@@ -123,7 +125,7 @@ func (p *Pane) requestCard(c *ui.Context, req protocol.UiRequest) {
 			ui.Text(c, kind).FontSize(9.5).Bold().TextColor(colPrime)
 			ui.Text(c, req.Title).FontSize(12.5).Bold().TextColor(colText).Grow(1)
 			if !sent {
-				if ui.Button(c, "取消").FontSize(10).Label("Cancel request").Clicked() {
+				if ui.Button(c, i18n.L("取消")).FontSize(10).Label("Cancel request").Clicked() {
 					p.answerCancel(req)
 				}
 			}
@@ -132,7 +134,7 @@ func (p *Pane) requestCard(c *ui.Context, req protocol.UiRequest) {
 			ui.Text(c, *req.Message).FontSize(11.5).TextColor(colSecondary).FillWidth()
 		}
 		if sent {
-			ui.Text(c, "已提交，等待 core…").FontSize(10.5).TextColor(colTertiary)
+			ui.Text(c, i18n.L("已提交，等待 core…")).FontSize(10.5).TextColor(colTertiary)
 			return
 		}
 		p.requestControls(c, req)
@@ -143,10 +145,10 @@ func (p *Pane) requestControls(c *ui.Context, req protocol.UiRequest) {
 	switch req.Method {
 	case protocol.UiMethodConfirm:
 		ui.Row(c).FillWidth().Gap(6).Children(func() {
-			if ui.Button(c, "允许").FontSize(11).Clicked() {
+			if ui.Button(c, i18n.L("允许")).FontSize(11).Clicked() {
 				p.answerConfirm(req, true)
 			}
-			if ui.Button(c, "拒绝").FontSize(11).Clicked() {
+			if ui.Button(c, i18n.L("拒绝")).FontSize(11).Clicked() {
 				p.answerConfirm(req, false)
 			}
 		})
@@ -191,7 +193,7 @@ func (p *Pane) optionControls(c *ui.Context, req protocol.UiRequest, multiple bo
 			}
 		}
 		if multiple {
-			if ui.Button(c, "提交").FontSize(11).FillWidth().Clicked() {
+			if ui.Button(c, i18n.L("提交")).FontSize(11).FillWidth().Clicked() {
 				var values []string
 				for _, opt := range options {
 					if picked[opt.Value] {
@@ -222,7 +224,7 @@ func (p *Pane) inputControls(c *ui.Context, req protocol.UiRequest) {
 		}
 	}
 	ui.Row(c).FillWidth().Gap(6).Children(func() {
-		if ui.Button(c, "提交").FontSize(11).Clicked() {
+		if ui.Button(c, i18n.L("提交")).FontSize(11).Clicked() {
 			p.answerValue(req, *draft)
 		}
 	})
@@ -283,7 +285,7 @@ func (p *Pane) sendResponse(req protocol.UiRequest, action protocol.CommandUiRes
 
 	var err error
 	if client == nil {
-		err = fmt.Errorf("core 未连接")
+		err = fmt.Errorf("%s", i18n.L("core 未连接"))
 	} else {
 		command := protocol.CommandUiResponse{
 			Action:          action,
@@ -305,7 +307,7 @@ func (p *Pane) sendResponse(req protocol.UiRequest, action protocol.CommandUiRes
 	if err != nil {
 		p.mu.Lock()
 		delete(p.uiSent, req.Id)
-		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("回答失败：%v", err), at: time.Now()})
+		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("%s%v", i18n.L("回答失败："), err), at: time.Now()})
 		p.mu.Unlock()
 	}
 	p.requestFrame()
@@ -341,28 +343,28 @@ func (p *Pane) abort() {
 	if err != nil {
 		p.mu.Lock()
 		p.abortSent = false
-		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("中止失败：%v", err), at: time.Now()})
+		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("%s%v", i18n.L("中止失败："), err), at: time.Now()})
 		p.mu.Unlock()
 	}
 	p.requestFrame()
 }
 
 func resolutionLine(title string, resolution protocol.EventUiResolvedResolution, answer *map[string]interface{}) string {
-	label := "已回答"
+	label := i18n.L("已回答")
 	switch resolution {
 	case protocol.UiResolutionCancelled:
-		label = "已取消"
+		label = i18n.L("已取消")
 	case protocol.UiResolutionTimeout:
-		label = "已超时"
+		label = i18n.L("已超时")
 	case protocol.UiResolutionDefault:
-		label = "已使用默认值"
+		label = i18n.L("已使用默认值")
 	}
 	if answer != nil {
 		if confirmed, ok := (*answer)["confirmed"].(bool); ok {
 			if confirmed {
-				label = "已允许"
+				label = i18n.L("已允许")
 			} else {
-				label = "已拒绝"
+				label = i18n.L("已拒绝")
 			}
 		}
 	}

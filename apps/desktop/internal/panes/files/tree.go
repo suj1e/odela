@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 )
 
 // tree draws the folder list with the prototype's row rhythm.
@@ -97,7 +99,7 @@ func (p *Pane) previewAction(c *ui.Context) bool {
 		b.Background(colSurfaceHover)
 	}
 	b.Children(func() {
-		ui.Text(c, "预览").FontSize(9.5).TextColor(colTextTertiary)
+		ui.Text(c, i18n.L("预览")).FontSize(9.5).TextColor(colTextTertiary)
 	})
 	return b.Clicked()
 }

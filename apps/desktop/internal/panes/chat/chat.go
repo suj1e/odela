@@ -37,6 +37,7 @@ type Pane struct {
 
 	meta       Meta
 	invalidate func()
+	alert      func(Alert)
 	stop       chan struct{}
 	done       chan struct{}
 	stopOnce   sync.Once
@@ -59,6 +60,29 @@ type Pane struct {
 	scrollEnd   bool
 	activeTick  int
 	sparseTicks bool
+}
+
+// AlertKind identifies the desktop alert a chat event should raise.
+type AlertKind int
+
+const (
+	AlertTurnComplete AlertKind = iota
+	AlertApprovalNeeded
+	AlertBackgroundFailure
+)
+
+// Alert is one event the app may turn into a desktop notification. Chat owns
+// event delivery, so it exposes intent rather than importing MyGo.
+type Alert struct {
+	Kind   AlertKind
+	Detail string
+}
+
+// SetAlertHandler installs the callback used for turn and approval alerts.
+func (p *Pane) SetAlertHandler(fn func(Alert)) {
+	p.mu.Lock()
+	p.alert = fn
+	p.mu.Unlock()
 }
 
 // Meta is the environment line under the composer. It comes from the
