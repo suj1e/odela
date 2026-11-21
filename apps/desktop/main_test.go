@@ -33,7 +33,7 @@ func TestShellShowsPaneList(t *testing.T) {
 	a := newTestApp(t)
 	tt := ui.NewTester(a.View, 1120, 720)
 
-	for _, title := range []string{"· OMP", "SPACES", "files"} {
+	for _, title := range []string{"· OMP", "SPACES"} {
 		if !tt.HasText(title) {
 			t.Fatalf("texts %q missing %q", tt.Texts(), title)
 		}
@@ -53,7 +53,7 @@ func TestShellShowsPaneList(t *testing.T) {
 		if info.Kind != want[i] {
 			t.Errorf("pane %d kind = %q, want %q", i, info.Kind, want[i])
 		}
-		wantVisible := info.Kind == protocol.PaneKindChat || info.Kind == protocol.PaneKindFiles
+		wantVisible := info.Kind == protocol.PaneKindChat
 		if info.Visible != wantVisible {
 			t.Errorf("pane %d %q visible = %v, want %v", i, info.Id, info.Visible, wantVisible)
 		}
@@ -82,8 +82,8 @@ func TestShellFocusAndVisibility(t *testing.T) {
 	if !a.Shell().SetVisible("browser", false) {
 		t.Fatal("hide browser failed")
 	}
-	if a.Shell().Registry.FocusedID() != "files" {
-		t.Fatalf("focused after hiding browser = %q, want files", a.Shell().Registry.FocusedID())
+	if a.Shell().Registry.FocusedID() != "chat" {
+		t.Fatalf("focused after hiding browser = %q, want chat", a.Shell().Registry.FocusedID())
 	}
 	tt.Frame()
 	if tt.HasText("浏览器尚未就绪") {
