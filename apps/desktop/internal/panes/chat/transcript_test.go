@@ -83,11 +83,23 @@ func TestToolCardShowsCommandOutputAndExpandedInput(t *testing.T) {
 	if tt.HasText("参数") {
 		t.Fatalf("expanded params leaked before click: %q", tt.Texts())
 	}
-	if err := tt.Click("Toggle tool details"); err != nil {
+	if err := tt.Click("Toggle bash details"); err != nil {
 		t.Fatalf("expand tool: %v", err)
 	}
 	if !tt.HasText("参数") {
 		t.Fatalf("tool details did not expand: %q", tt.Texts())
+	}
+	if err := tt.Click("Toggle bash card"); err != nil {
+		t.Fatalf("fold tool: %v", err)
+	}
+	if tt.HasText("hello output") || tt.HasText("参数") {
+		t.Fatalf("folded tool still shows body: %q", tt.Texts())
+	}
+	if err := tt.Click("Toggle bash card"); err != nil {
+		t.Fatalf("unfold tool: %v", err)
+	}
+	if !tt.HasText("hello output") {
+		t.Fatalf("tool did not unfold: %q", tt.Texts())
 	}
 }
 

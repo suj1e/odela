@@ -185,6 +185,17 @@ func (p *Pane) toggleEntry(index int, kind entryKind) {
 func (p *Pane) toggleThinking(index int) { p.toggleEntry(index, entryThinking) }
 func (p *Pane) toggleTool(index int)     { p.toggleEntry(index, entryTool) }
 
+// toggleFold hides or reveals a tool card's body without losing its expanded
+// detail state.
+func (p *Pane) toggleFold(index int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if index < 0 || index >= len(p.entries) || p.entries[index].kind != entryTool {
+		return
+	}
+	p.entries[index].folded = !p.entries[index].folded
+}
+
 func (p *Pane) streamEntry(kind entryKind, idx *int) *entry {
 	if *idx < 0 || *idx >= len(p.entries) || p.entries[*idx].kind != kind {
 		p.addEntry(entry{kind: kind, at: time.Now()})

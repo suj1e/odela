@@ -101,6 +101,8 @@ type entry struct {
 	// expanded is used by thinking and tool rows. Thinking starts
 	// collapsed and collapses again when its stream finishes.
 	expanded bool
+	// folded hides a tool card's body entirely, leaving only its header.
+	folded bool
 }
 
 // New returns a chat pane bound to c and sessionID.

@@ -86,8 +86,14 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 		}
 		ui.Column(c).FillWidth().Padding(7, 10).Radius(8).Gap(4).
 			Background(colSubtle).Children(func() {
-			ui.Row(c).FillWidth().Height(22).Padding(0, 4).Gap(6).
-				AlignItems(ui.Center).Children(func() {
+			header := ui.ButtonBase(c).FillWidth().Height(22).Padding(0, 4).Gap(6).
+				Radius(5).AlignItems(ui.Center).Justify(ui.Start).
+				Label("Toggle " + e.toolName + " card")
+			header.Children(func() {
+				icon := ui.Icon(c, shell.Glyph("caret")).Size(10, 10).TextColor(colTertiary)
+				if !e.folded {
+					icon.Rotate(90)
+				}
 				ui.Icon(c, shell.Glyph(toolGlyph(e.toolName))).Size(12, 12).
 					TextColor(colTertiary)
 				ui.Text(c, e.toolName).FontSize(11.5).Bold().TextColor(colText)
@@ -95,6 +101,16 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 				ui.Text(c, toolStatusLabel(e.toolStatus)).FontSize(10.5).
 					TextColor(toolStatusColor(e.toolStatus))
 			})
+			if header.Hovered() {
+				header.Background(colHover)
+			}
+			if header.Clicked() {
+				p.toggleFold(index)
+				c.Invalidate()
+			}
+			if e.folded {
+				return
+			}
 			if hasInput {
 				lines := 2
 				if e.expanded {
@@ -127,7 +143,7 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 			}
 			if len(e.toolInput) > 0 || len(e.toolResult) > 0 || outputLines > 5 {
 				toggle := ui.ButtonBase(c).Height(20).Padding(0, 4).Radius(4).
-					AlignItems(ui.Center).Gap(4).Label("Toggle tool details")
+					AlignItems(ui.Center).Gap(4).Label("Toggle " + e.toolName + " details")
 				toggle.Children(func() {
 					label := "展开详情"
 					if e.expanded {
