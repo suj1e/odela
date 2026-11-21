@@ -17,7 +17,6 @@ import (
 
 	"github.com/suj1e/odela/apps/desktop/internal/client"
 	"github.com/suj1e/odela/apps/desktop/internal/control"
-	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/onboarding"
 	"github.com/suj1e/odela/apps/desktop/internal/panes/browser"
 	"github.com/suj1e/odela/apps/desktop/internal/panes/chat"
@@ -460,94 +459,6 @@ func (a *App) Shell() *shell.Shell { return a.shell }
 
 // Client returns the chosen core client.
 func (a *App) Client() client.CoreClient { return a.core }
-
-// applyPreferences turns the stored appearance settings into the frame's
-// theme and zoom. The system theme stays the default and keeps following the
-// OS; explicit light/dark choices override it.
-func (a *App) applyPreferences(c *ui.Context) {
-	prefs := a.prefs.Settings()
-	i18n.SetLanguage(prefs.General.Language)
-	var base *ui.Theme
-	switch prefs.Appearance.Theme {
-	case settings.ThemeLight:
-		base = ui.LightTheme()
-	case settings.ThemeDark:
-		base = ui.DarkTheme()
-	default:
-		base = c.Theme()
-	}
-	theme := *base
-	if accent, ok := accentColor(prefs.Appearance.Accent); ok {
-		theme = *theme.WithAccent(accent)
-	}
-	c.SetTheme(&theme)
-	shell.SetPalette(&theme)
-	chat.SetPalette(&theme)
-	files.SetPalette(&theme)
-	if scale := float32(prefs.Appearance.TextScale); scale > 0 && c.Zoom() != scale {
-		c.SetZoom(scale)
-	}
-}
-
-func accentColor(value string) (ui.Color, bool) {
-	switch value {
-	case settings.AccentBlue:
-		return ui.Hex("#3b82f6"), true
-	case settings.AccentPurple:
-		return ui.Hex("#a855f7"), true
-	case settings.AccentGreen:
-		return ui.Hex("#22c55e"), true
-	case settings.AccentOrange:
-		return ui.Hex("#f59e0b"), true
-	default:
-		return ui.Color{}, false
-	}
-}
-
-// chatAlert turns chat intent into a desktop notification. It is called from
-// the chat consumer goroutine, so it only reads immutable app state and the
-// settings snapshot.
-func (a *App) chatAlert(alert chat.Alert) {
-	prefs := a.prefs.Settings()
-	if !alertEnabled(prefs, alert.Kind) || a.winFocused.Load() || !mygo.NotificationsSupported() {
-		return
-	}
-	mygo.NewNotification(alertOptions(alert)).Show()
-}
-
-func alertEnabled(prefs settings.Settings, kind chat.AlertKind) bool {
-	switch kind {
-	case chat.AlertTurnComplete:
-		return prefs.Alerts.TurnComplete
-	case chat.AlertApprovalNeeded:
-		return prefs.Alerts.ApprovalNeeded
-	case chat.AlertBackgroundFailure:
-		return prefs.Alerts.BackgroundFailure
-	}
-	return false
-}
-
-func alertOptions(alert chat.Alert) mygo.NotificationOptions {
-	var title, body, id string
-	switch alert.Kind {
-	case chat.AlertApprovalNeeded:
-		title = i18n.T("需要审批", "Approval needed")
-		body = alert.Detail
-		id = "odela-approval"
-	case chat.AlertBackgroundFailure:
-		title = i18n.T("后台失败", "Background failure")
-		body = alert.Detail
-		id = "odela-background-failure"
-	default:
-		title = i18n.T("回合完成", "Turn complete")
-		body = i18n.T("回合已完成。", "The turn finished.")
-		id = "odela-turn-complete"
-	}
-	if body == "" {
-		body = i18n.T("会话需要你的注意。", "The session needs your attention.")
-	}
-	return mygo.NotificationOptions{ID: id, Group: "odela", Title: title, Body: body}
-}
 
 // Settings returns the loaded preferences.
 func (a *App) Settings() settings.Settings { return a.prefs.Settings() }
