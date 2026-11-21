@@ -7,7 +7,6 @@ package chat
 import (
 	"context"
 	"fmt"
-	"strings"
 	"sync"
 	"time"
 
@@ -46,15 +45,28 @@ type Pane struct {
 	uiPicked    map[string]map[string]bool
 	abortSent   bool
 	nextCommand int
+
+	height      *float32
+	localHeight float32
+	chooseFile  func() (string, error)
+	modelOpen   bool
+	modelDraft  string
+	scroll      ui.ScrollState
+	scrollTo    int
+	activeTick  int
+	sparseTicks bool
 }
 
 // Meta is the environment line under the composer. It comes from the
 // workspace and core's snapshot; empty fields fall back to neutral labels.
 type Meta struct {
-	Folder   string
-	Branch   string
-	Model    string
-	Thinking string
+	Folder         string
+	Branch         string
+	Model          string
+	Thinking       string
+	ContextTokens  int
+	ContextWindow  int
+	ContextPercent float32
 }
 
 type entryKind int
@@ -96,6 +108,8 @@ func New(c client.CoreClient, sessionID string) *Pane {
 		uiDraft:        make(map[string]*string),
 		uiSent:         make(map[string]bool),
 		uiPicked:       make(map[string]map[string]bool),
+		localHeight:    54,
+		scrollTo:       -1,
 	}
 	go p.consume()
 	return p
@@ -115,6 +129,47 @@ func (p *Pane) Close() error {
 	p.stopOnce.Do(func() { close(p.stop) })
 	<-p.done
 	return nil
+}
+
+// SetSession switches the pane to another core session. It clears the old
+// transcript and pending cards so the consumer cannot mix two sessions.
+func (p *Pane) SetSession(id string) {
+	p.mu.Lock()
+	p.sessionID = id
+	p.entries = nil
+	p.streamText, p.streamThinking = -1, -1
+	p.turnActive = false
+	p.abortSent = false
+	p.lastSeq = 0
+	p.resetRequestsLocked(nil)
+	p.mu.Unlock()
+	p.requestFrame()
+}
+
+// SetComposerHeight binds the composer height to shell state.
+func (p *Pane) SetComposerHeight(height *float32) {
+	p.mu.Lock()
+	p.height = height
+	p.mu.Unlock()
+}
+
+func (p *Pane) composerHeight() float32 {
+	if p.height != nil && *p.height > 0 {
+		return *p.height
+	}
+	if p.localHeight <= 0 {
+		return 54
+	}
+	return p.localHeight
+}
+
+func (p *Pane) setComposerHeight(h float32) {
+	h = minf(maxf(h, 30), 420)
+	if p.height != nil {
+		*p.height = h
+		return
+	}
+	p.localHeight = h
 }
 
 // SetMeta updates the composer's environment line.
@@ -142,35 +197,57 @@ func (p *Pane) View(c *ui.Context) {
 	active := p.turnActive
 	aborted := p.abortSent
 	pending := append([]protocol.UiRequest(nil), p.pending...)
+	scrollTo := p.scrollTo
 	p.mu.Unlock()
 	now := c.Now()
+	height := p.composerHeight()
 
+	var ticks []userTick
 	ui.Column(c).Fill().Children(func() {
-		ui.Scroll(c).Grow(1).FillWidth().Children(func() {
-			ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-				ui.Column(c).WidthPercent(100).MaxWidth(820).Padding(24, 26, 10, 26).
-					Gap(16).Children(func() {
-					if len(entries) == 0 && !active && len(pending) == 0 {
-						emptyState(c)
-						return
-					}
-					for _, e := range entries {
-						if e.text == "" && e.kind != entryTool {
-							continue
+		ui.Row(c).Grow(1).FillWidth().Children(func() {
+			scroll := ui.Scroll(c).Grow(1).FillHeight().TrackScroll(&p.scroll).Children(func() {
+				ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
+					ui.Column(c).WidthPercent(100).MaxWidth(820).Padding(24, 26, 10, 26).
+						Gap(16).Children(func() {
+						if len(entries) == 0 && !active && len(pending) == 0 {
+							emptyState(c)
+							return
 						}
-						transcriptEntry(c, e, now)
-					}
-					for _, req := range pending {
-						p.requestCard(c, req)
-					}
-					if active {
-						runningLine(c)
-					}
+						for i, e := range entries {
+							if e.text == "" && e.kind != entryTool {
+								continue
+							}
+							if e.kind == entryUser {
+								el := userBubble(c, e)
+								ticks = append(ticks, userTick{
+									index: i, preview: firstLine(e.text), el: el,
+								})
+								if scrollTo == i {
+									el.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart})
+									scrollTo = -1
+								}
+								continue
+							}
+							transcriptEntry(c, e, now)
+						}
+						for _, req := range pending {
+							p.requestCard(c, req)
+						}
+						if active {
+							runningLine(c)
+						}
+					})
 				})
 			})
+			p.minimap(c, ticks, scroll)
 		})
-		p.composer(c, meta, active, aborted)
+		p.composer(c, meta, active, aborted, height)
 	})
+	if p.scrollTo >= 0 {
+		p.mu.Lock()
+		p.scrollTo = -1
+		p.mu.Unlock()
+	}
 }
 
 func (p *Pane) send(c *ui.Context) {
@@ -196,213 +273,5 @@ func (p *Pane) send(c *ui.Context) {
 
 // consume drains events for the pane's whole life. Every event requests a
 // frame after its state change, so streaming does not wait for another click.
-func (p *Pane) consume() {
-	defer close(p.done)
-	if p.client == nil {
-		return
-	}
-	events := p.client.Events()
-	for {
-		select {
-		case <-p.stop:
-			return
-		case ev, ok := <-events:
-			if !ok {
-				return
-			}
-			p.mu.Lock()
-			p.apply(ev)
-			p.mu.Unlock()
-			p.requestFrame()
-		}
-	}
-}
-
-func (p *Pane) requestFrame() {
-	p.mu.Lock()
-	fn := p.invalidate
-	p.mu.Unlock()
-	if fn != nil {
-		fn()
-	}
-}
-
-// apply mutates the transcript. The caller holds p.mu.
-func (p *Pane) apply(ev protocol.Event) {
-	kind, err := ev.Discriminator()
-	if err != nil {
-		return
-	}
-	switch kind {
-	case string(protocol.EventTypeTurnStarted):
-		if e, err := ev.AsEventTurnStarted(); err == nil {
-			p.lastSeq = e.Seq
-			p.turnActive = true
-			p.abortSent = false
-		}
-	case string(protocol.EventTypeMessageDelta):
-		e, err := ev.AsEventMessageDelta()
-		if err != nil {
-			return
-		}
-		p.lastSeq = e.Seq
-		if e.Part == protocol.MessageDeltaPartThinking {
-			p.streamEntry(entryThinking, &p.streamThinking).text += e.Delta
-		} else {
-			p.streamEntry(entryAssistant, &p.streamText).text += e.Delta
-		}
-	case string(protocol.EventTypeMessageCompleted):
-		e, err := ev.AsEventMessageCompleted()
-		if err != nil {
-			return
-		}
-		p.lastSeq = e.Seq
-		text, thinking := messageParts(e.Message)
-		switch e.Message.Role {
-		case protocol.MessageRoleUser:
-			if text != "" {
-				p.addEntry(entry{kind: entryUser, text: text, at: e.Message.CreatedAt})
-			}
-		case protocol.MessageRoleAssistant:
-			// The completed message is authoritative: replace the streamed
-			// blocks in place rather than appending a second copy.
-			p.finishStream(&p.streamThinking, entryThinking, thinking, e.Message.CreatedAt)
-			p.finishStream(&p.streamText, entryAssistant, text, e.Message.CreatedAt)
-			p.streamThinking, p.streamText = -1, -1
-		}
-	case string(protocol.EventTypeToolStarted):
-		if e, err := ev.AsEventToolStarted(); err == nil {
-			p.lastSeq = e.Seq
-			p.applyTool(e.Tool)
-		}
-	case string(protocol.EventTypeToolUpdated):
-		if e, err := ev.AsEventToolUpdated(); err == nil {
-			p.lastSeq = e.Seq
-			p.applyTool(e.Tool)
-		}
-	case string(protocol.EventTypeToolCompleted):
-		if e, err := ev.AsEventToolCompleted(); err == nil {
-			p.lastSeq = e.Seq
-			p.applyTool(e.Tool)
-		}
-	case string(protocol.EventTypeUiRequested):
-		if e, err := ev.AsEventUiRequested(); err == nil {
-			p.lastSeq = e.Seq
-			p.upsertRequestLocked(e.Request)
-		}
-	case string(protocol.EventTypeUiResolved):
-		if e, err := ev.AsEventUiResolved(); err == nil {
-			p.lastSeq = e.Seq
-			title := p.removeRequestLocked(e.RequestId)
-			p.addEntry(entry{
-				kind: entryResolved,
-				text: resolutionLine(title, e.Resolution, e.Answer),
-				at:   time.Now(),
-			})
-		}
-	case string(protocol.EventTypeTurnSettled):
-		if e, err := ev.AsEventTurnSettled(); err == nil {
-			p.lastSeq = e.Seq
-			p.turnActive = false
-			p.abortSent = false
-			if e.Status == protocol.TurnStatusFailed && e.Error != nil {
-				p.addEntry(entry{kind: entryError, text: e.Error.Message, at: time.Now()})
-			}
-		}
-	case string(protocol.EventTypeError):
-		if e, err := ev.AsEventError(); err == nil {
-			p.lastSeq = e.Seq
-			p.addEntry(entry{kind: entryError, text: e.Error.Message, at: time.Now()})
-		}
-	}
-}
-
-// streamEntry returns the block a delta grows, creating it the first time.
-func (p *Pane) streamEntry(kind entryKind, idx *int) *entry {
-	if *idx < 0 || *idx >= len(p.entries) || p.entries[*idx].kind != kind {
-		p.addEntry(entry{kind: kind, at: time.Now()})
-		*idx = len(p.entries) - 1
-	}
-	return &p.entries[*idx]
-}
-
-// finishStream replaces a streamed block with the completed message's text.
-func (p *Pane) finishStream(idx *int, kind entryKind, text string, at time.Time) {
-	if *idx >= 0 && *idx < len(p.entries) {
-		if strings.TrimSpace(text) == "" {
-			p.entries[*idx].text = ""
-			return
-		}
-		p.entries[*idx] = entry{kind: kind, text: text, at: at}
-		return
-	}
-	if strings.TrimSpace(text) != "" {
-		p.addEntry(entry{kind: kind, text: text, at: at})
-	}
-}
-
-// applyTool creates or updates one compact tool row, never a "开始" line.
-func (p *Pane) applyTool(tool protocol.Tool) {
-	at := tool.StartedAt
-	if tool.CompletedAt != nil {
-		at = *tool.CompletedAt
-	}
-	detail := ""
-	if tool.Error != nil {
-		detail = tool.Error.Message
-	}
-	for i := len(p.entries) - 1; i >= 0; i-- {
-		if p.entries[i].kind == entryTool && p.entries[i].toolID == tool.Id {
-			p.entries[i].toolName = tool.Name
-			p.entries[i].toolStatus = string(tool.Status)
-			p.entries[i].detail = detail
-			p.entries[i].at = at
-			return
-		}
-	}
-	p.addEntry(entry{
-		kind:       entryTool,
-		toolID:     tool.Id,
-		toolName:   tool.Name,
-		toolStatus: string(tool.Status),
-		detail:     detail,
-		at:         at,
-	})
-}
-
-// addEntry appends one row and keeps the transcript bounded. It adjusts the
-// streaming indices when the oldest rows are dropped.
-func (p *Pane) addEntry(e entry) {
-	// Empty rows stay in the list while streaming and are skipped when
-	// drawn; trimming an empty row would invalidate the caller's index.
-	p.entries = append(p.entries, e)
-	if len(p.entries) <= 200 {
-		return
-	}
-	drop := len(p.entries) - 200
-	p.entries = append([]entry(nil), p.entries[drop:]...)
-	if p.streamText >= 0 {
-		p.streamText -= drop
-	}
-	if p.streamThinking >= 0 {
-		p.streamThinking -= drop
-	}
-}
-
-func messageParts(m protocol.Message) (text, thinking string) {
-	var texts, thoughts []string
-	for _, part := range m.Parts {
-		if part.Text == nil {
-			continue
-		}
-		switch part.Type {
-		case protocol.MessagePartTypeText:
-			texts = append(texts, *part.Text)
-		case protocol.MessagePartTypeThinking:
-			thoughts = append(thoughts, *part.Text)
-		}
-	}
-	return strings.Join(texts, "\n"), strings.Join(thoughts, "\n")
-}
 
 var _ shell.Pane = (*Pane)(nil)

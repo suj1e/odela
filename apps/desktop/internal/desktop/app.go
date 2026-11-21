@@ -60,6 +60,11 @@ type Options struct {
 	// SessionState persists the last session id across launches. Run sets the
 	// default store; tests use NewSessionStore.
 	SessionState *SessionStore
+	// SpacesStore persists spaces and the active one. Run sets the default.
+	SpacesStore *SpaceStore
+	// ChooseFolder picks a directory for Add space. Tests replace the native
+	// dialog; nil opens mygo.Dialog.
+	ChooseFolder func() (string, error)
 	// Root is the files and terminal working directory. Empty uses the
 	// process working directory.
 	Root string
@@ -93,6 +98,15 @@ type App struct {
 	chat     shell.Pane
 	note     string
 	session  string
+
+	spaces       []shell.Space
+	activeSpace  string
+	spaceSeq     int
+	showAddSpace bool
+	addPath      string
+	addHarness   int
+	addErr       string
+	adding       bool
 
 	opts Options
 
@@ -144,11 +158,23 @@ func New(opts Options) (*App, error) {
 		}
 	}
 
+	var loadedSpaces []shell.Space
+	var loadedActive string
+	if opts.SpacesStore != nil {
+		if spaces, active, err := opts.SpacesStore.Load(); err == nil {
+			loadedSpaces, loadedActive = spaces, active
+		} else {
+			log.Printf("desktop: load spaces: %v", err)
+		}
+	}
 	explicit := opts.SessionID
 	if explicit == "" {
 		explicit = os.Getenv("ODELA_SESSION_ID")
 	}
 	candidate := explicit
+	if candidate == "" {
+		candidate = spaceSession(loadedSpaces, loadedActive)
+	}
 	if candidate == "" && opts.SessionState != nil {
 		if saved, err := opts.SessionState.Load(); err == nil {
 			candidate = saved
@@ -178,8 +204,33 @@ func New(opts Options) (*App, error) {
 		app.showSettings = true
 		c.Invalidate()
 	}
+	app.spaces = loadedSpaces
+	app.activeSpace = loadedActive
+	app.initSpaces(sessionID, initialSnapshot, opts.Root)
+	s.OnSpaceSelect = app.activateSpace
+	s.OnSpaceToggle = func(id string, expanded bool) {
+		for i := range app.spaces {
+			if app.spaces[i].ID == id {
+				app.spaces[i].Expanded = expanded
+			}
+		}
+		app.saveSpaces()
+	}
+	s.OnSpaceRename = func(id, name string) {
+		for i := range app.spaces {
+			if app.spaces[i].ID == id {
+				app.spaces[i].Name = name
+			}
+		}
+		app.saveSpaces()
+	}
+	s.OnAddSpace = app.openAddSpace
+	s.SetSpaces(app.spaces, app.activeSpace)
 
 	app.chat = chat.New(core, sessionID)
+	if store, ok := app.chat.(interface{ SetComposerHeight(*float32) }); ok {
+		store.SetComposerHeight(s.ComposerHeightStore())
+	}
 	app.applySnapshot(initialSnapshot, opts.Root)
 	if initialSnapshot != nil {
 		if seeder, ok := app.chat.(transcriptSeeder); ok {
@@ -187,6 +238,9 @@ func New(opts Options) (*App, error) {
 		}
 	}
 	root := opts.Root
+	if space, ok := app.currentSpace(); ok && space.Path != "" {
+		root = space.Path
+	}
 	if root == "" && initialSnapshot != nil {
 		root = initialSnapshot.Session.Cwd
 	}
@@ -228,6 +282,7 @@ func (a *App) View(c *ui.Context) {
 	ui.Column(c).Fill().Children(func() {
 		a.shell.View(c)
 		a.settingsView(c)
+		a.addSpaceView(c)
 	})
 }
 
@@ -361,7 +416,10 @@ func Run() error {
 	} else {
 		defer logFile.Close()
 	}
-	app, err := New(Options{SessionState: DefaultSessionStore()})
+	app, err := New(Options{
+		SessionState: DefaultSessionStore(),
+		SpacesStore:  DefaultSpaceStore(),
+	})
 	if err != nil {
 		return err
 	}

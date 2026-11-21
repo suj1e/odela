@@ -14,6 +14,7 @@
 
 - shell、chat、sidebar、dock、settings、onboarding 全部用原生 UI。
 - 布局与视觉以 `.prototypes/desktop` 为准：40px top bar、可折叠 sidebar、chat 画布、右侧 pane dock；原型只作参考，不嵌入产品。
+- sidebar 管理 spaces：每个 space 绑定 folder、harness 与 session；Add space 用原生目录选择；切换 space 同步 chat session 与 files/terminal root；inline rename 持久化。
 - browser pane 用 `Window.NewWebView` 创建，`ui.WebView` 显示；每个标签页一个 WebView，只显示当前页；历史、下载记录存本地 SQLite。按标准浏览器做：多标签、地址栏、前进/后退/刷新、历史、下载、查找、缩放、真实页面交互。页面加载外部 URL 时按 `PageOptions.Untrusted` 处理，不给绑定方法、不继承应用权限。
 - files pane 可编辑保存，使用 `ui/editor` 与 diff 控件；不只是预览。
 - 不做整窗网页、不做原生 + 网页混合 shell；原型 HTML 只作视觉参考。
@@ -21,6 +22,8 @@
 - browser pane 是唯一需要 WebView2（Windows）或 WebKitGTK（Linux）的地方；缺失时隐藏或禁用该 pane，不退回网页 shell。
 
 性能边界（官方基准，Apple M5）：1,000 个静态标签约 397 µs/帧；3,000 行 `List` 中一行变化约 0.2 ms；50 KB Markdown 约 1.3 ms/帧；流式 Markdown 每帧 16 字节约 0.8 ms。长列表必须用 `List`/`Table`，不要用会构建每一行的 `Scroll`。
+
+- chat 提供 minimap、消息 hover 操作、composer 高度拖拽、审批/停止；model/thinking 切换通过 workspace 命令发到 core。
 
 ## CLI 控制面
 
@@ -37,7 +40,7 @@
 - desktop UI = shell + 内置 panes。shell 负责窗口、三栏布局、拆分/最大化、焦点、命令总线、状态存储、pane 生命周期、持久化和错误隔离。
 - 内置 pane：chat、browser、files、terminal；shell 不为某个 pane 写特例。
 - pane 之间不互相 import，不直接改别的 pane 状态；通过 shell 的命令总线和 capability 交互。
-- 主题、布局、快捷键、pane 顺序/可见性是普通应用设置。
+- 主题、布局、快捷键、pane 顺序/可见性是普通应用设置；M1 设置页含常规、外观、提醒、本机、更新说明（更新只说明未签名 M1 不自动更新）。
 - 代码落点：`apps/desktop/internal/shell/`、`apps/desktop/internal/panes/{chat,browser,files,terminal}/`。
 - CLI `--skills` 只列内置命令。
 

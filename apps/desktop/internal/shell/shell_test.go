@@ -39,6 +39,10 @@ func newTestShell() (*Shell, *testPane, *testPane, *testPane) {
 		Folder:  "odela",
 		Branch:  "main",
 	})
+	s.SetSpaces([]Space{{
+		ID: "s1", Name: "odela", Path: "/tmp/odela", Harness: "omp",
+		SessionID: "session-1", State: SessionWorking, Expanded: true,
+	}}, "s1")
 	chat := &testPane{id: "chat", kind: protocol.PaneKindChat, title: "聊天"}
 	files := &testPane{id: "files", kind: protocol.PaneKindFiles, title: "文件"}
 
@@ -189,7 +193,7 @@ func TestSidebarHasOneRealSpace(t *testing.T) {
 	s, _, _, _ := newTestShell()
 	tt := ui.NewTester(s.View, 1200, 800)
 
-	for _, want := range []string{"SPACES", "odela", "真正的会话"} {
+	for _, want := range []string{"SPACES", "odela"} {
 		if !tt.HasText(want) {
 			t.Fatalf("texts %q missing %q", tt.Texts(), want)
 		}
@@ -207,7 +211,7 @@ func TestSidebarHasOneRealSpace(t *testing.T) {
 	if !tt.HasText("AGENTS") || !tt.HasText("Working") {
 		t.Fatalf("agents tab texts %q", tt.Texts())
 	}
-	if !tt.HasText("真正的会话") {
+	if !tt.HasText("odela") {
 		t.Fatalf("agents tab missing current session: %q", tt.Texts())
 	}
 }
@@ -222,8 +226,8 @@ func TestCollapsedSidebarIsRail(t *testing.T) {
 	if !s.Collapsed {
 		t.Fatal("sidebar not collapsed")
 	}
-	if tt.HasText("真正的会话") {
-		t.Fatalf("session row still drawn in rail: %q", tt.Texts())
+	if tt.HasText("SPACES") {
+		t.Fatalf("space panel still drawn in rail: %q", tt.Texts())
 	}
 	if !tt.HasText("Expand sidebar") {
 		t.Fatalf("rail missing expand: %q", tt.Texts())
@@ -235,7 +239,158 @@ func TestCollapsedSidebarIsRail(t *testing.T) {
 	if s.Collapsed {
 		t.Fatal("sidebar still collapsed")
 	}
-	if !strings.Contains(strings.Join(tt.Texts(), " "), "真正的会话") {
-		t.Fatalf("session row not restored: %q", tt.Texts())
+	if !strings.Contains(strings.Join(tt.Texts(), " "), "SPACES") {
+		t.Fatalf("space panel not restored: %q", tt.Texts())
+	}
+}
+
+func TestComposerHeightStoreIsShellState(t *testing.T) {
+	s := New(nil)
+	height := s.ComposerHeightStore()
+	if *height != 54 {
+		t.Fatalf("default height = %v, want 54", *height)
+	}
+	*height = 180
+	if s.ComposerHeight != 180 {
+		t.Fatalf("shell height = %v, want 180", s.ComposerHeight)
+	}
+	if next := s.ComposerHeightStore(); next != height || *next != 180 {
+		t.Fatal("store did not keep the shell's height")
+	}
+}
+
+func TestMultipleSpacesSwitchExpandAndRename(t *testing.T) {
+	s := New(nil)
+	s.SetSpaces([]Space{
+		{ID: "s1", Name: "odela", Path: "/tmp/odela", Harness: "omp", SessionID: "a", State: SessionWorking, Expanded: true},
+		{ID: "s2", Name: "buddy", Path: "/tmp/buddy", Harness: "pi", SessionID: "b", State: SessionDone},
+	}, "s1")
+	var selected, toggled, renamed string
+	s.OnSpaceSelect = func(id string) { selected = id }
+	s.OnSpaceToggle = func(id string, expanded bool) {
+		if expanded {
+			toggled = id + ":open"
+		} else {
+			toggled = id + ":closed"
+		}
+	}
+	s.OnSpaceRename = func(id, name string) { renamed = id + ":" + name }
+	tt := ui.NewTester(s.View, 1200, 800)
+
+	if !tt.HasText("odela") || !tt.HasText("buddy") {
+		t.Fatalf("spaces missing: %q", tt.Texts())
+	}
+	if err := tt.Click("Space buddy"); err != nil {
+		t.Fatalf("select buddy: %v", err)
+	}
+	tt.Frame()
+	if selected != "s2" || s.ActiveSpace != "s2" {
+		t.Fatalf("selected=%q active=%q", selected, s.ActiveSpace)
+	}
+	if err := tt.Click("Toggle space buddy"); err != nil {
+		t.Fatalf("toggle buddy: %v", err)
+	}
+	tt.Frame()
+	if toggled != "s2:closed" {
+		t.Fatalf("toggle callback = %q", toggled)
+	}
+	if err := tt.Click("Rename odela"); err != nil {
+		t.Fatalf("rename: %v", err)
+	}
+	tt.Frame()
+	s.renameDraft = "renamed-odela"
+	if err := tt.Click("保存"); err != nil {
+		t.Fatalf("save rename: %v", err)
+	}
+	tt.Frame()
+	if renamed != "s1:renamed-odela" {
+		t.Fatalf("renamed callback = %q", renamed)
+	}
+	if !tt.HasText("renamed-odela") {
+		t.Fatalf("renamed space not drawn: %q", tt.Texts())
+	}
+}
+
+func TestChatHeaderBranchDockToggleAndPaneMenu(t *testing.T) {
+	s, _, _, _ := newTestShell()
+	tt := ui.NewTester(s.View, 1200, 800)
+	tt.Frame()
+	if !tt.HasText("odela · OMP") || !tt.HasText("main") {
+		t.Fatalf("header texts %q missing space/harness/branch", tt.Texts())
+	}
+	if !s.Registry.IsVisible("files") {
+		t.Fatal("files should start visible")
+	}
+	if err := tt.Click("Toggle dock"); err != nil {
+		t.Fatalf("toggle dock: %v", err)
+	}
+	tt.Frame()
+	if s.Registry.IsVisible("files") {
+		t.Fatal("dock did not hide")
+	}
+	if err := tt.Click("Toggle dock"); err != nil {
+		t.Fatalf("toggle dock back: %v", err)
+	}
+	tt.Frame()
+	if !s.Registry.IsVisible("files") {
+		t.Fatal("dock did not reopen")
+	}
+
+	if err := tt.Click("Panes"); err != nil {
+		t.Fatalf("open pane menu: %v", err)
+	}
+	menu := tt.Menu()
+	want := []string{"Files", "Browser", "Terminal"}
+	if len(menu) != len(want) {
+		t.Fatalf("menu = %q, want %q", menu, want)
+	}
+	for i := range want {
+		if menu[i] != want[i] {
+			t.Fatalf("menu = %q, want %q", menu, want)
+		}
+	}
+	if err := tt.ChooseMenuItem("Browser"); err != nil {
+		t.Fatalf("choose browser: %v", err)
+	}
+	tt.Frame()
+	if !s.Registry.IsVisible("browser") || s.Registry.FocusedID() != "browser" {
+		t.Fatalf("browser visible=%v focused=%q", s.Registry.IsVisible("browser"), s.Registry.FocusedID())
+	}
+}
+
+func TestMachineAndScreensPopoversHaveNoFakeRows(t *testing.T) {
+	s, _, _, _ := newTestShell()
+	tt := ui.NewTester(s.View, 1200, 800)
+	tt.Frame()
+
+	if err := tt.Click("Machine local"); err != nil {
+		t.Fatalf("open machine popover: %v", err)
+	}
+	tt.Frame()
+	for _, want := range []string{"this machine", machineHost(), "Add Remote Machine…（M2）"} {
+		if !tt.HasText(want) {
+			t.Fatalf("texts %q missing %q", tt.Texts(), want)
+		}
+	}
+	for _, fake := range []string{"remote-1", "staging-mbp", "studio-mac"} {
+		if tt.HasText(fake) {
+			t.Fatalf("fake machine %q shown", fake)
+		}
+	}
+
+	if err := tt.Click("Screens"); err != nil {
+		t.Fatalf("open screens popover: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("M2") || !tt.HasText("framebuffer") {
+		t.Fatalf("screens popover texts %q", tt.Texts())
+	}
+	if tt.HasText("Add Remote Machine…（M2）") {
+		t.Fatalf("machine popover stayed behind screens: %q", tt.Texts())
+	}
+	for _, fake := range []string{"MacBook Pro", "Remote screen", "screen-1"} {
+		if tt.HasText(fake) {
+			t.Fatalf("fake screen %q shown", fake)
+		}
 	}
 }

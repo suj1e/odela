@@ -29,6 +29,9 @@ type fakeCore struct {
 	snapshotFails  int
 	reconnects     int
 	opens          int
+	lastHarness    protocol.HarnessId
+	lastCwd        string
+	snapshots      map[string]protocol.SessionSnapshot
 	resumes        int
 	resumedFile    string
 	resumeSnapshot protocol.SessionSnapshot
@@ -39,6 +42,11 @@ func (f *fakeCore) Send(context.Context, protocol.Command) error { return nil }
 func (f *fakeCore) Events() <-chan protocol.Event                { return make(chan protocol.Event) }
 func (f *fakeCore) Snapshot(context.Context) (protocol.EventSessionSnapshot, error) {
 	f.snapshotCalls++
+	if f.snapshots != nil && f.attached != "" {
+		if snapshot, ok := f.snapshots[f.attached]; ok {
+			return protocol.EventSessionSnapshot{Snapshot: snapshot, Seq: snapshot.Seq}, nil
+		}
+	}
 	if f.snapshotFails > 0 {
 		f.snapshotFails--
 		return protocol.EventSessionSnapshot{}, errors.New("snapshot failed")
@@ -52,8 +60,10 @@ func (f *fakeCore) Reconnect(context.Context) error {
 func (f *fakeCore) Status() client.CoreStatus {
 	return client.CoreStatus{State: f.state, Endpoint: "test://core"}
 }
-func (f *fakeCore) OpenSession(context.Context, protocol.HarnessId, string) (protocol.SessionSnapshot, error) {
+func (f *fakeCore) OpenSession(_ context.Context, harness protocol.HarnessId, cwd string) (protocol.SessionSnapshot, error) {
 	f.opens++
+	f.lastHarness = harness
+	f.lastCwd = cwd
 	if f.openErr != nil {
 		return protocol.SessionSnapshot{}, f.openErr
 	}
@@ -169,6 +179,7 @@ func (f *fakeBrowser) current() protocol.BrowserTab {
 type fakeFiles struct {
 	revealed string
 	opened   string
+	root     string
 }
 
 func (f *fakeFiles) ID() string              { return "files" }
@@ -183,6 +194,7 @@ func (f *fakeFiles) Open(path string) error {
 	f.opened = path
 	return nil
 }
+func (f *fakeFiles) SetRoot(path string) error { f.root = path; return nil }
 
 type plainPane struct {
 	id    string
@@ -197,6 +209,7 @@ func (p *plainPane) View(*ui.Context)        {}
 
 type fakeTerminal struct {
 	closed int
+	dir    string
 }
 
 func (f *fakeTerminal) ID() string              { return "terminal" }
@@ -204,6 +217,7 @@ func (f *fakeTerminal) Kind() protocol.PaneKind { return protocol.PaneKindTermin
 func (f *fakeTerminal) Title() string           { return "终端" }
 func (f *fakeTerminal) View(*ui.Context)        {}
 func (f *fakeTerminal) Close() error            { f.closed++; return nil }
+func (f *fakeTerminal) SetDir(dir string)       { f.dir = dir }
 
 func newDispatchApp(t *testing.T, files shell.Pane, sessionID string) (*App, *fakeBrowser, *fakeCore) {
 	t.Helper()

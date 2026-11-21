@@ -1,11 +1,14 @@
 package files
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 // Entry is one child of a directory in the files pane.
@@ -84,6 +87,62 @@ func (s *Store) Write(path string, data []byte) error {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
 	return nil
+}
+
+// PreviewLimit caps how much of a file a preview reads.
+const PreviewLimit = 64 << 10
+
+// Preview is a read-only sample of a file for the hover card and modal.
+type Preview struct {
+	// Text is the file's start, up to PreviewLimit bytes.
+	Text string
+	// Size is the whole file's size in bytes.
+	Size int64
+	// Truncated reports that the file is longer than Text.
+	Truncated bool
+	// Binary reports content that is not text, as a NUL byte or invalid
+	// UTF-8 in the sample.
+	Binary bool
+}
+
+// Preview reads at most PreviewLimit bytes of path. It never loads a large
+// file whole, and names path in a read error so the pane can show it as is.
+func (s *Store) Preview(path string) (Preview, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return Preview{}, fmt.Errorf("preview %s: %w", path, err)
+	}
+	if !info.Mode().IsRegular() {
+		return Preview{}, fmt.Errorf("preview %s: not a regular file", path)
+	}
+
+	f, err := os.Open(path)
+	if err != nil {
+		return Preview{}, fmt.Errorf("preview %s: %w", path, err)
+	}
+	defer f.Close()
+
+	// Read a few bytes past the cap so a multi-byte rune at the boundary
+	// can be dropped whole rather than mistaken for binary text.
+	buf := make([]byte, PreviewLimit+utf8.UTFMax)
+	n, err := io.ReadFull(f, buf)
+	if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
+		return Preview{}, fmt.Errorf("preview %s: %w", path, err)
+	}
+	if n > PreviewLimit {
+		cut := PreviewLimit
+		for cut > 0 && !utf8.RuneStart(buf[cut]) {
+			cut--
+		}
+		n = cut
+	}
+	data := buf[:n]
+	return Preview{
+		Text:      string(data),
+		Size:      info.Size(),
+		Truncated: info.Size() > int64(n),
+		Binary:    bytes.IndexByte(data, 0) >= 0 || !utf8.Valid(data),
+	}, nil
 }
 
 // Branch reads the checked-out git branch of the repository containing the

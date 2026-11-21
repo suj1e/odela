@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -83,9 +84,11 @@ func (s *Shell) spaces(c *ui.Context) {
 		ui.Scroll(c).Grow(1).FillWidth().Children(func() {
 			ui.Column(c).FillWidth().Padding(0, 8, 8, 8).Children(func() {
 				s.spacesHeader(c)
-				s.spaceRow(c)
-				if s.spaceOpen {
-					s.spaceSession(c)
+				if len(s.Spaces) == 0 {
+					ui.Text(c, "还没有空间").FontSize(11).TextColor(colTertiary).Padding(10, 8)
+				}
+				for _, space := range s.Spaces {
+					s.spaceGroup(c, space)
 				}
 			})
 		})
@@ -97,31 +100,82 @@ func (s *Shell) spacesHeader(c *ui.Context) {
 		AlignItems(ui.Center).Children(func() {
 		ui.Text(c, "SPACES").FontSize(10).FontWeight(650).TextColor(colTertiary)
 		ui.Box(c).Padding(0, 4).Radius(999).Background(colSelected).Children(func() {
-			ui.Text(c, "1").FontSize(9.5).TextColor(colSecondary)
+			ui.Text(c, fmt.Sprintf("%d", len(s.Spaces))).FontSize(9.5).TextColor(colSecondary)
 		})
 		ui.Spacer(c).Grow(1)
-		iconButton(c, "plus", "Add space", false, true, 24, nil)
+		iconButton(c, "plus", "Add space", false, s.OnAddSpace == nil, 24, func() {
+			if s.OnAddSpace != nil {
+				s.OnAddSpace(c)
+			}
+		})
 	})
 }
 
-func (s *Shell) spaceRow(c *ui.Context) {
-	// The shell has exactly one real space: this workspace. Its name is the
-	// product name, not whatever folder it happens to be checked out in.
-	title := "odela"
-	b := ui.ButtonBase(c).FillWidth().Height(32).Padding(0, 7).Gap(7).
-		Radius(7).AlignItems(ui.Center).Background(colSelected).Label("Space " + title)
-	b.Children(func() {
-		caret := ui.Icon(c, Glyph("caret")).Size(11, 11).TextColor(colTertiary)
-		if s.spaceOpen {
-			caret.Rotate(90)
+func (s *Shell) spaceGroup(c *ui.Context, space Space) {
+	active := space.ID == s.ActiveSpace
+	row := ui.Row(c).FillWidth().Height(32).Padding(0, 7).Gap(7).
+		Radius(7).AlignItems(ui.Center)
+	if active {
+		row.Background(colSelected)
+	}
+	row.Children(func() {
+		caret := iconButton(c, "caret", "Toggle space "+space.Name, false, false, 14, nil)
+		_ = caret
+		if caret.Clicked() {
+			space.Expanded = !space.Expanded
+			s.UpdateSpace(space)
+			if s.OnSpaceToggle != nil {
+				s.OnSpaceToggle(space.ID, space.Expanded)
+			}
+			c.Invalidate()
+			return
 		}
-		avatar(c, "O", colWarning, ui.Hex("#3a3326"))
-		ui.Text(c, title).FontSize(12).TextColor(colText).Grow(1).SingleLine()
-		ui.Text(c, "1").FontSize(9.5).TextColor(colTertiary)
+		avatar(c, spaceAvatar(space), colWarning, ui.Hex("#3a3326"))
+		if s.renaming == space.ID {
+			field := ui.TextInput(c, &s.renameDraft).Grow(1).FontSize(11.5)
+			field.OnSubmit(func() {
+				s.CommitRename(s.renameDraft)
+				c.Invalidate()
+			})
+			if ui.Button(c, "保存").FontSize(9).Clicked() {
+				s.CommitRename(s.renameDraft)
+				c.Invalidate()
+			}
+			return
+		}
+		name := ui.ButtonBase(c).Grow(1).Height(26).Radius(5).
+			AlignItems(ui.Center).Gap(7).Label("Space " + space.Name)
+		name.Children(func() {
+			ui.Text(c, space.Name).FontSize(12).TextColor(colText).Grow(1).SingleLine()
+			if space.SessionID != "" {
+				ui.Text(c, "1").FontSize(9.5).TextColor(colTertiary)
+			}
+		})
+		if name.Clicked() {
+			s.SetActiveSpace(space.ID)
+			if !space.Expanded {
+				space.Expanded = true
+				s.UpdateSpace(space)
+				if s.OnSpaceToggle != nil {
+					s.OnSpaceToggle(space.ID, true)
+				}
+			}
+			if s.OnSpaceSelect != nil {
+				s.OnSpaceSelect(space.ID)
+			}
+			c.Invalidate()
+		}
+		if ui.ButtonBase(c).Size(20, 20).Radius(5).
+			AlignItems(ui.Center).Justify(ui.Center).Label("Rename " + space.Name).Clicked() {
+			s.BeginRename(space.ID)
+			c.Invalidate()
+		} else {
+			ui.Icon(c, Glyph("pencil")).Size(11, 11).TextColor(colTertiary)
+		}
 	})
-	if b.Clicked() {
-		s.spaceOpen = !s.spaceOpen
-		c.Invalidate()
+	// The pencil is drawn after the row's children so it sits on its button.
+	if space.Expanded && space.SessionID != "" {
+		s.spaceSession(c, space)
 	}
 }
 
@@ -132,34 +186,46 @@ func avatar(c *ui.Context, letter string, text, background ui.Color) {
 	})
 }
 
-func (s *Shell) spaceSession(c *ui.Context) {
+func spaceAvatar(space Space) string {
+	if space.Name != "" {
+		return strings.ToUpper(string([]rune(space.Name)[0]))
+	}
+	return "O"
+}
+
+func (s *Shell) spaceSession(c *ui.Context, space Space) {
 	ui.Column(c).FillWidth().Margin(1, 0, 4, 21).Padding(0, 0, 0, 6).
 		Gap(1).BorderWidth(0, 0, 0, 1).BorderColor(colBorder).Children(func() {
-		s.sessionRow(c, true)
+		s.sessionRow(c, space)
 	})
 }
 
 // sessionRow is one real session: status light, title, agent icon. There is
-// never a sample row here; this is core's current session only.
-func (s *Shell) sessionRow(c *ui.Context, active bool) {
-	title := strings.TrimSpace(s.Session.Title)
+// never a sample row here; this is a core session only.
+func (s *Shell) sessionRow(c *ui.Context, space Space) {
+	active := space.ID == s.ActiveSpace
+	title := strings.TrimSpace(space.Name)
 	if title == "" {
 		title = "当前会话"
 	}
 	b := ui.ButtonBase(c).FillWidth().Height(28).Padding(0, 7).Gap(7).
-		Radius(7).AlignItems(ui.Center).Label("Session " + title)
+		Radius(7).AlignItems(ui.Center).Label("Session " + title + " " + space.ID)
 	if active {
 		b.Background(colSelected)
 	} else if b.Hovered() {
 		b.Background(colHover)
 	}
 	b.Children(func() {
-		statusLight(c, s.Session.State)
+		statusLight(c, space.State)
 		ui.Text(c, title).FontSize(11.5).TextColor(colText).Grow(1).SingleLine()
-		agentIcon(c, s.Session.Harness)
+		agentIcon(c, space.Harness)
 		ui.Icon(c, Glyph("pencil")).Size(11, 11).TextColor(colTertiary)
 	})
 	if b.Clicked() {
+		s.SetActiveSpace(space.ID)
+		if s.OnSpaceSelect != nil {
+			s.OnSpaceSelect(space.ID)
+		}
 		c.Invalidate()
 	}
 }
@@ -172,37 +238,71 @@ func (s *Shell) agents(c *ui.Context) {
 					AlignItems(ui.Center).Children(func() {
 					ui.Text(c, "AGENTS").FontSize(10).FontWeight(650).TextColor(colTertiary)
 					ui.Box(c).Padding(0, 4).Radius(999).Background(colSelected).Children(func() {
-						ui.Text(c, "1").FontSize(9.5).TextColor(colSecondary)
+						ui.Text(c, fmt.Sprintf("%d", s.sessionCount())).FontSize(9.5).TextColor(colSecondary)
 					})
 				})
-				s.agentGroup(c)
+				for _, state := range []SessionState{SessionBlocked, SessionWorking, SessionDone, SessionIdle} {
+					s.agentGroup(c, state)
+				}
 			})
 		})
 	})
 }
 
-func (s *Shell) agentGroup(c *ui.Context) {
-	state := s.Session.State
-	if state == "" {
-		state = SessionIdle
+func (s *Shell) sessionCount() int {
+	count := 0
+	for _, space := range s.Spaces {
+		if space.SessionID != "" {
+			count++
+		}
+	}
+	return count
+}
+
+func (s *Shell) agentGroup(c *ui.Context, state SessionState) {
+	var spaces []Space
+	for _, space := range s.Spaces {
+		if space.SessionID == "" {
+			continue
+		}
+		if normalizedState(space.State) == state {
+			spaces = append(spaces, space)
+		}
+	}
+	if len(spaces) == 0 {
+		return
 	}
 	ui.Text(c, stateLabel(state)).FontSize(10).TextColor(colTertiary).Padding(6, 8, 2, 8)
-	title := strings.TrimSpace(s.Session.Title)
-	if title == "" {
-		title = "当前会话"
+	for _, space := range spaces {
+		space := space
+		b := ui.ButtonBase(c).FillWidth().Height(32).Padding(0, 7).Gap(7).
+			Radius(7).AlignItems(ui.Center).Label("Agent " + space.Name + " " + space.ID)
+		if space.ID == s.ActiveSpace {
+			b.Background(colSelected)
+		} else if b.Hovered() {
+			b.Background(colHover)
+		}
+		b.Children(func() {
+			statusLight(c, space.State)
+			ui.Text(c, space.Name).FontSize(11.5).TextColor(colSecondary).Grow(1).SingleLine()
+			agentIcon(c, space.Harness)
+		})
+		if b.Clicked() {
+			s.SetActiveSpace(space.ID)
+			if s.OnSpaceSelect != nil {
+				s.OnSpaceSelect(space.ID)
+			}
+			c.Invalidate()
+		}
 	}
-	b := ui.ButtonBase(c).FillWidth().Height(32).Padding(0, 7).Gap(7).
-		Radius(7).AlignItems(ui.Center).Label("Agent " + title)
-	b.Children(func() {
-		statusLight(c, state)
-		ui.Text(c, title).FontSize(11.5).TextColor(colSecondary).Grow(1).SingleLine()
-		agentIcon(c, s.Session.Harness)
-	})
-	if b.Hovered() {
-		b.Background(colHover)
-	}
-	if b.Clicked() {
-		c.Invalidate()
+}
+
+func normalizedState(state SessionState) SessionState {
+	switch state {
+	case SessionBlocked, SessionWorking, SessionDone, SessionIdle:
+		return state
+	default:
+		return SessionIdle
 	}
 }
 

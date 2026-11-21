@@ -1,6 +1,9 @@
 package shell
 
 import (
+	"os"
+	"runtime"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
@@ -13,7 +16,7 @@ func (s *Shell) topBar(c *ui.Context) {
 		AlignItems(ui.Center).Background(colCanvas).
 		BorderWidth(0, 0, 1, 0).BorderColor(colBorder).Children(func() {
 		s.machinePill(c)
-		iconButton(c, "monitor", "Screens", false, true, 28, nil)
+		s.screensButton(c)
 		ui.Spacer(c).Grow(1)
 		s.paneToggle(c, "terminal", "terminal", "Terminal")
 		s.paneToggle(c, "browser", "browser", "Browser")
@@ -35,7 +38,78 @@ func (s *Shell) machinePill(c *ui.Context) {
 		ui.Text(c, "local").FontSize(11).TextColor(colSecondary)
 		ui.Icon(c, Glyph("caret")).Size(10, 10).TextColor(colTertiary)
 	})
-	b.Disabled(true)
+	if b.Clicked() {
+		s.machineOpen = !s.machineOpen
+		s.screensOpen = false
+		c.Invalidate()
+	}
+	ui.Popover(c, b, &s.machineOpen, func() {
+		ui.Column(c).Width(270).Padding(8).Gap(6).Radius(10).
+			Background(colRaised).Border(1, colBorderStrong).Children(func() {
+			host := machineHost()
+			local := ui.ButtonBase(c).FillWidth().Height(34).Padding(0, 8).Radius(6).
+				AlignItems(ui.Center).Gap(8).Background(colSelected).Label("Local machine")
+			local.Children(func() {
+				ui.Box(c).Size(6, 6).Radius(999).Background(colSuccess)
+				ui.Column(c).Gap(1).Children(func() {
+					ui.Text(c, "local").FontSize(11.5).TextColor(colText)
+					ui.Text(c, "this machine").FontSize(9.5).TextColor(colTertiary)
+				})
+				ui.Spacer(c).Grow(1)
+				ui.Text(c, host).FontSize(9.5).TextColor(colTertiary).SingleLine()
+			})
+			ui.Text(c, hostnameLine()).FontSize(9.5).TextColor(colTertiary).Padding(0, 8)
+			remote := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 8).Radius(6).
+				AlignItems(ui.Center).Label("Add Remote Machine")
+			remote.Children(func() {
+				ui.Text(c, "Add Remote Machine…（M2）").FontSize(11).TextColor(colTertiary)
+			})
+			remote.Disabled(true)
+		})
+	})
+}
+
+func machineHost() string {
+	host, err := os.Hostname()
+	if err != nil || host == "" {
+		return "this machine"
+	}
+	return host
+}
+
+func hostnameLine() string {
+	return machineHost() + " · " + osLabel()
+}
+
+func osLabel() string {
+	switch runtime.GOOS {
+	case "darwin":
+		return "macOS " + runtime.GOARCH
+	case "windows":
+		return "Windows " + runtime.GOARCH
+	case "linux":
+		return "Linux " + runtime.GOARCH
+	default:
+		return runtime.GOOS + " " + runtime.GOARCH
+	}
+}
+
+func (s *Shell) screensButton(c *ui.Context) {
+	b := iconButton(c, "monitor", "Screens", false, false, 28, nil)
+	if b.Clicked() {
+		s.screensOpen = !s.screensOpen
+		s.machineOpen = false
+		c.Invalidate()
+	}
+	ui.Popover(c, b, &s.screensOpen, func() {
+		ui.Column(c).Width(260).Padding(10).Gap(5).Radius(10).
+			Background(colRaised).Border(1, colBorderStrong).Children(func() {
+			ui.Text(c, "Screens").FontSize(11.5).Bold().TextColor(colText)
+			ui.Text(c, "远程屏幕与 framebuffer 将在 M2 到达。").
+				FontSize(10.5).TextColor(colTertiary)
+			ui.Text(c, "M2").FontSize(9.5).Bold().TextColor(colPrime)
+		})
+	})
 }
 
 // paneToggle opens a hidden pane, focuses a visible one, and hides a focused

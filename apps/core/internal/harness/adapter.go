@@ -77,6 +77,13 @@ type NativeSessionReporter interface {
 	NativeSessionFile() string
 }
 
+// StateReporter is implemented by processes that can expose live harness state
+// such as model, thinking level and context usage. Snapshots include it when
+// present; harnesses without an equivalent state simply leave it nil.
+type StateReporter interface {
+	State() *protocol.SessionState
+}
+
 // Registry maps harness ids to adapters. It is safe for concurrent use.
 type Registry struct {
 	mu       sync.RWMutex

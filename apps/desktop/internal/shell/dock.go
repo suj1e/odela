@@ -162,6 +162,7 @@ func (s *Shell) cardHeader(c *ui.Context, info protocol.Pane, maximized bool) {
 // click, as the prototype's pane-head grip.
 func (s *Shell) grip(c *ui.Context) {
 	b := ui.ButtonBase(c).Size(30, 20).Radius(5).
+		Absolute().LeftPercent(50).Top(11).TranslatePercent(-50, 0).
 		AlignItems(ui.Center).Justify(ui.Center).Label("Resize panes")
 	b.Children(func() {
 		ui.Icon(c, Glyph("grip")).Size(14, 14).TextColor(colTertiary)

@@ -14,10 +14,11 @@ import (
 // lets a restarted core render a snapshot before any harness process exists,
 // including for harnesses that keep no native file.
 type transcriptCache struct {
-	Messages   []protocol.Message   `json:"messages"`
-	Tools      []protocol.Tool      `json:"tools"`
-	UiRequests []protocol.UiRequest `json:"uiRequests"`
-	LastSeq    int                  `json:"lastSeq"`
+	Messages   []protocol.Message     `json:"messages"`
+	Tools      []protocol.Tool        `json:"tools"`
+	UiRequests []protocol.UiRequest   `json:"uiRequests"`
+	State      *protocol.SessionState `json:"state,omitempty"`
+	LastSeq    int                    `json:"lastSeq"`
 }
 
 func (s *store) transcriptPath(sessionID string) string {

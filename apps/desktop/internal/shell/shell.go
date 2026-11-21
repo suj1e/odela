@@ -22,7 +22,19 @@ const (
 	SessionIdle    SessionState = "idle"
 )
 
-// SessionInfo is what the shell draws for the one real space. Everything here
+// Space is one workspace: a folder, a harness and its core session. The shell
+// draws it; the desktop owns persistence and switching.
+type Space struct {
+	ID        string       `json:"id"`
+	Name      string       `json:"name"`
+	Path      string       `json:"path"`
+	Harness   string       `json:"harness"`
+	SessionID string       `json:"sessionId"`
+	State     SessionState `json:"state"`
+	Expanded  bool         `json:"expanded"`
+}
+
+// SessionInfo is what the shell draws for the active space. Everything here
 // comes from core or the workspace; the shell never invents a session.
 type SessionInfo struct {
 	Title    string
@@ -56,14 +68,28 @@ type Shell struct {
 	Collapsed      bool
 	Tab            string // "spaces" or "agents"
 
+	// ComposerHeight is the chat composer input height, shared so panes and
+	// reopen keep it. Zero means the default 54.
+	ComposerHeight float32
 	// Maximized is the dock pane filling the workspace, empty for the split.
 	Maximized string
-	// Session is the one real space's session. SetSession updates it as core
+	// Session is the active space's session. SetSession updates it as core
 	// reports snapshots.
 	Session SessionInfo
+	// Spaces are the real workspaces shown in the sidebar, and ActiveSpace is
+	// the selected one. SetSpaces replaces both.
+	Spaces        []Space
+	ActiveSpace   string
+	OnSpaceSelect func(id string)
+	OnSpaceToggle func(id string, expanded bool)
+	OnSpaceRename func(id, name string)
+	OnAddSpace    func(c *ui.Context)
 
-	spaceOpen bool
-	defaulted bool
+	machineOpen bool
+	screensOpen bool
+	renaming    string
+	renameDraft string
+	defaulted   bool
 	// expandedPercent remembers the sidebar width across a collapse.
 	expandedPercent float32
 }
@@ -83,10 +109,106 @@ func New(c client.CoreClient) *Shell {
 			State:   SessionIdle,
 			Folder:  "odela",
 		},
-		spaceOpen: true,
 	}
 	s.registerCommands()
 	return s
+}
+
+// SetSpaces replaces the sidebar's spaces and the active selection. The
+// desktop keeps the authoritative slice and persists it after callbacks.
+func (s *Shell) SetSpaces(spaces []Space, active string) {
+	s.Spaces = append([]Space(nil), spaces...)
+	if active == "" && len(s.Spaces) > 0 {
+		active = s.Spaces[0].ID
+	}
+	s.ActiveSpace = active
+}
+
+// Active returns the selected space.
+func (s *Shell) Active() (Space, bool) {
+	for _, space := range s.Spaces {
+		if space.ID == s.ActiveSpace {
+			return space, true
+		}
+	}
+	return Space{}, false
+}
+
+// Space returns one space by id.
+func (s *Shell) Space(id string) (Space, bool) {
+	for _, space := range s.Spaces {
+		if space.ID == id {
+			return space, true
+		}
+	}
+	return Space{}, false
+}
+
+// SetActiveSpace changes only the selection; the desktop attaches and seeds.
+func (s *Shell) SetActiveSpace(id string) {
+	for _, space := range s.Spaces {
+		if space.ID == id {
+			s.ActiveSpace = id
+			return
+		}
+	}
+}
+
+// UpdateSpace replaces one space in place, keeping order and selection.
+func (s *Shell) UpdateSpace(space Space) {
+	for i := range s.Spaces {
+		if s.Spaces[i].ID == space.ID {
+			s.Spaces[i] = space
+			return
+		}
+	}
+	s.Spaces = append(s.Spaces, space)
+}
+
+// BeginRename turns a space's title into an inline field.
+func (s *Shell) BeginRename(id string) {
+	space, ok := s.Space(id)
+	if !ok {
+		return
+	}
+	s.renaming = id
+	s.renameDraft = space.Name
+}
+
+// CommitRename saves the inline title, locally and through the callback.
+func (s *Shell) CommitRename(name string) {
+	if s.renaming == "" {
+		return
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		s.renaming = ""
+		return
+	}
+	id := s.renaming
+	for i := range s.Spaces {
+		if s.Spaces[i].ID == id {
+			s.Spaces[i].Name = name
+			break
+		}
+	}
+	s.renaming = ""
+	if s.OnSpaceRename != nil {
+		s.OnSpaceRename(id, name)
+	}
+}
+
+// CancelRename leaves the inline field without saving.
+func (s *Shell) CancelRename() { s.renaming = "" }
+
+// ComposerHeightStore returns the shell-owned composer height, initializing
+// it on first use. The chat pane keeps a pointer to it so dragging persists
+// beyond a rebuild and a hidden chat pane loses nothing.
+func (s *Shell) ComposerHeightStore() *float32 {
+	if s.ComposerHeight <= 0 {
+		s.ComposerHeight = 54
+	}
+	return &s.ComposerHeight
 }
 
 // SetSession updates the current session's display data. It is safe to call
@@ -256,14 +378,6 @@ func (s *Shell) chatView(c *ui.Context) {
 	ui.Column(c).Fill().Background(colCanvas).Children(func() {
 		s.chatHeader(c)
 		ui.Column(c).Grow(1).FillWidth().Children(func() { p.View(c) })
-	})
-}
-
-func (s *Shell) chatHeader(c *ui.Context) {
-	harness := harnessLabel(s.Session.Harness)
-	ui.Row(c).FillWidth().Height(44).Padding(0, 14).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, fmt.Sprintf("odela · %s", harness)).
-			FontSize(12).Bold().TextColor(colText)
 	})
 }
 

@@ -48,6 +48,66 @@ func (p *Pane) Reveal(path string) error {
 	return nil
 }
 
+// SetRoot switches the pane to the workspace at path. It validates that
+// path is a directory, clears every listing and the git state, and keeps the
+// open file only while it stays inside the new workspace; otherwise it
+// closes the buffer with a readable notice.
+func (p *Pane) SetRoot(path string) error {
+	if strings.TrimSpace(path) == "" {
+		return fmt.Errorf("files: workspace path is required")
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return fmt.Errorf("files: %s: %w", path, err)
+	}
+	info, err := os.Stat(abs)
+	if err != nil {
+		return fmt.Errorf("files: %s: %w", path, err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("files: %s is not a directory", path)
+	}
+
+	p.root = abs
+	p.store = NewStore(abs)
+	p.expanded = make(map[string]*bool)
+	open := true
+	p.expanded[abs] = &open
+	p.listing = make(map[string][]Entry)
+	p.listErr = make(map[string]string)
+	p.revealed = ""
+	p.scrollReveal = false
+	p.lastError = ""
+	p.notice = ""
+	p.tab = tabFolder
+	p.previewOpen = false
+	p.previewData = nil
+	p.forgetHover()
+
+	if p.buffer != nil && p.openPath != "" && within(abs, p.openPath) {
+		// The file still belongs to the workspace, so keep its buffer,
+		// unsaved edits and diff. Saving now writes within the new root.
+		p.showTree = false
+	} else if p.buffer != nil {
+		if p.buffer.Modified() {
+			p.notice = "已切换工作区，未保存的更改已关闭。"
+		} else {
+			p.notice = "已切换工作区。"
+		}
+		p.openPath = ""
+		p.buffer = nil
+		p.saved = nil
+		p.state = nil
+		p.diff = nil
+		p.showDiff = false
+		p.showTree = true
+	} else {
+		p.showTree = true
+	}
+	p.readBranch()
+	return nil
+}
+
 // resolve turns a command or tree path into an absolute path inside the
 // workspace. A symlink must not lead out of the root, so the real path is
 // checked as well as the spelling.
@@ -147,6 +207,7 @@ func (p *Pane) openFile(path string) error {
 	p.showTree = false
 	p.tab = tabFolder
 	p.lastError = ""
+	p.notice = ""
 	return nil
 }
 
@@ -164,6 +225,7 @@ func (p *Pane) save() {
 	}
 	p.buffer.MarkSaved()
 	p.lastError = ""
+	p.forgetHover()
 	language := editor.LanguageFor(filepath.Base(p.openPath))
 	p.saved = editor.NewBuffer(text)
 	p.saved.SetLanguage(language)
@@ -182,5 +244,6 @@ func (p *Pane) readBranch() {
 func (p *Pane) refresh() {
 	p.listing = make(map[string][]Entry)
 	p.listErr = make(map[string]string)
+	p.forgetHover()
 	p.readBranch()
 }

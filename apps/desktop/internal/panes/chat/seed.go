@@ -11,6 +11,9 @@ import (
 func (p *Pane) Seed(snapshot protocol.SessionSnapshot) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if snapshot.Session.Id != "" && p.sessionID != "" && snapshot.Session.Id != p.sessionID {
+		return false
+	}
 	if len(p.entries) > 0 && snapshot.Seq <= p.lastSeq {
 		return false
 	}

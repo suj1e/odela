@@ -303,14 +303,17 @@ func (m *Manager) Close() error {
 	defer cancel()
 	for _, live := range sessions {
 		if process := live.processInstance(); process != nil {
+			live.refreshState(process)
 			_ = process.Close(ctx)
 		}
 		live.mu.Lock()
 		record := live.record
-		live.process = nil
 		live.mu.Unlock()
 		live.save(record)
 		live.persistCache()
+		live.mu.Lock()
+		live.process = nil
+		live.mu.Unlock()
 	}
 	return nil
 }

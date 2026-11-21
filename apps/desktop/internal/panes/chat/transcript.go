@@ -22,22 +22,25 @@ func emptyState(c *ui.Context) {
 func transcriptEntry(c *ui.Context, e entry, now time.Time) {
 	switch e.kind {
 	case entryUser:
-		ui.Row(c).FillWidth().Justify(ui.End).Children(func() {
-			ui.Box(c).MaxWidthPercent(78).Padding(9, 13).Radius(15, 15, 5, 15).
-				Background(colSelected).Children(func() {
-				ui.Text(c, e.text).FontSize(14).LineHeight(1.55).TextColor(colText)
-			})
-		})
+		userBubble(c, e)
 	case entryAssistant:
-		ui.Column(c).FillWidth().Gap(6).Children(func() {
+		var actions ui.Element
+		msg := ui.Column(c).FillWidth().Gap(6)
+		msg.Children(func() {
 			markdown.View(c, e.text, nil).FillWidth()
-			ui.Row(c).Gap(2).AlignItems(ui.Center).Children(func() {
+			actions = ui.Row(c).Gap(2).AlignItems(ui.Center)
+			actions.Children(func() {
 				copyButton(c, e.text)
 				if rel := relativeTime(e.at, now); rel != "" {
 					ui.Text(c, rel).FontSize(10).TextColor(colTertiary)
 				}
 			})
 		})
+		// The row keeps its space and accessibility, and shows on hover or
+		// when Tab reaches the copy button.
+		if !msg.Hovered() && !msg.FocusWithin() {
+			actions.Opacity(0)
+		}
 	case entryThinking:
 		ui.Column(c).FillWidth().Padding(0, 0, 0, 10).Gap(3).
 			BorderWidth(0, 0, 0, 2).BorderColor(colBorderStrong).Children(func() {
@@ -75,6 +78,15 @@ func transcriptEntry(c *ui.Context, e entry, now time.Time) {
 			ui.Text(c, e.text).FontSize(10.5).TextColor(colTertiary)
 		})
 	}
+}
+
+func userBubble(c *ui.Context, e entry) ui.Element {
+	return ui.Row(c).FillWidth().Justify(ui.End).Children(func() {
+		ui.Box(c).MaxWidthPercent(78).Padding(9, 13).Radius(15, 15, 5, 15).
+			Background(colSelected).Children(func() {
+			ui.Text(c, e.text).FontSize(14).LineHeight(1.55).TextColor(colText)
+		})
+	})
 }
 
 func runningLine(c *ui.Context) {

@@ -18,7 +18,9 @@ var (
 	accentValues = []string{AccentBlue, AccentPurple, AccentGreen, AccentOrange}
 	accentLabels = []string{"蓝色", "紫色", "绿色", "橙色"}
 
-	tabLabels = []string{"常规", "外观", "提醒"}
+	// The order follows the desktop prototype: general, appearance, alerts,
+	// machines, updates.
+	tabLabels = []string{"常规", "外观", "提醒", "本机", "更新"}
 )
 
 // View is the native settings surface. Every control writes through to the
@@ -96,6 +98,10 @@ func (v *View) View(c *ui.Context) {
 			v.appearance(c)
 		case 2:
 			v.alerts(c)
+		case 3:
+			v.machines(c)
+		case 4:
+			v.updates(c)
 		default:
 			v.general(c)
 		}
@@ -180,6 +186,39 @@ func (v *View) alerts(c *ui.Context) {
 		&v.settings.Alerts.ApprovalNeeded, "需要审批通知")
 	v.alertRow(c, t.TextMuted, "后台失败", "后台会话或 core 出错时提醒。",
 		&v.settings.Alerts.BackgroundFailure, "后台失败通知")
+}
+
+func (v *View) machines(c *ui.Context) {
+	t := c.Theme()
+	m := CurrentMachine()
+	ui.Text(c, "本机信息").FontSize(16).Bold()
+	ui.Text(c, "这台电脑").FontSize(13).Bold()
+	v.infoRow(c, "主机名", m.Hostname)
+	v.infoRow(c, "操作系统", m.OS)
+	v.infoRow(c, "架构", m.Arch)
+	v.infoRow(c, "应用版本", m.Version)
+	ui.Text(c, "远程机器与配对在 M2 提供；M1 只显示运行 odela 的这台电脑。").
+		FontSize(12).TextColor(t.TextMuted)
+}
+
+func (v *View) updates(c *ui.Context) {
+	t := c.Theme()
+	ui.Text(c, "版本与更新").FontSize(16).Bold()
+	v.infoRow(c, "当前版本", Version)
+	ui.Text(c, "M1 只发布未签名安装包。").
+		FontSize(13).TextColor(t.TextMuted)
+	ui.Text(c, "没有自动更新：应用不会在后台检查、下载或安装新版本。").
+		FontSize(13).TextColor(t.TextMuted)
+	ui.Text(c, "签名、公证与自动更新在后续版本提供。").
+		FontSize(12).TextColor(t.TextMuted)
+}
+
+func (v *View) infoRow(c *ui.Context, label, value string) {
+	t := c.Theme()
+	ui.Row(c).FillWidth().Gap(12).Children(func() {
+		ui.Text(c, label).Width(96).FontSize(13).Bold()
+		ui.Text(c, value).FontSize(13).TextColor(t.TextMuted)
+	})
 }
 
 func (v *View) alertRow(c *ui.Context, muted ui.Color, label, detail string, on *bool, accessible string) {

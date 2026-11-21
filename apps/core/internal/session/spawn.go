@@ -71,6 +71,7 @@ func (m *Manager) spawn(ctx context.Context, live *liveSession) error {
 		return err
 	}
 	live.attach(process, history)
+	live.refreshState(process)
 	go m.pump(live, process)
 	return nil
 }
@@ -86,6 +87,7 @@ func (m *Manager) pump(live *liveSession, process harness.Process) {
 				m.sessionEnded(live)
 				return
 			}
+			live.refreshState(process)
 			live.consume(event)
 		}
 	}

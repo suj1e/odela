@@ -62,6 +62,8 @@ func (p *Pane) fileNode(c *ui.Context, entry Entry, tree ui.TreeParts) {
 	if active {
 		row.Background(colSurfaceSelect)
 	}
+	hovered := row.Hovered() || row.FocusVisible()
+	previewed := false
 	row.Children(func() {
 		ui.Box(c).Size(10, 10)
 		text := ui.Text(c, entry.Name).FontSize(11.5)
@@ -70,11 +72,34 @@ func (p *Pane) fileNode(c *ui.Context, entry Entry, tree ui.TreeParts) {
 		} else {
 			text.TextColor(colTextSecondary)
 		}
+		if hovered {
+			ui.Spacer(c).Grow(1)
+			previewed = p.previewAction(c)
+		}
 	})
-	if row.Clicked() {
+	if previewed {
+		p.openPreview(entry.Path, c)
+	} else if row.Clicked() {
 		p.selectFile(entry.Path, c)
 	}
+	if hovered && !p.previewOpen {
+		p.hoverPreview(c, row, entry.Path)
+	}
 	p.revealItem(row, entry.Path)
+}
+
+// previewAction is the row's explicit preview affordance, shown while the
+// row is hovered or has the keyboard focus. It opens the centered modal;
+// the rest of the row still opens the editor.
+func (p *Pane) previewAction(c *ui.Context) bool {
+	b := ui.ButtonBase(c).Padding(1, 6).Radius(5).AlignItems(ui.Center)
+	if b.Hovered() {
+		b.Background(colSurfaceHover)
+	}
+	b.Children(func() {
+		ui.Text(c, "预览").FontSize(9.5).TextColor(colTextTertiary)
+	})
+	return b.Clicked()
 }
 
 // treeRow styles an item's row as the prototype's tree-row token.

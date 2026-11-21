@@ -108,3 +108,106 @@ func TestViewKeepsStandaloneHeader(t *testing.T) {
 		t.Fatalf("View must include Content; texts: %v", tester.Texts())
 	}
 }
+
+func TestSetDirBeforeStart(t *testing.T) {
+	p := New()
+	dir := t.TempDir()
+	p.SetDir(dir)
+
+	if p.cfg.Dir != dir {
+		t.Fatalf("cfg.Dir = %q, want %q", p.cfg.Dir, dir)
+	}
+	if got := p.dir(); got != dir {
+		t.Fatalf("dir() = %q, want %q", got, dir)
+	}
+	if p.term != nil || p.started || p.closed {
+		t.Fatalf("SetDir before the first frame must not start a terminal")
+	}
+}
+
+func TestSetDirRestartsTerminalInNewDir(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("test uses /bin/sh")
+	}
+	if err := term.Load(); err != nil {
+		t.Skipf("libghostty-vt unavailable: %v", err)
+	}
+
+	first, second := t.TempDir(), t.TempDir()
+	p := New(Config{Command: []string{"/bin/sh", "-c", "pwd"}, Dir: first})
+	tt := p.ensure()
+	if tt == nil {
+		t.Skipf("terminal could not start: %s", p.message())
+	}
+	select {
+	case <-tt.Done():
+	case <-time.After(20 * time.Second):
+		_ = p.Close()
+		t.Fatal("first terminal did not exit")
+	}
+	if text := tt.Text(); !strings.Contains(text, first) {
+		t.Fatalf("first terminal Text = %q, want %q", text, first)
+	}
+
+	p.SetDir(second)
+	if p.cfg.Dir != second {
+		t.Fatalf("cfg.Dir = %q, want %q", p.cfg.Dir, second)
+	}
+	tt = p.ensure()
+	if tt == nil {
+		t.Fatalf("a new terminal must start after SetDir: %s", p.message())
+	}
+	select {
+	case <-tt.Done():
+	case <-time.After(20 * time.Second):
+		_ = p.Close()
+		t.Fatal("second terminal did not exit")
+	}
+	if text := tt.Text(); !strings.Contains(text, second) {
+		t.Fatalf("second terminal Text = %q, want %q", text, second)
+	}
+	if err := p.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+}
+
+func TestSetDirClosesRunningTerminal(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("test uses /bin/sh")
+	}
+	if err := term.Load(); err != nil {
+		t.Skipf("libghostty-vt unavailable: %v", err)
+	}
+
+	p := New(Config{Command: []string{"/bin/sh", "-c", "sleep 30"}, Dir: t.TempDir()})
+	tt := p.ensure()
+	if tt == nil {
+		t.Skipf("terminal could not start: %s", p.message())
+	}
+	select {
+	case <-tt.Done():
+		t.Skip("terminal exited before the switch")
+	default:
+	}
+
+	next := t.TempDir()
+	p.SetDir(next)
+	if p.term != nil || p.started || p.closed {
+		t.Fatalf("SetDir must forget the old terminal: term=%v started=%v closed=%v",
+			p.term != nil, p.started, p.closed)
+	}
+	select {
+	case <-tt.Done():
+	case <-time.After(10 * time.Second):
+		t.Fatal("the old terminal must close")
+	}
+	if got := p.dir(); got != next {
+		t.Fatalf("dir() = %q, want %q", got, next)
+	}
+	if fresh := p.ensure(); fresh == nil {
+		t.Fatalf("the next frame must start a new terminal: %s", p.message())
+	}
+	if err := p.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+}

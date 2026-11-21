@@ -21,4 +21,19 @@ var (
 	colWarning  = ui.Hex("#deb967")
 	colDanger   = ui.Hex("#ed8a82")
 	colPrime    = ui.Hex("#a595ff")
+	colFocus    = ui.Hex("#82b5ff")
 )
+
+func maxf(a, b float32) float32 {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func minf(a, b float32) float32 {
+	if a < b {
+		return a
+	}
+	return b
+}

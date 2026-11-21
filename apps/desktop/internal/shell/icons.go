@@ -28,6 +28,7 @@ var icons = map[string]*ui.SVG{
 	"paperclip": mustIcon(`<path d="m8 12.5 6.5-6.5a3.5 3.5 0 0 1 5 5L10 20.5a5 5 0 0 1-7-7L12 4.5"/>`),
 	"x":         mustIcon(`<path d="m6 6 12 12M18 6 6 18"/>`),
 	"stop":      mustIcon(`<rect x="7" y="7" width="10" height="10" rx="1"/>`),
+	"more":      mustIcon(`<circle cx="12" cy="6" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="18" r="1"/>`),
 	"copy":      mustIcon(`<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>`),
 	"grip":      mustIcon(`<circle cx="9" cy="7" r="1"/><circle cx="15" cy="7" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="17" r="1"/><circle cx="15" cy="17" r="1"/>`),
 	"expand":    mustIcon(`<path d="M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6"/>`),

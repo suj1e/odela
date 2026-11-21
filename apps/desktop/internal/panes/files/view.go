@@ -10,10 +10,12 @@ var (
 	colSurfaceSubtle = ui.Hex("#242423")
 	colSurfaceHover  = ui.Hex("#2b2b29")
 	colSurfaceSelect = ui.Hex("#333330")
+	colSurfaceRaised = ui.Hex("#222220")
 	colText          = ui.Hex("#f1f1ee")
 	colTextSecondary = ui.Hex("#b3b3ad")
 	colTextTertiary  = ui.Hex("#969690")
 	colBorder        = ui.Hex("#343431")
+	colBorderStrong  = ui.Hex("#474743")
 	colSuccess       = ui.Hex("#75c897")
 	colWarning       = ui.Hex("#deb967")
 	colDanger        = ui.Hex("#ed8a82")
@@ -39,8 +41,13 @@ func (p *Pane) Content(c *ui.Context) {
 			ui.Text(c, p.lastError).FontSize(10.5).TextColor(colDanger).
 				Padding(6, 12).FillWidth()
 		}
+		if p.notice != "" {
+			ui.Text(c, p.notice).FontSize(10.5).TextColor(colTextTertiary).
+				Padding(6, 12).FillWidth()
+		}
 		p.panel(c)
 		p.footer(c)
+		p.previewModal(c)
 	})
 }
 

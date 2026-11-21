@@ -118,7 +118,7 @@ func TestSettingsDefaultsAndOverlay(t *testing.T) {
 		t.Fatalf("language = %q", got)
 	}
 	tt := ui.NewTester(app.View, 1000, 700)
-	if !tt.HasText("odela · OMP") {
+	if !tt.HasText("· OMP") {
 		t.Fatalf("texts %q missing shell", tt.Texts())
 	}
 	if err := tt.Click("设置"); err != nil {
@@ -132,7 +132,7 @@ func TestSettingsDefaultsAndOverlay(t *testing.T) {
 		t.Fatalf("click back: %v", err)
 	}
 	tt.Frame()
-	if !tt.HasText("odela · OMP") {
+	if !tt.HasText("· OMP") {
 		t.Fatalf("texts %q missing shell after back", tt.Texts())
 	}
 }
@@ -159,7 +159,7 @@ func TestOnboardingBeforeShell(t *testing.T) {
 		t.Fatalf("click skip: %v", err)
 	}
 	tt.Frame()
-	if !tt.HasText("odela · OMP") {
+	if !tt.HasText("· OMP") {
 		t.Fatalf("texts %q missing shell after onboarding", tt.Texts())
 	}
 	show, err := store.ShouldShow()

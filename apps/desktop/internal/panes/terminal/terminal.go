@@ -128,6 +128,27 @@ func (p *Pane) header(c *ui.Context, status string) {
 	})
 }
 
+// SetDir changes the terminal's working directory. A terminal that already
+// has a process closes, and the next frame starts a new one in dir; one not
+// started yet just remembers dir.
+func (p *Pane) SetDir(dir string) {
+	p.mu.Lock()
+	p.cfg.Dir = dir
+	tt := p.term
+	if tt != nil {
+		// Forget the old terminal so ensure starts a new one; Close would
+		// mark the pane closed instead.
+		p.term = nil
+		p.started = false
+		p.closed = false
+		p.err = ""
+	}
+	p.mu.Unlock()
+	if tt != nil {
+		_ = tt.Close()
+	}
+}
+
 // Close stops the program (SIGHUP, then a kill after a moment), frees the
 // terminal and marks the pane closed. The shell calls it when it closes the
 // pane; Close is safe to call more than once and before the first frame.

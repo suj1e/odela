@@ -26,6 +26,7 @@ type liveSession struct {
 	tools      []protocol.Tool
 	uiRequests []protocol.UiRequest
 	activeTurn string
+	state      *protocol.SessionState
 
 	subscribers map[uint64]chan protocol.Event
 	nextSub     uint64
@@ -88,6 +89,9 @@ func (s *liveSession) restore(cache transcriptCache) {
 	if cache.UiRequests != nil {
 		s.uiRequests = append([]protocol.UiRequest(nil), cache.UiRequests...)
 	}
+	if cache.State != nil {
+		s.state = cache.State
+	}
 	if cache.LastSeq > s.seq {
 		s.seq = cache.LastSeq
 	}
@@ -95,6 +99,19 @@ func (s *liveSession) restore(cache transcriptCache) {
 		s.record.LastSeq = s.seq
 	}
 	s.mu.Unlock()
+}
+
+// refreshState copies live harness state when the process supports it.
+func (s *liveSession) refreshState(process harness.Process) {
+	reporter, ok := process.(harness.StateReporter)
+	if !ok {
+		return
+	}
+	if state := reporter.State(); state != nil {
+		s.mu.Lock()
+		s.state = state
+		s.mu.Unlock()
+	}
 }
 
 func (s *liveSession) processInstance() harness.Process {
@@ -192,6 +209,7 @@ func (s *liveSession) cacheLocked() transcriptCache {
 		Messages:   append([]protocol.Message(nil), s.messages...),
 		Tools:      append([]protocol.Tool(nil), s.tools...),
 		UiRequests: append([]protocol.UiRequest(nil), s.uiRequests...),
+		State:      s.state,
 		LastSeq:    s.seq,
 	}
 }
@@ -275,6 +293,13 @@ func (s *liveSession) snapshot() protocol.SessionSnapshot {
 }
 
 func (s *liveSession) snapshotLocked() protocol.SessionSnapshot {
+	if s.process != nil {
+		if reporter, ok := s.process.(harness.StateReporter); ok {
+			if state := reporter.State(); state != nil {
+				s.state = state
+			}
+		}
+	}
 	record := s.record
 	record.LastSeq = s.seq
 	snapshot := protocol.SessionSnapshot{
@@ -287,6 +312,9 @@ func (s *liveSession) snapshotLocked() protocol.SessionSnapshot {
 	if s.activeTurn != "" {
 		turnID := s.activeTurn
 		snapshot.ActiveTurnId = &turnID
+	}
+	if s.state != nil {
+		snapshot.State = s.state
 	}
 	return snapshot
 }
@@ -326,6 +354,13 @@ func (s *liveSession) save(record protocol.Session) {
 // persistCache writes the cached transcript without waiting for another event.
 func (s *liveSession) persistCache() {
 	s.mu.Lock()
+	if s.process != nil {
+		if reporter, ok := s.process.(harness.StateReporter); ok {
+			if state := reporter.State(); state != nil {
+				s.state = state
+			}
+		}
+	}
 	cache := s.cacheLocked()
 	s.mu.Unlock()
 	if s.persistTranscript != nil {

@@ -42,6 +42,13 @@ type Pane struct {
 	tab      int
 	showTree bool
 
+	// hoverPath and hoverData cache the file under the pointer so a frame
+	// does not read it again; previewOpen shows the centered preview modal.
+	hoverPath   string
+	hoverData   *filePreview
+	previewOpen bool
+	previewData *filePreview
+
 	openPath string
 	buffer   *editor.Buffer
 	saved    *editor.Buffer
@@ -55,6 +62,7 @@ type Pane struct {
 	scrollReveal bool
 
 	lastError string
+	notice    string
 }
 
 // New returns the files pane rooted at the configured workspace.

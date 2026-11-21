@@ -1,0 +1,259 @@
+package chat
+
+import (
+	"encoding/json"
+	"strings"
+	"time"
+
+	"github.com/suj1e/odela/apps/desktop/internal/protocol"
+)
+
+func (p *Pane) consume() {
+	defer close(p.done)
+	if p.client == nil {
+		return
+	}
+	events := p.client.Events()
+	// Apply already queued events before the first frame, as the fake client
+	// queues its first turn before the window exists.
+	for {
+		select {
+		case ev, ok := <-events:
+			if !ok {
+				return
+			}
+			if !p.eventForSession(ev) {
+				continue
+			}
+			p.mu.Lock()
+			p.apply(ev)
+			p.mu.Unlock()
+		default:
+			goto running
+		}
+	}
+running:
+	for {
+		select {
+		case <-p.stop:
+			return
+		case ev, ok := <-events:
+			if !ok {
+				return
+			}
+			if !p.eventForSession(ev) {
+				continue
+			}
+			p.mu.Lock()
+			p.apply(ev)
+			p.mu.Unlock()
+			p.requestFrame()
+		}
+	}
+}
+
+// eventForSession drops events from another space's session. An event without
+// a session id (a transport notice) is kept.
+func (p *Pane) eventForSession(ev protocol.Event) bool {
+	data, err := ev.MarshalJSON()
+	if err != nil {
+		return true
+	}
+	var frame struct {
+		SessionID string `json:"sessionId"`
+	}
+	if err := json.Unmarshal(data, &frame); err != nil {
+		return true
+	}
+	p.mu.Lock()
+	current := p.sessionID
+	p.mu.Unlock()
+	return frame.SessionID == "" || current == "" || frame.SessionID == current
+}
+
+func (p *Pane) requestFrame() {
+	p.mu.Lock()
+	fn := p.invalidate
+	p.mu.Unlock()
+	if fn != nil {
+		fn()
+	}
+}
+
+// apply mutates the transcript. The caller holds p.mu.
+func (p *Pane) apply(ev protocol.Event) {
+	kind, err := ev.Discriminator()
+	if err != nil {
+		return
+	}
+	switch kind {
+	case string(protocol.EventTypeTurnStarted):
+		if e, err := ev.AsEventTurnStarted(); err == nil {
+			p.lastSeq = e.Seq
+			p.turnActive = true
+			p.abortSent = false
+		}
+	case string(protocol.EventTypeMessageDelta):
+		e, err := ev.AsEventMessageDelta()
+		if err != nil {
+			return
+		}
+		p.lastSeq = e.Seq
+		if e.Part == protocol.MessageDeltaPartThinking {
+			p.streamEntry(entryThinking, &p.streamThinking).text += e.Delta
+		} else {
+			p.streamEntry(entryAssistant, &p.streamText).text += e.Delta
+		}
+	case string(protocol.EventTypeMessageCompleted):
+		e, err := ev.AsEventMessageCompleted()
+		if err != nil {
+			return
+		}
+		p.lastSeq = e.Seq
+		text, thinking := messageParts(e.Message)
+		switch e.Message.Role {
+		case protocol.MessageRoleUser:
+			if text != "" {
+				p.addEntry(entry{kind: entryUser, text: text, at: e.Message.CreatedAt})
+			}
+		case protocol.MessageRoleAssistant:
+			// The completed message is authoritative: replace the streamed
+			// blocks in place rather than appending a second copy.
+			p.finishStream(&p.streamThinking, entryThinking, thinking, e.Message.CreatedAt)
+			p.finishStream(&p.streamText, entryAssistant, text, e.Message.CreatedAt)
+			p.streamThinking, p.streamText = -1, -1
+		}
+	case string(protocol.EventTypeToolStarted):
+		if e, err := ev.AsEventToolStarted(); err == nil {
+			p.lastSeq = e.Seq
+			p.applyTool(e.Tool)
+		}
+	case string(protocol.EventTypeToolUpdated):
+		if e, err := ev.AsEventToolUpdated(); err == nil {
+			p.lastSeq = e.Seq
+			p.applyTool(e.Tool)
+		}
+	case string(protocol.EventTypeToolCompleted):
+		if e, err := ev.AsEventToolCompleted(); err == nil {
+			p.lastSeq = e.Seq
+			p.applyTool(e.Tool)
+		}
+	case string(protocol.EventTypeUiRequested):
+		if e, err := ev.AsEventUiRequested(); err == nil {
+			p.lastSeq = e.Seq
+			p.upsertRequestLocked(e.Request)
+		}
+	case string(protocol.EventTypeUiResolved):
+		if e, err := ev.AsEventUiResolved(); err == nil {
+			p.lastSeq = e.Seq
+			title := p.removeRequestLocked(e.RequestId)
+			p.addEntry(entry{
+				kind: entryResolved,
+				text: resolutionLine(title, e.Resolution, e.Answer),
+				at:   time.Now(),
+			})
+		}
+	case string(protocol.EventTypeTurnSettled):
+		if e, err := ev.AsEventTurnSettled(); err == nil {
+			p.lastSeq = e.Seq
+			p.turnActive = false
+			p.abortSent = false
+			if e.Status == protocol.TurnStatusFailed && e.Error != nil {
+				p.addEntry(entry{kind: entryError, text: e.Error.Message, at: time.Now()})
+			}
+		}
+	case string(protocol.EventTypeError):
+		if e, err := ev.AsEventError(); err == nil {
+			p.lastSeq = e.Seq
+			p.addEntry(entry{kind: entryError, text: e.Error.Message, at: time.Now()})
+		}
+	}
+}
+
+// streamEntry returns the block a delta grows, creating it the first time.
+func (p *Pane) streamEntry(kind entryKind, idx *int) *entry {
+	if *idx < 0 || *idx >= len(p.entries) || p.entries[*idx].kind != kind {
+		p.addEntry(entry{kind: kind, at: time.Now()})
+		*idx = len(p.entries) - 1
+	}
+	return &p.entries[*idx]
+}
+
+// finishStream replaces a streamed block with the completed message's text.
+func (p *Pane) finishStream(idx *int, kind entryKind, text string, at time.Time) {
+	if *idx >= 0 && *idx < len(p.entries) {
+		if strings.TrimSpace(text) == "" {
+			p.entries[*idx].text = ""
+			return
+		}
+		p.entries[*idx] = entry{kind: kind, text: text, at: at}
+		return
+	}
+	if strings.TrimSpace(text) != "" {
+		p.addEntry(entry{kind: kind, text: text, at: at})
+	}
+}
+
+// applyTool creates or updates one compact tool row, never a "开始" line.
+func (p *Pane) applyTool(tool protocol.Tool) {
+	at := tool.StartedAt
+	if tool.CompletedAt != nil {
+		at = *tool.CompletedAt
+	}
+	detail := ""
+	if tool.Error != nil {
+		detail = tool.Error.Message
+	}
+	for i := len(p.entries) - 1; i >= 0; i-- {
+		if p.entries[i].kind == entryTool && p.entries[i].toolID == tool.Id {
+			p.entries[i].toolName = tool.Name
+			p.entries[i].toolStatus = string(tool.Status)
+			p.entries[i].detail = detail
+			p.entries[i].at = at
+			return
+		}
+	}
+	p.addEntry(entry{
+		kind:       entryTool,
+		toolID:     tool.Id,
+		toolName:   tool.Name,
+		toolStatus: string(tool.Status),
+		detail:     detail,
+		at:         at,
+	})
+}
+
+// addEntry appends one row and keeps the transcript bounded. It adjusts the
+// streaming indices when the oldest rows are dropped.
+func (p *Pane) addEntry(e entry) {
+	// Empty rows stay in the list while streaming and are skipped when
+	// drawn; trimming an empty row would invalidate the caller's index.
+	p.entries = append(p.entries, e)
+	if len(p.entries) <= 200 {
+		return
+	}
+	drop := len(p.entries) - 200
+	p.entries = append([]entry(nil), p.entries[drop:]...)
+	if p.streamText >= 0 {
+		p.streamText -= drop
+	}
+	if p.streamThinking >= 0 {
+		p.streamThinking -= drop
+	}
+}
+
+func messageParts(m protocol.Message) (text, thinking string) {
+	var texts, thoughts []string
+	for _, part := range m.Parts {
+		if part.Text == nil {
+			continue
+		}
+		switch part.Type {
+		case protocol.MessagePartTypeText:
+			texts = append(texts, *part.Text)
+		case protocol.MessagePartTypeThinking:
+			thoughts = append(thoughts, *part.Text)
+		}
+	}
+	return strings.Join(texts, "\n"), strings.Join(thoughts, "\n")
+}

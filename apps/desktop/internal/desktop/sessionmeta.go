@@ -81,7 +81,7 @@ func sessionState(snapshot *protocol.SessionSnapshot) shell.SessionState {
 	case protocol.SessionStatusFailed:
 		return shell.SessionBlocked
 	case protocol.SessionStatusIdle:
-		return shell.SessionDone
+		return shell.SessionIdle
 	default:
 		return shell.SessionIdle
 	}
@@ -104,6 +104,11 @@ func (a *App) applySnapshot(snapshot *protocol.SessionSnapshot, root string) {
 	if snapshot != nil && snapshot.Session.Cwd != "" {
 		cwd = snapshot.Session.Cwd
 	}
+	if snapshot == nil {
+		if space, ok := a.currentSpace(); ok && space.Path != "" {
+			cwd = space.Path
+		}
+	}
 	folder, branch := workspaceMeta(cwd)
 	info := shell.SessionInfo{
 		Title:   sessionLabel(cwd),
@@ -123,17 +128,32 @@ func (a *App) applySnapshot(snapshot *protocol.SessionSnapshot, root string) {
 			info.Thinking = *snapshot.State.ThinkingLevel
 		}
 	}
+	if snapshot == nil {
+		if space, ok := a.currentSpace(); ok {
+			info.Harness = space.Harness
+			info.State = space.State
+		}
+	}
 	a.shell.SetSession(info)
+	if snapshot != nil {
+		a.updateActiveSpace(info, snapshot, cwd)
+	}
+	meta := chat.Meta{
+		Folder:   info.Folder,
+		Branch:   info.Branch,
+		Model:    info.Model,
+		Thinking: info.Thinking,
+	}
+	if snapshot != nil && snapshot.State != nil && snapshot.State.ContextUsage != nil {
+		meta.ContextTokens = snapshot.State.ContextUsage.Tokens
+		meta.ContextWindow = snapshot.State.ContextUsage.ContextWindow
+		meta.ContextPercent = snapshot.State.ContextUsage.Percent
+	}
 	if a.chat != nil {
 		if setter, ok := a.chat.(interface {
 			SetMeta(chat.Meta)
 		}); ok {
-			setter.SetMeta(chat.Meta{
-				Folder:   info.Folder,
-				Branch:   info.Branch,
-				Model:    info.Model,
-				Thinking: info.Thinking,
-			})
+			setter.SetMeta(meta)
 		}
 	}
 }

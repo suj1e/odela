@@ -8,26 +8,59 @@ import (
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
 
-func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool) {
+func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height float32) {
 	ui.Column(c).FillWidth().Padding(8, 16, 14, 16).Children(func() {
+		if strings.HasPrefix(strings.TrimLeft(p.prompt, " \t"), "/") {
+			p.slashMenu(c)
+		}
 		ui.Column(c).FillWidth().Padding(8).Gap(6).Radius(12).
 			Border(1, colBorderStrong).Background(colRaised).Children(func() {
+			p.composerGrip(c)
 			ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
-				attach(c)
-				ui.TextArea(c, &p.prompt).Grow(1).Height(54).FontSize(14)
+				p.attach(c)
+				ui.TextArea(c, &p.prompt).Grow(1).Height(height).FontSize(14)
 			})
 			p.metaRow(c, meta, active, aborted)
 		})
 	})
 }
 
-func attach(c *ui.Context) {
+// composerGrip is the top handle: dragging changes the input height, a
+// double click resets it, and Up/Down step it while focused.
+func (p *Pane) composerGrip(c *ui.Context) {
+	handle := ui.ButtonBase(c).FillWidth().Height(10).
+		AlignItems(ui.Center).Justify(ui.Center).
+		Cursor(ui.CursorResizeRow).Label("Resize composer")
+	handle.Children(func() {
+		ui.Box(c).Width(38).Height(3).Radius(2).Background(colTertiary).Opacity(0.5)
+	})
+	if _, dy, ok := handle.Dragged(); ok && dy != 0 {
+		p.setComposerHeight(p.composerHeight() - dy)
+		c.Invalidate()
+	}
+	if handle.DoubleClicked() {
+		p.setComposerHeight(54)
+		c.Invalidate()
+	}
+	handle.OnShortcut(0, ui.KeyUp, func() {
+		p.setComposerHeight(p.composerHeight() + 24)
+		c.Invalidate()
+	})
+	handle.OnShortcut(0, ui.KeyDown, func() {
+		p.setComposerHeight(p.composerHeight() - 24)
+		c.Invalidate()
+	})
+}
+
+func (p *Pane) attach(c *ui.Context) {
 	b := ui.ButtonBase(c).Size(28, 28).Radius(999).
-		AlignItems(ui.Center).Justify(ui.Center).Label("Attach")
+		AlignItems(ui.Center).Justify(ui.Center).Label("Attach file")
 	b.Children(func() {
 		ui.Icon(c, shell.Glyph("paperclip")).Size(14, 14).TextColor(colTertiary)
 	})
-	b.Disabled(true)
+	if b.Clicked() {
+		p.attachFile()
+	}
 }
 
 func (p *Pane) metaRow(c *ui.Context, meta Meta, active, aborted bool) {
@@ -42,9 +75,29 @@ func (p *Pane) metaRow(c *ui.Context, meta Meta, active, aborted bool) {
 			ui.Text(c, branchLabel(meta.Branch)).FontSize(10.5).TextColor(colTertiary)
 		})
 		ui.Spacer(c).Grow(1)
-		ui.Text(c, modelLabel(meta.Model)).FontSize(10.5).TextColor(colSecondary)
+		model := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(5).
+			AlignItems(ui.Center).Label("Model")
+		model.Children(func() {
+			ui.Text(c, modelLabel(meta.Model)).FontSize(10.5).TextColor(colSecondary)
+		})
+		if model.Clicked() {
+			p.modelDraft = meta.Model
+			p.modelOpen = true
+			c.Invalidate()
+		}
+		p.modelPopover(c, model, meta.Model)
 		ui.Text(c, "·").FontSize(10.5).TextColor(colTertiary)
-		ui.Text(c, thinkingLabel(meta.Thinking)).FontSize(10.5).TextColor(colSecondary)
+		thinking := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(5).
+			AlignItems(ui.Center).Label("Thinking level")
+		thinking.Children(func() {
+			ui.Text(c, thinkingLabel(meta.Thinking)).FontSize(10.5).TextColor(colSecondary)
+		})
+		if thinking.Clicked() {
+			p.cycleThinking(meta.Thinking)
+		}
+		ui.Text(c, "·").FontSize(10.5).TextColor(colTertiary)
+		ui.Text(c, contextLabel(meta.ContextTokens, meta.ContextWindow, meta.ContextPercent)).
+			FontSize(10.5).TextColor(colTertiary)
 		mic := ui.ButtonBase(c).Size(26, 26).Radius(999).
 			AlignItems(ui.Center).Justify(ui.Center).Label("Dictate")
 		mic.Children(func() {
@@ -103,13 +156,6 @@ func branchLabel(s string) string {
 func modelLabel(s string) string {
 	if strings.TrimSpace(s) == "" {
 		return "默认模型"
-	}
-	return s
-}
-
-func thinkingLabel(s string) string {
-	if strings.TrimSpace(s) == "" {
-		return "默认"
 	}
 	return s
 }
