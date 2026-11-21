@@ -17,7 +17,6 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 			Border(1, colBorderStrong).Background(colRaised).Children(func() {
 			p.composerGrip(c)
 			ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
-				p.attach(c)
 				area := ui.TextAreaBase(c, &p.prompt).Grow(1).Height(height).FontSize(14).
 					Label("Message").Placeholder("输入消息，Enter 发送，Shift+Enter 换行")
 				area.OnTextKey(func(k ui.TextKey) bool {
@@ -64,10 +63,10 @@ func (p *Pane) composerGrip(c *ui.Context) {
 }
 
 func (p *Pane) attach(c *ui.Context) {
-	b := ui.ButtonBase(c).Size(28, 28).Radius(999).
+	b := ui.ButtonBase(c).Size(22, 22).Radius(6).
 		AlignItems(ui.Center).Justify(ui.Center).Label("Attach file")
 	b.Children(func() {
-		ui.Icon(c, shell.Glyph("paperclip")).Size(14, 14).TextColor(colTertiary)
+		ui.Icon(c, shell.Glyph("paperclip")).Size(12, 12).TextColor(colTertiary)
 	})
 	if b.Clicked() {
 		p.attachFile()
@@ -76,6 +75,7 @@ func (p *Pane) attach(c *ui.Context) {
 
 func (p *Pane) metaRow(c *ui.Context, meta Meta, active, aborted bool) {
 	ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+		p.attach(c)
 		ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
 			ui.Icon(c, shell.Glyph("folder")).Size(11, 11).TextColor(colTertiary)
 			ui.Text(c, folderLabel(meta.Folder)).FontSize(10.5).TextColor(colSecondary)
