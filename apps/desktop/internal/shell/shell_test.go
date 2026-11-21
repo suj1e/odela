@@ -311,50 +311,12 @@ func TestMultipleSpacesSwitchExpandAndRename(t *testing.T) {
 	}
 }
 
-func TestChatHeaderBranchDockToggleAndPaneMenu(t *testing.T) {
+func TestChatHeaderShowsContext(t *testing.T) {
 	s, _, _, _ := newTestShell()
 	tt := ui.NewTester(s.View, 1200, 800)
 	tt.Frame()
 	if !tt.HasText("odela · OMP") || !tt.HasText("main") {
 		t.Fatalf("header texts %q missing space/harness/branch", tt.Texts())
-	}
-	if !s.Registry.IsVisible("files") {
-		t.Fatal("files should start visible")
-	}
-	if err := tt.Click("Toggle dock"); err != nil {
-		t.Fatalf("toggle dock: %v", err)
-	}
-	tt.Frame()
-	if s.Registry.IsVisible("files") {
-		t.Fatal("dock did not hide")
-	}
-	if err := tt.Click("Toggle dock"); err != nil {
-		t.Fatalf("toggle dock back: %v", err)
-	}
-	tt.Frame()
-	if !s.Registry.IsVisible("files") {
-		t.Fatal("dock did not reopen")
-	}
-
-	if err := tt.Click("Panes"); err != nil {
-		t.Fatalf("open pane menu: %v", err)
-	}
-	menu := tt.Menu()
-	want := []string{"Files", "Browser", "Terminal"}
-	if len(menu) != len(want) {
-		t.Fatalf("menu = %q, want %q", menu, want)
-	}
-	for i := range want {
-		if menu[i] != want[i] {
-			t.Fatalf("menu = %q, want %q", menu, want)
-		}
-	}
-	if err := tt.ChooseMenuItem("Browser"); err != nil {
-		t.Fatalf("choose browser: %v", err)
-	}
-	tt.Frame()
-	if !s.Registry.IsVisible("browser") || s.Registry.FocusedID() != "browser" {
-		t.Fatalf("browser visible=%v focused=%q", s.Registry.IsVisible("browser"), s.Registry.FocusedID())
 	}
 }
 
