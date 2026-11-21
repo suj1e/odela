@@ -119,8 +119,17 @@ func (s *Shell) spaceGroup(c *ui.Context, space Space) {
 		row.Background(colSelected)
 	}
 	row.Children(func() {
-		caret := iconButton(c, "caret", "Toggle space "+space.Name, false, false, 14, nil)
-		_ = caret
+		caret := ui.ButtonBase(c).Size(14, 14).Radius(4).
+			AlignItems(ui.Center).Justify(ui.Center).Label("Toggle space " + space.Name)
+		caret.Children(func() {
+			icon := ui.Icon(c, Glyph("caret")).Size(11, 11).TextColor(colTertiary)
+			if space.Expanded {
+				icon.Rotate(90)
+			}
+		})
+		if caret.Hovered() {
+			caret.Background(colHover)
+		}
 		if caret.Clicked() {
 			space.Expanded = !space.Expanded
 			s.UpdateSpace(space)
@@ -130,7 +139,7 @@ func (s *Shell) spaceGroup(c *ui.Context, space Space) {
 			c.Invalidate()
 			return
 		}
-		avatar(c, spaceAvatar(space), colWarning, ui.Hex("#3a3326"))
+		avatar(c, spaceAvatar(space), ui.Hex("#f0d9a8"), ui.Hex("#3a3326"))
 		if s.renaming == space.ID {
 			field := ui.TextInput(c, &s.renameDraft).Grow(1).FontSize(11.5)
 			field.OnSubmit(func() {
@@ -182,7 +191,7 @@ func (s *Shell) spaceGroup(c *ui.Context, space Space) {
 func avatar(c *ui.Context, letter string, text, background ui.Color) {
 	ui.Box(c).Size(22, 22).Radius(6).Background(background).
 		AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-		ui.Text(c, letter).FontSize(9).Bold().TextColor(text)
+		ui.Text(c, letter).FontSize(10.5).Bold().TextColor(text)
 	})
 }
 
@@ -194,9 +203,12 @@ func spaceAvatar(space Space) string {
 }
 
 func (s *Shell) spaceSession(c *ui.Context, space Space) {
-	ui.Column(c).FillWidth().Margin(1, 0, 4, 21).Padding(0, 0, 0, 6).
-		Gap(1).BorderWidth(0, 0, 0, 1).BorderColor(colBorder).Children(func() {
-		s.sessionRow(c, space)
+	ui.Row(c).FillWidth().Padding(1, 6, 4, 6).Children(func() {
+		ui.Box(c).Width(15)
+		ui.Column(c).Grow(1).Gap(1).
+			BorderWidth(0, 0, 0, 1).BorderColor(colBorder).Children(func() {
+			s.sessionRow(c, space)
+		})
 	})
 }
 
@@ -219,7 +231,6 @@ func (s *Shell) sessionRow(c *ui.Context, space Space) {
 		statusLight(c, space.State)
 		ui.Text(c, title).FontSize(11.5).TextColor(colText).Grow(1).SingleLine()
 		agentIcon(c, space.Harness)
-		ui.Icon(c, Glyph("pencil")).Size(11, 11).TextColor(colTertiary)
 	})
 	if b.Clicked() {
 		s.SetActiveSpace(space.ID)
