@@ -109,3 +109,29 @@ func TestSeedDoesNotDuplicateOrMoveBack(t *testing.T) {
 		t.Fatalf("texts %q missing new snapshot", tt.Texts())
 	}
 }
+
+func TestSeedInterleavesToolsByTimestamp(t *testing.T) {
+	t1 := time.Unix(10, 0)
+	t2 := time.Unix(20, 0)
+	t3 := time.Unix(30, 0)
+	textUser, textAssistant := "run it", "done"
+	snapshot := protocol.SessionSnapshot{
+		Seq: 3,
+		Messages: []protocol.Message{
+			{Id: "u", SessionId: "s", Role: protocol.MessageRoleUser, CreatedAt: t1,
+				Parts: []protocol.MessagePart{{Id: "u1", Type: protocol.MessagePartTypeText, Text: &textUser}}},
+			{Id: "a", SessionId: "s", Role: protocol.MessageRoleAssistant, CreatedAt: t3,
+				Parts: []protocol.MessagePart{{Id: "a1", Type: protocol.MessagePartTypeText, Text: &textAssistant}}},
+		},
+		Tools: []protocol.Tool{{
+			Id: "tool", SessionId: "s", Name: "bash", Status: protocol.ToolStatusCompleted, StartedAt: t2,
+		}},
+	}
+	entries := snapshotEntries(snapshot)
+	if len(entries) != 3 {
+		t.Fatalf("entries = %d, want 3: %+v", len(entries), entries)
+	}
+	if entries[0].kind != entryUser || entries[1].kind != entryTool || entries[2].kind != entryAssistant {
+		t.Fatalf("order = %v, %v, %v; want user, tool, assistant", entries[0].kind, entries[1].kind, entries[2].kind)
+	}
+}

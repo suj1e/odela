@@ -1,6 +1,9 @@
 package chat
 
 import (
+	"sort"
+	"time"
+
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 )
 
@@ -26,7 +29,15 @@ func (p *Pane) Seed(snapshot protocol.SessionSnapshot) bool {
 }
 
 func snapshotEntries(snapshot protocol.SessionSnapshot) []entry {
-	entries := make([]entry, 0, len(snapshot.Messages)+len(snapshot.Tools)+len(snapshot.UiRequests))
+	type timed struct {
+		entry
+		at    time.Time
+		order int
+	}
+	timedEntries := make([]timed, 0, len(snapshot.Messages)+len(snapshot.Tools))
+	add := func(e entry, at time.Time) {
+		timedEntries = append(timedEntries, timed{entry: e, at: at, order: len(timedEntries)})
+	}
 	for _, message := range snapshot.Messages {
 		if message.Role != protocol.MessageRoleUser && message.Role != protocol.MessageRoleAssistant {
 			// System and turn-status messages are not transcript rows.
@@ -34,9 +45,7 @@ func snapshotEntries(snapshot protocol.SessionSnapshot) []entry {
 		}
 		text, thinking := messageParts(message)
 		if message.Role == protocol.MessageRoleAssistant && thinking != "" {
-			entries = append(entries, entry{
-				kind: entryThinking, text: thinking, at: message.CreatedAt,
-			})
+			add(entry{kind: entryThinking, text: thinking, at: message.CreatedAt}, message.CreatedAt)
 		}
 		if text == "" {
 			continue
@@ -45,25 +54,35 @@ func snapshotEntries(snapshot protocol.SessionSnapshot) []entry {
 		if message.Role == protocol.MessageRoleUser {
 			kind = entryUser
 		}
-		entries = append(entries, entry{kind: kind, text: text, at: message.CreatedAt})
+		add(entry{kind: kind, text: text, at: message.CreatedAt}, message.CreatedAt)
 	}
 	for _, tool := range snapshot.Tools {
 		at := tool.StartedAt
-		if tool.CompletedAt != nil {
-			at = *tool.CompletedAt
+		if at.IsZero() {
+			at = time.Now()
 		}
 		detail := ""
 		if tool.Error != nil {
 			detail = tool.Error.Message
 		}
-		entries = append(entries, entry{
+		add(entry{
 			kind:       entryTool,
 			toolID:     tool.Id,
 			toolName:   tool.Name,
 			toolStatus: string(tool.Status),
 			detail:     detail,
 			at:         at,
-		})
+		}, at)
+	}
+	sort.SliceStable(timedEntries, func(i, j int) bool {
+		if timedEntries[i].at.Equal(timedEntries[j].at) {
+			return timedEntries[i].order < timedEntries[j].order
+		}
+		return timedEntries[i].at.Before(timedEntries[j].at)
+	})
+	entries := make([]entry, 0, len(timedEntries))
+	for _, item := range timedEntries {
+		entries = append(entries, item.entry)
 	}
 	if len(entries) > 200 {
 		entries = entries[len(entries)-200:]
