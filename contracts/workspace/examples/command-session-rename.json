@@ -1,3 +1,7 @@
 {
-  "$ref": "./schemas/command-session-rename.json"
+  "id": "cmd_8",
+  "type": "session.rename",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "title": "Sidebar layout"
 }
