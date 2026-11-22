@@ -88,10 +88,13 @@ func (p *Pane) Jobs() []activity.Job {
 		if !ok {
 			continue
 		}
-		if subagent, ok := live[job.ID]; ok && terminalSubagent(subagent.Status) {
-			// OMP keeps details.async at "running" after a task settles;
-			// the live subagent registry is authoritative.
-			continue
+		if isTaskJob(e) {
+			subagent, liveJob := live[job.ID]
+			if !liveJob || terminalSubagent(subagent.Status) {
+				// A task job without a live child is a stale cache entry after a
+				// core restart; the live subagent stream is its only authority.
+				continue
+			}
 		}
 		out = append(out, job)
 	}
@@ -185,4 +188,16 @@ func derefString(value *string) string {
 		return ""
 	}
 	return *value
+}
+
+func isTaskJob(e entry) bool {
+	if e.toolResult == nil {
+		return false
+	}
+	details, ok := e.toolResult["details"].(map[string]interface{})
+	if !ok {
+		return false
+	}
+	async, ok := details["async"].(map[string]interface{})
+	return ok && stringValue(async, "type") == "task"
 }

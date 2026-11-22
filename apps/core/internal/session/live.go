@@ -98,6 +98,16 @@ func (s *liveSession) restore(cache transcriptCache) {
 			s.tools[i].CompletedAt = &now
 		}
 	}
+	if cache.Subagents != nil {
+		s.subagents = append([]protocol.Subagent(nil), cache.Subagents...)
+		now := time.Now().UTC()
+		for i := range s.subagents {
+			if s.subagents[i].Status == protocol.SubagentStatusRunning || s.subagents[i].Status == protocol.SubagentStatusPending {
+				s.subagents[i].Status = protocol.SubagentStatusAborted
+				s.subagents[i].UpdatedAt = now
+			}
+		}
+	}
 	// Pending UI belongs to a live harness process. A restarted core cannot
 	// answer the old process's approvals, so never restore them.
 	if cache.State != nil {
@@ -264,6 +274,7 @@ func (s *liveSession) cacheLocked() transcriptCache {
 	return transcriptCache{
 		Messages:   append([]protocol.Message(nil), s.messages...),
 		Tools:      append([]protocol.Tool(nil), s.tools...),
+		Subagents:  append([]protocol.Subagent(nil), s.subagents...),
 		UiRequests: append([]protocol.UiRequest(nil), s.uiRequests...),
 		State:      s.state,
 		LastSeq:    s.seq,

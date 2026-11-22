@@ -16,6 +16,7 @@ import (
 type transcriptCache struct {
 	Messages   []protocol.Message     `json:"messages"`
 	Tools      []protocol.Tool        `json:"tools"`
+	Subagents  []protocol.Subagent    `json:"subagents,omitempty"`
 	UiRequests []protocol.UiRequest   `json:"uiRequests"`
 	State      *protocol.SessionState `json:"state,omitempty"`
 	LastSeq    int                    `json:"lastSeq"`
@@ -95,6 +96,7 @@ func cachesTranscript(event protocol.Event) bool {
 		string(protocol.EventTypeToolCompleted),
 		string(protocol.EventTypeUiRequested),
 		string(protocol.EventTypeUiResolved),
+		string(protocol.EventTypeSubagentUpdated),
 		string(protocol.EventTypeTurnSettled),
 		string(protocol.EventTypeSessionSettled),
 		string(protocol.EventTypeError):
