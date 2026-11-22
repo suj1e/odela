@@ -28,20 +28,19 @@ type Pane struct {
 	title     string
 	sessionID string
 
-	prompt          string
-	history         []string
-	historyIndex    int
-	historyDraft    string
-	lastEscape      time.Time
-	prediction      string
-	predictionText  string
-	predictionInput string
-	predictSeq      uint64
-	entries         []entry
-	streamText      int
-	streamThinking  int
-	turnActive      bool
-	lastSeq         int
+	prompt         string
+	history        []string
+	historyIndex   int
+	historyDraft   string
+	lastEscape     time.Time
+	prediction     string
+	predictionText string
+	predictSeq     uint64
+	entries        []entry
+	streamText     int
+	streamThinking int
+	turnActive     bool
+	lastSeq        int
 
 	meta        Meta
 	invalidate  func()
