@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-session-approval.json",
+  "title": "CommandSessionApproval",
+  "description": "Change the harness approval policy for a session.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "mode"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "type": {"type": "string", "enum": ["session.approval"], "x-enum-varnames": ["CommandTypeSessionApproval"]},
+    "protocolVersion": {"$ref": "protocol-version.json"},
+    "sessionId": {"type": "string", "minLength": 1},
+    "mode": {"type": "string", "minLength": 1}
+  }
+}

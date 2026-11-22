@@ -42,6 +42,9 @@
       "type": "integer",
       "minimum": 0
     },
+    "approvalMode": {
+      "type": "string"
+    },
     "nativeSessionFile": {
       "type": "string",
       "description": "Harness-native session file used for resume. Null when the harness keeps no file."

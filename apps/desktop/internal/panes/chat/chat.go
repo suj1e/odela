@@ -40,6 +40,7 @@ type Pane struct {
 	alert       func(Alert)
 	status      func(Status)
 	onTitle     func(string)
+	onApproval  func(string)
 	autoApprove bool
 	stop        chan struct{}
 	done        chan struct{}
@@ -113,8 +114,25 @@ func (p *Pane) SetTitleHandler(fn func(string)) {
 	p.mu.Unlock()
 }
 
+// SetApprovalHandler installs the callback for a successfully changed
+// per-session approval mode.
+func (p *Pane) SetApprovalHandler(fn func(string)) {
+	p.mu.Lock()
+	p.onApproval = fn
+	p.mu.Unlock()
+}
+
+func (p *Pane) notifyApproval(mode string) {
+	p.mu.Lock()
+	fn := p.onApproval
+	p.mu.Unlock()
+	if fn != nil {
+		fn(mode)
+	}
+}
+
 // SetAutoApprove answers approval requests affirmatively without showing the
-// card. It is controlled by Settings > General and defaults to off.
+// card. It is used as a safety net for an already yolo-configured session.
 func (p *Pane) SetAutoApprove(on bool) {
 	p.mu.Lock()
 	p.autoApprove = on
@@ -162,6 +180,8 @@ type Meta struct {
 	Branch         string
 	Model          string
 	Thinking       string
+	Harness        string
+	ApprovalMode   string
 	ContextTokens  int
 	ContextWindow  int
 	ContextPercent float32

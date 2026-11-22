@@ -138,7 +138,17 @@ func (s *liveSession) attach(process harness.Process, history []protocol.Message
 }
 
 func (s *liveSession) detach() {
+	s.detachProcess(nil)
+}
+
+// detachProcess clears the process only when it is still the one that ended.
+// A restarted harness must not be detached by its predecessor's pump.
+func (s *liveSession) detachProcess(process harness.Process) {
 	s.mu.Lock()
+	if process != nil && s.process != process {
+		s.mu.Unlock()
+		return
+	}
 	s.process = nil
 	s.record.Status = protocol.SessionStatusDisconnected
 	record := s.record

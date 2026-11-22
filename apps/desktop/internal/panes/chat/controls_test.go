@@ -210,3 +210,17 @@ func TestClickSendAndEmptyDraft(t *testing.T) {
 		t.Fatalf("draft = %q, want cleared", pane.prompt)
 	}
 }
+
+func TestPermissionModeCommand(t *testing.T) {
+	core := &captureClient{}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	pane.setApproval("yolo")
+	value, err := core.last(t).AsCommandSessionApproval()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value.Mode != "yolo" || value.SessionId != "session-1" {
+		t.Fatalf("approval command = %+v", value)
+	}
+}

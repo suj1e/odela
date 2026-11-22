@@ -1,0 +1,7 @@
+{
+  "id": "cmd_9",
+  "type": "session.approval",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "mode": "always-ask"
+}

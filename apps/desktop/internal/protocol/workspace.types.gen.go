@@ -56,6 +56,21 @@ func (e CommandPromptType) Valid() bool {
 	}
 }
 
+// Defines values for CommandSessionApprovalType.
+const (
+	CommandTypeSessionApproval CommandSessionApprovalType = "session.approval"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionApprovalType enum.
+func (e CommandSessionApprovalType) Valid() bool {
+	switch e {
+	case CommandTypeSessionApproval:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandSessionGetType.
 const (
 	CommandTypeSessionGet CommandSessionGetType = "session.get"
@@ -728,6 +743,20 @@ type CommandPrompt struct {
 // CommandPromptType defines model for CommandPrompt.Type.
 type CommandPromptType string
 
+// CommandSessionApproval Change the harness approval policy for a session.
+type CommandSessionApproval struct {
+	Id   string `json:"id"`
+	Mode string `json:"mode"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion            `json:"protocolVersion"`
+	SessionId       string                     `json:"sessionId"`
+	Type            CommandSessionApprovalType `json:"type"`
+}
+
+// CommandSessionApprovalType defines model for CommandSessionApproval.Type.
+type CommandSessionApprovalType string
+
 // CommandSessionGet Get one session and its snapshot.
 type CommandSessionGet struct {
 	Id string `json:"id"`
@@ -1118,8 +1147,9 @@ type Response struct {
 
 // Session Session record owned by core.
 type Session struct {
-	CreatedAt time.Time `json:"createdAt"`
-	Cwd       string    `json:"cwd"`
+	ApprovalMode *string   `json:"approvalMode,omitempty"`
+	CreatedAt    time.Time `json:"createdAt"`
+	Cwd          string    `json:"cwd"`
 
 	// HarnessId Harness adapter identifier. New adapters are additive.
 	HarnessId HarnessId `json:"harnessId"`
@@ -1411,6 +1441,40 @@ func (t *Command) MergeCommandSessionRename(v CommandSessionRename) error {
 	return err
 }
 
+// AsCommandSessionApproval returns the union data inside the Command as a CommandSessionApproval
+func (t Command) AsCommandSessionApproval() (CommandSessionApproval, error) {
+	var body CommandSessionApproval
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSessionApproval overwrites any union data inside the Command as the provided CommandSessionApproval
+func (t *Command) FromCommandSessionApproval(v CommandSessionApproval) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.approval"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSessionApproval performs a merge with any union data inside the Command, using the provided CommandSessionApproval
+func (t *Command) MergeCommandSessionApproval(v CommandSessionApproval) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.approval"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCommandPrompt returns the union data inside the Command as a CommandPrompt
 func (t Command) AsCommandPrompt() (CommandPrompt, error) {
 	var body CommandPrompt
@@ -1601,6 +1665,8 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandModelSet()
 	case "prompt":
 		return t.AsCommandPrompt()
+	case "session.approval":
+		return t.AsCommandSessionApproval()
 	case "session.get":
 		return t.AsCommandSessionGet()
 	case "session.list":

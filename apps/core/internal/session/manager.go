@@ -260,6 +260,31 @@ func (m *Manager) Respond(ctx context.Context, cmd protocol.CommandUiResponse) e
 	return live.send(ctx, commandOf(cmd))
 }
 
+// SetApproval changes the approval policy. OMP reads it when its process
+// starts, so an already-running process is replaced with a resumed one.
+func (m *Manager) SetApproval(ctx context.Context, cmd protocol.CommandSessionApproval) error {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return err
+	}
+	live.mu.Lock()
+	mode := cmd.Mode
+	live.record.ApprovalMode = &mode
+	record := live.record
+	old := live.process
+	live.process = nil
+	live.mu.Unlock()
+	live.save(record)
+	if old != nil {
+		_ = old.Close(ctx)
+	}
+	if err := m.spawn(ctx, live, mode); err != nil {
+		live.markFailed()
+		return err
+	}
+	return nil
+}
+
 // Rename sets a session display title and forwards it to the harness.
 func (m *Manager) Rename(ctx context.Context, cmd protocol.CommandSessionRename) error {
 	live, err := m.live(cmd.SessionId)

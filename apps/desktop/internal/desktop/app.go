@@ -246,6 +246,9 @@ func New(opts Options) (*App, error) {
 	if handler, ok := app.chat.(interface{ SetTitleHandler(func(string)) }); ok {
 		handler.SetTitleHandler(app.chatTitle)
 	}
+	if handler, ok := app.chat.(interface{ SetApprovalHandler(func(string)) }); ok {
+		handler.SetApprovalHandler(app.chatApproval)
+	}
 	if store, ok := app.chat.(interface{ SetComposerHeight(*float32) }); ok {
 		store.SetComposerHeight(s.ComposerHeightStore())
 	}

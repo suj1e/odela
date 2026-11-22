@@ -27,6 +27,9 @@ func (m *Manager) newRecord(adapter harness.Adapter, cmd protocol.CommandSession
 	if cmd.Model != nil {
 		record.Model = cmd.Model
 	}
+	if cmd.ApprovalMode != nil {
+		record.ApprovalMode = cmd.ApprovalMode
+	}
 	if cmd.Title != nil {
 		record.Title = cmd.Title
 	}
@@ -55,6 +58,9 @@ func (m *Manager) spawn(ctx context.Context, live *liveSession, approvalMode str
 	}
 	if live.record.Model != nil {
 		input.Model = *live.record.Model
+	}
+	if input.ApprovalMode == "" && live.record.ApprovalMode != nil {
+		input.ApprovalMode = *live.record.ApprovalMode
 	}
 	// A harness process outlives the request that started it; only explicit
 	// Close or idle reclamation may stop it.
@@ -85,7 +91,7 @@ func (m *Manager) pump(live *liveSession, process harness.Process) {
 			return
 		case event, ok := <-events:
 			if !ok {
-				m.sessionEnded(live)
+				m.sessionEnded(live, process)
 				return
 			}
 			live.refreshState(process)
@@ -94,11 +100,11 @@ func (m *Manager) pump(live *liveSession, process harness.Process) {
 	}
 }
 
-func (m *Manager) sessionEnded(live *liveSession) {
+func (m *Manager) sessionEnded(live *liveSession, process harness.Process) {
 	if m.closing.Load() {
 		return
 	}
-	live.detach()
+	live.detachProcess(process)
 }
 
 func newID() (string, error) {

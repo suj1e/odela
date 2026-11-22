@@ -166,15 +166,6 @@ func TestAddSpaceModalValidationAndOpen(t *testing.T) {
 	if len(app.spaces) != 1 {
 		t.Fatalf("Add without a folder created a space: %+v", app.spaces)
 	}
-	if err := tt.Click("权限模式"); err != nil {
-		t.Fatalf("open permission mode: %v", err)
-	}
-	tt.Frame()
-	if err := tt.Click("完全访问（YOLO，全部自动批准）"); err != nil {
-		t.Fatalf("choose yolo: %v", err)
-	}
-	tt.Frame()
-
 	if err := tt.Click("选择文件夹…"); err != nil {
 		t.Fatalf("choose folder: %v", err)
 	}
@@ -193,8 +184,8 @@ func TestAddSpaceModalValidationAndOpen(t *testing.T) {
 	if added.SessionID != "added-space" || added.Path != picked || added.Harness != "omp" {
 		t.Fatalf("added = %+v", added)
 	}
-	if added.ApprovalMode != "yolo" || core.lastApproval != "yolo" {
-		t.Fatalf("approval mode = %q/%q, want yolo", added.ApprovalMode, core.lastApproval)
+	if added.ApprovalMode != "always-ask" || core.lastApproval != "always-ask" {
+		t.Fatalf("approval mode = %q/%q, want always-ask", added.ApprovalMode, core.lastApproval)
 	}
 	if core.lastCwd != picked || core.lastHarness != protocol.HarnessIdOmp {
 		t.Fatalf("OpenSession harness=%q cwd=%q", core.lastHarness, core.lastCwd)

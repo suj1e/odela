@@ -109,6 +109,21 @@ func (p *Pane) metaRow(c *ui.Context, meta Meta, active, aborted bool) {
 			p.cycleThinking(meta.Thinking)
 		}
 		ui.Text(c, "·").FontSize(10.5).TextColor(colTertiary)
+		if meta.Harness != "pi" {
+			permission := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(5).
+				AlignItems(ui.Center).Label("Permission mode")
+			permission.Children(func() {
+				ui.Text(c, approvalModeLabel(meta.ApprovalMode)).FontSize(10.5).TextColor(colSecondary)
+			})
+			permission.Menu(func(m *ui.Menu) {
+				for _, option := range approvalModeOptions() {
+					if m.Item(option.label).Chosen() {
+						p.setApproval(option.value)
+					}
+				}
+			})
+			ui.Text(c, "·").FontSize(10.5).TextColor(colTertiary)
+		}
 		ui.Text(c, contextLabel(meta.ContextTokens, meta.ContextWindow, meta.ContextPercent)).
 			FontSize(10.5).TextColor(colTertiary)
 		mic := ui.ButtonBase(c).Size(26, 26).Radius(999).
@@ -171,4 +186,22 @@ func modelLabel(s string) string {
 		return i18n.L("默认模型")
 	}
 	return s
+}
+
+func approvalModeOptions() []struct{ label, value string } {
+	return []struct{ label, value string }{
+		{i18n.L("每次询问"), "always-ask"},
+		{i18n.L("每次询问 + 记住"), "always-ask-cached"},
+		{i18n.L("读写自动"), "write"},
+		{i18n.L("完全访问"), "yolo"},
+	}
+}
+
+func approvalModeLabel(mode string) string {
+	for _, option := range approvalModeOptions() {
+		if option.value == mode {
+			return option.label
+		}
+	}
+	return i18n.L("每次询问")
 }

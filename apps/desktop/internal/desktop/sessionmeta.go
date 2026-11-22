@@ -138,11 +138,25 @@ func (a *App) applySnapshot(snapshot *protocol.SessionSnapshot, root string) {
 	if snapshot != nil {
 		a.updateActiveSpace(info, snapshot, cwd)
 	}
+	approvalMode := ""
+	if snapshot != nil && snapshot.Session.ApprovalMode != nil {
+		approvalMode = *snapshot.Session.ApprovalMode
+	}
+	if approvalMode == "" {
+		if space, ok := a.currentSpace(); ok {
+			approvalMode = space.ApprovalMode
+		}
+	}
+	if approvalMode == "" && info.Harness != "pi" {
+		approvalMode = "always-ask"
+	}
 	meta := chat.Meta{
-		Folder:   info.Folder,
-		Branch:   info.Branch,
-		Model:    info.Model,
-		Thinking: info.Thinking,
+		Folder:       info.Folder,
+		Branch:       info.Branch,
+		Model:        info.Model,
+		Thinking:     info.Thinking,
+		Harness:      info.Harness,
+		ApprovalMode: approvalMode,
 	}
 	if snapshot != nil && snapshot.State != nil && snapshot.State.ContextUsage != nil {
 		meta.ContextTokens = snapshot.State.ContextUsage.Tokens

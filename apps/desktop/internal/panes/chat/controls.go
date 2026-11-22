@@ -174,6 +174,43 @@ func (p *Pane) setModel(model string) {
 	p.requestFrame()
 }
 
+// setApproval changes the harness approval policy at runtime. OMP restarts
+// its process against the same native session so the new mode takes effect.
+func (p *Pane) setApproval(mode string) {
+	p.mu.Lock()
+	p.nextCommand++
+	id := fmt.Sprintf("approval-%d", p.nextCommand)
+	sessionID := p.sessionID
+	client := p.client
+	p.mu.Unlock()
+	if mode == "" || client == nil {
+		return
+	}
+	command := protocol.CommandSessionApproval{
+		Id: id, Mode: mode, ProtocolVersion: protocol.V1,
+		SessionId: sessionID, Type: protocol.CommandTypeSessionApproval,
+	}
+	var cmd protocol.Command
+	err := cmd.FromCommandSessionApproval(command)
+	if err == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		err = client.Send(ctx, cmd)
+		cancel()
+	}
+	if err != nil {
+		p.mu.Lock()
+		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("%s%v", i18n.L("设置权限失败："), err), at: time.Now()})
+		p.mu.Unlock()
+		p.requestFrame()
+		return
+	}
+	p.mu.Lock()
+	p.meta.ApprovalMode = mode
+	p.mu.Unlock()
+	p.notifyApproval(mode)
+	p.requestFrame()
+}
+
 func contextLabel(tokens, window int, percent float32) string {
 	if window <= 0 {
 		return "—"
