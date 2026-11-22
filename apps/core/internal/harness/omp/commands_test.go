@@ -83,3 +83,38 @@ func waitFrameType(t *testing.T, outbound <-chan json.RawMessage, want string) m
 	t.Fatalf("no %s frame", want)
 	return nil
 }
+
+func TestConfirmUIResponseUsesConfirmed(t *testing.T) {
+	lines := loadFixture(t, "omp-19.0.1-rpc-ui-session.jsonl")
+	process, _, outbound := newTestProcess(t, lines[0].Frame)
+
+	var answer protocol.UiAnswer
+	if err := answer.FromUiAnswer1(protocol.UiAnswer1{Confirmed: false}); err != nil {
+		t.Fatal(err)
+	}
+	var command protocol.Command
+	if err := command.FromCommandUiResponse(protocol.CommandUiResponse{
+		Id:              "ui-response-1",
+		ProtocolVersion: protocol.V1,
+		SessionId:       "s-test",
+		RequestId:       "ui-1",
+		Action:          protocol.UiResponseActionSubmit,
+		Answer:          &answer,
+		Type:            protocol.CommandTypeUiResponse,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := process.Send(context.Background(), command); err != nil {
+		t.Fatal(err)
+	}
+	frame := waitFrameType(t, outbound, "extension_ui_response")
+	if frame["type"] != "extension_ui_response" || frame["id"] != "ui-1" {
+		t.Fatalf("UI response frame = %v", frame)
+	}
+	if frame["confirmed"] != false {
+		t.Fatalf("confirmed = %v, want false", frame["confirmed"])
+	}
+	if _, ok := frame["value"]; ok {
+		t.Fatalf("confirm response carried value: %v", frame)
+	}
+}

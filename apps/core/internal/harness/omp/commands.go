@@ -110,32 +110,56 @@ func (p *Process) sendAbort(cmd protocol.CommandAbort) error {
 
 func (p *Process) sendUIResponse(cmd protocol.CommandUiResponse) error {
 	p.mu.Lock()
-	_, pending := p.pending[cmd.RequestId]
 	delete(p.pending, cmd.RequestId)
 	p.mu.Unlock()
 
 	answer, value := uiAnswer(cmd)
-	if pending {
-		resolution := protocol.UiResolutionAnswered
-		var payload *map[string]interface{}
-		if cmd.Action == protocol.UiResponseActionCancel {
-			resolution = protocol.UiResolutionCancelled
-			answer = map[string]interface{}{"cancelled": true}
-			value = map[string]interface{}{"cancelled": true}
-		}
-		if answer != nil {
-			payload = &answer
-		}
-		p.emit(protocol.EventUiResolved{
-			ProtocolVersion: protocol.V1,
-			SessionId:       p.sessionID,
-			RequestId:       cmd.RequestId,
-			Resolution:      resolution,
-			Answer:          payload,
-			Type:            protocol.EventTypeUiResolved,
-		})
+	resolution := protocol.UiResolutionAnswered
+	var payload *map[string]interface{}
+	if cmd.Action == protocol.UiResponseActionCancel {
+		resolution = protocol.UiResolutionCancelled
+		answer = map[string]interface{}{"cancelled": true}
+		value = map[string]interface{}{"cancelled": true}
 	}
-	return p.write(outUiResponse{Type: "extension_ui_response", Id: cmd.RequestId, Value: value})
+	if answer != nil {
+		payload = &answer
+	}
+	// Answer the client even when the harness no longer remembers the request:
+	// a cached card must not stay "submitted" forever. The harness write below
+	// is still best-effort and harmless after its own timeout.
+	p.emit(protocol.EventUiResolved{
+		ProtocolVersion: protocol.V1,
+		SessionId:       p.sessionID,
+		RequestId:       cmd.RequestId,
+		Resolution:      resolution,
+		Answer:          payload,
+		Type:            protocol.EventTypeUiResolved,
+	})
+	return p.write(uiResponseFrame(cmd, answer, value))
+}
+
+// uiResponseFrame keeps OMP's payload variants distinct: confirm expects
+// `confirmed`, cancellation expects `cancelled`, and value dialogs expect
+// `value`. Sending a boolean as `value` leaves an approval pending forever.
+func uiResponseFrame(cmd protocol.CommandUiResponse, answer map[string]interface{}, value interface{}) outUiResponse {
+	frame := outUiResponse{Type: "extension_ui_response", Id: cmd.RequestId}
+	if cmd.Action == protocol.UiResponseActionCancel {
+		cancelled := true
+		frame.Cancelled = &cancelled
+		return frame
+	}
+	if answer != nil {
+		if confirmed, ok := answer["confirmed"].(bool); ok {
+			frame.Confirmed = &confirmed
+			return frame
+		}
+		if cancelled, ok := answer["cancelled"].(bool); ok && cancelled {
+			frame.Cancelled = &cancelled
+			return frame
+		}
+	}
+	frame.Value = value
+	return frame
 }
 
 // uiAnswer normalizes the generated UiAnswer union into the shape OMP expects

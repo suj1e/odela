@@ -88,9 +88,8 @@ func (s *liveSession) restore(cache transcriptCache) {
 	if cache.Tools != nil {
 		s.tools = append([]protocol.Tool(nil), cache.Tools...)
 	}
-	if cache.UiRequests != nil {
-		s.uiRequests = append([]protocol.UiRequest(nil), cache.UiRequests...)
-	}
+	// Pending UI belongs to a live harness process. A restarted core cannot
+	// answer the old process's approvals, so never restore them.
 	if cache.State != nil {
 		s.state = cache.State
 	}
@@ -123,6 +122,7 @@ func (s *liveSession) processInstance() harness.Process {
 }
 
 func (s *liveSession) attach(process harness.Process, history []protocol.Message) {
+	s.cancelPendingUI()
 	s.mu.Lock()
 	s.process = process
 	s.record.Status = protocol.SessionStatusIdle
@@ -157,6 +157,37 @@ func (s *liveSession) detachProcess(process harness.Process) {
 	s.mu.Unlock()
 	if !deleted {
 		s.save(record)
+		s.cancelPendingUI()
+	}
+}
+
+// cancelPendingUI resolves requests owned by a harness process that is gone.
+// Without it a cached approval outlives the process and can never be answered.
+func (s *liveSession) cancelPendingUI() {
+	s.mu.Lock()
+	requests := append([]protocol.UiRequest(nil), s.uiRequests...)
+	if len(requests) == 0 {
+		s.mu.Unlock()
+		return
+	}
+	s.uiRequests = nil
+	cache := s.cacheLocked()
+	s.mu.Unlock()
+	if s.persistTranscript != nil {
+		s.persistTranscript(cache)
+	}
+	for _, req := range requests {
+		var event protocol.Event
+		if err := event.FromEventUiResolved(protocol.EventUiResolved{
+			ProtocolVersion: protocol.V1,
+			SessionId:       s.record.Id,
+			RequestId:       req.Id,
+			Resolution:      protocol.UiResolutionCancelled,
+			Type:            protocol.EventTypeUiResolved,
+		}); err != nil {
+			continue
+		}
+		s.consume(event)
 	}
 }
 

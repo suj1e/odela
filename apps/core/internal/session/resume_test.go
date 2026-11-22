@@ -134,3 +134,27 @@ func TestRestartSnapshotFromTranscriptCache(t *testing.T) {
 		t.Fatalf("transcript mode = %o, want 600", mode)
 	}
 }
+
+func TestRestartDropsPendingApprovals(t *testing.T) {
+	stateDir := t.TempDir()
+	first := newManager(t, stateDir)
+	record := openFake(t, first, t.TempDir())
+
+	prompt(t, first, record.Id, "prompt-1")
+	waitFor(t, func() bool {
+		snapshot, ok := first.Snapshot(record.Id)
+		return ok && len(snapshot.UiRequests) > 0
+	})
+	if err := first.Close(); err != nil {
+		t.Fatalf("close first manager: %v", err)
+	}
+
+	second := newManager(t, stateDir)
+	after, ok := second.Snapshot(record.Id)
+	if !ok {
+		t.Fatal("snapshot missing after restart")
+	}
+	if len(after.UiRequests) != 0 {
+		t.Fatalf("restored pending UI = %d, want 0", len(after.UiRequests))
+	}
+}

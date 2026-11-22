@@ -117,9 +117,11 @@ type outAbort struct {
 }
 
 type outUiResponse struct {
-	Type  string      `json:"type"`
-	Id    string      `json:"id"`
-	Value interface{} `json:"value"`
+	Type      string      `json:"type"`
+	Id        string      `json:"id"`
+	Value     interface{} `json:"value,omitempty"`
+	Confirmed *bool       `json:"confirmed,omitempty"`
+	Cancelled *bool       `json:"cancelled,omitempty"`
 }
 
 type outGetState struct {
