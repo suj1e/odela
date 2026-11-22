@@ -322,7 +322,7 @@ func TestHarnessWelcomeIdentities(t *testing.T) {
 		harness string
 		want    []string
 	}{
-		{"omp", []string{"omp", "oh-my-pi", "OMP"}},
+		{"omp", []string{"omp", "AI CODING AGENT", "OMP"}},
 		{"pi", []string{"pi", "minimal coding agent", "Pi"}},
 	}
 	for _, tc := range cases {
