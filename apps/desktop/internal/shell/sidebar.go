@@ -2,6 +2,7 @@ package shell
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -82,15 +83,52 @@ func (s *Shell) spaces(c *ui.Context) {
 		ui.Scroll(c).Grow(1).FillWidth().Children(func() {
 			ui.Column(c).FillWidth().Padding(0, 8, 8, 8).Children(func() {
 				s.spacesHeader(c)
-				if len(s.Spaces) == 0 {
+				groups := s.folderGroups()
+				if len(groups) == 0 {
 					ui.Text(c, i18n.L("还没有空间")).FontSize(11).TextColor(colTertiary).Padding(10, 8)
 				}
-				for _, space := range s.Spaces {
-					s.spaceGroup(c, space)
+				for _, group := range groups {
+					s.folderGroup(c, group)
 				}
 			})
 		})
 	})
+}
+
+type folderGroup struct {
+	Path   string
+	Name   string
+	Spaces []Space
+}
+
+// folderGroups collapses repeated spaces that point at the same folder into
+// one folder row. Each Space remains one core session and stays selectable.
+func (s *Shell) folderGroups() []folderGroup {
+	groups := make([]folderGroup, 0, len(s.Spaces))
+	index := make(map[string]int)
+	for _, space := range s.Spaces {
+		key := ""
+		if space.Path != "" {
+			key = filepath.Clean(space.Path)
+		}
+		if key != "" {
+			if i, ok := index[key]; ok {
+				groups[i].Spaces = append(groups[i].Spaces, space)
+				continue
+			}
+		}
+		name := space.Name
+		if key != "" {
+			if base := filepath.Base(key); base != "." && base != string(filepath.Separator) && base != "" {
+				name = base
+			}
+		}
+		if key != "" {
+			index[key] = len(groups)
+		}
+		groups = append(groups, folderGroup{Path: key, Name: name, Spaces: []Space{space}})
+	}
+	return groups
 }
 
 func (s *Shell) spacesHeader(c *ui.Context) {
@@ -98,7 +136,7 @@ func (s *Shell) spacesHeader(c *ui.Context) {
 		AlignItems(ui.Center).Children(func() {
 		ui.Text(c, "SPACES").FontSize(10).FontWeight(650).TextColor(colTertiary)
 		ui.Box(c).Padding(0, 4).Radius(999).Background(colSelected).Children(func() {
-			ui.Text(c, fmt.Sprintf("%d", len(s.Spaces))).FontSize(9.5).TextColor(colSecondary)
+			ui.Text(c, fmt.Sprintf("%d", len(s.folderGroups()))).FontSize(9.5).TextColor(colSecondary)
 		})
 		ui.Spacer(c).Grow(1)
 		iconButton(c, "plus", "Add space", false, s.OnAddSpace == nil, 24, func() {
@@ -109,19 +147,25 @@ func (s *Shell) spacesHeader(c *ui.Context) {
 	})
 }
 
-func (s *Shell) spaceGroup(c *ui.Context, space Space) {
-	active := space.ID == s.ActiveSpace
+func (s *Shell) folderGroup(c *ui.Context, group folderGroup) {
+	if len(group.Spaces) == 0 {
+		return
+	}
+	open := false
+	for _, space := range group.Spaces {
+		if space.Expanded {
+			open = true
+			break
+		}
+	}
 	row := ui.Row(c).FillWidth().Height(32).Padding(0, 7).Gap(7).
 		Radius(7).AlignItems(ui.Center)
-	if active {
-		row.Background(colSelected)
-	}
 	row.Children(func() {
 		caret := ui.ButtonBase(c).Size(14, 14).Radius(4).
-			AlignItems(ui.Center).Justify(ui.Center).Label("Toggle space " + space.Name)
+			AlignItems(ui.Center).Justify(ui.Center).Label("Toggle space " + group.Name)
 		caret.Children(func() {
 			icon := ui.Icon(c, Glyph("caret")).Size(11, 11).TextColor(colTertiary)
-			if space.Expanded {
+			if open {
 				icon.Rotate(90)
 			}
 		})
@@ -129,61 +173,47 @@ func (s *Shell) spaceGroup(c *ui.Context, space Space) {
 			caret.Background(colHover)
 		}
 		if caret.Clicked() {
-			space.Expanded = !space.Expanded
-			s.UpdateSpace(space)
-			if s.OnSpaceToggle != nil {
-				s.OnSpaceToggle(space.ID, space.Expanded)
-			}
+			s.setFolderOpen(group, !open)
 			c.Invalidate()
 			return
 		}
-		avatar(c, spaceAvatar(space), ui.Hex("#f0d9a8"), ui.Hex("#3a3326"))
-		if s.renaming == space.ID {
-			field := ui.TextInput(c, &s.renameDraft).Grow(1).FontSize(11.5)
-			field.OnSubmit(func() {
-				s.CommitRename(s.renameDraft)
-				c.Invalidate()
-			})
-			if ui.Button(c, i18n.L("保存")).FontSize(9).Clicked() {
-				s.CommitRename(s.renameDraft)
-				c.Invalidate()
-			}
-			return
-		}
+		avatar(c, spaceAvatar(group.Spaces[0]), ui.Hex("#f0d9a8"), ui.Hex("#3a3326"))
 		name := ui.ButtonBase(c).Grow(1).Height(26).Radius(5).
-			AlignItems(ui.Center).Gap(7).Label("Space " + space.Name)
+			AlignItems(ui.Center).Gap(7).Label("Space " + group.Name)
 		name.Children(func() {
-			ui.Text(c, space.Name).FontSize(12).TextColor(colText).Grow(1).SingleLine()
-			if space.SessionID != "" {
-				ui.Text(c, "1").FontSize(9.5).TextColor(colTertiary)
-			}
+			ui.Text(c, group.Name).FontSize(12).TextColor(colText).Grow(1).SingleLine()
+			ui.Text(c, fmt.Sprintf("%d", len(group.Spaces))).FontSize(9.5).TextColor(colTertiary)
 		})
 		if name.Clicked() {
-			s.SetActiveSpace(space.ID)
-			if !space.Expanded {
-				space.Expanded = true
-				s.UpdateSpace(space)
-				if s.OnSpaceToggle != nil {
-					s.OnSpaceToggle(space.ID, true)
-				}
-			}
-			if s.OnSpaceSelect != nil {
-				s.OnSpaceSelect(space.ID)
-			}
+			s.setFolderOpen(group, !open)
 			c.Invalidate()
-		}
-		if ui.ButtonBase(c).Size(20, 20).Radius(5).
-			AlignItems(ui.Center).Justify(ui.Center).Label("Rename " + space.Name).Clicked() {
-			s.BeginRename(space.ID)
-			c.Invalidate()
-		} else {
-			ui.Icon(c, Glyph("pencil")).Size(11, 11).TextColor(colTertiary)
 		}
 	})
-	// The pencil is drawn after the row's children so it sits on its button.
-	if space.Expanded && space.SessionID != "" {
-		s.spaceSession(c, space)
+	if open {
+		s.folderSessions(c, group)
 	}
+}
+
+func (s *Shell) setFolderOpen(group folderGroup, open bool) {
+	for _, space := range group.Spaces {
+		space.Expanded = open
+		s.UpdateSpace(space)
+		if s.OnSpaceToggle != nil {
+			s.OnSpaceToggle(space.ID, open)
+		}
+	}
+}
+
+func (s *Shell) folderSessions(c *ui.Context, group folderGroup) {
+	ui.Row(c).FillWidth().Padding(1, 0, 4, 6).Children(func() {
+		ui.Box(c).Width(6)
+		ui.Column(c).Grow(1).Gap(1).
+			BorderWidth(0, 0, 0, 1).BorderColor(colBorder).Children(func() {
+			for _, space := range group.Spaces {
+				s.sessionRow(c, space)
+			}
+		})
+	})
 }
 
 func avatar(c *ui.Context, letter string, text, background ui.Color) {
@@ -200,18 +230,8 @@ func spaceAvatar(space Space) string {
 	return "O"
 }
 
-func (s *Shell) spaceSession(c *ui.Context, space Space) {
-	ui.Row(c).FillWidth().Padding(1, 0, 4, 6).Children(func() {
-		ui.Box(c).Width(14)
-		ui.Column(c).Grow(1).Gap(1).
-			BorderWidth(0, 0, 0, 1).BorderColor(colBorder).Children(func() {
-			s.sessionRow(c, space)
-		})
-	})
-}
-
-// sessionRow is one real session: status light, title, agent icon. There is
-// never a sample row here; this is a core session only.
+// sessionRow is one real core session under its folder. The status leads,
+// the harness mark sits next to the title, and rename stays on the right.
 func (s *Shell) sessionRow(c *ui.Context, space Space) {
 	active := space.ID == s.ActiveSpace
 	title := strings.TrimSpace(space.Name)
@@ -227,14 +247,42 @@ func (s *Shell) sessionRow(c *ui.Context, space Space) {
 	}
 	b.Children(func() {
 		statusLight(c, space.State)
-		ui.Text(c, title).FontSize(11.5).TextColor(colText).Grow(1).SingleLine()
 		agentIcon(c, space.Harness)
+		if s.renaming == space.ID {
+			field := ui.TextInput(c, &s.renameDraft).Grow(1).FontSize(11.5)
+			field.OnSubmit(func() {
+				s.CommitRename(s.renameDraft)
+				c.Invalidate()
+			})
+			if ui.Button(c, i18n.L("保存")).FontSize(9).Clicked() {
+				s.CommitRename(s.renameDraft)
+				c.Invalidate()
+			}
+			return
+		}
+		ui.Text(c, title).FontSize(11.5).TextColor(colText).Grow(1).SingleLine()
+		s.renameButton(c, space)
 	})
 	if b.Clicked() {
 		s.SetActiveSpace(space.ID)
 		if s.OnSpaceSelect != nil {
 			s.OnSpaceSelect(space.ID)
 		}
+		c.Invalidate()
+	}
+}
+
+func (s *Shell) renameButton(c *ui.Context, space Space) {
+	b := ui.ButtonBase(c).Size(20, 20).Radius(5).
+		AlignItems(ui.Center).Justify(ui.Center).Label("Rename " + space.Name)
+	b.Children(func() {
+		ui.Icon(c, Glyph("pencil")).Size(11, 11).TextColor(colTertiary)
+	})
+	if b.Hovered() {
+		b.Background(colHover)
+	}
+	if b.Clicked() {
+		s.BeginRename(space.ID)
 		c.Invalidate()
 	}
 }
@@ -293,8 +341,21 @@ func (s *Shell) agentGroup(c *ui.Context, state SessionState) {
 		}
 		b.Children(func() {
 			statusLight(c, space.State)
-			ui.Text(c, space.Name).FontSize(11.5).TextColor(colSecondary).Grow(1).SingleLine()
 			agentIcon(c, space.Harness)
+			if s.renaming == space.ID {
+				field := ui.TextInput(c, &s.renameDraft).Grow(1).FontSize(11.5)
+				field.OnSubmit(func() {
+					s.CommitRename(s.renameDraft)
+					c.Invalidate()
+				})
+				if ui.Button(c, i18n.L("保存")).FontSize(9).Clicked() {
+					s.CommitRename(s.renameDraft)
+					c.Invalidate()
+				}
+				return
+			}
+			ui.Text(c, space.Name).FontSize(11.5).TextColor(colSecondary).Grow(1).SingleLine()
+			s.renameButton(c, space)
 		})
 		if b.Clicked() {
 			s.SetActiveSpace(space.ID)

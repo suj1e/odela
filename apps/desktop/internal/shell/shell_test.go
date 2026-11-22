@@ -264,7 +264,7 @@ func TestMultipleSpacesSwitchExpandAndRename(t *testing.T) {
 	s := New(nil)
 	s.SetSpaces([]Space{
 		{ID: "s1", Name: "odela", Path: "/tmp/odela", Harness: "omp", SessionID: "a", State: SessionWorking, Expanded: true},
-		{ID: "s2", Name: "buddy", Path: "/tmp/buddy", Harness: "pi", SessionID: "b", State: SessionDone},
+		{ID: "s2", Name: "buddy", Path: "/tmp/buddy", Harness: "pi", SessionID: "b", State: SessionDone, Expanded: true},
 	}, "s1")
 	var selected, toggled, renamed string
 	s.OnSpaceSelect = func(id string) { selected = id }
@@ -281,7 +281,7 @@ func TestMultipleSpacesSwitchExpandAndRename(t *testing.T) {
 	if !tt.HasText("odela") || !tt.HasText("buddy") {
 		t.Fatalf("spaces missing: %q", tt.Texts())
 	}
-	if err := tt.Click("Space buddy"); err != nil {
+	if err := tt.Click("Session buddy s2"); err != nil {
 		t.Fatalf("select buddy: %v", err)
 	}
 	tt.Frame()
@@ -375,5 +375,32 @@ func TestRailSectionRestoresExpandedSidebar(t *testing.T) {
 	}
 	if s.SidebarPercent != 31 {
 		t.Fatalf("restored width = %v, want 31", s.SidebarPercent)
+	}
+}
+
+func TestSpacesWithSameFolderShareOneGroup(t *testing.T) {
+	s := New(nil)
+	s.SetSpaces([]Space{
+		{ID: "s1", Name: "one", Path: "/tmp/testoo", Harness: "omp", SessionID: "a", Expanded: true},
+		{ID: "s2", Name: "two", Path: "/tmp/testoo", Harness: "omp", SessionID: "b", Expanded: true},
+		{ID: "s3", Name: "three", Path: "/tmp/testoo", Harness: "omp", SessionID: "c", Expanded: true},
+		{ID: "s4", Name: "other", Path: "/tmp/other", Harness: "omp", SessionID: "d", Expanded: true},
+	}, "s1")
+	tt := ui.NewTester(s.View, 1200, 800)
+	texts := strings.Join(tt.Texts(), " ")
+	if strings.Count(texts, "Space testoo") != 1 {
+		t.Fatalf("testoo folder not grouped: %q", texts)
+	}
+	for _, name := range []string{"one", "two", "three", "other"} {
+		if !tt.HasText("Rename " + name) {
+			t.Fatalf("session %q has no rename control: %q", name, texts)
+		}
+	}
+	if err := tt.Click("Toggle space testoo"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if tt.HasText("Rename one") {
+		t.Fatalf("session stayed visible after folding: %q", tt.Texts())
 	}
 }
