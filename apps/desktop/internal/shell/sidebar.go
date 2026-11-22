@@ -191,6 +191,13 @@ func (s *Shell) folderGroup(c *ui.Context, group folderGroup) {
 			s.setFolderOpen(group, !open)
 			c.Invalidate()
 		}
+		if s.OnSpacesRemove != nil {
+			ids := make([]string, 0, len(group.Spaces))
+			for _, space := range group.Spaces {
+				ids = append(ids, space.ID)
+			}
+			s.removeButton(c, "Remove folder "+group.Name, ids, "Remove folder "+group.Name)
+		}
 	})
 	if open {
 		s.folderSessions(c, group)
@@ -264,6 +271,9 @@ func (s *Shell) sessionRow(c *ui.Context, space Space) {
 			return
 		}
 		ui.Text(c, title).FontSize(11.5).TextColor(colText).Grow(1).SingleLine()
+		if s.OnSpacesRemove != nil {
+			s.removeButton(c, "Remove session "+title, []string{space.ID}, "Remove session "+title)
+		}
 		s.renameButton(c, space)
 	})
 	if b.Clicked() {
@@ -439,4 +449,19 @@ func (s *Shell) expandSidebar() {
 	// The first rebuild still contains the rail's intrinsic width; don't
 	// let that transient split value overwrite the remembered share.
 	s.skipSidebarSync = true
+}
+
+func (s *Shell) removeButton(c *ui.Context, label string, ids []string, accessible string) {
+	b := ui.ButtonBase(c).Size(20, 20).Radius(5).
+		AlignItems(ui.Center).Justify(ui.Center).Label(accessible)
+	b.Children(func() {
+		ui.Icon(c, Glyph("x")).Size(10, 10).TextColor(colTertiary)
+	})
+	if b.Hovered() {
+		b.Background(colHover)
+	}
+	if b.Clicked() && s.OnSpacesRemove != nil {
+		s.OnSpacesRemove(ids, label)
+		c.Invalidate()
+	}
 }

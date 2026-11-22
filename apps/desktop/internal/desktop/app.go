@@ -106,9 +106,11 @@ type App struct {
 	showAddSpace bool
 	addPath      string
 	addHarness   int
-	addApproval  string
 	addErr       string
 	adding       bool
+	showRemove   bool
+	removeIDs    []string
+	removeLabel  string
 
 	opts Options
 
@@ -238,6 +240,7 @@ func New(opts Options) (*App, error) {
 		}
 		app.saveSpaces()
 	}
+	s.OnSpacesRemove = app.promptRemove
 	s.OnAddSpace = app.openAddSpace
 	s.SetSpaces(app.spaces, app.activeSpace)
 
@@ -312,6 +315,7 @@ func (a *App) View(c *ui.Context) {
 		a.shell.View(c)
 		a.settingsView(c)
 		a.addSpaceView(c)
+		a.removeView(c)
 	})
 }
 

@@ -280,14 +280,7 @@ func (a *App) addSpaceView(c *ui.Context) {
 
 			ui.Column(c).FillWidth().Gap(6).Children(func() {
 				ui.Text(c, "Agent").FontSize(11).Bold().TextColor(t.TextMuted)
-				agent := ui.Segmented(c, &a.addHarness, "OMP", "Pi").Label("Agent 选择")
-				if agent.Changed() {
-					harness := "omp"
-					if a.addHarness == 1 {
-						harness = "pi"
-					}
-					a.addApproval = defaultApproval(harness)
-				}
+				ui.Segmented(c, &a.addHarness, "OMP", "Pi").Label("Agent 选择")
 			})
 
 			if a.addErr != "" {

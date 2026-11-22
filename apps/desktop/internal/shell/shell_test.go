@@ -404,3 +404,27 @@ func TestSpacesWithSameFolderShareOneGroup(t *testing.T) {
 		t.Fatalf("session stayed visible after folding: %q", tt.Texts())
 	}
 }
+
+func TestFolderAndSessionRemoveCallbacks(t *testing.T) {
+	s := New(nil)
+	s.SetSpaces([]Space{
+		{ID: "s1", Name: "one", Path: "/tmp/folder", Harness: "omp", SessionID: "a", Expanded: true},
+		{ID: "s2", Name: "two", Path: "/tmp/folder", Harness: "omp", SessionID: "b", Expanded: true},
+	}, "s1")
+	var got []string
+	s.OnSpacesRemove = func(ids []string, _ string) { got = append(got, ids...) }
+	tt := ui.NewTester(s.View, 1200, 800)
+	if err := tt.Click("Remove session one"); err != nil {
+		t.Fatalf("remove session: %v", err)
+	}
+	if len(got) != 1 || got[0] != "s1" {
+		t.Fatalf("session remove ids = %v", got)
+	}
+	got = nil
+	if err := tt.Click("Remove folder folder"); err != nil {
+		t.Fatalf("remove folder: %v", err)
+	}
+	if len(got) != 2 || got[0] != "s1" || got[1] != "s2" {
+		t.Fatalf("folder remove ids = %v", got)
+	}
+}

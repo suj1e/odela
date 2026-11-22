@@ -81,12 +81,13 @@ type Shell struct {
 	Session SessionInfo
 	// Spaces are the real workspaces shown in the sidebar, and ActiveSpace is
 	// the selected one. SetSpaces replaces both.
-	Spaces        []Space
-	ActiveSpace   string
-	OnSpaceSelect func(id string)
-	OnSpaceToggle func(id string, expanded bool)
-	OnSpaceRename func(id, name string)
-	OnAddSpace    func(c *ui.Context)
+	Spaces         []Space
+	ActiveSpace    string
+	OnSpaceSelect  func(id string)
+	OnSpaceToggle  func(id string, expanded bool)
+	OnSpaceRename  func(id, name string)
+	OnSpacesRemove func(ids []string, label string)
+	OnAddSpace     func(c *ui.Context)
 
 	machineOpen bool
 	screensOpen bool
