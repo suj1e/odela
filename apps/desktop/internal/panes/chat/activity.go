@@ -74,6 +74,10 @@ func convertTaskResults(results []taskResult) []activity.Subagent {
 func (p *Pane) Jobs() []activity.Job {
 	p.mu.Lock()
 	entries := append([]entry(nil), p.entries...)
+	live := make(map[string]protocol.Subagent, len(p.subagents))
+	for id, subagent := range p.subagents {
+		live[id] = subagent
+	}
 	p.mu.Unlock()
 	var out []activity.Job
 	for _, e := range entries {
@@ -81,11 +85,23 @@ func (p *Pane) Jobs() []activity.Job {
 			continue
 		}
 		job, ok := jobRow(e)
-		if ok {
-			out = append(out, job)
+		if !ok {
+			continue
 		}
+		if subagent, ok := live[job.ID]; ok && terminalSubagent(subagent.Status) {
+			// OMP keeps details.async at "running" after a task settles;
+			// the live subagent registry is authoritative.
+			continue
+		}
+		out = append(out, job)
 	}
 	return out
+}
+
+func terminalSubagent(status protocol.SubagentStatus) bool {
+	return status == protocol.SubagentStatusCompleted ||
+		status == protocol.SubagentStatusFailed ||
+		status == protocol.SubagentStatusAborted
 }
 
 func jobRow(e entry) (activity.Job, bool) {
