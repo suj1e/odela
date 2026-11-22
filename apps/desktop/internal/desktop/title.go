@@ -87,6 +87,21 @@ func (a *App) generateTitle(spaceID, sessionID, path, harness, model, prompt str
 }
 
 func generateTitleWith(ctx context.Context, harness, model, dir, prompt string) string {
+	prompts := []string{
+		"Give this coding task a specific 3-6 word title. Use the same language as the user. " +
+			"Reply with only the title; never use the words title, request, session, or instructions.\n\nTask:\n" + prompt,
+		"Summarize the task below as a short noun phrase for a sidebar tab. Reply with only the phrase.\n\n" + prompt,
+	}
+	for _, instruction := range prompts {
+		title := runTitleCommand(ctx, harness, model, dir, instruction)
+		if validTitle(title) {
+			return title
+		}
+	}
+	return ""
+}
+
+func runTitleCommand(ctx context.Context, harness, model, dir, instruction string) string {
 	binary := "omp"
 	args := []string{"-p", "--mode", "json", "--no-session", "--no-tools", "--no-context-files",
 		"--no-skills", "--no-rules", "--no-extensions", "--no-lsp", "--thinking", "off"}
@@ -98,8 +113,6 @@ func generateTitleWith(ctx context.Context, harness, model, dir, prompt string) 
 	if model != "" {
 		args = append(args, "--model", model)
 	}
-	instruction := "Return only a concise 3-6 word title for this coding session, in the language of the user. " +
-		"Do not use quotes, punctuation or a trailing explanation. First user message:\n" + prompt
 	args = append(args, "--", instruction)
 
 	cmd := exec.CommandContext(ctx, binary, args...)
@@ -110,11 +123,7 @@ func generateTitleWith(ctx context.Context, harness, model, dir, prompt string) 
 	if err != nil {
 		return ""
 	}
-	title := parseTitleOutput(out)
-	if title == "" {
-		return ""
-	}
-	return title
+	return parseTitleOutput(out)
 }
 
 func parseTitleOutput(out []byte) string {
@@ -152,6 +161,44 @@ func parseTitleOutput(out []byte) string {
 		}
 	}
 	return normalizeTitle(title)
+}
+
+func isMetaTitle(title string) bool {
+	lower := strings.ToLower(strings.TrimSpace(title))
+	for _, bad := range []string{"coding session title", "title request"} {
+		if strings.Contains(lower, bad) {
+			return true
+		}
+	}
+	return false
+}
+
+func validTitle(title string) bool {
+	title = strings.TrimSpace(title)
+	if title == "" || len([]rune(title)) > 80 {
+		return false
+	}
+	lower := strings.ToLower(title)
+	for _, bad := range []string{
+		"coding session title", "title request", "return only",
+		"user message", "do not use", "title for this", "sidebar tab",
+	} {
+		if strings.Contains(lower, bad) {
+			return false
+		}
+	}
+	words := strings.Fields(title)
+	ascii := true
+	for _, r := range title {
+		if r > 127 {
+			ascii = false
+			break
+		}
+	}
+	if ascii && (len(words) < 2 || len(words) > 10) {
+		return false
+	}
+	return true
 }
 
 func normalizeTitle(title string) string {

@@ -172,6 +172,11 @@ func New(opts Options) (*App, error) {
 	if opts.SpacesStore != nil {
 		if spaces, active, err := opts.SpacesStore.Load(); err == nil {
 			loadedSpaces, loadedActive = spaces, active
+			for i := range loadedSpaces {
+				if isMetaTitle(loadedSpaces[i].Name) {
+					loadedSpaces[i].Name = sessionLabel(loadedSpaces[i].Path)
+				}
+			}
 		} else {
 			log.Printf("desktop: load spaces: %v", err)
 		}

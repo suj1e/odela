@@ -117,7 +117,8 @@ func (a *App) applySnapshot(snapshot *protocol.SessionSnapshot, root string) {
 		Folder:  folder,
 		Branch:  branch,
 	}
-	if snapshot != nil && snapshot.Session.Title != nil && *snapshot.Session.Title != "" {
+	if snapshot != nil && snapshot.Session.Title != nil && *snapshot.Session.Title != "" &&
+		validTitle(*snapshot.Session.Title) {
 		info.Title = *snapshot.Session.Title
 	}
 	if snapshot != nil && snapshot.State != nil {

@@ -119,7 +119,10 @@ func (s *Shell) folderGroups() []folderGroup {
 		}
 		name := space.Name
 		if key != "" {
-			if base := filepath.Base(key); base != "." && base != string(filepath.Separator) && base != "" {
+			base := filepath.Base(key)
+			if base == "." || base == string(filepath.Separator) || base == "" {
+				name = key
+			} else {
 				name = base
 			}
 		}

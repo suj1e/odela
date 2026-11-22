@@ -340,7 +340,8 @@ func (a *App) updateActiveSpace(info shell.SessionInfo, snapshot *protocol.Sessi
 	if cwd != "" {
 		space.Path = cwd
 	}
-	if info.Title != "" && (space.Name == "" || space.Name == sessionLabel(space.Path)) {
+	if info.Title != "" && validTitle(info.Title) &&
+		(space.Name == "" || space.Name == sessionLabel(space.Path)) {
 		space.Name = info.Title
 	}
 	a.shell.SetSpaces(a.spaces, a.activeSpace)

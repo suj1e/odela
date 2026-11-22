@@ -93,3 +93,12 @@ func TestTitleOutputAndNormalization(t *testing.T) {
 		t.Fatalf("normalized title = %q", got)
 	}
 }
+
+func TestTitleValidationRejectsMetaOutput(t *testing.T) {
+	if validTitle("Coding session title request") || validTitle("Session title request") {
+		t.Fatal("meta title accepted")
+	}
+	if !validTitle("Fix sidebar folder grouping") || !validTitle("修复侧边栏分组") || !validTitle("Fix session titles") {
+		t.Fatal("real title rejected")
+	}
+}
