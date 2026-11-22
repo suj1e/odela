@@ -113,3 +113,24 @@ func (s *store) load() ([]protocol.Session, error) {
 	})
 	return records, nil
 }
+
+// delete removes the session record, cached transcript and a native file
+// owned by this store.
+func (s *store) delete(sessionID, nativeFile string) error {
+	if s == nil {
+		return nil
+	}
+	var errs []error
+	if err := os.Remove(filepath.Join(s.sessionsDir, sessionID+".json")); err != nil && !errors.Is(err, os.ErrNotExist) {
+		errs = append(errs, err)
+	}
+	if err := os.Remove(filepath.Join(s.transcriptsDir, sessionID+".json")); err != nil && !errors.Is(err, os.ErrNotExist) {
+		errs = append(errs, err)
+	}
+	if nativeFile != "" && filepath.Dir(nativeFile) == s.nativeDir {
+		if err := os.Remove(nativeFile); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}

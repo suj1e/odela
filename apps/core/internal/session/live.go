@@ -35,6 +35,7 @@ type liveSession struct {
 	persist     func(protocol.Session)
 
 	persistTranscript func(transcriptCache)
+	deleted           bool
 }
 
 func newLive(record protocol.Session, adapter harness.Adapter, persist func(protocol.Session)) *liveSession {
@@ -152,8 +153,11 @@ func (s *liveSession) detachProcess(process harness.Process) {
 	s.process = nil
 	s.record.Status = protocol.SessionStatusDisconnected
 	record := s.record
+	deleted := s.deleted
 	s.mu.Unlock()
-	s.save(record)
+	if !deleted {
+		s.save(record)
+	}
 }
 
 func (s *liveSession) send(ctx context.Context, cmd protocol.Command) error {
@@ -362,9 +366,13 @@ func (s *liveSession) subscribe(fromSeq int) (<-chan protocol.Event, func()) {
 }
 
 func (s *liveSession) save(record protocol.Session) {
-	if s.persist != nil {
-		s.persist(record)
+	s.mu.Lock()
+	deleted := s.deleted
+	s.mu.Unlock()
+	if deleted || s.persist == nil {
+		return
 	}
+	s.persist(record)
 }
 
 // persistCache writes the cached transcript without waiting for another event.
@@ -378,8 +386,9 @@ func (s *liveSession) persistCache() {
 		}
 	}
 	cache := s.cacheLocked()
+	deleted := s.deleted
 	s.mu.Unlock()
-	if s.persistTranscript != nil {
+	if !deleted && s.persistTranscript != nil {
 		s.persistTranscript(cache)
 	}
 }

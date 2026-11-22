@@ -131,3 +131,17 @@ func typesOf(t *testing.T, events []protocol.Event) []string {
 	}
 	return types
 }
+
+func TestDeleteRemovesSessionRecord(t *testing.T) {
+	manager := newManager(t, t.TempDir())
+	record := openFake(t, manager, "/tmp/work")
+	if _, ok := manager.Snapshot(record.Id); !ok {
+		t.Fatal("session missing before delete")
+	}
+	if err := manager.Delete(context.Background(), record.Id); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := manager.Snapshot(record.Id); ok {
+		t.Fatal("session still present after delete")
+	}
+}

@@ -1,0 +1,6 @@
+{
+  "id": "cmd_10",
+  "type": "session.delete",
+  "protocolVersion": "1",
+  "sessionId": "ses_1"
+}

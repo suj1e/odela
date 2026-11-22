@@ -260,6 +260,34 @@ func (m *Manager) Respond(ctx context.Context, cmd protocol.CommandUiResponse) e
 	return live.send(ctx, commandOf(cmd))
 }
 
+// Delete stops a session and removes its stored record and transcripts.
+func (m *Manager) Delete(ctx context.Context, sessionID string) error {
+	m.mu.Lock()
+	live, ok := m.sessions[sessionID]
+	if ok {
+		delete(m.sessions, sessionID)
+	}
+	m.mu.Unlock()
+	if !ok {
+		return ErrSessionNotFound
+	}
+	live.mu.Lock()
+	live.deleted = true
+	live.persistTranscript = nil
+	live.persist = nil
+	native := ""
+	if live.record.NativeSessionFile != nil {
+		native = *live.record.NativeSessionFile
+	}
+	process := live.process
+	live.process = nil
+	live.mu.Unlock()
+	if process != nil {
+		_ = process.Close(ctx)
+	}
+	return m.store.delete(sessionID, native)
+}
+
 // SetApproval changes the approval policy. OMP reads it when its process
 // starts, so an already-running process is replaced with a resumed one.
 func (m *Manager) SetApproval(ctx context.Context, cmd protocol.CommandSessionApproval) error {

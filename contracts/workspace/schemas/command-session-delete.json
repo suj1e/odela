@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-session-delete.json",
+  "title": "CommandSessionDelete",
+  "description": "Delete a session record, cached transcript and native harness session.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "type": {"type": "string", "enum": ["session.delete"], "x-enum-varnames": ["CommandTypeSessionDelete"]},
+    "protocolVersion": {"$ref": "protocol-version.json"},
+    "sessionId": {"type": "string", "minLength": 1}
+  }
+}

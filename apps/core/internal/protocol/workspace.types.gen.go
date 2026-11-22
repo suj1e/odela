@@ -71,6 +71,21 @@ func (e CommandSessionApprovalType) Valid() bool {
 	}
 }
 
+// Defines values for CommandSessionDeleteType.
+const (
+	CommandTypeSessionDelete CommandSessionDeleteType = "session.delete"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionDeleteType enum.
+func (e CommandSessionDeleteType) Valid() bool {
+	switch e {
+	case CommandTypeSessionDelete:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandSessionGetType.
 const (
 	CommandTypeSessionGet CommandSessionGetType = "session.get"
@@ -756,6 +771,19 @@ type CommandSessionApproval struct {
 
 // CommandSessionApprovalType defines model for CommandSessionApproval.Type.
 type CommandSessionApprovalType string
+
+// CommandSessionDelete Delete a session record, cached transcript and native harness session.
+type CommandSessionDelete struct {
+	Id string `json:"id"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion          `json:"protocolVersion"`
+	SessionId       string                   `json:"sessionId"`
+	Type            CommandSessionDeleteType `json:"type"`
+}
+
+// CommandSessionDeleteType defines model for CommandSessionDelete.Type.
+type CommandSessionDeleteType string
 
 // CommandSessionGet Get one session and its snapshot.
 type CommandSessionGet struct {
@@ -1475,6 +1503,40 @@ func (t *Command) MergeCommandSessionApproval(v CommandSessionApproval) error {
 	return err
 }
 
+// AsCommandSessionDelete returns the union data inside the Command as a CommandSessionDelete
+func (t Command) AsCommandSessionDelete() (CommandSessionDelete, error) {
+	var body CommandSessionDelete
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSessionDelete overwrites any union data inside the Command as the provided CommandSessionDelete
+func (t *Command) FromCommandSessionDelete(v CommandSessionDelete) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.delete"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSessionDelete performs a merge with any union data inside the Command, using the provided CommandSessionDelete
+func (t *Command) MergeCommandSessionDelete(v CommandSessionDelete) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.delete"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCommandPrompt returns the union data inside the Command as a CommandPrompt
 func (t Command) AsCommandPrompt() (CommandPrompt, error) {
 	var body CommandPrompt
@@ -1667,6 +1729,8 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandPrompt()
 	case "session.approval":
 		return t.AsCommandSessionApproval()
+	case "session.delete":
+		return t.AsCommandSessionDelete()
 	case "session.get":
 		return t.AsCommandSessionGet()
 	case "session.list":
