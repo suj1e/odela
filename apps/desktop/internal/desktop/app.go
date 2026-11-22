@@ -284,23 +284,11 @@ func New(opts Options) (*App, error) {
 	if app.files == nil {
 		app.files = files.New(files.Config{Root: root})
 	}
-	if handler, ok := app.chat.(interface{ SetFileHandler(func(string)) }); ok {
-		handler.SetFileHandler(func(path string) {
-			if app.files == nil {
-				return
-			}
-			s.SetVisible(app.files.ID(), true)
-			s.Focus(app.files.ID())
-			if opener, ok := app.files.(interface{ Open(string) error }); ok {
-				_ = opener.Open(path)
-			}
-		})
-	}
+	app.wireFileHandler(s)
 	app.terminal = opts.Terminal
 	if app.terminal == nil {
 		app.terminal = terminal.New(terminal.Config{Dir: root})
 	}
-
 	for _, pane := range []shell.Pane{app.chat, app.browser, app.files, app.terminal} {
 		if pane != nil {
 			s.Register(pane)
