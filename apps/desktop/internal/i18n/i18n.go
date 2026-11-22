@@ -133,6 +133,7 @@ var english = map[string]string{
 	"已连接":            "Connected",
 	"输入提示开始对话":       "Type a prompt to start",
 	"个原生命令":          "native commands",
+	"你的本地 agent 工作台": "Your local agent workspace",
 	"思考":             "Thinking",
 	"输出":             "Output",
 	"参数":             "Arguments",
