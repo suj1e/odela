@@ -295,7 +295,10 @@ func TestMultipleSpacesSwitchExpandAndRename(t *testing.T) {
 	if toggled != "s2:closed" {
 		t.Fatalf("toggle callback = %q", toggled)
 	}
-	if err := tt.Click("Rename odela"); err != nil {
+	if err := tt.Click("Session actions odela"); err != nil {
+		t.Fatalf("open session actions: %v", err)
+	}
+	if err := tt.ChooseMenuItem("重命名"); err != nil {
 		t.Fatalf("rename: %v", err)
 	}
 	tt.Frame()
@@ -392,15 +395,15 @@ func TestSpacesWithSameFolderShareOneGroup(t *testing.T) {
 		t.Fatalf("testoo folder not grouped: %q", texts)
 	}
 	for _, name := range []string{"one", "two", "three", "other"} {
-		if !tt.HasText("Rename " + name) {
-			t.Fatalf("session %q has no rename control: %q", name, texts)
+		if !tt.HasText("Session actions " + name) {
+			t.Fatalf("session %q has no actions control: %q", name, texts)
 		}
 	}
 	if err := tt.Click("Toggle space testoo"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if tt.HasText("Rename one") {
+	if tt.HasText("Session actions one") {
 		t.Fatalf("session stayed visible after folding: %q", tt.Texts())
 	}
 }
@@ -414,14 +417,20 @@ func TestFolderAndSessionRemoveCallbacks(t *testing.T) {
 	var got []string
 	s.OnSpacesRemove = func(ids []string, _ string) { got = append(got, ids...) }
 	tt := ui.NewTester(s.View, 1200, 800)
-	if err := tt.Click("Remove session one"); err != nil {
+	if err := tt.Click("Session actions one"); err != nil {
+		t.Fatalf("open session actions: %v", err)
+	}
+	if err := tt.ChooseMenuItem("移除"); err != nil {
 		t.Fatalf("remove session: %v", err)
 	}
 	if len(got) != 1 || got[0] != "s1" {
 		t.Fatalf("session remove ids = %v", got)
 	}
 	got = nil
-	if err := tt.Click("Remove folder folder"); err != nil {
+	if err := tt.Click("Folder actions folder"); err != nil {
+		t.Fatalf("open folder actions: %v", err)
+	}
+	if err := tt.ChooseMenuItem("移除文件夹"); err != nil {
 		t.Fatalf("remove folder: %v", err)
 	}
 	if len(got) != 2 || got[0] != "s1" || got[1] != "s2" {

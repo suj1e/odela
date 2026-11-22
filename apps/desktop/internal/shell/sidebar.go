@@ -191,13 +191,7 @@ func (s *Shell) folderGroup(c *ui.Context, group folderGroup) {
 			s.setFolderOpen(group, !open)
 			c.Invalidate()
 		}
-		if s.OnSpacesRemove != nil {
-			ids := make([]string, 0, len(group.Spaces))
-			for _, space := range group.Spaces {
-				ids = append(ids, space.ID)
-			}
-			s.removeButton(c, "Remove folder "+group.Name, ids, "Remove folder "+group.Name)
-		}
+		s.folderActions(c, group)
 	})
 	if open {
 		s.folderSessions(c, group)
@@ -271,10 +265,7 @@ func (s *Shell) sessionRow(c *ui.Context, space Space) {
 			return
 		}
 		ui.Text(c, title).FontSize(11.5).TextColor(colText).Grow(1).SingleLine()
-		if s.OnSpacesRemove != nil {
-			s.removeButton(c, "Remove session "+title, []string{space.ID}, "Remove session "+title)
-		}
-		s.renameButton(c, space)
+		s.sessionActions(c, space, title)
 	})
 	if b.Clicked() {
 		s.SetActiveSpace(space.ID)
@@ -285,19 +276,46 @@ func (s *Shell) sessionRow(c *ui.Context, space Space) {
 	}
 }
 
-func (s *Shell) renameButton(c *ui.Context, space Space) {
+func (s *Shell) sessionActions(c *ui.Context, space Space, title string) {
 	b := ui.ButtonBase(c).Size(20, 20).Radius(5).
-		AlignItems(ui.Center).Justify(ui.Center).Label("Rename " + space.Name)
+		AlignItems(ui.Center).Justify(ui.Center).Label("Session actions " + title)
 	b.Children(func() {
-		ui.Icon(c, Glyph("pencil")).Size(11, 11).TextColor(colTertiary)
+		ui.Icon(c, Glyph("more")).Size(13, 13).TextColor(colTertiary)
 	})
 	if b.Hovered() {
 		b.Background(colHover)
 	}
-	if b.Clicked() {
-		s.BeginRename(space.ID)
-		c.Invalidate()
+	b.Menu(func(m *ui.Menu) {
+		if m.Item(i18n.L("重命名")).Chosen() {
+			s.BeginRename(space.ID)
+			c.Invalidate()
+		}
+		if m.Item(i18n.L("移除")).Chosen() && s.OnSpacesRemove != nil {
+			s.OnSpacesRemove([]string{space.ID}, title)
+			c.Invalidate()
+		}
+	})
+}
+
+func (s *Shell) folderActions(c *ui.Context, group folderGroup) {
+	b := ui.ButtonBase(c).Size(20, 20).Radius(5).
+		AlignItems(ui.Center).Justify(ui.Center).Label("Folder actions " + group.Name)
+	b.Children(func() {
+		ui.Icon(c, Glyph("more")).Size(13, 13).TextColor(colTertiary)
+	})
+	if b.Hovered() {
+		b.Background(colHover)
 	}
+	b.Menu(func(m *ui.Menu) {
+		if m.Item(i18n.L("移除文件夹")).Chosen() && s.OnSpacesRemove != nil {
+			ids := make([]string, 0, len(group.Spaces))
+			for _, space := range group.Spaces {
+				ids = append(ids, space.ID)
+			}
+			s.OnSpacesRemove(ids, group.Name)
+			c.Invalidate()
+		}
+	})
 }
 
 func (s *Shell) agents(c *ui.Context) {
@@ -368,7 +386,7 @@ func (s *Shell) agentGroup(c *ui.Context, state SessionState) {
 				return
 			}
 			ui.Text(c, space.Name).FontSize(11.5).TextColor(colSecondary).Grow(1).SingleLine()
-			s.renameButton(c, space)
+			s.sessionActions(c, space, space.Name)
 		})
 		if b.Clicked() {
 			s.SetActiveSpace(space.ID)
@@ -449,19 +467,4 @@ func (s *Shell) expandSidebar() {
 	// The first rebuild still contains the rail's intrinsic width; don't
 	// let that transient split value overwrite the remembered share.
 	s.skipSidebarSync = true
-}
-
-func (s *Shell) removeButton(c *ui.Context, label string, ids []string, accessible string) {
-	b := ui.ButtonBase(c).Size(20, 20).Radius(5).
-		AlignItems(ui.Center).Justify(ui.Center).Label(accessible)
-	b.Children(func() {
-		ui.Icon(c, Glyph("x")).Size(10, 10).TextColor(colTertiary)
-	})
-	if b.Hovered() {
-		b.Background(colHover)
-	}
-	if b.Clicked() && s.OnSpacesRemove != nil {
-		s.OnSpacesRemove(ids, label)
-		c.Invalidate()
-	}
 }

@@ -1,6 +1,8 @@
 package desktop
 
 import (
+	"fmt"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
@@ -22,17 +24,22 @@ func (a *App) removeView(c *ui.Context) {
 	open := a.showRemove
 	ui.Modal(c, &open, func() {
 		t := c.Theme()
-		ui.Column(c).Width(420).Padding(18).Gap(12).Radius(12).
+		ui.Column(c).Width(400).Padding(18, 20).Gap(10).Radius(12).
 			Background(t.Background).Border(1, t.Border).Children(func() {
-			ui.Text(c, i18n.L("移除侧边栏条目？")).FontSize(16).Bold()
-			ui.Text(c, a.removeLabel).FontSize(12).TextColor(t.TextMuted)
+			ui.Text(c, fmt.Sprintf(i18n.L("移除 “%s”？"), a.removeLabel)).
+				FontSize(16).Bold()
 			ui.Text(c, i18n.L("只会从侧边栏移除，不会删除 core 中的会话记录或原生 transcript。")).
-				FontSize(11).TextColor(t.TextMuted)
+				FontSize(11.5).TextColor(t.TextMuted)
 			ui.Row(c).FillWidth().Gap(8).Justify(ui.End).Children(func() {
 				if ui.Button(c, i18n.L("取消")).FontSize(11).Clicked() {
 					open = false
 				}
-				if ui.Button(c, i18n.L("移除")).FontSize(11).Clicked() {
+				remove := ui.ButtonBase(c).Height(28).Padding(0, 12).Radius(7).
+					AlignItems(ui.Center).Background(t.Danger).Label(i18n.L("移除"))
+				remove.Children(func() {
+					ui.Text(c, i18n.L("移除")).FontSize(11).TextColor(t.AccentText)
+				})
+				if remove.Clicked() {
 					a.removeSpaces(a.removeIDs)
 					open = false
 				}
