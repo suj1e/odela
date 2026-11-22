@@ -255,7 +255,7 @@ func (p *Pane) slashMenu(c *ui.Context) {
 		items = items[start : start+visible]
 		selected -= start
 	}
-	ui.Column(c).Width(620).MaxWidthPercent(92).MaxHeight(330).Padding(7).Gap(2).Radius(10).
+	ui.Column(c).FillWidth().MaxHeight(330).Padding(7).Gap(2).Radius(10).
 		Background(colRaised).Border(1, colBorderStrong).Children(func() {
 		ui.Row(c).FillWidth().Padding(0, 6, 4, 6).Children(func() {
 			ui.Text(c, i18n.L("命令")).FontSize(9.5).Bold().TextColor(colTertiary).Grow(1)
