@@ -10,48 +10,10 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 
-	"github.com/suj1e/odela/apps/desktop/internal/client"
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
-
-func (p *Pane) emptyState(c *ui.Context, meta Meta) {
-	p.mu.Lock()
-	commandCount := len(p.commands)
-	core := p.client
-	p.mu.Unlock()
-	heading := i18n.L("开始对话")
-	subtitle := i18n.L("输入提示，或用 / 打开命令")
-	if core == nil || core.Status().State == client.StateDisconnected {
-		heading = i18n.L("等待 core 连接…")
-		subtitle = i18n.L("连接后即可开始对话")
-	} else if meta.Harness != "" {
-		heading = fmt.Sprintf("%s · %s", harnessName(meta.Harness), i18n.L("已连接"))
-		subtitle = i18n.L("输入提示开始对话")
-	}
-	ui.Column(c).FillWidth().PaddingY(60).Center().Gap(6).Children(func() {
-		ui.Text(c, heading).FontSize(14).Bold().TextColor(colSecondary)
-		if meta.Model != "" && meta.Harness != "" {
-			ui.Text(c, harnessName(meta.Harness)+" · "+meta.Model).FontSize(11.5).TextColor(colTertiary)
-		}
-		ui.Text(c, subtitle).FontSize(11.5).TextColor(colTertiary)
-		if commandCount > 0 && meta.Harness != "" {
-			ui.Text(c, fmt.Sprintf("%d %s", commandCount, i18n.L("个原生命令"))).FontSize(10.5).TextColor(colTertiary)
-		}
-	})
-}
-
-func harnessName(id string) string {
-	switch id {
-	case "omp":
-		return "OMP"
-	case "pi":
-		return "Pi"
-	default:
-		return id
-	}
-}
 
 func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time) {
 	switch e.kind {
