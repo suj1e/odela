@@ -224,3 +224,43 @@ func TestPermissionModeCommand(t *testing.T) {
 		t.Fatalf("approval command = %+v", value)
 	}
 }
+
+func TestComposerHistoryAndDoubleEscape(t *testing.T) {
+	core := &captureClient{}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	tt := ui.NewTester(pane.View, 800, 600)
+	tt.Frame()
+	if err := tt.Click("Message"); err != nil {
+		t.Fatalf("focus composer: %v", err)
+	}
+	tt.Type("first message")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if got := pane.prompt; got != "" {
+		t.Fatalf("prompt after send = %q; history=%v", got, pane.history)
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if got := pane.prompt; got != "first message" {
+		t.Fatalf("up history = %q; history=%v", got, pane.history)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if got := pane.prompt; got != "" {
+		t.Fatalf("down history = %q", got)
+	}
+
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventTurnStarted(protocol.EventTurnStarted{
+			Seq: 1, SessionId: "session-1", TurnId: "turn-1", Type: protocol.EventTypeTurnStarted,
+		})
+	}))
+	tt.Frame()
+	tt.Key(0, ui.KeyEscape)
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if got, err := core.last(t).AsCommandAbort(); err != nil || got.SessionId != "session-1" {
+		t.Fatalf("abort = %+v, %v", got, err)
+	}
+}

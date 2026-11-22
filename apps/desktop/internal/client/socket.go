@@ -388,3 +388,24 @@ func approvalModePtr(mode string) *string {
 	}
 	return &mode
 }
+
+// PredictWord asks core for the next-word suffix from the live harness.
+func (c *SocketClient) PredictWord(ctx context.Context, text string, cursor int) (string, error) {
+	var cmd protocol.Command
+	id := fmt.Sprintf("predict-%d", c.nextID.Add(1))
+	if err := cmd.FromCommandPredictWord(protocol.CommandPredictWord{
+		Id: id, ProtocolVersion: protocol.V1, SessionId: c.sessionID,
+		Text: text, Cursor: cursor, Type: protocol.CommandTypePredictWord,
+	}); err != nil {
+		return "", err
+	}
+	response, err := c.call(ctx, id, cmd)
+	if err != nil {
+		return "", err
+	}
+	if !response.Ok || response.Result == nil {
+		return "", errors.New("client: prediction failed")
+	}
+	suffix, _ := (*response.Result)["suffix"].(string)
+	return suffix, nil
+}

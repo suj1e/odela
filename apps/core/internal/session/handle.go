@@ -57,6 +57,16 @@ func (m *Manager) Handle(ctx context.Context, cmd protocol.Command) protocol.Res
 			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
 		}
 		return commandResult(value.Id, m.Delete(ctx, value.SessionId))
+	case string(protocol.CommandTypePredictWord):
+		value, err := cmd.AsCommandPredictWord()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		suffix, err := m.PredictWord(ctx, value)
+		if err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), false)
+		}
+		return success(value.Id, map[string]interface{}{"suffix": suffix})
 	case string(protocol.CommandTypePrompt):
 		value, err := cmd.AsCommandPrompt()
 		if err != nil {

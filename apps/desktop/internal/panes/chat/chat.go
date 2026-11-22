@@ -29,6 +29,13 @@ type Pane struct {
 	sessionID string
 
 	prompt         string
+	history        []string
+	historyIndex   int
+	historyDraft   string
+	lastEscape     time.Time
+	prediction     string
+	predictionText string
+	predictSeq     uint64
 	entries        []entry
 	streamText     int
 	streamThinking int
@@ -438,6 +445,13 @@ func (p *Pane) sendText(text string) bool {
 	if strings.TrimSpace(p.prompt) == text {
 		p.prompt = ""
 	}
+	if len(p.history) == 0 || p.history[len(p.history)-1] != text {
+		p.history = append(p.history, text)
+	}
+	p.historyIndex = len(p.history)
+	p.historyDraft = ""
+	p.prediction = ""
+	p.predictionText = ""
 	p.follow = true
 	p.scrollEnd = true
 	p.mu.Unlock()
@@ -447,39 +461,10 @@ func (p *Pane) sendText(text string) bool {
 	return true
 }
 
-// refreshMeta asks core for the live session state, so an OMP process that
-// started after the desktop attached can replace a stale cached model or
-// thinking level.
-func (p *Pane) refreshMeta() {
-	p.mu.Lock()
-	c := p.client
-	sessionID := p.sessionID
-	p.mu.Unlock()
-	if c == nil || sessionID == "" {
-		return
-	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
-		event, err := c.Snapshot(ctx)
-		if err != nil || event.Snapshot.Session.Id != sessionID || event.Snapshot.State == nil {
-			return
-		}
-		state := event.Snapshot.State
-		p.mu.Lock()
-		if state.Model != nil {
-			p.meta.Model = *state.Model
-		}
-		if state.ThinkingLevel != nil {
-			p.meta.Thinking = *state.ThinkingLevel
-		}
-		p.mu.Unlock()
-		p.requestFrame()
-	}()
-}
-
 // consume drains events for the pane's whole life. Every event requests a
 // frame after its state change, so streaming does not wait for another click.
+// historyStep moves through sent-message history with Up/Down.
+
 // consume drains events for the pane's whole life. Every event requests a
 // frame after its state change, so streaming does not wait for another click.
 

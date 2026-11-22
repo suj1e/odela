@@ -68,6 +68,10 @@ func (p *Process) handleTurnStart() {
 }
 
 func (p *Process) handleResponse(frame *wireFrame) {
+	if frame.Command == "predict_word" {
+		p.finishPrediction(frame)
+		return
+	}
 	if !frame.Success {
 		message := "OMP command failed"
 		if len(frame.Error) > 0 {

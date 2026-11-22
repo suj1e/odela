@@ -41,6 +41,21 @@ func (e CommandModelSetType) Valid() bool {
 	}
 }
 
+// Defines values for CommandPredictWordType.
+const (
+	CommandTypePredictWord CommandPredictWordType = "predict.word"
+)
+
+// Valid indicates whether the value is a known member of the CommandPredictWordType enum.
+func (e CommandPredictWordType) Valid() bool {
+	switch e {
+	case CommandTypePredictWord:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandPromptType.
 const (
 	CommandTypePrompt CommandPromptType = "prompt"
@@ -743,6 +758,21 @@ type CommandModelSet struct {
 
 // CommandModelSetType defines model for CommandModelSet.Type.
 type CommandModelSetType string
+
+// CommandPredictWord Ask the harness for the next word at the composer cursor.
+type CommandPredictWord struct {
+	Cursor int    `json:"cursor"`
+	Id     string `json:"id"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion        `json:"protocolVersion"`
+	SessionId       string                 `json:"sessionId"`
+	Text            string                 `json:"text"`
+	Type            CommandPredictWordType `json:"type"`
+}
+
+// CommandPredictWordType defines model for CommandPredictWord.Type.
+type CommandPredictWordType string
 
 // CommandPrompt Send a user prompt and start a turn.
 type CommandPrompt struct {
@@ -1537,6 +1567,40 @@ func (t *Command) MergeCommandSessionDelete(v CommandSessionDelete) error {
 	return err
 }
 
+// AsCommandPredictWord returns the union data inside the Command as a CommandPredictWord
+func (t Command) AsCommandPredictWord() (CommandPredictWord, error) {
+	var body CommandPredictWord
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandPredictWord overwrites any union data inside the Command as the provided CommandPredictWord
+func (t *Command) FromCommandPredictWord(v CommandPredictWord) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"predict.word"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandPredictWord performs a merge with any union data inside the Command, using the provided CommandPredictWord
+func (t *Command) MergeCommandPredictWord(v CommandPredictWord) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"predict.word"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCommandPrompt returns the union data inside the Command as a CommandPrompt
 func (t Command) AsCommandPrompt() (CommandPrompt, error) {
 	var body CommandPrompt
@@ -1725,6 +1789,8 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandAbort()
 	case "model.set":
 		return t.AsCommandModelSet()
+	case "predict.word":
+		return t.AsCommandPredictWord()
 	case "prompt":
 		return t.AsCommandPrompt()
 	case "session.approval":

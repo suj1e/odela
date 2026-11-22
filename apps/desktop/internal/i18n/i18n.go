@@ -138,7 +138,7 @@ var english = map[string]string{
 	"错误":             "Error",
 	"等待回答":           "Waiting for an answer",
 	"正在运行…":          "Running…",
-	"输入消息，Enter 发送，Shift+Enter 换行": "Message; Enter to send, Shift+Enter for a new line",
+	"输入消息，Enter 发送，Shift+Enter 换行；↑↓ 历史；Tab 补全": "Message; Enter to send, Shift+Enter for a newline; ↑↓ history; Tab to accept prediction",
 	"发送":           "Send",
 	"停止":           "Stop",
 	"无 git 分支":     "No git branch",

@@ -60,6 +60,12 @@ type Adapter interface {
 	ReadTranscript(ctx context.Context, record protocol.Session) ([]protocol.Message, error)
 }
 
+// WordPredictor is implemented by harnesses that can suggest the next word
+// for a host-rendered composer.
+type WordPredictor interface {
+	PredictWord(ctx context.Context, text string, cursor int) (string, error)
+}
+
 // Process is a running harness process.
 type Process interface {
 	// Events streams normalized workspace events. The adapter sets every

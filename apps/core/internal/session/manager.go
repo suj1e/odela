@@ -260,6 +260,23 @@ func (m *Manager) Respond(ctx context.Context, cmd protocol.CommandUiResponse) e
 	return live.send(ctx, commandOf(cmd))
 }
 
+// PredictWord asks the live harness for a next-word suffix.
+func (m *Manager) PredictWord(ctx context.Context, cmd protocol.CommandPredictWord) (string, error) {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return "", err
+	}
+	process := live.processInstance()
+	if process == nil {
+		return "", ErrProcessGone
+	}
+	predictor, ok := process.(harness.WordPredictor)
+	if !ok {
+		return "", fmt.Errorf("session: word prediction unsupported by harness")
+	}
+	return predictor.PredictWord(ctx, cmd.Text, cmd.Cursor)
+}
+
 // Delete stops a session and removes its stored record and transcripts.
 func (m *Manager) Delete(ctx context.Context, sessionID string) error {
 	m.mu.Lock()

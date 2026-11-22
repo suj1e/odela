@@ -48,41 +48,43 @@ type Process struct {
 	emitMu       sync.Mutex
 	eventsClosed bool
 
-	mu            sync.Mutex
-	messageIDs    map[string]string
-	toolIDs       map[string]string
-	tools         map[string]protocol.Tool
-	pending       map[string]protocol.UiRequest
-	turnID        string
-	promptID      string
-	turnCount     int
-	turnStarted   bool
-	turnSettled   bool
-	aborting      bool
-	settleEmitted bool
-	lastStatus    string
-	lastResultID  string
-	state         *protocol.SessionState
-	modelProvider string
-	nativeFile    string
+	mu             sync.Mutex
+	messageIDs     map[string]string
+	toolIDs        map[string]string
+	tools          map[string]protocol.Tool
+	pending        map[string]protocol.UiRequest
+	turnID         string
+	promptID       string
+	turnCount      int
+	turnStarted    bool
+	turnSettled    bool
+	aborting       bool
+	settleEmitted  bool
+	lastStatus     string
+	lastResultID   string
+	state          *protocol.SessionState
+	modelProvider  string
+	predictPending map[string]chan string
+	nativeFile     string
 }
 
 func newProcess(sessionID string, in io.ReadCloser, out io.WriteCloser, cmd *exec.Cmd) *Process {
 	return &Process{
-		sessionID:  sessionID,
-		runID:      newRunID(),
-		in:         in,
-		out:        out,
-		reader:     ndjson.NewReader(in, defaultMaxFrame),
-		writer:     ndjson.NewWriter(out, defaultMaxFrame),
-		cmd:        cmd,
-		events:     make(chan protocol.Event, eventBuffer),
-		done:       make(chan struct{}),
-		runDone:    make(chan struct{}),
-		messageIDs: make(map[string]string),
-		toolIDs:    make(map[string]string),
-		tools:      make(map[string]protocol.Tool),
-		pending:    make(map[string]protocol.UiRequest),
+		sessionID:      sessionID,
+		runID:          newRunID(),
+		in:             in,
+		out:            out,
+		reader:         ndjson.NewReader(in, defaultMaxFrame),
+		writer:         ndjson.NewWriter(out, defaultMaxFrame),
+		cmd:            cmd,
+		events:         make(chan protocol.Event, eventBuffer),
+		done:           make(chan struct{}),
+		runDone:        make(chan struct{}),
+		messageIDs:     make(map[string]string),
+		toolIDs:        make(map[string]string),
+		tools:          make(map[string]protocol.Tool),
+		pending:        make(map[string]protocol.UiRequest),
+		predictPending: make(map[string]chan string),
 	}
 }
 

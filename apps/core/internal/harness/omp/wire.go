@@ -151,3 +151,10 @@ type outSetSessionName struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
 }
+
+type outPredictWord struct {
+	Type   string `json:"type"`
+	Id     string `json:"id"`
+	Text   string `json:"text"`
+	Cursor int    `json:"cursor"`
+}

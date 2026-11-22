@@ -1,0 +1,8 @@
+{
+  "id": "cmd_11",
+  "type": "predict.word",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "text": "fix the side",
+  "cursor": 12
+}

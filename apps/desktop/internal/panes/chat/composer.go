@@ -2,6 +2,7 @@ package chat
 
 import (
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -10,6 +11,9 @@ import (
 )
 
 func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height float32) {
+	p.mu.Lock()
+	prediction := p.prediction
+	p.mu.Unlock()
 	ui.Column(c).FillWidth().Padding(8, 16, 14, 16).Children(func() {
 		if strings.HasPrefix(strings.TrimLeft(p.prompt, " \t"), "/") {
 			p.slashMenu(c)
@@ -19,18 +23,61 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 			p.composerGrip(c)
 			ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
 				area := ui.TextAreaBase(c, &p.prompt).Grow(1).Height(height).FontSize(14).
-					Label("Message").Placeholder(i18n.L("输入消息，Enter 发送，Shift+Enter 换行"))
+					Label("Message").Placeholder(i18n.L("输入消息，Enter 发送，Shift+Enter 换行；↑↓ 历史；Tab 补全"))
+				area.OnShortcut(0, ui.KeyUp, func() {
+					if p.historyMove(-1) {
+						c.Invalidate()
+					}
+				})
+				area.OnShortcut(0, ui.KeyDown, func() {
+					if p.historyMove(1) {
+						c.Invalidate()
+					}
+				})
 				area.OnTextKey(func(k ui.TextKey) bool {
-					if k.Key != ui.KeyEnter || k.Mods&ui.Shift != 0 {
-						return false
+					switch k.Key {
+					case ui.KeyEscape:
+						p.mu.Lock()
+						active := p.turnActive
+						p.mu.Unlock()
+						if !active {
+							return false
+						}
+						if time.Since(p.lastEscape) < 500*time.Millisecond {
+							p.lastEscape = time.Time{}
+							p.abort()
+							return true
+						}
+						p.lastEscape = time.Now()
+						return true
+					case ui.KeyUp, ui.KeyDown:
+						if p.historyStep(k) {
+							return true
+						}
+					case ui.KeyTab:
+						if p.acceptPrediction(k) {
+							return true
+						}
+					case ui.KeyEnter:
+						if k.Mods&ui.Shift != 0 {
+							return false
+						}
+						text := k.Text()
+						if p.sendText(text) {
+							k.SetText("")
+						}
+						return true
 					}
-					text := k.Text()
-					if p.sendText(text) {
-						k.SetText("")
-					}
-					return true
+					p.schedulePrediction()
+					return false
 				})
 			})
+			if prediction != "" {
+				ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, "Tab").FontSize(9).Bold().TextColor(colTertiary)
+					ui.Text(c, prediction).FontSize(11).TextColor(colTertiary).SingleLine()
+				})
+			}
 			p.metaRow(c, meta, active, aborted)
 		})
 	})

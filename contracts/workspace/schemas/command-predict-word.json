@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-predict-word.json",
+  "title": "CommandPredictWord",
+  "description": "Ask the harness for the next word at the composer cursor.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "text", "cursor"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "type": {"type": "string", "enum": ["predict.word"], "x-enum-varnames": ["CommandTypePredictWord"]},
+    "protocolVersion": {"$ref": "protocol-version.json"},
+    "sessionId": {"type": "string", "minLength": 1},
+    "text": {"type": "string"},
+    "cursor": {"type": "integer", "minimum": 0}
+  }
+}
