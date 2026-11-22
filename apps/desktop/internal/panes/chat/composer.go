@@ -13,101 +13,121 @@ import (
 func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height float32) {
 	p.mu.Lock()
 	prediction := p.prediction
+	prompt := p.prompt
 	p.mu.Unlock()
-	ui.Row(c).FillWidth().Justify(ui.Center).Padding(8, 16, 14, 16).Children(func() {
-		ui.Column(c).WidthPercent(100).MaxWidth(760).Children(func() {
-			if strings.HasPrefix(strings.TrimLeft(p.prompt, " \t"), "/") {
-				p.slashMenu(c)
-			}
-			ui.Column(c).FillWidth().Padding(8).Gap(6).Radius(12).
-				Border(1, colBorderStrong).Background(colRaised).Children(func() {
-				p.composerGrip(c)
-				ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
-					area := ui.TextAreaBase(c, &p.prompt).Grow(1).Height(height).FontSize(14).
-						Label("Message").Placeholder(i18n.L("输入消息，Enter 发送，Shift+Enter 换行；↑↓ 历史；Tab 补全"))
-					area.OnChange(func() {
-						p.mu.Lock()
-						p.slashIndex = 0
-						p.slashDismissed = false
-						p.mu.Unlock()
-						p.schedulePrediction()
-						c.Invalidate()
-					})
-					area.OnShortcut(0, ui.KeyUp, func() {
-						if p.historyMove(-1) {
-							c.Invalidate()
-						}
-					})
-					area.OnShortcut(0, ui.KeyDown, func() {
-						if p.historyMove(1) {
-							c.Invalidate()
-						}
-					})
-					area.OnTextKey(func(k ui.TextKey) bool {
-						switch k.Key {
-						case ui.KeyEscape:
-							p.mu.Lock()
-							slashOpen := strings.HasPrefix(strings.TrimLeft(p.prompt, " \t"), "/") && !p.slashDismissed
-							if slashOpen {
-								p.slashDismissed = true
-							}
-							active := p.turnActive
-							p.mu.Unlock()
-							if slashOpen {
-								c.Invalidate()
-								return true
-							}
-							if !active {
-								return false
-							}
-							if time.Since(p.lastEscape) < 500*time.Millisecond {
-								p.lastEscape = time.Time{}
-								p.abort()
-								return true
-							}
-							p.lastEscape = time.Now()
-							return true
-						case ui.KeyUp, ui.KeyDown:
-							if p.moveSlash(k) {
-								return true
-							}
-							if p.historyStep(k) {
-								return true
-							}
-						case ui.KeyTab:
-							if p.completeSlash(k) {
-								return true
-							}
-							if p.acceptPrediction(k) {
-								return true
-							}
-						case ui.KeyEnter:
-							if k.Mods&ui.Shift != 0 {
-								return false
-							}
-							if p.completeSlash(k) {
-								return true
-							}
-							text := k.Text()
-							if p.sendText(text) {
-								k.SetText("")
-							}
-							return true
-						}
-						p.schedulePrediction()
-						return false
-					})
+	slashOpen := strings.HasPrefix(strings.TrimLeft(prompt, " \t"), "/")
+	ui.Column(c).FillWidth().Padding(8, 16, 14, 16).Gap(6).Children(func() {
+		if slashOpen {
+			ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
+				ui.Column(c).WidthPercent(100).MaxWidth(760).Children(func() {
+					p.slashMenu(c)
 				})
-				if prediction != "" {
-					ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, "Tab").FontSize(9).Bold().TextColor(colTertiary)
-						ui.Text(c, prediction).FontSize(11).TextColor(colTertiary).SingleLine()
+			})
+		}
+		ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
+			ui.Column(c).WidthPercent(100).MaxWidth(760).Children(func() {
+				ui.Column(c).FillWidth().Padding(8).Gap(6).Radius(12).
+					Border(1, colBorderStrong).Background(colRaised).Children(func() {
+					p.composerGrip(c)
+					ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
+						area := ui.TextAreaBase(c.Key("chat-composer"), &p.prompt).Grow(1).Height(height).FontSize(14).
+							InputMethod(!slashOpen).Label("Message").Placeholder(i18n.L("输入消息，Enter 发送，Shift+Enter 换行；↑↓ 历史；Tab 补全"))
+						if slashOpen {
+							area.Focus(ui.FocusOptions{PreventScroll: true})
+						}
+						area.OnShortcut(0, ui.KeyUp, func() {
+							if p.moveSlashKey(ui.KeyUp) {
+								c.Invalidate()
+								return
+							}
+							if p.historyMove(-1) {
+								c.Invalidate()
+							}
+						})
+						area.OnShortcut(0, ui.KeyDown, func() {
+							if p.moveSlashKey(ui.KeyDown) {
+								c.Invalidate()
+								return
+							}
+							if p.historyMove(1) {
+								c.Invalidate()
+							}
+						})
+						area.OnChange(func() {
+							p.mu.Lock()
+							p.slashIndex = 0
+							p.slashDismissed = false
+							p.mu.Unlock()
+							p.schedulePrediction()
+							c.Invalidate()
+						})
+						area.OnTextKey(func(k ui.TextKey) bool {
+							switch k.Key {
+							case ui.KeyEscape:
+								p.mu.Lock()
+								slashOpen := strings.HasPrefix(strings.TrimLeft(p.prompt, " \t"), "/") && !p.slashDismissed
+								if slashOpen {
+									p.slashDismissed = true
+								}
+								active := p.turnActive
+								p.mu.Unlock()
+								if slashOpen {
+									c.Invalidate()
+									return true
+								}
+								if !active {
+									return false
+								}
+								if time.Since(p.lastEscape) < 500*time.Millisecond {
+									p.lastEscape = time.Time{}
+									p.abort()
+									return true
+								}
+								p.lastEscape = time.Now()
+								return true
+							case ui.KeyUp, ui.KeyDown:
+								if p.moveSlash(k) {
+									return true
+								}
+								if p.historyStep(k) {
+									return true
+								}
+							case ui.KeyTab:
+								if p.completeSlash(k) {
+									return true
+								}
+								if p.acceptPrediction(k) {
+									return true
+								}
+							case ui.KeyEnter:
+								if k.Mods&ui.Shift != 0 {
+									return false
+								}
+								if p.completeSlash(k) {
+									return true
+								}
+								text := k.Text()
+								if p.sendText(text) {
+									k.SetText("")
+								}
+								return true
+							}
+							p.schedulePrediction()
+							return false
+						})
 					})
-				}
-				p.metaRow(c, meta, active, aborted)
+					if prediction != "" {
+						ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+							ui.Text(c, "Tab").FontSize(9).Bold().TextColor(colTertiary)
+							ui.Text(c, prediction).FontSize(11).TextColor(colTertiary).SingleLine()
+						})
+					}
+					p.metaRow(c, meta, active, aborted)
+				})
 			})
 		})
 	})
+
 }
 
 // composerGrip is the top handle: dragging changes the input height, a
