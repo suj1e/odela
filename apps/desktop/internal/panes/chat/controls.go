@@ -239,49 +239,48 @@ func (p *Pane) slashMenu(c *ui.Context) {
 	}
 	p.mu.Lock()
 	selected := p.slashIndex
+	scroll := p.slashScroll
+	p.slashScroll = false
 	p.mu.Unlock()
 	if selected < 0 || selected >= len(items) {
 		selected = 0
 	}
-	const visible = 8
-	if len(items) > visible {
-		start := selected - visible/2
-		if start < 0 {
-			start = 0
-		}
-		if start+visible > len(items) {
-			start = len(items) - visible
-		}
-		items = items[start : start+visible]
-		selected -= start
-	}
+	var selectedElement ui.Element
 	ui.Column(c).FillWidth().MaxHeight(330).Padding(7).Gap(2).Radius(10).
 		Background(colRaised).Border(1, colBorderStrong).Children(func() {
 		ui.Row(c).FillWidth().Padding(0, 6, 4, 6).Children(func() {
 			ui.Text(c, i18n.L("命令")).FontSize(9.5).Bold().TextColor(colTertiary).Grow(1)
-			ui.Text(c, "↑↓ · Tab / Enter").FontSize(9).TextColor(colTertiary)
+			ui.Text(c, "↑↓ · Tab / Enter · 滚轮").FontSize(9).TextColor(colTertiary)
 		})
-		for index, item := range items {
-			item := item
-			index := index
-			b := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 7).Radius(6).
-				AlignItems(ui.Center).Gap(8).Label("Insert " + item.command)
-			b.Children(func() {
-				ui.Text(c, item.command).FontSize(11.5).TextColor(colText)
-				ui.Text(c, item.detail).FontSize(10).TextColor(colTertiary).Grow(1)
+		ui.Scroll(c).FillWidth().MaxHeight(270).Children(func() {
+			ui.Column(c).FillWidth().Gap(2).Children(func() {
+				for index, item := range items {
+					item := item
+					index := index
+					b := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 7).Radius(6).
+						AlignItems(ui.Center).Gap(8).Label("Insert " + item.command)
+					b.Children(func() {
+						ui.Text(c, item.command).FontSize(11.5).TextColor(colText)
+						ui.Text(c, item.detail).FontSize(10).TextColor(colTertiary).Grow(1)
+					})
+					if index == selected {
+						b.Background(colSelected)
+						selectedElement = b
+					} else if b.Hovered() {
+						b.Background(colHover)
+					}
+					if b.Clicked() {
+						p.mu.Lock()
+						p.prompt = item.command + " "
+						p.slashIndex = 0
+						p.mu.Unlock()
+						c.Invalidate()
+					}
+				}
 			})
-			if index == selected {
-				b.Background(colSelected)
-			} else if b.Hovered() {
-				b.Background(colHover)
-			}
-			if b.Clicked() {
-				p.mu.Lock()
-				p.prompt = item.command + " "
-				p.slashIndex = 0
-				p.mu.Unlock()
-				c.Invalidate()
-			}
+		})
+		if scroll {
+			selectedElement.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollCenter})
 		}
 	})
 }
@@ -355,6 +354,7 @@ func (p *Pane) moveSlashKey(key ui.Key) bool {
 	} else {
 		p.slashIndex = (p.slashIndex - 1 + len(items)) % len(items)
 	}
+	p.slashScroll = true
 	p.mu.Unlock()
 	p.requestFrame()
 	return true

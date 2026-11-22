@@ -57,6 +57,7 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 							p.mu.Lock()
 							p.slashIndex = 0
 							p.slashDismissed = false
+							p.slashScroll = true
 							p.mu.Unlock()
 							p.schedulePrediction()
 							c.Invalidate()

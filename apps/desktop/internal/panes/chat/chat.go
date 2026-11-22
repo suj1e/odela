@@ -70,6 +70,7 @@ type Pane struct {
 	commands       []protocol.SlashCommand
 	slashIndex     int
 	slashDismissed bool
+	slashScroll    bool
 	toolImages     map[string][]*ui.Bitmap
 	toolDiffs      map[string]*editor.DiffState
 	diffOpen       map[string]*bool
