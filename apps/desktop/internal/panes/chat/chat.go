@@ -39,6 +39,7 @@ type Pane struct {
 	invalidate func()
 	alert      func(Alert)
 	status     func(Status)
+	onTitle    func(string)
 	stop       chan struct{}
 	done       chan struct{}
 	stopOnce   sync.Once
@@ -101,6 +102,23 @@ func (p *Pane) SetStatusHandler(fn func(Status)) {
 	p.mu.Lock()
 	p.status = fn
 	p.mu.Unlock()
+}
+
+// SetTitleHandler installs the callback used for the first user prompt's
+// provisional session title.
+func (p *Pane) SetTitleHandler(fn func(string)) {
+	p.mu.Lock()
+	p.onTitle = fn
+	p.mu.Unlock()
+}
+
+func (p *Pane) notifyTitle(title string) {
+	p.mu.Lock()
+	fn := p.onTitle
+	p.mu.Unlock()
+	if fn != nil {
+		fn(title)
+	}
 }
 
 func (p *Pane) notifyStatus(status Status) {
@@ -378,6 +396,7 @@ func (p *Pane) sendText(text string) bool {
 	p.follow = true
 	p.scrollEnd = true
 	p.mu.Unlock()
+	p.notifyTitle(text)
 	p.notifyStatus(StatusWorking)
 	p.requestFrame()
 	return true

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
@@ -238,6 +239,11 @@ func (s *liveSession) apply(event protocol.Event) {
 	case string(protocol.EventTypeMessageCompleted):
 		if v, err := event.AsEventMessageCompleted(); err == nil {
 			s.messages = append(s.messages, v.Message)
+			if v.Message.Role == protocol.MessageRoleUser && (s.record.Title == nil || *s.record.Title == "") {
+				if title := titleFromMessage(v.Message); title != "" {
+					s.record.Title = &title
+				}
+			}
 		}
 	case string(protocol.EventTypeToolStarted):
 		if v, err := event.AsEventToolStarted(); err == nil {
@@ -380,4 +386,24 @@ func eventSeq(event protocol.Event) int {
 		return 0
 	}
 	return envelope.Seq
+}
+
+// titleFromMessage takes the first user prompt as the session title until a
+// harness supplies its own. It is intentionally cheap and deterministic.
+func titleFromMessage(message protocol.Message) string {
+	var parts []string
+	for _, part := range message.Parts {
+		if part.Text == nil || part.Type != protocol.MessagePartTypeText {
+			continue
+		}
+		if text := strings.Join(strings.Fields(*part.Text), " "); text != "" {
+			parts = append(parts, text)
+		}
+	}
+	title := strings.Join(parts, " ")
+	runes := []rune(title)
+	if len(runes) > 48 {
+		title = strings.TrimSpace(string(runes[:48])) + "…"
+	}
+	return title
 }

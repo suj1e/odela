@@ -117,6 +117,7 @@ type App struct {
 	realCore     bool
 	winFocused   atomic.Bool
 	liveState    atomic.Int32
+	liveTitle    atomic.Pointer[string]
 	syncCancel   context.CancelFunc
 	syncWG       sync.WaitGroup
 
@@ -238,6 +239,9 @@ func New(opts Options) (*App, error) {
 	if handler, ok := app.chat.(interface{ SetStatusHandler(func(chat.Status)) }); ok {
 		handler.SetStatusHandler(app.chatStatus)
 	}
+	if handler, ok := app.chat.(interface{ SetTitleHandler(func(string)) }); ok {
+		handler.SetTitleHandler(app.chatTitle)
+	}
 	if store, ok := app.chat.(interface{ SetComposerHeight(*float32) }); ok {
 		store.SetComposerHeight(s.ComposerHeightStore())
 	}
@@ -285,6 +289,7 @@ func (a *App) View(c *ui.Context) {
 	a.uiMu.Lock()
 	a.uiCtx = c
 	a.uiMu.Unlock()
+	a.applyLiveTitle()
 	a.applyLiveState()
 	a.applyPreferences(c)
 	if a.onboard != nil && !a.onboard.Done() {

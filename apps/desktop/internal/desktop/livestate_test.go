@@ -43,3 +43,41 @@ func TestLiveStatusReachesSidebar(t *testing.T) {
 		t.Fatalf("session state = %q, want done", got)
 	}
 }
+
+func TestFirstPromptNamesDefaultSession(t *testing.T) {
+	store := settings.NewStore(filepath.Join(t.TempDir(), "settings.json"))
+	app, err := New(Options{
+		SkipOnboarding: true,
+		SettingsStore:  store,
+		Root:           t.TempDir(),
+		Connect: func(context.Context) (client.CoreClient, error) {
+			return nil, errors.New("core down")
+		},
+		DisableControl: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Close()
+	if len(app.spaces) == 0 {
+		t.Fatal("no space")
+	}
+	space := &app.spaces[0]
+	space.Path = "/tmp/odela"
+	space.Name = sessionLabel(space.Path)
+	app.activeSpace = space.ID
+	app.shell.SetSpaces(app.spaces, app.activeSpace)
+
+	app.chatTitle("Fix   the sidebar layout\nand titles")
+	app.applyLiveTitle()
+	if got := app.spaces[0].Name; got != "Fix the sidebar layout and titles" {
+		t.Fatalf("auto title = %q", got)
+	}
+
+	app.spaces[0].Name = "manual"
+	app.chatTitle("another prompt")
+	app.applyLiveTitle()
+	if got := app.spaces[0].Name; got != "manual" {
+		t.Fatalf("manual title overwritten: %q", got)
+	}
+}
