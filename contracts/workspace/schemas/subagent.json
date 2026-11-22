@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/subagent.json",
+  "title": "Subagent",
+  "description": "Live normalized child-agent state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "agent", "status", "updatedAt"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "index": { "type": "integer", "minimum": 0 },
+    "agent": { "type": "string" },
+    "agentSource": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "running", "completed", "failed", "aborted"],
+      "x-enum-varnames": [
+        "SubagentStatusPending",
+        "SubagentStatusRunning",
+        "SubagentStatusCompleted",
+        "SubagentStatusFailed",
+        "SubagentStatusAborted"
+      ]
+    },
+    "task": { "type": "string" },
+    "assignment": { "type": "string" },
+    "description": { "type": "string" },
+    "sessionFile": { "type": "string" },
+    "parentToolCallId": { "type": "string" },
+    "detached": { "type": "boolean" },
+    "currentTool": { "type": "string" },
+    "currentToolIntent": { "type": "string" },
+    "currentToolArgs": { "type": "string" },
+    "tokens": { "type": "integer", "minimum": 0 },
+    "contextTokens": { "type": "integer", "minimum": 0 },
+    "contextWindow": { "type": "integer", "minimum": 0 },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  }
+}

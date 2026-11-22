@@ -1,14 +1,40 @@
 package chat
 
 import (
+	"fmt"
+
 	"github.com/suj1e/odela/apps/desktop/internal/activity"
+	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 )
 
 // Subagents returns the task agents visible in the current transcript.
 func (p *Pane) Subagents() []activity.Subagent {
 	p.mu.Lock()
+	live := make([]protocol.Subagent, 0, len(p.subagents))
+	for _, subagent := range p.subagents {
+		live = append(live, subagent)
+	}
 	entries := append([]entry(nil), p.entries...)
 	p.mu.Unlock()
+	if len(live) > 0 {
+		out := make([]activity.Subagent, 0, len(live))
+		for _, subagent := range live {
+			current := ""
+			if subagent.CurrentTool != nil {
+				current = *subagent.CurrentTool
+			}
+			context := ""
+			if subagent.ContextTokens != nil && subagent.ContextWindow != nil {
+				context = fmt.Sprintf("%d/%d", *subagent.ContextTokens, *subagent.ContextWindow)
+			}
+			out = append(out, activity.Subagent{
+				ID: subagent.Id, Name: subagent.Id, Agent: subagent.Agent,
+				Status: string(subagent.Status), Task: derefString(subagent.Task),
+				CurrentTool: current, Context: context,
+			})
+		}
+		return out
+	}
 	var out []activity.Subagent
 	for _, e := range entries {
 		if e.kind != entryTool || (e.toolName != "task" && e.toolName != "wait") {
@@ -136,4 +162,11 @@ func toolCategory(name string) string {
 		return "Code"
 	}
 	return ""
+}
+
+func derefString(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
 }

@@ -125,6 +125,7 @@ apps/core/
 | `message.delta` | 流式文本/思考增量 |
 | `message.completed` | 权威消息，替换 delta 累积结果 |
 | `tool.started` / `tool.updated` / `tool.completed` | 工具卡片 |
+| `subagent.updated` | 子代理 pane；OMP lifecycle/progress 归一 |
 | `ui.requested` / `ui.resolved` | 需要人回答的对话框 |
 | `turn.settled` | 本轮已 yield，模型不再自动继续这一轮 |
 | `session.settled` | 没有排队、后台任务或子代理能再唤醒 session |

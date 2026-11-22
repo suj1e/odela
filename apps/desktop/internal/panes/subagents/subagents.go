@@ -62,6 +62,12 @@ func (p *Pane) agent(c *ui.Context, agent activity.Subagent, depth int) {
 		if agent.Task != "" {
 			ui.Text(c, agent.Task).FontSize(10.5).TextColor(theme.TextMuted).MaxLines(2)
 		}
+		if agent.CurrentTool != "" {
+			ui.Text(c, "tool: "+agent.CurrentTool).FontSize(9.5).TextColor(theme.Warning)
+		}
+		if agent.Context != "" {
+			ui.Text(c, "context: "+agent.Context).FontSize(9.5).TextColor(theme.TextMuted)
+		}
 		if agent.Output != "" {
 			ui.Text(c, agent.Output).Font("monospace").FontSize(10).
 				TextColor(theme.TextMuted).MaxLines(5)

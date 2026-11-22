@@ -20,6 +20,9 @@ func TestFixtureTurnMappingAndAbort(t *testing.T) {
 	if ask["type"] != "set_ask_dialog" || ask["enabled"] != true {
 		t.Fatalf("bootstrap frame = %v, want set_ask_dialog enabled", ask)
 	}
+	if sub := waitOutbound(t, outbound); sub["type"] != "set_subagent_subscription" {
+		t.Fatalf("bootstrap frame = %v, want set_subagent_subscription", sub)
+	}
 
 	if err := process.Send(ctx, commandPrompt("r-prompt-1", "s-test", "Think briefly")); err != nil {
 		t.Fatalf("send prompt: %v", err)

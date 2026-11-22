@@ -24,6 +24,12 @@ func (p *Pane) Seed(snapshot protocol.SessionSnapshot) bool {
 	p.streamText, p.streamThinking = -1, -1
 	p.turnActive = snapshot.ActiveTurnId != nil && *snapshot.ActiveTurnId != ""
 	p.resetRequestsLocked(snapshot.UiRequests)
+	p.subagents = make(map[string]protocol.Subagent)
+	if snapshot.Subagents != nil {
+		for _, subagent := range *snapshot.Subagents {
+			p.subagents[subagent.Id] = subagent
+		}
+	}
 	p.lastSeq = snapshot.Seq
 	return true
 }

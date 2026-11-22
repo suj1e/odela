@@ -13,6 +13,7 @@ type wireFrame struct {
 	Success bool            `json:"success"`
 	Data    json.RawMessage `json:"data"`
 	Error   json.RawMessage `json:"error"`
+	Payload json.RawMessage `json:"payload"`
 
 	ProtocolVersion           int   `json:"protocolVersion"`
 	SupportedProtocolVersions []int `json:"supportedProtocolVersions"`
@@ -136,6 +137,12 @@ type outSetAskDialog struct {
 	Type    string `json:"type"`
 	Id      string `json:"id"`
 	Enabled bool   `json:"enabled"`
+}
+
+type outSetSubagentSubscription struct {
+	Type  string `json:"type"`
+	Id    string `json:"id"`
+	Level string `json:"level"`
 }
 
 type outSetModel struct {

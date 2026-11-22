@@ -87,6 +87,10 @@ func (p *Pane) dispatchAlert(ev protocol.Event) {
 		case protocol.TurnStatusCompleted:
 			fn(Alert{Kind: AlertTurnComplete})
 		}
+	case string(protocol.EventTypeSubagentUpdated):
+		if v, err := ev.AsEventSubagentUpdated(); err == nil {
+			p.subagents[v.Subagent.Id] = v.Subagent
+		}
 	case string(protocol.EventTypeUiRequested):
 		if p.autoApproveEnabled() {
 			return
@@ -197,6 +201,10 @@ func (p *Pane) apply(ev protocol.Event) {
 		if e, err := ev.AsEventToolCompleted(); err == nil {
 			p.lastSeq = e.Seq
 			p.applyTool(e.Tool)
+		}
+	case string(protocol.EventTypeSubagentUpdated):
+		if v, err := ev.AsEventSubagentUpdated(); err == nil {
+			p.subagents[v.Subagent.Id] = v.Subagent
 		}
 	case string(protocol.EventTypeUiRequested):
 		if e, err := ev.AsEventUiRequested(); err == nil {
@@ -393,6 +401,10 @@ func (p *Pane) dispatchStatus(ev protocol.Event) {
 	switch kind {
 	case string(protocol.EventTypeTurnStarted):
 		p.notifyStatus(StatusWorking)
+	case string(protocol.EventTypeSubagentUpdated):
+		if v, err := ev.AsEventSubagentUpdated(); err == nil {
+			p.subagents[v.Subagent.Id] = v.Subagent
+		}
 	case string(protocol.EventTypeUiRequested):
 		p.notifyStatus(StatusBlocked)
 	case string(protocol.EventTypeUiResolved):
@@ -465,7 +477,8 @@ func (p *Pane) dispatchActivity(ev protocol.Event) {
 	switch kind {
 	case string(protocol.EventTypeToolStarted),
 		string(protocol.EventTypeToolUpdated),
-		string(protocol.EventTypeToolCompleted):
+		string(protocol.EventTypeToolCompleted),
+		string(protocol.EventTypeSubagentUpdated):
 	default:
 		return
 	}

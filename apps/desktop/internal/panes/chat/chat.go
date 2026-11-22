@@ -66,6 +66,7 @@ type Pane struct {
 	uiFormError map[string]string
 	todos       []todoPhase
 	todoOpen    bool
+	subagents   map[string]protocol.Subagent
 	toolImages  map[string][]*ui.Bitmap
 	toolDiffs   map[string]*editor.DiffState
 	diffOpen    map[string]*bool
@@ -242,6 +243,7 @@ func New(c client.CoreClient, sessionID string) *Pane {
 		uiFormCheck:    make(map[string]*bool),
 		uiFormError:    make(map[string]string),
 		todos:          nil,
+		subagents:      make(map[string]protocol.Subagent),
 		toolImages:     make(map[string][]*ui.Bitmap),
 		toolDiffs:      make(map[string]*editor.DiffState),
 		diffOpen:       make(map[string]*bool),
@@ -283,6 +285,7 @@ func (p *Pane) SetSession(id string) {
 	p.lastSeq = 0
 	p.todos = nil
 	p.todoOpen = false
+	p.subagents = make(map[string]protocol.Subagent)
 	p.toolImages = make(map[string][]*ui.Bitmap)
 	p.toolDiffs = make(map[string]*editor.DiffState)
 	p.diffOpen = make(map[string]*bool)

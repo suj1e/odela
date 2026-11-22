@@ -35,6 +35,8 @@ func (p *Process) handleFrame(frame *wireFrame) {
 		p.handleUIRequest(frame)
 	case "prompt_result":
 		p.handlePromptResult(frame)
+	case "subagent_lifecycle", "subagent_progress", "subagent_event":
+		p.handleSubagentFrame(frame)
 	case "session_settled":
 		p.handleSessionSettled()
 	}

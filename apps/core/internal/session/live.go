@@ -26,6 +26,7 @@ type liveSession struct {
 	events     []protocol.Event
 	messages   []protocol.Message
 	tools      []protocol.Tool
+	subagents  []protocol.Subagent
 	uiRequests []protocol.UiRequest
 	activeTurn string
 	state      *protocol.SessionState
@@ -311,6 +312,10 @@ func (s *liveSession) apply(event protocol.Event) {
 		if v, err := event.AsEventToolCompleted(); err == nil {
 			s.upsertTool(v.Tool)
 		}
+	case string(protocol.EventTypeSubagentUpdated):
+		if v, err := event.AsEventSubagentUpdated(); err == nil {
+			s.upsertSubagent(v.Subagent)
+		}
 	case string(protocol.EventTypeUiRequested):
 		if v, err := event.AsEventUiRequested(); err == nil {
 			s.addUIRequest(v.Request)
@@ -320,6 +325,16 @@ func (s *liveSession) apply(event protocol.Event) {
 			s.removeUIRequest(v.RequestId)
 		}
 	}
+}
+
+func (s *liveSession) upsertSubagent(subagent protocol.Subagent) {
+	for i := range s.subagents {
+		if s.subagents[i].Id == subagent.Id {
+			s.subagents[i] = subagent
+			return
+		}
+	}
+	s.subagents = append(s.subagents, subagent)
 }
 
 func (s *liveSession) upsertTool(tool protocol.Tool) {
@@ -362,11 +377,13 @@ func (s *liveSession) snapshotLocked() protocol.SessionSnapshot {
 	}
 	record := s.record
 	record.LastSeq = s.seq
+	subagents := append([]protocol.Subagent(nil), s.subagents...)
 	snapshot := protocol.SessionSnapshot{
 		Session:    record,
 		Seq:        s.seq,
 		Messages:   append([]protocol.Message(nil), s.messages...),
 		Tools:      append([]protocol.Tool(nil), s.tools...),
+		Subagents:  &subagents,
 		UiRequests: append([]protocol.UiRequest(nil), s.uiRequests...),
 	}
 	if s.activeTurn != "" {

@@ -473,3 +473,21 @@ func TestBrowserToolOpensPaneURL(t *testing.T) {
 		t.Fatalf("opened = %q", opened)
 	}
 }
+
+func TestSubagentEventFeedsActivity(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	updated := protocol.Subagent{
+		Id: "agent-1", Agent: "scout", Status: protocol.SubagentStatusRunning,
+		Task: new("inspect"), UpdatedAt: time.Now(),
+	}
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventSubagentUpdated(protocol.EventSubagentUpdated{
+			Seq: 1, SessionId: "session-1", Subagent: updated, Type: protocol.EventTypeSubagentUpdated,
+		})
+	}))
+	rows := pane.Subagents()
+	if len(rows) != 1 || rows[0].ID != "agent-1" || rows[0].Status != "running" || rows[0].Task != "inspect" {
+		t.Fatalf("subagents = %+v", rows)
+	}
+}

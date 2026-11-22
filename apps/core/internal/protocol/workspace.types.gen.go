@@ -398,6 +398,21 @@ func (e EventSessionSnapshotType) Valid() bool {
 	}
 }
 
+// Defines values for EventSubagentUpdatedType.
+const (
+	EventTypeSubagentUpdated EventSubagentUpdatedType = "subagent.updated"
+)
+
+// Valid indicates whether the value is a known member of the EventSubagentUpdatedType enum.
+func (e EventSubagentUpdatedType) Valid() bool {
+	switch e {
+	case EventTypeSubagentUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EventToolCompletedType.
 const (
 	EventTypeToolCompleted EventToolCompletedType = "tool.completed"
@@ -644,6 +659,33 @@ func (e SessionStatus) Valid() bool {
 	case SessionStatusIdle:
 		return true
 	case SessionStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubagentStatus.
+const (
+	SubagentStatusAborted   SubagentStatus = "aborted"
+	SubagentStatusCompleted SubagentStatus = "completed"
+	SubagentStatusFailed    SubagentStatus = "failed"
+	SubagentStatusPending   SubagentStatus = "pending"
+	SubagentStatusRunning   SubagentStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the SubagentStatus enum.
+func (e SubagentStatus) Valid() bool {
+	switch e {
+	case SubagentStatusAborted:
+		return true
+	case SubagentStatusCompleted:
+		return true
+	case SubagentStatusFailed:
+		return true
+	case SubagentStatusPending:
+		return true
+	case SubagentStatusRunning:
 		return true
 	default:
 		return false
@@ -1059,6 +1101,21 @@ type EventSessionSnapshot struct {
 // EventSessionSnapshotType defines model for EventSessionSnapshot.Type.
 type EventSessionSnapshotType string
 
+// EventSubagentUpdated A child agent was added or changed.
+type EventSubagentUpdated struct {
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion `json:"protocolVersion"`
+	Seq             int             `json:"seq"`
+	SessionId       string          `json:"sessionId"`
+
+	// Subagent Live normalized child-agent state.
+	Subagent Subagent                 `json:"subagent"`
+	Type     EventSubagentUpdatedType `json:"type"`
+}
+
+// EventSubagentUpdatedType defines model for EventSubagentUpdated.Type.
+type EventSubagentUpdatedType string
+
 // EventToolCompleted A tool call finished.
 type EventToolCompleted struct {
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
@@ -1270,7 +1327,10 @@ type SessionSnapshot struct {
 
 	// State Live harness state that is not part of the transcript, such as model, context usage and queues.
 	State *SessionState `json:"state,omitempty"`
-	Tools []Tool        `json:"tools"`
+
+	// Subagents Live child agents; absent on old snapshots.
+	Subagents *[]Subagent `json:"subagents,omitempty"`
+	Tools     []Tool      `json:"tools"`
 
 	// UiRequests Requests still waiting for an answer; resent so reconnect never loses a dialog.
 	UiRequests []UiRequest `json:"uiRequests"`
@@ -1290,6 +1350,31 @@ type SessionState struct {
 	ThinkingLevel  *string                 `json:"thinkingLevel,omitempty"`
 	TodoPhases     *[]string               `json:"todoPhases,omitempty"`
 }
+
+// Subagent Live normalized child-agent state.
+type Subagent struct {
+	Agent             string         `json:"agent"`
+	AgentSource       *string        `json:"agentSource,omitempty"`
+	Assignment        *string        `json:"assignment,omitempty"`
+	ContextTokens     *int           `json:"contextTokens,omitempty"`
+	ContextWindow     *int           `json:"contextWindow,omitempty"`
+	CurrentTool       *string        `json:"currentTool,omitempty"`
+	CurrentToolArgs   *string        `json:"currentToolArgs,omitempty"`
+	CurrentToolIntent *string        `json:"currentToolIntent,omitempty"`
+	Description       *string        `json:"description,omitempty"`
+	Detached          *bool          `json:"detached,omitempty"`
+	Id                string         `json:"id"`
+	Index             *int           `json:"index,omitempty"`
+	ParentToolCallId  *string        `json:"parentToolCallId,omitempty"`
+	SessionFile       *string        `json:"sessionFile,omitempty"`
+	Status            SubagentStatus `json:"status"`
+	Task              *string        `json:"task,omitempty"`
+	Tokens            *int           `json:"tokens,omitempty"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
+}
+
+// SubagentStatus defines model for Subagent.Status.
+type SubagentStatus string
 
 // Tool Normalized tool call shown as a card in the client.
 type Tool struct {
@@ -2243,6 +2328,40 @@ func (t *Event) MergeEventUiResolved(v EventUiResolved) error {
 	return err
 }
 
+// AsEventSubagentUpdated returns the union data inside the Event as a EventSubagentUpdated
+func (t Event) AsEventSubagentUpdated() (EventSubagentUpdated, error) {
+	var body EventSubagentUpdated
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventSubagentUpdated overwrites any union data inside the Event as the provided EventSubagentUpdated
+func (t *Event) FromEventSubagentUpdated(v EventSubagentUpdated) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.updated"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventSubagentUpdated performs a merge with any union data inside the Event, using the provided EventSubagentUpdated
+func (t *Event) MergeEventSubagentUpdated(v EventSubagentUpdated) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.updated"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsEventSessionSettled returns the union data inside the Event as a EventSessionSettled
 func (t Event) AsEventSessionSettled() (EventSessionSettled, error) {
 	var body EventSessionSettled
@@ -2335,6 +2454,8 @@ func (t Event) ValueByDiscriminator() (interface{}, error) {
 		return t.AsEventSessionSettled()
 	case "session.snapshot":
 		return t.AsEventSessionSnapshot()
+	case "subagent.updated":
+		return t.AsEventSubagentUpdated()
 	case "tool.completed":
 		return t.AsEventToolCompleted()
 	case "tool.started":

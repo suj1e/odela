@@ -4,13 +4,15 @@ package activity
 
 // Subagent is one child agent and its captured result.
 type Subagent struct {
-	ID       string
-	Name     string
-	Agent    string
-	Status   string
-	Task     string
-	Output   string
-	Children []Subagent
+	ID          string
+	Name        string
+	Agent       string
+	Status      string
+	Task        string
+	Output      string
+	CurrentTool string
+	Context     string
+	Children    []Subagent
 }
 
 // ToolRecord is one tool result exposed to the workbench tabs.

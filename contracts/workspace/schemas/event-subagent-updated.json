@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/event-subagent-updated.json",
+  "title": "EventSubagentUpdated",
+  "description": "A child agent was added or changed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "subagent"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["subagent.updated"],
+      "x-enum-varnames": ["EventTypeSubagentUpdated"]
+    },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "subagent": { "$ref": "subagent.json" }
+  }
+}

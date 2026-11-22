@@ -93,6 +93,7 @@ components:
         - $ref: ./schemas/event-tool-completed.json
         - $ref: ./schemas/event-ui-requested.json
         - $ref: ./schemas/event-ui-resolved.json
+        - $ref: ./schemas/event-subagent-updated.json
         - $ref: ./schemas/event-session-settled.json
         - $ref: ./schemas/event-error.json
       discriminator:
@@ -108,5 +109,6 @@ components:
           tool.completed: ./schemas/event-tool-completed.json
           ui.requested: ./schemas/event-ui-requested.json
           ui.resolved: ./schemas/event-ui-resolved.json
+          subagent.updated: ./schemas/event-subagent-updated.json
           session.settled: ./schemas/event-session-settled.json
           error: ./schemas/event-error.json

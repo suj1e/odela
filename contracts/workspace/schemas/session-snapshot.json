@@ -39,6 +39,13 @@
     },
     "state": {
       "$ref": "session-state.json"
+    },
+    "subagents": {
+      "type": "array",
+      "description": "Live child agents; absent on old snapshots.",
+      "items": {
+        "$ref": "subagent.json"
+      }
     }
   }
 }
