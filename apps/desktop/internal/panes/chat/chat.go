@@ -290,6 +290,7 @@ func (p *Pane) SetSession(id string) {
 	p.diffWrite = make(map[string]bool)
 	p.resetRequestsLocked(nil)
 	p.mu.Unlock()
+	p.notifyActivity()
 	p.requestFrame()
 }
 

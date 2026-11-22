@@ -29,6 +29,15 @@ func (p *Pane) SetApprovalHandler(fn func(string)) {
 	p.mu.Unlock()
 }
 
+func (p *Pane) notifyActivity() {
+	p.mu.Lock()
+	fn := p.onActivity
+	p.mu.Unlock()
+	if fn != nil {
+		fn()
+	}
+}
+
 func (p *Pane) notifyApproval(mode string) {
 	p.mu.Lock()
 	fn := p.onApproval
