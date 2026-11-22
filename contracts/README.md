@@ -13,7 +13,7 @@ contracts/
 │  │  ├─ command-*.json      # session.open/list/get/rename/approval/delete、predict.word、prompt、abort、ui.response、model.set、thinking.set
 │  │  ├─ event-*.json        # session.snapshot、turn.*、message.*、tool.*、ui.*、session.settled、error
 │  │  ├─ message.json  message-part.json
-│  │  ├─ tool.json  ui-request.json  ui-option.json
+│  │  ├─ tool.json  ui-request.json  ui-option.json  ui-form-field.json  ui-form-option.json
 │  │  ├─ session.json  session-snapshot.json
 │  │  ├─ response.json  error.json  protocol-version.json
 │  │  └─ harness-id.json
@@ -69,6 +69,7 @@ M1 第一批协议：
 Wave 0 状态：
 
 - `control` 已补齐 ADR-0005 的 `status`、`browser.find`、`browser.zoom`、`browser.type`、`browser.content`，并生成 `Pane`/`ControlStatus` 等结果类型。
+- `workspace` v1 的 UI 请求含 `select / confirm / input / editor / ask / form`；`form` 在 core 归一成字段并由桌面原生渲染。
 - `workspace` v1 已能 bundle 生成并通过 examples 校验；OMP 19.0.1 fixture 已捕获，`docs/spikes/0001-harness-fixtures.md` 列出的 P0 缺口（message usage、stable id、UI answer、snapshot 分页）在 OMP adapter 前补齐。
 
 OpenAPI 的 path 只描述逻辑请求/响应；实际传输是本地 JSONL。harness 的 stdio 协议是 core 内部实现，不进 `contracts/`。

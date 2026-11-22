@@ -51,7 +51,7 @@ flowchart LR
 type HarnessAdapter = {
   id: "omp" | "pi" | string;
   capabilities: {
-    ui: Array<"select" | "confirm" | "input" | "editor" | "ask">;
+    ui: Array<"select" | "confirm" | "input" | "editor" | "ask" | "form">;
     hostTools: boolean;
     subagents: boolean;
     fork: boolean;
@@ -149,6 +149,7 @@ apps/core/
 ## UI 请求路由
 
 - adapter 把 harness 的 UI 请求转成 `ui.requested`，带方法、选项、超时和默认值。
+- OMP 的 HTML `form` 在 core 归一成 `method=form` 的字段列表（文本、选择、单选、复选、隐藏），桌面不接收原始 HTML；无法解析或无字段时显式 `cancel`。
 - 所有权顺序：已连接的 desktop → 允许审批的 mobile → 挂起等待 → 超时取 adapter 默认值。
 - 同一请求只接受第一个有效答案，重复答案忽略；关闭对话框发 `cancel`。
 - `secret` 输入不进 workspace 事件；OMP 的 secret 提示本身不支持 RPC，由 core 本地终端或桌面本地流程处理。

@@ -295,3 +295,96 @@ func TestAutoApproveSelectsAllow(t *testing.T) {
 		t.Fatalf("answer = %+v, %v", answer, err)
 	}
 }
+
+func boolPtr(v bool) *bool { return &v }
+
+func formRequest() protocol.UiRequest {
+	fields := []protocol.UiFormField{
+		{Name: "city", Label: "City", Type: protocol.UiFormFieldTypeText, Required: boolPtr(true)},
+		{Name: "tags", Label: "Tags", Type: protocol.UiFormFieldTypeCheckbox, Multiple: boolPtr(true), Options: &[]protocol.UiFormOption{
+			{Value: "a", Label: "A"},
+			{Value: "b", Label: "B", Checked: boolPtr(true)},
+		}},
+		{Name: "token", Type: protocol.UiFormFieldTypeHidden, Value: strPtr("hidden-value")},
+	}
+	return protocol.UiRequest{
+		Id: "form-1", SessionId: "session-1", Method: protocol.UiMethodForm,
+		Title: "Where?", Fields: &fields,
+	}
+}
+
+func strPtr(v string) *string { return &v }
+
+func TestFormAnswerShape(t *testing.T) {
+	core := &captureClient{}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	req := formRequest()
+	tt := showRequest(t, pane, req)
+
+	*pane.formText(req.Id, "city") = "Beijing"
+	*pane.formCheck(req.Id, "tags", "a") = true
+	if err := tt.Click("提交"); err != nil {
+		t.Fatalf("submit form: %v", err)
+	}
+	resp := responseAt(t, core.last(t))
+	answer, err := resp.Answer.AsUiAnswer4()
+	if err != nil {
+		t.Fatalf("answer type: %v", err)
+	}
+	if answer.Data["city"] != "Beijing" || answer.Data["token"] != "hidden-value" {
+		t.Fatalf("form data = %#v", answer.Data)
+	}
+	values, ok := answer.Data["tags"].([]interface{})
+	if !ok || len(values) != 2 || values[0] != "a" || values[1] != "b" {
+		t.Fatalf("checkbox values = %#v", answer.Data["tags"])
+	}
+}
+
+func TestFormRequiredFieldBlocksSubmit(t *testing.T) {
+	core := &captureClient{}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	req := formRequest()
+	tt := showRequest(t, pane, req)
+	if err := tt.Click("提交"); err != nil {
+		t.Fatalf("submit empty form: %v", err)
+	}
+	if got := core.count(); got != 0 {
+		t.Fatalf("commands = %d, want 0", got)
+	}
+	tt.Frame()
+	if !tt.HasText("请填写：City") {
+		t.Fatalf("texts %q missing required error", tt.Texts())
+	}
+}
+
+func TestFormSelectAndRadioData(t *testing.T) {
+	core := &captureClient{}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	fields := []protocol.UiFormField{
+		{Name: "unit", Label: "Unit", Type: protocol.UiFormFieldTypeSelect, Options: &[]protocol.UiFormOption{
+			{Value: "c", Label: "Celsius", Checked: boolPtr(true)},
+			{Value: "f", Label: "Fahrenheit"},
+		}},
+		{Name: "kind", Label: "Kind", Type: protocol.UiFormFieldTypeRadio, Options: &[]protocol.UiFormOption{
+			{Value: "now", Label: "Now", Checked: boolPtr(true)},
+			{Value: "week", Label: "Week"},
+		}},
+	}
+	req := protocol.UiRequest{Id: "form-2", SessionId: "session-1", Method: protocol.UiMethodForm, Title: "Options", Fields: &fields}
+	tt := showRequest(t, pane, req)
+	*pane.formText(req.Id, "unit") = "Fahrenheit"
+	*pane.formText(req.Id, "kind") = "week"
+	if err := tt.Click("提交"); err != nil {
+		t.Fatalf("submit form: %v", err)
+	}
+	answer, err := responseAt(t, core.last(t)).Answer.AsUiAnswer4()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if answer.Data["unit"] != "f" || answer.Data["kind"] != "week" {
+		t.Fatalf("form data = %#v", answer.Data)
+	}
+}

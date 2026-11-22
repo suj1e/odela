@@ -20,6 +20,9 @@ func (p *Pane) resetRequestsLocked(requests []protocol.UiRequest) {
 	p.uiDraft = make(map[string]*string)
 	p.uiSent = make(map[string]bool)
 	p.uiPicked = make(map[string]map[string]bool)
+	p.uiFormText = make(map[string]map[string]*string)
+	p.uiFormCheck = make(map[string]*bool)
+	p.uiFormError = make(map[string]string)
 	for _, req := range p.pending {
 		p.ensureRequestLocked(req)
 	}
@@ -57,6 +60,7 @@ func (p *Pane) ensureRequestLocked(req protocol.UiRequest) {
 	if _, ok := p.uiPicked[req.Id]; !ok {
 		p.uiPicked[req.Id] = make(map[string]bool)
 	}
+	p.ensureFormLocked(req)
 }
 
 // removeRequestLocked drops a pending card and reports its title for the
@@ -74,6 +78,13 @@ func (p *Pane) removeRequestLocked(id string) string {
 	delete(p.uiDraft, id)
 	delete(p.uiSent, id)
 	delete(p.uiPicked, id)
+	delete(p.uiFormText, id)
+	delete(p.uiFormError, id)
+	for key := range p.uiFormCheck {
+		if strings.HasPrefix(key, id+"\x00") {
+			delete(p.uiFormCheck, key)
+		}
+	}
 	return title
 }
 
@@ -154,6 +165,8 @@ func (p *Pane) requestControls(c *ui.Context, req protocol.UiRequest) {
 		})
 	case protocol.UiMethodSelect:
 		p.optionControls(c, req, req.Multiple != nil && *req.Multiple)
+	case protocol.UiMethodForm:
+		p.formControls(c, req)
 	case protocol.UiMethodInput, protocol.UiMethodEditor, protocol.UiMethodAsk:
 		if req.Options != nil && len(*req.Options) > 0 {
 			p.optionControls(c, req, req.Multiple != nil && *req.Multiple)

@@ -134,7 +134,7 @@ func TestArgsIncludeResumeAndFlags(t *testing.T) {
 	if !capabilities.Resume || !capabilities.Subagents || capabilities.HostTools || capabilities.Fork {
 		t.Fatalf("capabilities = %+v", capabilities)
 	}
-	if !capabilities.SupportsUI(protocol.UiMethodAsk) {
+	if !capabilities.SupportsUI(protocol.UiMethodAsk) || !capabilities.SupportsUI(protocol.UiMethodForm) {
 		t.Fatalf("capabilities UI = %v", capabilities.UI)
 	}
 }

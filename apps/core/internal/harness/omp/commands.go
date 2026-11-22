@@ -157,6 +157,10 @@ func uiResponseFrame(cmd protocol.CommandUiResponse, answer map[string]interface
 			frame.Cancelled = &cancelled
 			return frame
 		}
+		if data, ok := answer["data"]; ok {
+			frame.Data = data
+			return frame
+		}
 	}
 	frame.Value = value
 	return frame
@@ -180,6 +184,8 @@ func uiAnswer(cmd protocol.CommandUiResponse) (map[string]interface{}, interface
 					return fields, fields["confirmed"]
 				case fields["answers"] != nil:
 					return fields, fields["answers"]
+				case fields["data"] != nil:
+					return fields, fields["data"]
 				case fields["cancelled"] != nil:
 					return fields, fields
 				}

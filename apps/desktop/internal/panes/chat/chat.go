@@ -57,6 +57,9 @@ type Pane struct {
 	uiDraft     map[string]*string
 	uiSent      map[string]bool
 	uiPicked    map[string]map[string]bool
+	uiFormText  map[string]map[string]*string
+	uiFormCheck map[string]*bool
+	uiFormError map[string]string
 	abortSent   bool
 	nextCommand int
 
@@ -241,6 +244,9 @@ func New(c client.CoreClient, sessionID string) *Pane {
 		uiDraft:        make(map[string]*string),
 		uiSent:         make(map[string]bool),
 		uiPicked:       make(map[string]map[string]bool),
+		uiFormText:     make(map[string]map[string]*string),
+		uiFormCheck:    make(map[string]*bool),
+		uiFormError:    make(map[string]string),
 		localHeight:    38,
 		scrollTo:       -1,
 		follow:         true,

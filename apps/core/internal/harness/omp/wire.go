@@ -36,6 +36,8 @@ type wireFrame struct {
 	Secret       bool     `json:"secret"`
 	Multiple     bool     `json:"multiple"`
 	DefaultValue *string  `json:"defaultValue"`
+	Html         string   `json:"html"`
+	Timeout      int      `json:"timeout"`
 
 	Status         string `json:"status"`
 	SessionSettled bool   `json:"sessionSettled"`
@@ -122,6 +124,7 @@ type outUiResponse struct {
 	Value     interface{} `json:"value,omitempty"`
 	Confirmed *bool       `json:"confirmed,omitempty"`
 	Cancelled *bool       `json:"cancelled,omitempty"`
+	Data      interface{} `json:"data,omitempty"`
 }
 
 type outGetState struct {

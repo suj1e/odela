@@ -674,6 +674,36 @@ func (e ToolStatus) Valid() bool {
 	}
 }
 
+// Defines values for UiFormFieldType.
+const (
+	UiFormFieldTypeCheckbox UiFormFieldType = "checkbox"
+	UiFormFieldTypeHidden   UiFormFieldType = "hidden"
+	UiFormFieldTypeRadio    UiFormFieldType = "radio"
+	UiFormFieldTypeSelect   UiFormFieldType = "select"
+	UiFormFieldTypeText     UiFormFieldType = "text"
+	UiFormFieldTypeTextarea UiFormFieldType = "textarea"
+)
+
+// Valid indicates whether the value is a known member of the UiFormFieldType enum.
+func (e UiFormFieldType) Valid() bool {
+	switch e {
+	case UiFormFieldTypeCheckbox:
+		return true
+	case UiFormFieldTypeHidden:
+		return true
+	case UiFormFieldTypeRadio:
+		return true
+	case UiFormFieldTypeSelect:
+		return true
+	case UiFormFieldTypeText:
+		return true
+	case UiFormFieldTypeTextarea:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UiRequestKind.
 const (
 	UiKindApproval UiRequestKind = "approval"
@@ -697,6 +727,7 @@ const (
 	UiMethodAsk     UiRequestMethod = "ask"
 	UiMethodConfirm UiRequestMethod = "confirm"
 	UiMethodEditor  UiRequestMethod = "editor"
+	UiMethodForm    UiRequestMethod = "form"
 	UiMethodInput   UiRequestMethod = "input"
 	UiMethodSelect  UiRequestMethod = "select"
 )
@@ -709,6 +740,8 @@ func (e UiRequestMethod) Valid() bool {
 	case UiMethodConfirm:
 		return true
 	case UiMethodEditor:
+		return true
+	case UiMethodForm:
 		return true
 	case UiMethodInput:
 		return true
@@ -1310,6 +1343,49 @@ type UiAnswer3 struct {
 	TimedOut  *bool `json:"timedOut,omitempty"`
 }
 
+// UiAnswer4 defines model for UiAnswer.4.
+type UiAnswer4 struct {
+	// Data Submitted HTML form values by control name.
+	Data map[string]interface{} `json:"data"`
+}
+
+// UiFormField One control of a normalized HTML form routed to a workspace client.
+type UiFormField struct {
+	Disabled *bool `json:"disabled,omitempty"`
+
+	// InputType HTML input type for text fields: text, number, email, url, password, search, tel, date, time, range, and so on.
+	InputType *string  `json:"inputType,omitempty"`
+	Label     string   `json:"label"`
+	Max       *float32 `json:"max,omitempty"`
+	MaxLength *int     `json:"maxLength,omitempty"`
+	Min       *float32 `json:"min,omitempty"`
+	MinLength *int     `json:"minLength,omitempty"`
+
+	// Multiple Select or checkbox accepts more than one value.
+	Multiple    *bool           `json:"multiple,omitempty"`
+	Name        string          `json:"name"`
+	Options     *[]UiFormOption `json:"options,omitempty"`
+	Pattern     *string         `json:"pattern,omitempty"`
+	Placeholder *string         `json:"placeholder,omitempty"`
+	Required    *bool           `json:"required,omitempty"`
+	Rows        *int            `json:"rows,omitempty"`
+	Type        UiFormFieldType `json:"type"`
+
+	// Value Default text, hidden value, or the selected value of a single checkbox/radio.
+	Value *string `json:"value,omitempty"`
+}
+
+// UiFormFieldType defines model for UiFormField.Type.
+type UiFormFieldType string
+
+// UiFormOption One option of a select, radio, or checkbox field.
+type UiFormOption struct {
+	Checked  *bool  `json:"checked,omitempty"`
+	Disabled *bool  `json:"disabled,omitempty"`
+	Label    string `json:"label"`
+	Value    string `json:"value"`
+}
+
 // UiOption Selectable option for a workspace UI request.
 type UiOption struct {
 	Description *string `json:"description,omitempty"`
@@ -1321,7 +1397,10 @@ type UiOption struct {
 type UiRequest struct {
 	CreatedAt    time.Time `json:"createdAt"`
 	DefaultValue *string   `json:"defaultValue,omitempty"`
-	Id           string    `json:"id"`
+
+	// Fields Controls of a normalized HTML form; present when method is form.
+	Fields *[]UiFormField `json:"fields,omitempty"`
+	Id     string         `json:"id"`
 
 	// Kind Approval requests fail closed when unanswered; questions may be dismissed.
 	Kind    *UiRequestKind  `json:"kind,omitempty"`
@@ -2379,6 +2458,32 @@ func (t *UiAnswer) FromUiAnswer3(v UiAnswer3) error {
 
 // MergeUiAnswer3 performs a merge with any union data inside the UiAnswer, using the provided UiAnswer3
 func (t *UiAnswer) MergeUiAnswer3(v UiAnswer3) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUiAnswer4 returns the union data inside the UiAnswer as a UiAnswer4
+func (t UiAnswer) AsUiAnswer4() (UiAnswer4, error) {
+	var body UiAnswer4
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUiAnswer4 overwrites any union data inside the UiAnswer as the provided UiAnswer4
+func (t *UiAnswer) FromUiAnswer4(v UiAnswer4) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeUiAnswer4 performs a merge with any union data inside the UiAnswer, using the provided UiAnswer4
+func (t *UiAnswer) MergeUiAnswer4(v UiAnswer4) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err

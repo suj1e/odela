@@ -11,15 +11,12 @@ import (
 // other unsupported environment method (setWidget, notify, ...) is filtered.
 func (p *Process) handleUIRequest(frame *wireFrame) {
 	if frame.Method == "form" {
-		// Forms need an HTML renderer plus a data bridge. Until the client has
-		// one, cancel explicitly: OMP's form dialog has no timeout and would
-		// otherwise block the tool turn forever.
-		cancelled := true
-		_ = p.write(outUiResponse{
-			Type:      "extension_ui_response",
-			Id:        frame.Id,
-			Cancelled: &cancelled,
-		})
+		document, err := parseFormHTML(frame.Html)
+		if err != nil {
+			p.cancelUIDialog(frame.Id)
+			return
+		}
+		p.emitFormRequest(frame, document)
 		return
 	}
 	if frame.Method == "cancel" {
@@ -93,6 +90,53 @@ func (p *Process) handleUIRequest(frame *wireFrame) {
 		Request:         request,
 		Type:            protocol.EventTypeUiRequested,
 	})
+}
+
+func (p *Process) emitFormRequest(frame *wireFrame, document formDocument) {
+	p.mu.Lock()
+	turnID := p.turnID
+	p.mu.Unlock()
+	title := frame.Title
+	if title == "" {
+		title = "Form"
+	}
+	kind := protocol.UiKindQuestion
+	required := false
+	request := protocol.UiRequest{
+		Id:        frame.Id,
+		SessionId: p.sessionID,
+		Method:    protocol.UiMethodForm,
+		Kind:      &kind,
+		Required:  &required,
+		Title:     title,
+		Message:   &document.message,
+		Fields:    &document.fields,
+		CreatedAt: time.Now().UTC(),
+	}
+	if document.message == "" {
+		request.Message = nil
+	}
+	if frame.Timeout > 0 {
+		timeout := frame.Timeout
+		request.TimeoutMs = &timeout
+	}
+	if turnID != "" {
+		request.TurnId = &turnID
+	}
+	p.mu.Lock()
+	p.pending[request.Id] = request
+	p.mu.Unlock()
+	p.emit(protocol.EventUiRequested{
+		ProtocolVersion: protocol.V1,
+		SessionId:       p.sessionID,
+		Request:         request,
+		Type:            protocol.EventTypeUiRequested,
+	})
+}
+
+func (p *Process) cancelUIDialog(id string) {
+	cancelled := true
+	_ = p.write(outUiResponse{Type: "extension_ui_response", Id: id, Cancelled: &cancelled})
 }
 
 func uiMethod(method string) (protocol.UiRequestMethod, bool) {

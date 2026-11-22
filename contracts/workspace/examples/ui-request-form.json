@@ -1,0 +1,21 @@
+{
+  "id": "ui_form_1",
+  "sessionId": "ses_1",
+  "turnId": "turn_1",
+  "method": "form",
+  "kind": "question",
+  "required": false,
+  "title": "天气查询",
+  "message": "需要你给出城市才能取实时预报。",
+  "fields": [
+    {
+      "name": "city",
+      "label": "城市",
+      "type": "text",
+      "required": true,
+      "placeholder": "北京",
+      "minLength": 1
+    }
+  ],
+  "createdAt": "2026-11-22T05:00:00Z"
+}

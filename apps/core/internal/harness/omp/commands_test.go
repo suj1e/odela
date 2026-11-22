@@ -119,13 +119,59 @@ func TestConfirmUIResponseUsesConfirmed(t *testing.T) {
 	}
 }
 
-func TestUnsupportedFormIsCancelled(t *testing.T) {
+func TestFormRequestIsNormalized(t *testing.T) {
+	lines := loadFixture(t, "omp-19.0.1-rpc-ui-session.jsonl")
+	process, input, outbound := newTestProcess(t, lines[0].Frame)
+	_ = waitFrameType(t, outbound, "get_state")
+	_ = waitFrameType(t, outbound, "set_ask_dialog")
+
+	frame := []byte(`{"type":"extension_ui_request","id":"form-1","method":"form","title":"Ask","html":"<form><p>Where?</p><label>City <input name=\"city\" required></label></form>"}`)
+	if _, err := input.Write(append(frame, '\n')); err != nil {
+		t.Fatalf("feed form: %v", err)
+	}
+	events := drainUntil(t, process.Events(), func(event protocol.Event) bool {
+		return eventType(t, event) == string(protocol.EventTypeUiRequested)
+	})
+	requested, err := events[len(events)-1].AsEventUiRequested()
+	if err != nil {
+		t.Fatalf("decode form request: %v", err)
+	}
+	if requested.Request.Method != protocol.UiMethodForm || requested.Request.Fields == nil || len(*requested.Request.Fields) != 1 {
+		t.Fatalf("form request = %+v", requested.Request)
+	}
+	if field := (*requested.Request.Fields)[0]; field.Name != "city" || field.Label != "City" {
+		t.Fatalf("form field = %+v", field)
+	}
+
+	var answer protocol.UiAnswer
+	if err := answer.FromUiAnswer4(protocol.UiAnswer4{Data: map[string]interface{}{"city": "Beijing"}}); err != nil {
+		t.Fatal(err)
+	}
+	var response protocol.Command
+	if err := response.FromCommandUiResponse(protocol.CommandUiResponse{
+		Id: "form-response", ProtocolVersion: protocol.V1, SessionId: "s-test",
+		RequestId: "form-1", Action: protocol.UiResponseActionSubmit, Answer: &answer,
+		Type: protocol.CommandTypeUiResponse,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := process.Send(context.Background(), response); err != nil {
+		t.Fatal(err)
+	}
+	out := waitFrameType(t, outbound, "extension_ui_response")
+	data, ok := out["data"].(map[string]interface{})
+	if !ok || data["city"] != "Beijing" {
+		t.Fatalf("form response = %v", out)
+	}
+}
+
+func TestFormWithoutFieldsIsCancelled(t *testing.T) {
 	lines := loadFixture(t, "omp-19.0.1-rpc-ui-session.jsonl")
 	_, input, outbound := newTestProcess(t, lines[0].Frame)
 	_ = waitFrameType(t, outbound, "get_state")
 	_ = waitFrameType(t, outbound, "set_ask_dialog")
 
-	frame := []byte(`{"type":"extension_ui_request","id":"form-1","method":"form","title":"Ask","html":"<form><input name=\"city\"></form>"}`)
+	frame := []byte(`{"type":"extension_ui_request","id":"form-1","method":"form","title":"Ask","html":"<form><p>No controls</p></form>"}`)
 	if _, err := input.Write(append(frame, '\n')); err != nil {
 		t.Fatalf("feed form: %v", err)
 	}

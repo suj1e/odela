@@ -24,6 +24,7 @@
 性能边界（官方基准，Apple M5）：1,000 个静态标签约 397 µs/帧；3,000 行 `List` 中一行变化约 0.2 ms；50 KB Markdown 约 1.3 ms/帧；流式 Markdown 每帧 16 字节约 0.8 ms。长列表必须用 `List`/`Table`，不要用会构建每一行的 `Scroll`。
 
 - chat 提供 minimap、消息 hover 操作、composer 高度拖拽、审批/停止；model/thinking 切换通过 workspace 命令发到 core。
+- OMP 的 `ask` HTML 表单在 chat 内用原生控件渲染：文本、文本域、下拉、单选、复选、隐藏字段；提交以 `ui.response` 的 `data` 回传 core。
 
 ## CLI 控制面
 

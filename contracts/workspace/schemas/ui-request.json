@@ -20,13 +20,14 @@
     },
     "method": {
       "type": "string",
-      "enum": ["select", "confirm", "input", "editor", "ask"],
+      "enum": ["select", "confirm", "input", "editor", "ask", "form"],
       "x-enum-varnames": [
         "UiMethodSelect",
         "UiMethodConfirm",
         "UiMethodInput",
         "UiMethodEditor",
-        "UiMethodAsk"
+        "UiMethodAsk",
+        "UiMethodForm"
       ]
     },
     "kind": {
@@ -58,6 +59,13 @@
       "type": "array",
       "items": {
         "$ref": "ui-option.json"
+      }
+    },
+    "fields": {
+      "type": "array",
+      "description": "Controls of a normalized HTML form; present when method is form.",
+      "items": {
+        "$ref": "ui-form-field.json"
       }
     },
     "defaultValue": {

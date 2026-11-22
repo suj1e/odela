@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/ui-form-option.json",
+  "title": "UiFormOption",
+  "description": "One option of a select, radio, or checkbox field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["value", "label"],
+  "properties": {
+    "value": {
+      "type": "string",
+      "minLength": 1
+    },
+    "label": {
+      "type": "string"
+    },
+    "checked": {
+      "type": "boolean"
+    },
+    "disabled": {
+      "type": "boolean"
+    }
+  }
+}

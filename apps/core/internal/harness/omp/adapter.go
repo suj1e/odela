@@ -58,6 +58,7 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 			protocol.UiMethodInput,
 			protocol.UiMethodEditor,
 			protocol.UiMethodAsk,
+			protocol.UiMethodForm,
 		},
 		HostTools: false,
 		Subagents: true,
