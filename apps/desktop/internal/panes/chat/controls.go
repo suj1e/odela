@@ -44,11 +44,21 @@ func (p *Pane) attachFile() {
 	if err != nil || path == "" {
 		return
 	}
+	p.attachPaths([]string{path})
+}
+
+// attachPaths appends files chosen by the picker or dropped on the composer.
+func (p *Pane) attachPaths(paths []string) {
 	p.mu.Lock()
-	if strings.TrimSpace(p.prompt) == "" {
-		p.prompt = path
-	} else {
-		p.prompt += " " + path
+	for _, path := range paths {
+		if strings.TrimSpace(path) == "" {
+			continue
+		}
+		if strings.TrimSpace(p.prompt) == "" {
+			p.prompt = path
+		} else {
+			p.prompt += " " + path
+		}
 	}
 	p.mu.Unlock()
 	p.requestFrame()

@@ -340,3 +340,23 @@ func TestHarnessWelcomeIdentities(t *testing.T) {
 		pane.Close()
 	}
 }
+
+func TestComposerAcceptsDroppedFiles(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	tt := ui.NewTester(pane.View, 800, 600)
+	rect, ok := tt.Find("Message")
+	if !ok {
+		t.Fatal("composer not found")
+	}
+	if !tt.DropFiles(rect.X+rect.W/2, rect.Y+rect.H/2, "/tmp/one.png", "/tmp/two.pdf") {
+		t.Fatal("composer did not take dropped files")
+	}
+	tt.Frame()
+	pane.mu.Lock()
+	prompt := pane.prompt
+	pane.mu.Unlock()
+	if prompt != "/tmp/one.png /tmp/two.pdf" {
+		t.Fatalf("prompt = %q", prompt)
+	}
+}

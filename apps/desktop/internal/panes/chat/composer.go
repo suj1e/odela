@@ -26,8 +26,16 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 		}
 		ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
 			ui.Column(c).WidthPercent(100).MaxWidth(760).Children(func() {
-				ui.Column(c).FillWidth().Padding(8).Gap(6).Radius(12).
-					Border(1, colBorderStrong).Background(colRaised).Children(func() {
+				card := ui.Column(c).FillWidth().Padding(8).Gap(6).Radius(12).
+					Border(1, colBorderStrong).Background(colRaised)
+				files := card.DroppedFiles()
+				if len(files) > 0 {
+					p.attachPaths(files)
+				}
+				if card.FileDragOver() {
+					card.BorderColor(colPrime)
+				}
+				card.Children(func() {
 					p.composerGrip(c)
 					ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
 						area := ui.TextAreaBase(c.Key("chat-composer"), &p.prompt).Grow(1).Height(height).FontSize(14).
