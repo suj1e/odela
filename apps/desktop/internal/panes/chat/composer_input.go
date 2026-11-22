@@ -75,7 +75,7 @@ func (p *Pane) schedulePrediction() {
 	}
 	go func() {
 		time.Sleep(120 * time.Millisecond)
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		suffix, err := predictor.PredictWord(ctx, text, utf16Length(text))
 		if err != nil {
