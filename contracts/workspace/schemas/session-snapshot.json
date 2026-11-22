@@ -46,6 +46,13 @@
       "items": {
         "$ref": "subagent.json"
       }
+    },
+    "commands": {
+      "type": "array",
+      "description": "Harness-native slash command catalog.",
+      "items": {
+        "$ref": "slash-command.json"
+      }
     }
   }
 }

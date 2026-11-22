@@ -25,6 +25,9 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 				area := ui.TextAreaBase(c, &p.prompt).Grow(1).Height(height).FontSize(14).
 					Label("Message").Placeholder(i18n.L("输入消息，Enter 发送，Shift+Enter 换行；↑↓ 历史；Tab 补全"))
 				area.OnChange(func() {
+					p.mu.Lock()
+					p.slashIndex = 0
+					p.mu.Unlock()
 					p.schedulePrediction()
 					c.Invalidate()
 				})
@@ -55,16 +58,25 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 						p.lastEscape = time.Now()
 						return true
 					case ui.KeyUp, ui.KeyDown:
+						if p.moveSlash(k) {
+							return true
+						}
 						if p.historyStep(k) {
 							return true
 						}
 					case ui.KeyTab:
+						if p.completeSlash(k) {
+							return true
+						}
 						if p.acceptPrediction(k) {
 							return true
 						}
 					case ui.KeyEnter:
 						if k.Mods&ui.Shift != 0 {
 							return false
+						}
+						if p.completeSlash(k) {
+							return true
 						}
 						text := k.Text()
 						if p.sendText(text) {

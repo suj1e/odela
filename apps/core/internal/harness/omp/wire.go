@@ -9,11 +9,12 @@ type wireFrame struct {
 	Type string `json:"type"`
 	Id   string `json:"id"`
 
-	Command string          `json:"command"`
-	Success bool            `json:"success"`
-	Data    json.RawMessage `json:"data"`
-	Error   json.RawMessage `json:"error"`
-	Payload json.RawMessage `json:"payload"`
+	Command  string          `json:"command"`
+	Success  bool            `json:"success"`
+	Data     json.RawMessage `json:"data"`
+	Error    json.RawMessage `json:"error"`
+	Payload  json.RawMessage `json:"payload"`
+	Commands json.RawMessage `json:"commands"`
 
 	ProtocolVersion           int   `json:"protocolVersion"`
 	SupportedProtocolVersions []int `json:"supportedProtocolVersions"`
@@ -143,6 +144,11 @@ type outSetSubagentSubscription struct {
 	Type  string `json:"type"`
 	Id    string `json:"id"`
 	Level string `json:"level"`
+}
+
+type outGetAvailableCommands struct {
+	Type string `json:"type"`
+	Id   string `json:"id"`
 }
 
 type outGetSubagentMessages struct {

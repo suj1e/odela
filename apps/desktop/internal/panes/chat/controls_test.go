@@ -273,3 +273,28 @@ func TestLocalPredictionCompletesWord(t *testing.T) {
 		t.Fatalf("prediction after space = %q", got)
 	}
 }
+
+func TestNativeSlashMenuFiltersAndCompletes(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	source := "agent"
+	description := "Review changes"
+	pane.commands = []protocol.SlashCommand{
+		{Name: "compact", Source: source, Description: new("Compact context")},
+		{Name: "review", Source: source, Description: &description},
+	}
+	pane.prompt = "/re"
+	tt := ui.NewTester(pane.View, 800, 600)
+	if !tt.HasText("/review") || tt.HasText("/compact") {
+		t.Fatalf("native slash menu texts = %q", tt.Texts())
+	}
+	if err := tt.Click("Insert /review"); err != nil {
+		t.Fatalf("complete slash: %v", err)
+	}
+	pane.mu.Lock()
+	prompt := pane.prompt
+	pane.mu.Unlock()
+	if prompt != "/review " {
+		t.Fatalf("prompt = %q, want /review ", prompt)
+	}
+}

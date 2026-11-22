@@ -225,29 +225,116 @@ func compactCount(n int) string {
 	return fmt.Sprintf("%d", n)
 }
 
-// slashMenu inserts a command into the draft when it starts with a slash.
+type slashItem struct {
+	command string
+	detail  string
+}
+
+// slashMenu shows the agent-native command catalog, filtered by the text
+// after the slash. Static commands remain a fallback for old harnesses.
 func (p *Pane) slashMenu(c *ui.Context) {
+	items := p.slashItems()
+	if len(items) == 0 {
+		return
+	}
+	p.mu.Lock()
+	selected := p.slashIndex
+	p.mu.Unlock()
+	if selected < 0 || selected >= len(items) {
+		selected = 0
+	}
 	ui.Column(c).FillWidth().Padding(6).Gap(2).Radius(10).
 		Background(colRaised).Border(1, colBorderStrong).Children(func() {
-		for _, item := range slashCommands {
+		for index, item := range items {
 			item := item
+			index := index
 			b := ui.ButtonBase(c).FillWidth().Height(28).Padding(0, 8).Radius(6).
 				AlignItems(ui.Center).Gap(8).Label("Insert " + item.command)
 			b.Children(func() {
 				ui.Text(c, item.command).FontSize(11.5).TextColor(colText)
 				ui.Text(c, item.detail).FontSize(10).TextColor(colTertiary).Grow(1)
 			})
-			if b.Hovered() {
+			if index == selected || b.Hovered() {
 				b.Background(colHover)
 			}
 			if b.Clicked() {
 				p.mu.Lock()
 				p.prompt = item.command + " "
+				p.slashIndex = 0
 				p.mu.Unlock()
 				c.Invalidate()
 			}
 		}
 	})
+}
+
+func (p *Pane) slashItems() []slashItem {
+	p.mu.Lock()
+	prompt, commands := p.prompt, append([]protocol.SlashCommand(nil), p.commands...)
+	p.mu.Unlock()
+	if !strings.HasPrefix(strings.TrimLeft(prompt, " \t"), "/") {
+		return nil
+	}
+	query := strings.TrimPrefix(strings.TrimLeft(prompt, " \t"), "/")
+	query = strings.ToLower(query)
+	if strings.ContainsAny(query, " \t") {
+		return nil
+	}
+	items := make([]slashItem, 0)
+	if len(commands) > 0 {
+		for _, command := range commands {
+			name := "/" + strings.TrimPrefix(command.Name, "/")
+			if !strings.HasPrefix(strings.ToLower(name), "/"+query) {
+				continue
+			}
+			detail := command.Source
+			if command.Description != nil && *command.Description != "" {
+				detail = *command.Description
+			}
+			items = append(items, slashItem{command: name, detail: detail})
+		}
+		return items
+	}
+	for _, command := range slashCommands {
+		if strings.HasPrefix(strings.ToLower(command.command), "/"+query) {
+			items = append(items, slashItem{command: command.command, detail: command.detail})
+		}
+	}
+	return items
+}
+
+func (p *Pane) completeSlash(k ui.TextKey) bool {
+	items := p.slashItems()
+	if len(items) == 0 {
+		return false
+	}
+	p.mu.Lock()
+	index := p.slashIndex
+	p.mu.Unlock()
+	if index < 0 || index >= len(items) {
+		index = 0
+	}
+	k.SetText(items[index].command + " ")
+	p.mu.Lock()
+	p.slashIndex = 0
+	p.mu.Unlock()
+	return true
+}
+
+func (p *Pane) moveSlash(k ui.TextKey) bool {
+	items := p.slashItems()
+	if len(items) == 0 {
+		return false
+	}
+	p.mu.Lock()
+	if k.Key == ui.KeyDown {
+		p.slashIndex = (p.slashIndex + 1) % len(items)
+	} else {
+		p.slashIndex = (p.slashIndex - 1 + len(items)) % len(items)
+	}
+	p.mu.Unlock()
+	p.requestFrame()
+	return true
 }
 
 // modelPopover edits the real model id and sends CommandModelSet.

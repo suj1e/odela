@@ -19,6 +19,7 @@ func TestResumeSettleDedupe(t *testing.T) {
 	_ = waitOutbound(t, outbound)
 	_ = waitOutbound(t, outbound)
 	_ = waitOutbound(t, outbound)
+	_ = waitOutbound(t, outbound)
 
 	cursor := 1
 	cursor = feedUntil(t, input, lines, cursor, func(frame map[string]interface{}) bool {

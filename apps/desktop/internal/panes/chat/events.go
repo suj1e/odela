@@ -87,6 +87,11 @@ func (p *Pane) dispatchAlert(ev protocol.Event) {
 		case protocol.TurnStatusCompleted:
 			fn(Alert{Kind: AlertTurnComplete})
 		}
+	case string(protocol.EventTypeCommandsUpdated):
+		if v, err := ev.AsEventCommandsUpdated(); err == nil {
+			p.commands = append([]protocol.SlashCommand(nil), v.Commands...)
+			p.slashIndex = 0
+		}
 	case string(protocol.EventTypeSubagentUpdated):
 		if v, err := ev.AsEventSubagentUpdated(); err == nil {
 			p.subagents[v.Subagent.Id] = v.Subagent
@@ -201,6 +206,11 @@ func (p *Pane) apply(ev protocol.Event) {
 		if e, err := ev.AsEventToolCompleted(); err == nil {
 			p.lastSeq = e.Seq
 			p.applyTool(e.Tool)
+		}
+	case string(protocol.EventTypeCommandsUpdated):
+		if v, err := ev.AsEventCommandsUpdated(); err == nil {
+			p.commands = append([]protocol.SlashCommand(nil), v.Commands...)
+			p.slashIndex = 0
 		}
 	case string(protocol.EventTypeSubagentUpdated):
 		if v, err := ev.AsEventSubagentUpdated(); err == nil {
@@ -401,6 +411,11 @@ func (p *Pane) dispatchStatus(ev protocol.Event) {
 	switch kind {
 	case string(protocol.EventTypeTurnStarted):
 		p.notifyStatus(StatusWorking)
+	case string(protocol.EventTypeCommandsUpdated):
+		if v, err := ev.AsEventCommandsUpdated(); err == nil {
+			p.commands = append([]protocol.SlashCommand(nil), v.Commands...)
+			p.slashIndex = 0
+		}
 	case string(protocol.EventTypeSubagentUpdated):
 		if v, err := ev.AsEventSubagentUpdated(); err == nil {
 			p.subagents[v.Subagent.Id] = v.Subagent
@@ -466,26 +481,5 @@ func (p *Pane) autoApproveRequest(req protocol.UiRequest) {
 				return
 			}
 		}
-	}
-}
-
-func (p *Pane) dispatchActivity(ev protocol.Event) {
-	kind, err := ev.Discriminator()
-	if err != nil {
-		return
-	}
-	switch kind {
-	case string(protocol.EventTypeToolStarted),
-		string(protocol.EventTypeToolUpdated),
-		string(protocol.EventTypeToolCompleted),
-		string(protocol.EventTypeSubagentUpdated):
-	default:
-		return
-	}
-	p.mu.Lock()
-	fn := p.onActivity
-	p.mu.Unlock()
-	if fn != nil {
-		fn()
 	}
 }

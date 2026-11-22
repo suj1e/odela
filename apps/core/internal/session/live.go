@@ -27,6 +27,7 @@ type liveSession struct {
 	messages   []protocol.Message
 	tools      []protocol.Tool
 	subagents  []protocol.Subagent
+	commands   []protocol.SlashCommand
 	uiRequests []protocol.UiRequest
 	activeTurn string
 	state      *protocol.SessionState
@@ -107,6 +108,9 @@ func (s *liveSession) restore(cache transcriptCache) {
 				s.subagents[i].UpdatedAt = now
 			}
 		}
+	}
+	if cache.Commands != nil {
+		s.commands = append([]protocol.SlashCommand(nil), cache.Commands...)
 	}
 	// Pending UI belongs to a live harness process. A restarted core cannot
 	// answer the old process's approvals, so never restore them.
@@ -327,6 +331,10 @@ func (s *liveSession) apply(event protocol.Event) {
 		if v, err := event.AsEventSubagentUpdated(); err == nil {
 			s.upsertSubagent(v.Subagent)
 		}
+	case string(protocol.EventTypeCommandsUpdated):
+		if v, err := event.AsEventCommandsUpdated(); err == nil {
+			s.commands = append([]protocol.SlashCommand(nil), v.Commands...)
+		}
 	case string(protocol.EventTypeUiRequested):
 		if v, err := event.AsEventUiRequested(); err == nil {
 			s.addUIRequest(v.Request)
@@ -372,43 +380,6 @@ func (s *liveSession) removeUIRequest(id string) {
 	}
 }
 
-func (s *liveSession) snapshot() protocol.SessionSnapshot {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.snapshotLocked()
-}
-
-func (s *liveSession) snapshotLocked() protocol.SessionSnapshot {
-	if s.process != nil {
-		if reporter, ok := s.process.(harness.StateReporter); ok {
-			if state := reporter.State(); state != nil {
-				s.state = state
-			}
-		}
-	}
-	record := s.record
-	record.LastSeq = s.seq
-	subagents := append([]protocol.Subagent(nil), s.subagents...)
-	snapshot := protocol.SessionSnapshot{
-		Session:    record,
-		Seq:        s.seq,
-		Messages:   append([]protocol.Message(nil), s.messages...),
-		Tools:      append([]protocol.Tool(nil), s.tools...),
-		Subagents:  &subagents,
-		UiRequests: append([]protocol.UiRequest(nil), s.uiRequests...),
-	}
-	if s.activeTurn != "" {
-		turnID := s.activeTurn
-		snapshot.ActiveTurnId = &turnID
-	}
-	if s.state != nil {
-		snapshot.State = s.state
-	}
-	return snapshot
-}
-
-// subscribe replays events after fromSeq, then streams live events. The
-// returned cancel function must be called to release the subscription.
 func (s *liveSession) subscribe(fromSeq int) (<-chan protocol.Event, func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

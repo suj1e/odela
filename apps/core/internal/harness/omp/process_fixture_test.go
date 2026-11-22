@@ -23,6 +23,9 @@ func TestFixtureTurnMappingAndAbort(t *testing.T) {
 	if sub := waitOutbound(t, outbound); sub["type"] != "set_subagent_subscription" {
 		t.Fatalf("bootstrap frame = %v, want set_subagent_subscription", sub)
 	}
+	if commands := waitOutbound(t, outbound); commands["type"] != "get_available_commands" {
+		t.Fatalf("bootstrap frame = %v, want get_available_commands", commands)
+	}
 
 	if err := process.Send(ctx, commandPrompt("r-prompt-1", "s-test", "Think briefly")); err != nil {
 		t.Fatalf("send prompt: %v", err)
@@ -114,6 +117,14 @@ func TestFixtureTurnMappingAndAbort(t *testing.T) {
 
 func assertFirstTurn(t *testing.T, events []protocol.Event) {
 	t.Helper()
+	filtered := make([]protocol.Event, 0, len(events))
+	for _, event := range events {
+		if eventType(t, event) == string(protocol.EventTypeCommandsUpdated) {
+			continue
+		}
+		filtered = append(filtered, event)
+	}
+	events = filtered
 	if len(events) == 0 || eventType(t, events[0]) != string(protocol.EventTypeTurnStarted) {
 		t.Fatalf("first event = %v, want turn.started", events)
 	}

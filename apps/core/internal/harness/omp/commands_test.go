@@ -125,6 +125,7 @@ func TestFormRequestIsNormalized(t *testing.T) {
 	_ = waitFrameType(t, outbound, "get_state")
 	_ = waitFrameType(t, outbound, "set_ask_dialog")
 	_ = waitFrameType(t, outbound, "set_subagent_subscription")
+	_ = waitFrameType(t, outbound, "get_available_commands")
 
 	frame := []byte(`{"type":"extension_ui_request","id":"form-1","method":"form","title":"Ask","html":"<form><p>Where?</p><label>City <input name=\"city\" required></label></form>"}`)
 	if _, err := input.Write(append(frame, '\n')); err != nil {
@@ -172,6 +173,7 @@ func TestFormWithoutFieldsIsCancelled(t *testing.T) {
 	_ = waitFrameType(t, outbound, "get_state")
 	_ = waitFrameType(t, outbound, "set_ask_dialog")
 	_ = waitFrameType(t, outbound, "set_subagent_subscription")
+	_ = waitFrameType(t, outbound, "get_available_commands")
 
 	frame := []byte(`{"type":"extension_ui_request","id":"form-1","method":"form","title":"Ask","html":"<form><p>No controls</p></form>"}`)
 	if _, err := input.Write(append(frame, '\n')); err != nil {

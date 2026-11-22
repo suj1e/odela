@@ -67,6 +67,8 @@ type Pane struct {
 	todos       []todoPhase
 	todoOpen    bool
 	subagents   map[string]protocol.Subagent
+	commands    []protocol.SlashCommand
+	slashIndex  int
 	toolImages  map[string][]*ui.Bitmap
 	toolDiffs   map[string]*editor.DiffState
 	diffOpen    map[string]*bool

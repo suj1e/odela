@@ -37,6 +37,8 @@ func (p *Process) handleFrame(frame *wireFrame) {
 		p.handlePromptResult(frame)
 	case "subagent_lifecycle", "subagent_progress", "subagent_event":
 		p.handleSubagentFrame(frame)
+	case "available_commands_update":
+		p.emitCommands(frame.Commands)
 	case "session_settled":
 		p.handleSessionSettled()
 	}
@@ -76,6 +78,10 @@ func (p *Process) handleResponse(frame *wireFrame) {
 	}
 	if frame.Command == "get_subagent_messages" {
 		p.finishSubagentMessages(frame)
+		return
+	}
+	if frame.Command == "get_available_commands" {
+		p.emitCommands(frame.Data)
 		return
 	}
 	if !frame.Success {

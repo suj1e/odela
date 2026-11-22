@@ -25,6 +25,10 @@ func (p *Pane) Seed(snapshot protocol.SessionSnapshot) bool {
 	p.turnActive = snapshot.ActiveTurnId != nil && *snapshot.ActiveTurnId != ""
 	p.resetRequestsLocked(snapshot.UiRequests)
 	p.subagents = make(map[string]protocol.Subagent)
+	p.commands = nil
+	if snapshot.Commands != nil {
+		p.commands = append([]protocol.SlashCommand(nil), (*snapshot.Commands)...)
+	}
 	if snapshot.Subagents != nil {
 		for _, subagent := range *snapshot.Subagents {
 			p.subagents[subagent.Id] = subagent

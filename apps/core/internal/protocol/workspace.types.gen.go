@@ -296,6 +296,21 @@ func (e ErrorCode) Valid() bool {
 	}
 }
 
+// Defines values for EventCommandsUpdatedType.
+const (
+	EventTypeCommandsUpdated EventCommandsUpdatedType = "commands.updated"
+)
+
+// Valid indicates whether the value is a known member of the EventCommandsUpdatedType enum.
+func (e EventCommandsUpdatedType) Valid() bool {
+	switch e {
+	case EventTypeCommandsUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EventErrorType.
 const (
 	EventTypeError EventErrorType = "error"
@@ -1049,6 +1064,20 @@ type Error struct {
 // ErrorCode Stable machine-readable error code.
 type ErrorCode string
 
+// EventCommandsUpdated The harness slash-command catalog changed.
+type EventCommandsUpdated struct {
+	Commands []SlashCommand `json:"commands"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion          `json:"protocolVersion"`
+	Seq             int                      `json:"seq"`
+	SessionId       string                   `json:"sessionId"`
+	Type            EventCommandsUpdatedType `json:"type"`
+}
+
+// EventCommandsUpdatedType defines model for EventCommandsUpdated.Type.
+type EventCommandsUpdatedType string
+
 // EventError Displayable failure in the session stream.
 type EventError struct {
 	// Error Stable, displayable workspace failure. Codes are public API and must not be renamed without a version bump.
@@ -1346,8 +1375,11 @@ type SessionStatus string
 
 // SessionSnapshot Complete resumable session state sent on first attach and after reconnect.
 type SessionSnapshot struct {
-	ActiveTurnId *string   `json:"activeTurnId,omitempty"`
-	Messages     []Message `json:"messages"`
+	ActiveTurnId *string `json:"activeTurnId,omitempty"`
+
+	// Commands Harness-native slash command catalog.
+	Commands *[]SlashCommand `json:"commands,omitempty"`
+	Messages []Message       `json:"messages"`
 
 	// Seq Sequence number the snapshot is current through.
 	Seq int `json:"seq"`
@@ -1379,6 +1411,20 @@ type SessionState struct {
 	QueuedMessages *map[string]interface{} `json:"queuedMessages,omitempty"`
 	ThinkingLevel  *string                 `json:"thinkingLevel,omitempty"`
 	TodoPhases     *[]string               `json:"todoPhases,omitempty"`
+}
+
+// SlashCommand A harness-native slash command available in the composer.
+type SlashCommand struct {
+	Aliases     *[]string `json:"aliases,omitempty"`
+	Description *string   `json:"description,omitempty"`
+	InputHint   *string   `json:"inputHint,omitempty"`
+	Name        string    `json:"name"`
+	Source      string    `json:"source"`
+	Subcommands *[]struct {
+		Description *string `json:"description,omitempty"`
+		Name        string  `json:"name"`
+		Usage       *string `json:"usage,omitempty"`
+	} `json:"subcommands,omitempty"`
 }
 
 // Subagent Live normalized child-agent state.
@@ -2428,6 +2474,40 @@ func (t *Event) MergeEventSubagentUpdated(v EventSubagentUpdated) error {
 	return err
 }
 
+// AsEventCommandsUpdated returns the union data inside the Event as a EventCommandsUpdated
+func (t Event) AsEventCommandsUpdated() (EventCommandsUpdated, error) {
+	var body EventCommandsUpdated
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventCommandsUpdated overwrites any union data inside the Event as the provided EventCommandsUpdated
+func (t *Event) FromEventCommandsUpdated(v EventCommandsUpdated) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"commands.updated"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventCommandsUpdated performs a merge with any union data inside the Event, using the provided EventCommandsUpdated
+func (t *Event) MergeEventCommandsUpdated(v EventCommandsUpdated) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"commands.updated"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsEventSessionSettled returns the union data inside the Event as a EventSessionSettled
 func (t Event) AsEventSessionSettled() (EventSessionSettled, error) {
 	var body EventSessionSettled
@@ -2510,6 +2590,8 @@ func (t Event) ValueByDiscriminator() (interface{}, error) {
 		return nil, err
 	}
 	switch discriminator {
+	case "commands.updated":
+		return t.AsEventCommandsUpdated()
 	case "error":
 		return t.AsEventError()
 	case "message.completed":

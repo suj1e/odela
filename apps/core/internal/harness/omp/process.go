@@ -125,7 +125,10 @@ func (p *Process) handshake(ctx context.Context) error {
 	if err := p.write(outSetAskDialog{Type: "set_ask_dialog", Id: p.runID + "-ask", Enabled: true}); err != nil {
 		return err
 	}
-	return p.write(outSetSubagentSubscription{Type: "set_subagent_subscription", Id: p.runID + "-subagents", Level: "events"})
+	if err := p.write(outSetSubagentSubscription{Type: "set_subagent_subscription", Id: p.runID + "-subagents", Level: "events"}); err != nil {
+		return err
+	}
+	return p.write(outGetAvailableCommands{Type: "get_available_commands", Id: p.runID + "-commands"})
 }
 
 // start launches the frame loop. Spawn calls it after a successful handshake;
