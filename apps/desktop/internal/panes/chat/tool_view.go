@@ -206,6 +206,19 @@ func (p *Pane) toolFile(c *ui.Context, e entry, path, output string) {
 		ui.Row(c).FillWidth().Gap(5).AlignItems(ui.Center).Children(func() {
 			ui.Icon(c, shell.Glyph("folder")).Size(11, 11).TextColor(colTertiary)
 			ui.Text(c, path).Font("monospace").FontSize(10.5).TextColor(colSecondary).SingleLine()
+			p.mu.Lock()
+			open := p.onOpenFile
+			p.mu.Unlock()
+			if open != nil {
+				button := ui.ButtonBase(c).Height(18).Padding(0, 4).Radius(4).
+					AlignItems(ui.Center).Label(i18n.L("打开文件"))
+				button.Children(func() {
+					ui.Text(c, i18n.L("打开文件")).FontSize(9).TextColor(colPrime)
+				})
+				if button.Clicked() {
+					open(path)
+				}
+			}
 		})
 	}
 	before, after, content := toolFilePatch(e.toolInput)

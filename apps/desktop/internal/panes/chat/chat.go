@@ -49,6 +49,7 @@ type Pane struct {
 	status      func(Status)
 	onTitle     func(string)
 	onApproval  func(string)
+	onOpenFile  func(string)
 	autoApprove bool
 	stop        chan struct{}
 	done        chan struct{}
@@ -132,6 +133,13 @@ func (p *Pane) SetTitleHandler(fn func(string)) {
 
 // SetApprovalHandler installs the callback for a successfully changed
 // per-session approval mode.
+// SetFileHandler installs the callback used by file tool cards.
+func (p *Pane) SetFileHandler(fn func(string)) {
+	p.mu.Lock()
+	p.onOpenFile = fn
+	p.mu.Unlock()
+}
+
 func (p *Pane) SetApprovalHandler(fn func(string)) {
 	p.mu.Lock()
 	p.onApproval = fn

@@ -396,3 +396,24 @@ func TestTodoPopoverShowsGlobalState(t *testing.T) {
 		}
 	}
 }
+
+func TestFileToolOpensPath(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	var opened string
+	pane.SetFileHandler(func(path string) { opened = path })
+	input := map[string]interface{}{"path": "hello.py"}
+	tool := protocol.Tool{Id: "read-1", Name: "read", Status: protocol.ToolStatusCompleted, Input: &input}
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventToolCompleted(protocol.EventToolCompleted{
+			Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
+		})
+	}))
+	tt := ui.NewTester(pane.View, 800, 600)
+	if err := tt.Click("打开文件"); err != nil {
+		t.Fatalf("open file: %v", err)
+	}
+	if opened != "hello.py" {
+		t.Fatalf("opened = %q", opened)
+	}
+}
