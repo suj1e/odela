@@ -296,3 +296,63 @@ func TestUserAndThinkingRendering(t *testing.T) {
 		t.Fatalf("role labels leaked: %q", tt.Texts())
 	}
 }
+
+func TestRichToolCards(t *testing.T) {
+	cases := []struct {
+		name  string
+		tool  protocol.Tool
+		wants []string
+	}{
+		{
+			name: "edit diff",
+			tool: protocol.Tool{Id: "edit-1", Name: "edit", Status: protocol.ToolStatusCompleted,
+				Input: &map[string]interface{}{"path": "hello.py", "old_string": "print(1)", "new_string": "print(2)"}},
+			wants: []string{"hello.py", "修改前", "print(1)", "修改后", "print(2)"},
+		},
+		{
+			name: "todo list",
+			tool: protocol.Tool{Id: "todo-1", Name: "todo", Status: protocol.ToolStatusCompleted,
+				Result: &map[string]interface{}{"details": map[string]interface{}{"phases": []interface{}{
+					map[string]interface{}{"name": "实现", "tasks": []interface{}{
+						map[string]interface{}{"content": "写表单", "status": "completed"},
+						map[string]interface{}{"content": "补测试", "status": "in_progress"},
+					}},
+				}}}},
+			wants: []string{"实现", "写表单", "补测试"},
+		},
+		{
+			name: "task agents",
+			tool: protocol.Tool{Id: "task-1", Name: "task", Status: protocol.ToolStatusRunning,
+				Input: &map[string]interface{}{"tasks": []interface{}{
+					map[string]interface{}{"name": "reviewer", "agent": "scout", "task": "检查表单"},
+				}}},
+			wants: []string{"reviewer", "scout", "检查表单"},
+		},
+		{
+			name: "search count",
+			tool: protocol.Tool{Id: "grep-1", Name: "grep", Status: protocol.ToolStatusCompleted,
+				Input: &map[string]interface{}{"pattern": "city"}, Result: &map[string]interface{}{
+					"content": []interface{}{map[string]interface{}{"type": "text", "text": "a.go:1\nb.go:2"}},
+				}},
+			wants: []string{"pattern: city", "结果", "2 行", "a.go:1"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			pane := New(quietClient{}, "session-1")
+			defer pane.Close()
+			tool := tc.tool
+			applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+				return e.FromEventToolCompleted(protocol.EventToolCompleted{
+					Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
+				})
+			}))
+			tt := ui.NewTester(pane.View, 800, 600)
+			for _, want := range tc.wants {
+				if !tt.HasText(want) {
+					t.Fatalf("texts %q missing %q", tt.Texts(), want)
+				}
+			}
+		})
+	}
+}
