@@ -78,7 +78,15 @@ func (p *Pane) schedulePrediction() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 		suffix, err := predictor.PredictWord(ctx, text, utf16Length(text))
-		if err != nil || strings.TrimSpace(suffix) == "" {
+		if err != nil {
+			return
+		}
+		if strings.TrimSpace(suffix) == "" {
+			p.mu.Lock()
+			suffix = localPrediction(text, p.history)
+			p.mu.Unlock()
+		}
+		if strings.TrimSpace(suffix) == "" {
 			return
 		}
 		p.mu.Lock()
@@ -131,4 +139,27 @@ func (p *Pane) historyMove(delta int) bool {
 		p.prompt = p.history[p.historyIndex]
 	}
 	return true
+}
+
+// localPrediction is a small fallback for harnesses or OMP builds whose
+// prediction engine returns no suffix: complete the current word from sent
+// messages.
+func localPrediction(text string, history []string) string {
+	if text == "" || strings.HasSuffix(text, " ") || strings.Contains(text, "\n") {
+		return ""
+	}
+	start := strings.LastIndexAny(text, " \t")
+	prefix := text[start+1:]
+	if prefix == "" {
+		return ""
+	}
+	lower := strings.ToLower(prefix)
+	for i := len(history) - 1; i >= 0; i-- {
+		for _, word := range strings.Fields(history[i]) {
+			if len(word) > len(prefix) && strings.HasPrefix(strings.ToLower(word), lower) {
+				return word[len(prefix):]
+			}
+		}
+	}
+	return ""
 }

@@ -264,3 +264,12 @@ func TestComposerHistoryAndDoubleEscape(t *testing.T) {
 		t.Fatalf("abort = %+v, %v", got, err)
 	}
 }
+
+func TestLocalPredictionCompletesWord(t *testing.T) {
+	if got := localPrediction("fix the si", []string{"fix the sidebar"}); got != "debar" {
+		t.Fatalf("local prediction = %q", got)
+	}
+	if got := localPrediction("fix the ", []string{"fix the sidebar"}); got != "" {
+		t.Fatalf("prediction after space = %q", got)
+	}
+}
