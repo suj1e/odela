@@ -452,3 +452,24 @@ func TestDiffHunkSaveWritesReviewedText(t *testing.T) {
 		t.Fatalf("saved = %q, want after", got)
 	}
 }
+
+func TestBrowserToolOpensPaneURL(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	var opened string
+	pane.SetBrowserHandler(func(url string) { opened = url })
+	input := map[string]interface{}{"url": "https://example.com"}
+	tool := protocol.Tool{Id: "browser-1", Name: "browser", Status: protocol.ToolStatusCompleted, Input: &input}
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventToolCompleted(protocol.EventToolCompleted{
+			Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
+		})
+	}))
+	tt := ui.NewTester(pane.View, 800, 600)
+	if err := tt.Click("在浏览器打开"); err != nil {
+		t.Fatalf("open browser: %v", err)
+	}
+	if opened != "https://example.com" {
+		t.Fatalf("opened = %q", opened)
+	}
+}

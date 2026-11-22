@@ -26,7 +26,7 @@
 - chat 提供 minimap、消息 hover 操作、composer 高度拖拽、审批/停止；model/thinking 切换通过 workspace 命令发到 core。
 - OMP 的 `ask` HTML 表单在 chat 内用原生控件渲染：文本、文本域、下拉、单选、复选、隐藏字段；提交以 `ui.response` 的 `data` 回传 core。
 - 工具卡片按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体；edit 卡可打开完整 diff 并保存 hunk 结果，todo 卡可打开全局待办 popover。
-- 文件卡可把路径送到 files pane；媒体卡可打开 http(s) 地址，工具结果图片直接内联显示。
+- 文件卡可把路径送到 files pane；媒体卡把 http(s) 地址送进 browser pane，工具结果图片直接内联显示。
 
 ## CLI 控制面
 

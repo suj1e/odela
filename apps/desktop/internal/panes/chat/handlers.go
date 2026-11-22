@@ -7,6 +7,13 @@ func (p *Pane) SetFileHandler(fn func(string)) {
 	p.mu.Unlock()
 }
 
+// SetBrowserHandler installs the callback used by browser tool cards.
+func (p *Pane) SetBrowserHandler(fn func(string)) {
+	p.mu.Lock()
+	p.onOpenURL = fn
+	p.mu.Unlock()
+}
+
 // SetApprovalHandler installs the callback for a successfully changed
 // per-session approval mode.
 func (p *Pane) SetApprovalHandler(fn func(string)) {

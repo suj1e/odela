@@ -46,7 +46,7 @@
 
 隐藏工具 `think`、`yield`、`goal` 由 OMP 内部调度；若产生普通工具事件，仍按卡片显示。
 
-OMP 的扩展/插件工具（例如 `browser`、`computer`、`tts`、`generate_image`）没有固定内置清单；只要通过标准 `tool_execution_*` 发出，就按同一套卡片适配，工具结果里的图片会解码显示。odela 的 browser pane 由 `odela` CLI 控制，不是 OMP 工具的前端。
+OMP 的扩展/插件工具（例如 `browser`、`computer`、`tts`、`generate_image`）没有固定内置清单；只要通过标准 `tool_execution_*` 发出，就按同一套卡片适配，工具结果里的图片会解码显示。odela 的 browser pane 由 `odela` CLI 控制，也接收工具卡里的 http(s) 地址；它不是 OMP 工具的前端。
 
 表单里的 `file`、`submit`、`reset`、`button` 输入与 OMP 终端渲染器一致地忽略；其余标准控件可提交。
 

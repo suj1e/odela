@@ -210,7 +210,14 @@ func (p *Pane) toolMedia(c *ui.Context, e entry, subject, output string) {
 			ui.Text(c, i18n.L("在浏览器打开")).FontSize(10).TextColor(colPrime)
 		})
 		if button.Clicked() {
-			_ = mygo.Shell.OpenExternal(url)
+			p.mu.Lock()
+			open := p.onOpenURL
+			p.mu.Unlock()
+			if open != nil {
+				open(url)
+			} else {
+				_ = mygo.Shell.OpenExternal(url)
+			}
 		}
 	}
 	if output != "" {

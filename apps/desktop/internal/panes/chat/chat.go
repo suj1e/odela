@@ -50,6 +50,7 @@ type Pane struct {
 	onTitle     func(string)
 	onApproval  func(string)
 	onOpenFile  func(string)
+	onOpenURL   func(string)
 	autoApprove bool
 	stop        chan struct{}
 	done        chan struct{}
