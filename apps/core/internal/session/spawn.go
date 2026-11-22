@@ -41,13 +41,14 @@ func (m *Manager) newRecord(adapter harness.Adapter, cmd protocol.CommandSession
 }
 
 // spawn starts the harness process for live and pumps its events.
-func (m *Manager) spawn(ctx context.Context, live *liveSession) error {
+func (m *Manager) spawn(ctx context.Context, live *liveSession, approvalMode string) error {
 	if live.adapter == nil {
 		return fmt.Errorf("session: no adapter for %q", live.record.HarnessId)
 	}
 	input := harness.SpawnInput{
-		SessionID: live.record.Id,
-		Cwd:       live.record.Cwd,
+		SessionID:    live.record.Id,
+		Cwd:          live.record.Cwd,
+		ApprovalMode: approvalMode,
 	}
 	if live.record.NativeSessionFile != nil {
 		input.SessionFile = *live.record.NativeSessionFile

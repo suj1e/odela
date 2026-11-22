@@ -151,8 +151,8 @@ func (c *SocketClient) Events() <-chan protocol.Event { return c.events }
 
 // Open starts a new core session and attaches the client to it. It is the
 // real-client counterpart of the fake's fixed session.
-func (c *SocketClient) OpenSession(ctx context.Context, harnessID protocol.HarnessId, cwd string) (protocol.SessionSnapshot, error) {
-	return c.openSession(ctx, harnessID, cwd, nil)
+func (c *SocketClient) OpenSession(ctx context.Context, harnessID protocol.HarnessId, cwd, approvalMode string) (protocol.SessionSnapshot, error) {
+	return c.openSession(ctx, harnessID, cwd, nil, approvalMode)
 }
 
 // OpenSessionFile resumes an existing harness session from its native file.
@@ -161,10 +161,10 @@ func (c *SocketClient) OpenSessionFile(ctx context.Context, harnessID protocol.H
 	if sessionFile == "" {
 		return protocol.SessionSnapshot{}, errors.New("client: empty session file")
 	}
-	return c.openSession(ctx, harnessID, cwd, &sessionFile)
+	return c.openSession(ctx, harnessID, cwd, &sessionFile, "")
 }
 
-func (c *SocketClient) openSession(ctx context.Context, harnessID protocol.HarnessId, cwd string, sessionFile *string) (protocol.SessionSnapshot, error) {
+func (c *SocketClient) openSession(ctx context.Context, harnessID protocol.HarnessId, cwd string, sessionFile *string, approvalMode string) (protocol.SessionSnapshot, error) {
 	var cmd protocol.Command
 	id := fmt.Sprintf("open-%d", c.nextID.Add(1))
 	if err := cmd.FromCommandSessionOpen(protocol.CommandSessionOpen{
@@ -173,6 +173,7 @@ func (c *SocketClient) openSession(ctx context.Context, harnessID protocol.Harne
 		HarnessId:       harnessID,
 		Cwd:             cwd,
 		SessionFile:     sessionFile,
+		ApprovalMode:    approvalModePtr(approvalMode),
 		Type:            protocol.CommandTypeSessionOpen,
 	}); err != nil {
 		return protocol.SessionSnapshot{}, err
@@ -379,4 +380,11 @@ func writeJSON(w io.Writer, value any) error {
 	}
 	_, err = w.Write(append(payload, '\n'))
 	return err
+}
+
+func approvalModePtr(mode string) *string {
+	if mode == "" {
+		return nil
+	}
+	return &mode
 }

@@ -141,7 +141,7 @@ func (a *App) activateSpace(id string) {
 
 // addSpace opens one core session for the chosen folder and harness and makes
 // it active. It does not append a space when core rejects the session.
-func (a *App) addSpace(path, harness string) error {
+func (a *App) addSpace(path, harness, approvalMode string) error {
 	path = strings.TrimSpace(path)
 	if path == "" {
 		return fmt.Errorf("请选择文件夹")
@@ -164,7 +164,7 @@ func (a *App) addSpace(path, harness string) error {
 		return fmt.Errorf("core 不支持打开新会话")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	snapshot, err := opener.OpenSession(ctx, harnessID, path)
+	snapshot, err := opener.OpenSession(ctx, harnessID, path, approvalMode)
 	cancel()
 	if err != nil {
 		return fmt.Errorf("打开会话失败：%w", err)
@@ -174,13 +174,14 @@ func (a *App) addSpace(path, harness string) error {
 	}
 
 	space := shell.Space{
-		ID:        a.newSpaceID(),
-		Name:      sessionLabel(path),
-		Path:      path,
-		Harness:   string(harnessID),
-		SessionID: snapshot.Session.Id,
-		State:     sessionState(&snapshot),
-		Expanded:  true,
+		ID:           a.newSpaceID(),
+		Name:         sessionLabel(path),
+		Path:         path,
+		Harness:      string(harnessID),
+		SessionID:    snapshot.Session.Id,
+		State:        sessionState(&snapshot),
+		ApprovalMode: approvalMode,
+		Expanded:     true,
 	}
 	a.spaces = append(a.spaces, space)
 	a.activeSpace = space.ID
@@ -225,6 +226,7 @@ func (a *App) openAddSpace(c *ui.Context) {
 	a.showAddSpace = true
 	a.addPath = ""
 	a.addHarness = 0
+	a.addApproval = defaultApproval("omp")
 	a.addErr = ""
 	c.Invalidate()
 }
@@ -279,7 +281,33 @@ func (a *App) addSpaceView(c *ui.Context) {
 
 			ui.Column(c).FillWidth().Gap(6).Children(func() {
 				ui.Text(c, "Agent").FontSize(11).Bold().TextColor(t.TextMuted)
-				ui.Segmented(c, &a.addHarness, "OMP", "Pi").Label("Agent 选择")
+				agent := ui.Segmented(c, &a.addHarness, "OMP", "Pi").Label("Agent 选择")
+				if agent.Changed() {
+					harness := "omp"
+					if a.addHarness == 1 {
+						harness = "pi"
+					}
+					a.addApproval = defaultApproval(harness)
+				}
+			})
+
+			ui.Column(c).FillWidth().Gap(6).Children(func() {
+				harness := "omp"
+				if a.addHarness == 1 {
+					harness = "pi"
+				}
+				ui.Text(c, "权限").FontSize(11).Bold().TextColor(t.TextMuted)
+				labels, values := approvalOptions(harness)
+				label := approvalLabel(harness, a.addApproval)
+				if ui.Select(c, &label, labels).Label("权限模式").Changed() {
+					for i, value := range values {
+						if labels[i] == label {
+							a.addApproval = value
+							break
+						}
+					}
+				}
+				ui.Text(c, approvalDetail(harness)).FontSize(10.5).TextColor(t.TextMuted)
 			})
 
 			if a.addErr != "" {
@@ -297,7 +325,7 @@ func (a *App) addSpaceView(c *ui.Context) {
 				add := ui.Button(c, "添加").FontSize(11).Disabled(a.addPath == "" || a.adding)
 				if add.Clicked() && !a.adding {
 					a.adding = true
-					err := a.addSpace(a.addPath, harness)
+					err := a.addSpace(a.addPath, harness, a.addApproval)
 					a.adding = false
 					if err != nil {
 						a.addErr = err.Error()

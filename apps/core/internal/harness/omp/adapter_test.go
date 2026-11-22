@@ -95,15 +95,16 @@ func TestArgsIncludeResumeAndFlags(t *testing.T) {
 		t.Fatal(err)
 	}
 	args := adapter.args(harness.SpawnInput{
-		Cwd:         "/tmp/work",
-		SessionFile: sessionFile,
-		Model:       "example-model",
+		Cwd:          "/tmp/work",
+		SessionFile:  sessionFile,
+		Model:        "example-model",
+		ApprovalMode: "yolo",
 	})
 	required := map[string]string{
 		"--mode":          "rpc-ui",
 		"--cwd":           "/tmp/work",
 		"--session-dir":   "/tmp/sessions",
-		"--approval-mode": "always-ask",
+		"--approval-mode": "yolo",
 		"--thinking":      "low",
 		"--model":         "example-model",
 		"--resume":        sessionFile,

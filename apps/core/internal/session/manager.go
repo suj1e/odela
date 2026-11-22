@@ -116,7 +116,11 @@ func (m *Manager) Open(ctx context.Context, cmd protocol.CommandSessionOpen) (pr
 	if live.processInstance() != nil {
 		return live.currentRecord(), nil
 	}
-	if err := m.spawn(ctx, live); err != nil {
+	approvalMode := ""
+	if cmd.ApprovalMode != nil {
+		approvalMode = *cmd.ApprovalMode
+	}
+	if err := m.spawn(ctx, live, approvalMode); err != nil {
 		live.markFailed()
 		return protocol.Session{}, err
 	}

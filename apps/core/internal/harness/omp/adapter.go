@@ -107,8 +107,12 @@ func (a *Adapter) args(input harness.SpawnInput) []string {
 	if a.config.SessionDir != "" {
 		args = append(args, "--session-dir", a.config.SessionDir)
 	}
-	if a.config.ApprovalMode != "" {
-		args = append(args, "--approval-mode", a.config.ApprovalMode)
+	approvalMode := a.config.ApprovalMode
+	if input.ApprovalMode != "" {
+		approvalMode = input.ApprovalMode
+	}
+	if approvalMode != "" {
+		args = append(args, "--approval-mode", approvalMode)
 	}
 	if a.config.ThinkingLevel != "" {
 		args = append(args, "--thinking", a.config.ThinkingLevel)

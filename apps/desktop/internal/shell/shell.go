@@ -27,13 +27,14 @@ const (
 // Space is one workspace: a folder, a harness and its core session. The shell
 // draws it; the desktop owns persistence and switching.
 type Space struct {
-	ID        string       `json:"id"`
-	Name      string       `json:"name"`
-	Path      string       `json:"path"`
-	Harness   string       `json:"harness"`
-	SessionID string       `json:"sessionId"`
-	State     SessionState `json:"state"`
-	Expanded  bool         `json:"expanded"`
+	ID           string       `json:"id"`
+	Name         string       `json:"name"`
+	Path         string       `json:"path"`
+	Harness      string       `json:"harness"`
+	SessionID    string       `json:"sessionId"`
+	State        SessionState `json:"state"`
+	ApprovalMode string       `json:"approvalMode,omitempty"`
+	Expanded     bool         `json:"expanded"`
 }
 
 // SessionInfo is what the shell draws for the active space. Everything here

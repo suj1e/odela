@@ -270,3 +270,28 @@ func TestAbortControlSendsOnceAndReturnsToSend(t *testing.T) {
 		t.Fatalf("texts %q missing send after settle", tt.Texts())
 	}
 }
+
+func TestAutoApproveSelectsAllow(t *testing.T) {
+	core := &captureClient{}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	pane.SetAutoApprove(true)
+	req := selectRequest()
+	ev := testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventUiRequested(protocol.EventUiRequested{
+			Seq: 1, SessionId: "session-1", Type: protocol.EventTypeUiRequested, Request: req,
+		})
+	})
+	pane.dispatchAutoApprove(ev)
+	resp := responseAt(t, core.last(t))
+	if resp.Action != protocol.UiResponseActionSubmit {
+		t.Fatalf("action = %q", resp.Action)
+	}
+	if resp.Answer == nil {
+		t.Fatal("answer is nil")
+	}
+	answer, err := resp.Answer.AsUiAnswer0()
+	if err != nil || answer.Value != "allow" {
+		t.Fatalf("answer = %+v, %v", answer, err)
+	}
+}

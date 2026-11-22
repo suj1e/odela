@@ -67,7 +67,7 @@ func (a *App) recoverSession(core client.CoreClient, explicit, candidate, root s
 
 	if opened, ok := core.(SessionOpener); ok {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		snapshot, err := opened.OpenSession(ctx, protocol.HarnessIdOmp, cwd)
+		snapshot, err := opened.OpenSession(ctx, protocol.HarnessIdOmp, cwd, "")
 		cancel()
 		switch {
 		case err != nil:

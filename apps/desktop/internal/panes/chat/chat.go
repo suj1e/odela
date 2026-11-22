@@ -35,14 +35,15 @@ type Pane struct {
 	turnActive     bool
 	lastSeq        int
 
-	meta       Meta
-	invalidate func()
-	alert      func(Alert)
-	status     func(Status)
-	onTitle    func(string)
-	stop       chan struct{}
-	done       chan struct{}
-	stopOnce   sync.Once
+	meta        Meta
+	invalidate  func()
+	alert       func(Alert)
+	status      func(Status)
+	onTitle     func(string)
+	autoApprove bool
+	stop        chan struct{}
+	done        chan struct{}
+	stopOnce    sync.Once
 
 	pending     []protocol.UiRequest
 	uiDraft     map[string]*string
@@ -110,6 +111,30 @@ func (p *Pane) SetTitleHandler(fn func(string)) {
 	p.mu.Lock()
 	p.onTitle = fn
 	p.mu.Unlock()
+}
+
+// SetAutoApprove answers approval requests affirmatively without showing the
+// card. It is controlled by Settings > General and defaults to off.
+func (p *Pane) SetAutoApprove(on bool) {
+	p.mu.Lock()
+	p.autoApprove = on
+	var pending []protocol.UiRequest
+	if on {
+		pending = append(pending, p.pending...)
+	}
+	p.mu.Unlock()
+	if !on {
+		return
+	}
+	for _, req := range pending {
+		p.autoApproveRequest(req)
+	}
+}
+
+func (p *Pane) autoApproveEnabled() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.autoApprove
 }
 
 func (p *Pane) notifyTitle(title string) {

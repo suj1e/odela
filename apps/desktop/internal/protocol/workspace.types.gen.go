@@ -757,7 +757,9 @@ type CommandSessionListType string
 
 // CommandSessionOpen Open a new session or resume a harness-native one.
 type CommandSessionOpen struct {
-	Cwd string `json:"cwd"`
+	// ApprovalMode Harness-specific approval policy requested for this session.
+	ApprovalMode *string `json:"approvalMode,omitempty"`
+	Cwd          string  `json:"cwd"`
 
 	// HarnessId Harness adapter identifier. New adapters are additive.
 	HarnessId HarnessId `json:"harnessId"`

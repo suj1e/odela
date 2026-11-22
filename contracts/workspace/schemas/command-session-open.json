@@ -35,6 +35,10 @@
     "sessionFile": {
       "type": "string",
       "description": "Harness-native session file to resume instead of starting fresh."
+    },
+    "approvalMode": {
+      "type": "string",
+      "description": "Harness-specific approval policy requested for this session."
     }
   }
 }

@@ -28,6 +28,7 @@ func (p *Pane) consume() {
 			p.mu.Lock()
 			p.apply(ev)
 			p.mu.Unlock()
+			p.dispatchAutoApprove(ev)
 			p.dispatchAlert(ev)
 			p.dispatchStatus(ev)
 		default:
@@ -49,6 +50,7 @@ running:
 			p.mu.Lock()
 			p.apply(ev)
 			p.mu.Unlock()
+			p.dispatchAutoApprove(ev)
 			p.dispatchAlert(ev)
 			p.dispatchStatus(ev)
 			p.requestFrame()
@@ -82,6 +84,9 @@ func (p *Pane) dispatchAlert(ev protocol.Event) {
 			fn(Alert{Kind: AlertTurnComplete})
 		}
 	case string(protocol.EventTypeUiRequested):
+		if p.autoApproveEnabled() {
+			return
+		}
 		requested, err := ev.AsEventUiRequested()
 		if err != nil {
 			return
@@ -373,6 +378,50 @@ func (p *Pane) dispatchStatus(ev protocol.Event) {
 			p.notifyStatus(StatusBlocked)
 		default:
 			p.notifyStatus(StatusIdle)
+		}
+	}
+}
+
+// dispatchAutoApprove answers approval requests when the setting is on.
+// Questions and non-approval dialogs still require the user.
+func (p *Pane) dispatchAutoApprove(ev protocol.Event) {
+	if !p.autoApproveEnabled() {
+		return
+	}
+	kind, err := ev.Discriminator()
+	if err != nil || kind != string(protocol.EventTypeUiRequested) {
+		return
+	}
+	requested, err := ev.AsEventUiRequested()
+	if err != nil {
+		return
+	}
+	p.autoApproveRequest(requested.Request)
+}
+
+func (p *Pane) autoApproveRequest(req protocol.UiRequest) {
+	if !p.autoApproveEnabled() || req.Kind == nil || *req.Kind != protocol.UiKindApproval {
+		return
+	}
+	switch req.Method {
+	case protocol.UiMethodConfirm:
+		p.answerConfirm(req, true)
+	case protocol.UiMethodSelect:
+		if req.Options == nil {
+			return
+		}
+		for _, option := range *req.Options {
+			label := strings.ToLower(option.Label + " " + option.Value)
+			if strings.Contains(label, "approve") || strings.Contains(label, "allow") ||
+				strings.Contains(label, "yes") || strings.Contains(label, "允许") ||
+				strings.Contains(label, "批准") {
+				var answer protocol.UiAnswer
+				if err := answer.FromUiAnswer0(protocol.UiAnswer0{Value: option.Value}); err != nil {
+					return
+				}
+				p.sendResponse(req, protocol.UiResponseActionSubmit, &answer)
+				return
+			}
 		}
 	}
 }

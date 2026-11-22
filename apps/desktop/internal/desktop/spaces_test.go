@@ -166,6 +166,15 @@ func TestAddSpaceModalValidationAndOpen(t *testing.T) {
 	if len(app.spaces) != 1 {
 		t.Fatalf("Add without a folder created a space: %+v", app.spaces)
 	}
+	if err := tt.Click("权限模式"); err != nil {
+		t.Fatalf("open permission mode: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("完全访问（YOLO，全部自动批准）"); err != nil {
+		t.Fatalf("choose yolo: %v", err)
+	}
+	tt.Frame()
+
 	if err := tt.Click("选择文件夹…"); err != nil {
 		t.Fatalf("choose folder: %v", err)
 	}
@@ -183,6 +192,9 @@ func TestAddSpaceModalValidationAndOpen(t *testing.T) {
 	added := app.spaces[1]
 	if added.SessionID != "added-space" || added.Path != picked || added.Harness != "omp" {
 		t.Fatalf("added = %+v", added)
+	}
+	if added.ApprovalMode != "yolo" || core.lastApproval != "yolo" {
+		t.Fatalf("approval mode = %q/%q, want yolo", added.ApprovalMode, core.lastApproval)
 	}
 	if core.lastCwd != picked || core.lastHarness != protocol.HarnessIdOmp {
 		t.Fatalf("OpenSession harness=%q cwd=%q", core.lastHarness, core.lastCwd)
@@ -207,15 +219,15 @@ func TestAddSpaceRejectsInvalidInput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := app.addSpace("", "omp"); err == nil {
+	if err := app.addSpace("", "omp", "always-ask"); err == nil {
 		t.Fatal("empty path accepted")
 	}
-	if err := app.addSpace(filepath.Join(base, "missing"), "omp"); err == nil {
+	if err := app.addSpace(filepath.Join(base, "missing"), "omp", "always-ask"); err == nil {
 		t.Fatal("missing directory accepted")
 	}
 	dir := filepath.Join(base, "ok")
 	_ = os.MkdirAll(dir, 0o700)
-	if err := app.addSpace(dir, "bogus"); err == nil {
+	if err := app.addSpace(dir, "bogus", "always-ask"); err == nil {
 		t.Fatal("unknown harness accepted")
 	}
 }

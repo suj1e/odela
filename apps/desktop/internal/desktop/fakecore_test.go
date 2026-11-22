@@ -22,6 +22,7 @@ type fakeCore struct {
 	opens          int
 	lastHarness    protocol.HarnessId
 	lastCwd        string
+	lastApproval   string
 	snapshots      map[string]protocol.SessionSnapshot
 	resumes        int
 	resumedFile    string
@@ -56,7 +57,8 @@ func (f *fakeCore) Reconnect(context.Context) error {
 func (f *fakeCore) Status() client.CoreStatus {
 	return client.CoreStatus{State: f.state, Endpoint: "test://core"}
 }
-func (f *fakeCore) OpenSession(_ context.Context, harness protocol.HarnessId, cwd string) (protocol.SessionSnapshot, error) {
+func (f *fakeCore) OpenSession(_ context.Context, harness protocol.HarnessId, cwd, approvalMode string) (protocol.SessionSnapshot, error) {
+	f.lastApproval = approvalMode
 	f.opens++
 	f.lastHarness = harness
 	f.lastCwd = cwd

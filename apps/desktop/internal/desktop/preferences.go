@@ -33,6 +33,13 @@ func (a *App) applyPreferences(c *ui.Context) {
 	shell.SetPalette(&theme)
 	chat.SetPalette(&theme)
 	files.SetPalette(&theme)
+	autoApprove := false
+	if space, ok := a.currentSpace(); ok {
+		autoApprove = space.ApprovalMode == "yolo"
+	}
+	if setter, ok := a.chat.(interface{ SetAutoApprove(bool) }); ok {
+		setter.SetAutoApprove(autoApprove)
+	}
 	if scale := float32(prefs.Appearance.TextScale); scale > 0 && c.Zoom() != scale {
 		c.SetZoom(scale)
 	}

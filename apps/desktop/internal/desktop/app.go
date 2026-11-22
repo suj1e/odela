@@ -38,7 +38,7 @@ type BrowserPane interface {
 // session on real core when no ODELA_SESSION_ID is set. The fake client need not
 // implement it.
 type SessionOpener interface {
-	OpenSession(ctx context.Context, harnessID protocol.HarnessId, cwd string) (protocol.SessionSnapshot, error)
+	OpenSession(ctx context.Context, harnessID protocol.HarnessId, cwd, approvalMode string) (protocol.SessionSnapshot, error)
 }
 
 // SessionAttacher is the narrow client capability that tells a SocketClient
@@ -106,6 +106,7 @@ type App struct {
 	showAddSpace bool
 	addPath      string
 	addHarness   int
+	addApproval  string
 	addErr       string
 	adding       bool
 

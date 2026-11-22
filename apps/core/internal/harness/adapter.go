@@ -40,10 +40,11 @@ func (c Capabilities) SupportsUI(method protocol.UiRequestMethod) bool {
 // SpawnInput describes the process an adapter should start. SessionID is the
 // core-owned id so adapters can stamp workspace events with it.
 type SpawnInput struct {
-	SessionID   string
-	Cwd         string
-	SessionFile string
-	Model       string
+	SessionID    string
+	Cwd          string
+	SessionFile  string
+	Model        string
+	ApprovalMode string
 }
 
 // Adapter translates one harness protocol into workspace commands and events.
