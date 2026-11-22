@@ -316,3 +316,27 @@ func TestSlashMenuArrowMovesSelection(t *testing.T) {
 		t.Fatalf("slash index = %d, want 1", index)
 	}
 }
+
+func TestHarnessWelcomeIdentities(t *testing.T) {
+	cases := []struct {
+		harness string
+		want    []string
+	}{
+		{"omp", []string{"omp", "oh-my-pi", "OMP"}},
+		{"pi", []string{"pi", "minimal coding agent", "Pi"}},
+	}
+	for _, tc := range cases {
+		pane := New(quietClient{}, "session-1")
+		pane.mu.Lock()
+		pane.commands = []protocol.SlashCommand{{Name: "compact", Source: "builtin"}}
+		pane.mu.Unlock()
+		pane.SetMeta(Meta{Harness: tc.harness})
+		tt := ui.NewTester(pane.View, 800, 600)
+		for _, want := range tc.want {
+			if !tt.HasText(want) {
+				t.Fatalf("%s welcome texts %q missing %q", tc.harness, tt.Texts(), want)
+			}
+		}
+		pane.Close()
+	}
+}
