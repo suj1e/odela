@@ -24,6 +24,10 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 			ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
 				area := ui.TextAreaBase(c, &p.prompt).Grow(1).Height(height).FontSize(14).
 					Label("Message").Placeholder(i18n.L("输入消息，Enter 发送，Shift+Enter 换行；↑↓ 历史；Tab 补全"))
+				area.OnChange(func() {
+					p.schedulePrediction()
+					c.Invalidate()
+				})
 				area.OnShortcut(0, ui.KeyUp, func() {
 					if p.historyMove(-1) {
 						c.Invalidate()
