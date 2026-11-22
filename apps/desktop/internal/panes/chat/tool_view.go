@@ -1,10 +1,12 @@
 package chat
 
 import (
+	"encoding/base64"
 	"fmt"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
@@ -104,6 +106,7 @@ func (p *Pane) toolCard(c *ui.Context, index int, e entry) {
 			return
 		}
 		p.toolBody(c, kind, e, subject, inputLine, hasInput, output)
+		p.toolImageRow(c, e)
 		if e.expanded {
 			p.toolRawDetails(c, e, output)
 		}
@@ -111,6 +114,48 @@ func (p *Pane) toolCard(c *ui.Context, index int, e entry) {
 			p.toolDetailsToggle(c, index, e)
 		}
 	})
+}
+
+func (p *Pane) toolImageRow(c *ui.Context, e entry) {
+	p.mu.Lock()
+	images := append([]*ui.Bitmap(nil), p.toolImages[e.toolID]...)
+	p.mu.Unlock()
+	for _, image := range images {
+		ui.Image(c, image).MaxWidthPercent(100).MaxHeight(280)
+	}
+}
+
+func toolImages(result map[string]interface{}) []*ui.Bitmap {
+	content, ok := result["content"].([]interface{})
+	if !ok {
+		return nil
+	}
+	var images []*ui.Bitmap
+	for _, raw := range content {
+		item, ok := raw.(map[string]interface{})
+		if !ok || stringValue(item, "type") != "image" {
+			continue
+		}
+		data := stringValue(item, "data", "base64")
+		if strings.HasPrefix(data, "data:") {
+			if comma := strings.IndexByte(data, ','); comma >= 0 {
+				data = data[comma+1:]
+			}
+		}
+		decoded, err := base64.StdEncoding.DecodeString(data)
+		if err != nil {
+			continue
+		}
+		bitmap, err := ui.DecodeBitmap(decoded)
+		if err != nil {
+			continue
+		}
+		images = append(images, bitmap)
+		if len(images) == 4 {
+			break
+		}
+	}
+	return images
 }
 
 func (p *Pane) toolBody(c *ui.Context, kind toolKind, e entry, subject, inputLine string, hasInput bool, output string) {
@@ -166,6 +211,7 @@ func (p *Pane) toolFile(c *ui.Context, e entry, path, output string) {
 	before, after, content := toolFilePatch(e.toolInput)
 	if before != "" || after != "" {
 		p.toolPatch(c, e, before, after)
+		p.toolDiffButton(c, e)
 		return
 	}
 	if content != "" {
@@ -198,108 +244,6 @@ func (p *Pane) toolSearch(c *ui.Context, e entry, inputLine string, hasInput boo
 	p.toolCode(c, e, output, 5)
 }
 
-func (p *Pane) toolTodo(c *ui.Context, e entry) bool {
-	phases := todoPhases(e.toolResult)
-	if len(phases) == 0 {
-		return false
-	}
-	for _, phase := range phases {
-		if phase.name != "" {
-			ui.Text(c, phase.name).FontSize(10).Bold().TextColor(colSecondary)
-		}
-		for _, task := range phase.tasks {
-			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Start).Children(func() {
-				ui.Box(c).Size(6, 6).Radius(999).Background(todoColor(task.status))
-				ui.Text(c, task.content).FontSize(11).TextColor(colSecondary).FillWidth()
-			})
-		}
-	}
-	return true
-}
-
-func (p *Pane) toolTask(c *ui.Context, e entry, subject, output string) {
-	tasks := taskItems(e.toolInput)
-	if len(tasks) > 0 {
-		for _, task := range tasks {
-			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Box(c).Size(5, 5).Radius(999).Background(colPrime)
-				name := task.name
-				if name == "" {
-					name = "agent"
-				}
-				ui.Text(c, name).FontSize(10.5).Bold().TextColor(colText)
-				if task.agent != "" {
-					ui.Text(c, task.agent).FontSize(9.5).TextColor(colTertiary)
-				}
-				if task.prompt != "" {
-					ui.Text(c, task.prompt).FontSize(10.5).TextColor(colSecondary).SingleLine()
-				}
-			})
-		}
-	} else if subject != "" {
-		ui.Text(c, subject).FontSize(11.5).TextColor(colSecondary).MaxLines(3)
-	}
-	if output != "" {
-		ui.Text(c, i18n.L("结果")).FontSize(9).Bold().TextColor(colTertiary)
-		p.toolCode(c, e, output, 5)
-	}
-}
-
-func (p *Pane) toolAsk(c *ui.Context, e entry) {
-	if e.toolStatus == string(protocol.ToolStatusRunning) {
-		ui.Text(c, i18n.L("等待表单回答…")).FontSize(10.5).TextColor(colTertiary)
-		return
-	}
-	ui.Text(c, i18n.L("表单已处理")).FontSize(10.5).TextColor(colTertiary)
-}
-
-type taskItem struct {
-	name, agent, prompt string
-}
-
-func taskItems(input map[string]interface{}) []taskItem {
-	var items []taskItem
-	if tasks, ok := input["tasks"].([]interface{}); ok {
-		for _, raw := range tasks {
-			value, ok := raw.(map[string]interface{})
-			if !ok {
-				continue
-			}
-			items = append(items, taskItem{
-				name:   stringValue(value, "name"),
-				agent:  stringValue(value, "agent"),
-				prompt: stringValue(value, "task", "prompt"),
-			})
-		}
-	}
-	if len(items) == 0 {
-		name := stringValue(input, "name")
-		prompt := stringValue(input, "task", "prompt")
-		if name != "" || prompt != "" {
-			items = append(items, taskItem{name: name, agent: stringValue(input, "agent"), prompt: prompt})
-		}
-	}
-	return items
-}
-
-func (p *Pane) toolMemory(c *ui.Context, e entry, subject, output string) {
-	if subject != "" {
-		ui.Text(c, subject).FontSize(11.5).TextColor(colSecondary).MaxLines(3)
-	}
-	if output != "" {
-		p.toolCode(c, e, output, 4)
-	}
-}
-
-func (p *Pane) toolMedia(c *ui.Context, e entry, subject, output string) {
-	if subject != "" {
-		ui.Text(c, subject).FontSize(11.5).TextColor(colSecondary).MaxLines(3)
-	}
-	if output != "" {
-		p.toolCode(c, e, output, 4)
-	}
-}
-
 func (p *Pane) toolTextBlock(c *ui.Context, e entry, inputLine string, hasInput bool, output string) {
 	if hasInput {
 		ui.Text(c, inputLine).Font("monospace").FontSize(10.5).
@@ -321,6 +265,28 @@ func (p *Pane) toolPatch(c *ui.Context, e entry, before, after string) {
 		ui.Column(c).Grow(1).FillWidth().Gap(2).Children(func() {
 			ui.Text(c, i18n.L("修改后")).FontSize(9).Bold().TextColor(colSuccess)
 			p.toolCode(c, e, after, 6)
+		})
+	})
+}
+
+func (p *Pane) toolDiffButton(c *ui.Context, e entry) {
+	p.mu.Lock()
+	diff := p.toolDiffs[e.toolID]
+	open := p.diffOpen[e.toolID]
+	p.mu.Unlock()
+	if diff == nil || open == nil {
+		return
+	}
+	button := ui.ButtonBase(c).Height(20).Padding(0, 5).Radius(4).
+		AlignItems(ui.Center).Label(i18n.L("查看完整 diff"))
+	button.Children(func() {
+		ui.Text(c, i18n.L("查看完整 diff")).FontSize(9.5).TextColor(colTertiary)
+	})
+	ui.Popover(c, button, open, func() {
+		ui.Column(c).Width(660).Padding(8).Gap(6).Radius(10).
+			Background(colRaised).Border(1, colBorderStrong).Children(func() {
+			ui.Text(c, i18n.L("修改前 / 修改后")).FontSize(10.5).Bold().TextColor(colText)
+			editor.DiffView(c, diff).Height(320).FillWidth()
 		})
 	})
 }

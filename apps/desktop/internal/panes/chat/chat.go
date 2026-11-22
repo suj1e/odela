@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/suj1e/odela/apps/desktop/internal/client"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
@@ -60,6 +61,11 @@ type Pane struct {
 	uiFormText  map[string]map[string]*string
 	uiFormCheck map[string]*bool
 	uiFormError map[string]string
+	todos       []todoPhase
+	todoOpen    bool
+	toolImages  map[string][]*ui.Bitmap
+	toolDiffs   map[string]*editor.DiffState
+	diffOpen    map[string]*bool
 	abortSent   bool
 	nextCommand int
 
@@ -247,6 +253,10 @@ func New(c client.CoreClient, sessionID string) *Pane {
 		uiFormText:     make(map[string]map[string]*string),
 		uiFormCheck:    make(map[string]*bool),
 		uiFormError:    make(map[string]string),
+		todos:          nil,
+		toolImages:     make(map[string][]*ui.Bitmap),
+		toolDiffs:      make(map[string]*editor.DiffState),
+		diffOpen:       make(map[string]*bool),
 		localHeight:    38,
 		scrollTo:       -1,
 		follow:         true,
@@ -281,6 +291,11 @@ func (p *Pane) SetSession(id string) {
 	p.turnActive = false
 	p.abortSent = false
 	p.lastSeq = 0
+	p.todos = nil
+	p.todoOpen = false
+	p.toolImages = make(map[string][]*ui.Bitmap)
+	p.toolDiffs = make(map[string]*editor.DiffState)
+	p.diffOpen = make(map[string]*bool)
 	p.resetRequestsLocked(nil)
 	p.mu.Unlock()
 	p.requestFrame()

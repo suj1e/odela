@@ -16,19 +16,19 @@
 | --- | --- | --- |
 | `read` | 开 | 文件富卡片 |
 | `write` | 开 | 文件富卡片 |
-| `edit` | 开 | 文件富卡片：修改前/后 |
+| `edit` | 开 | 文件富卡片：修改前/后 + 完整 diff popover |
 | `bash` | 开 | 终端富卡片 + 审批 |
 | `grep` | 开 | 搜索富卡片 |
 | `glob` | 开 | 搜索富卡片 |
 | `find` | 检测到 judge 时 | 搜索富卡片 |
 | `eval` | 开 | 终端富卡片 |
-| `task` | 开 | 任务富卡片：agents/结果；无子会话树 |
+| `task` | 开 | 任务富卡片：agents/结果行；无子会话树 |
 | `wait` | 开 | 任务富卡片 |
-| `todo` | 开 | 富卡片：阶段/勾选状态；无专用 pane |
+| `todo` | 开 | 富卡片 + 全局待办 popover |
 | `ask` | 开 | **交互：表单** + 状态卡片 |
 | `web_search` | 开 | 搜索富卡片 |
 | `lsp` | 开 | 搜索富卡片 |
-| `ast_edit` | 开 | 文件富卡片 |
+| `ast_edit` | 开 | 文件富卡片 + 完整 diff popover |
 | `debug` | 开 | 终端富卡片 |
 | `ast_grep` | 关 | 搜索富卡片（开启后） |
 | `github` | 关 | 搜索/结果富卡片（开启后） |
@@ -46,7 +46,7 @@
 
 隐藏工具 `think`、`yield`、`goal` 由 OMP 内部调度；若产生普通工具事件，仍按卡片显示。
 
-OMP 的扩展/插件工具（例如 `browser`、`computer`、`tts`、`generate_image`）没有固定内置清单；只要通过标准 `tool_execution_*` 发出，就按同一套卡片适配，除非另有专用 UI。odela 的 browser pane 由 `odela` CLI 控制，不是 OMP 工具的前端。
+OMP 的扩展/插件工具（例如 `browser`、`computer`、`tts`、`generate_image`）没有固定内置清单；只要通过标准 `tool_execution_*` 发出，就按同一套卡片适配，工具结果里的图片会解码显示。odela 的 browser pane 由 `odela` CLI 控制，不是 OMP 工具的前端。
 
 表单里的 `file`、`submit`、`reset`、`button` 输入与 OMP 终端渲染器一致地忽略；其余标准控件可提交。
 

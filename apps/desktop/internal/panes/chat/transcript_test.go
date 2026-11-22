@@ -307,7 +307,7 @@ func TestRichToolCards(t *testing.T) {
 			name: "edit diff",
 			tool: protocol.Tool{Id: "edit-1", Name: "edit", Status: protocol.ToolStatusCompleted,
 				Input: &map[string]interface{}{"path": "hello.py", "old_string": "print(1)", "new_string": "print(2)"}},
-			wants: []string{"hello.py", "修改前", "print(1)", "修改后", "print(2)"},
+			wants: []string{"hello.py", "修改前", "print(1)", "修改后", "print(2)", "查看完整 diff"},
 		},
 		{
 			name: "todo list",
@@ -327,6 +327,14 @@ func TestRichToolCards(t *testing.T) {
 					map[string]interface{}{"name": "reviewer", "agent": "scout", "task": "检查表单"},
 				}}},
 			wants: []string{"reviewer", "scout", "检查表单"},
+		},
+		{
+			name: "task results",
+			tool: protocol.Tool{Id: "task-2", Name: "task", Status: protocol.ToolStatusCompleted,
+				Result: &map[string]interface{}{"details": map[string]interface{}{"results": []interface{}{
+					map[string]interface{}{"id": "worker", "agent": "scout", "task": "检查 UI", "output": "done", "exitCode": float64(0)},
+				}}}},
+			wants: []string{"worker", "scout", "检查 UI", "completed"},
 		},
 		{
 			name: "search count",
@@ -354,5 +362,34 @@ func TestRichToolCards(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestTodoPopoverShowsGlobalState(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	result := map[string]interface{}{"details": map[string]interface{}{"phases": []interface{}{
+		map[string]interface{}{"name": "阶段", "tasks": []interface{}{
+			map[string]interface{}{"content": "完成", "status": "completed"},
+			map[string]interface{}{"content": "进行中", "status": "in_progress"},
+		}},
+	}}}
+	tool := protocol.Tool{Id: "todo-1", Name: "todo", Status: protocol.ToolStatusCompleted, Result: &result}
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventToolCompleted(protocol.EventToolCompleted{
+			Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
+		})
+	}))
+	tt := ui.NewTester(pane.View, 800, 600)
+	if !tt.HasText("待办 1/2") {
+		t.Fatalf("texts %q missing todo count", tt.Texts())
+	}
+	if err := tt.Click("待办 1/2"); err != nil {
+		t.Fatalf("open todo: %v", err)
+	}
+	for _, want := range []string{"阶段", "完成", "进行中"} {
+		if !tt.HasText(want) {
+			t.Fatalf("todo popover %q missing %q", tt.Texts(), want)
+		}
 	}
 }

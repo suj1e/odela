@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/ui/editor"
+
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 )
 
@@ -278,6 +280,28 @@ func (p *Pane) finishStream(idx *int, kind entryKind, text string, at time.Time)
 
 // applyTool creates or updates one compact tool row, never a "开始" line.
 func (p *Pane) applyTool(tool protocol.Tool) {
+	if tool.Name == "todo" && tool.Result != nil {
+		if phases := todoPhases(*tool.Result); len(phases) > 0 {
+			p.todos = phases
+		}
+	}
+	if tool.Result != nil {
+		if images := toolImages(*tool.Result); len(images) > 0 {
+			p.toolImages[tool.Id] = images
+		}
+	}
+	if tool.Name == "edit" || tool.Name == "ast_edit" {
+		before, after, _ := toolFilePatch(derefObject(tool.Input))
+		if before != "" || after != "" {
+			p.toolDiffs[tool.Id] = &editor.DiffState{
+				Old: editor.NewBuffer(before), New: editor.NewBuffer(after),
+				Layout: editor.DiffUnified, ContextLines: 2,
+			}
+			if p.diffOpen[tool.Id] == nil {
+				p.diffOpen[tool.Id] = new(bool)
+			}
+		}
+	}
 	at := tool.StartedAt
 	if tool.CompletedAt != nil {
 		at = *tool.CompletedAt

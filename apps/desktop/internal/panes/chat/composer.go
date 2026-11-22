@@ -138,6 +138,7 @@ func (p *Pane) metaRow(c *ui.Context, meta Meta, active, aborted bool) {
 			ui.Text(c, branchLabel(meta.Branch)).FontSize(10.5).TextColor(colTertiary)
 		})
 		ui.Spacer(c).Grow(1)
+		p.todoButton(c)
 		model := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(5).
 			AlignItems(ui.Center).Label("Model")
 		model.Children(func() {
