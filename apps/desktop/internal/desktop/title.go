@@ -1,45 +1,192 @@
 package desktop
 
 import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os/exec"
 	"strings"
-	"unicode/utf8"
+	"time"
+
+	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 )
 
-// chatTitle receives the first user prompt from chat. If the session still
-// carries the folder-derived default name, it becomes the session title.
-func (a *App) chatTitle(title string) {
-	title = strings.TrimSpace(title)
-	if title == "" {
-		return
-	}
-	a.liveTitle.Store(&title)
-	a.invalidate()
+type titleResult struct {
+	spaceID string
+	title   string
 }
 
-func (a *App) applyLiveTitle() {
-	title := a.liveTitle.Swap(nil)
-	if title == nil {
+// chatTitle starts a background model call that turns the first user prompt
+// into a short session title. The folder-derived default stays visible until
+// the title is ready; manual renames win.
+func (a *App) chatTitle(prompt string) {
+	prompt = strings.TrimSpace(prompt)
+	if prompt == "" || strings.HasPrefix(prompt, "/") {
 		return
 	}
 	i := a.spaceIndex(a.activeSpace)
 	if i < 0 {
 		return
 	}
+	space := a.spaces[i]
+	if space.SessionID == "" || (space.Name != "" && space.Name != sessionLabel(space.Path)) {
+		return
+	}
+	a.titleMu.Lock()
+	if a.titlePending == nil {
+		a.titlePending = make(map[string]bool)
+	}
+	if a.titlePending[space.ID] {
+		a.titleMu.Unlock()
+		return
+	}
+	a.titlePending[space.ID] = true
+	a.titleMu.Unlock()
+
+	harness := strings.ToLower(strings.TrimSpace(space.Harness))
+	if harness == "" {
+		harness = strings.ToLower(strings.TrimSpace(a.shell.Session.Harness))
+	}
+	model := strings.TrimSpace(a.shell.Session.Model)
+	go a.generateTitle(space.ID, space.SessionID, space.Path, harness, model, prompt)
+}
+
+func (a *App) generateTitle(spaceID, sessionID, path, harness, model, prompt string) {
+	defer func() {
+		a.titleMu.Lock()
+		delete(a.titlePending, spaceID)
+		a.titleMu.Unlock()
+	}()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	title := generateTitleWith(ctx, harness, model, path, prompt)
+	if title == "" {
+		log.Printf("desktop: title generation failed for %s/%s", harness, model)
+		return
+	}
+	log.Printf("desktop: title for %s = %q", spaceID, title)
+	a.liveTitle.Store(&titleResult{spaceID: spaceID, title: title})
+	if a.core != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		var cmd protocol.Command
+		if err := cmd.FromCommandSessionRename(protocol.CommandSessionRename{
+			Id:              fmt.Sprintf("rename-%d", time.Now().UnixNano()),
+			ProtocolVersion: protocol.V1,
+			SessionId:       sessionID,
+			Title:           title,
+			Type:            protocol.CommandTypeSessionRename,
+		}); err == nil {
+			_ = a.core.Send(ctx, cmd)
+		}
+	}
+	a.invalidate()
+}
+
+func generateTitleWith(ctx context.Context, harness, model, dir, prompt string) string {
+	binary := "omp"
+	args := []string{"-p", "--mode", "json", "--no-session", "--no-tools", "--no-context-files",
+		"--no-skills", "--no-rules", "--no-extensions", "--no-lsp", "--thinking", "off"}
+	if harness == "pi" {
+		binary = "pi"
+		args = []string{"-p", "--mode", "json", "--no-session", "--no-tools", "--no-extensions",
+			"--no-skills", "--no-prompt-templates", "--thinking", "off"}
+	}
+	if model != "" {
+		args = append(args, "--model", model)
+	}
+	instruction := "Return only a concise 3-6 word title for this coding session, in the language of the user. " +
+		"Do not use quotes, punctuation or a trailing explanation. First user message:\n" + prompt
+	args = append(args, "--", instruction)
+
+	cmd := exec.CommandContext(ctx, binary, args...)
+	if dir != "" {
+		cmd.Dir = dir
+	}
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	title := parseTitleOutput(out)
+	if title == "" {
+		return ""
+	}
+	return title
+}
+
+func parseTitleOutput(out []byte) string {
+	var title string
+	scanner := bufio.NewScanner(strings.NewReader(string(out)))
+	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			continue
+		}
+		var frame struct {
+			Type    string `json:"type"`
+			Message struct {
+				Role    string          `json:"role"`
+				Content json.RawMessage `json:"content"`
+			} `json:"message"`
+		}
+		if json.Unmarshal([]byte(line), &frame) == nil && frame.Type == "message_end" && frame.Message.Role == "assistant" {
+			var parts []struct {
+				Type string `json:"type"`
+				Text string `json:"text"`
+			}
+			if json.Unmarshal(frame.Message.Content, &parts) == nil {
+				for _, part := range parts {
+					if part.Type == "text" && strings.TrimSpace(part.Text) != "" {
+						title = part.Text
+					}
+				}
+			}
+			continue
+		}
+		if title == "" {
+			title = line
+		}
+	}
+	return normalizeTitle(title)
+}
+
+func normalizeTitle(title string) string {
+	title = strings.TrimSpace(title)
+	if i := strings.IndexByte(title, '\n'); i >= 0 {
+		title = title[:i]
+	}
+	title = strings.Trim(title, " \t\"'`“”")
+	title = strings.TrimPrefix(title, "Title:")
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return ""
+	}
+	runes := []rune(title)
+	if len(runes) > 60 {
+		title = strings.TrimSpace(string(runes[:60])) + "…"
+	}
+	return title
+}
+
+func (a *App) applyLiveTitle() {
+	result := a.liveTitle.Swap(nil)
+	if result == nil {
+		return
+	}
+	i := a.spaceIndex(result.spaceID)
+	if i < 0 {
+		return
+	}
 	space := &a.spaces[i]
-	defaultName := sessionLabel(space.Path)
-	if space.Name != "" && space.Name != defaultName {
-		// A manual rename wins over the automatic first-prompt title.
+	if space.Name != "" && space.Name != sessionLabel(space.Path) {
+		// A manual rename wins over a late model title.
 		return
 	}
-	titleText := strings.Join(strings.Fields(*title), " ")
-	runes := []rune(titleText)
-	if len(runes) > 48 {
-		titleText = strings.TrimSpace(string(runes[:48])) + "…"
-	}
-	if titleText == "" || utf8.RuneCountInString(titleText) == 0 {
-		return
-	}
-	space.Name = titleText
+	space.Name = result.title
 	a.shell.SetSpaces(a.spaces, a.activeSpace)
 	a.saveSpaces()
 }

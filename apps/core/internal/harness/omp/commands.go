@@ -34,6 +34,14 @@ func (p *Process) Send(ctx context.Context, cmd protocol.Command) error {
 			return err
 		}
 		return p.sendUIResponse(value)
+	case string(protocol.CommandTypeSessionRename):
+		value, err := cmd.AsCommandSessionRename()
+		if err != nil {
+			return err
+		}
+		return p.write(outSetSessionName{
+			Type: "set_session_name", Id: value.Id, Name: value.Title,
+		})
 	case string(protocol.CommandTypeModelSet):
 		value, err := cmd.AsCommandModelSet()
 		if err != nil {

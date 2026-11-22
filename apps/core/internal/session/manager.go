@@ -256,6 +256,25 @@ func (m *Manager) Respond(ctx context.Context, cmd protocol.CommandUiResponse) e
 	return live.send(ctx, commandOf(cmd))
 }
 
+// Rename sets a session display title and forwards it to the harness.
+func (m *Manager) Rename(ctx context.Context, cmd protocol.CommandSessionRename) error {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return err
+	}
+	cmd.Type = protocol.CommandTypeSessionRename
+	if err := live.send(ctx, commandOf(cmd)); err != nil {
+		return err
+	}
+	live.mu.Lock()
+	title := cmd.Title
+	live.record.Title = &title
+	record := live.record
+	live.mu.Unlock()
+	live.save(record)
+	return nil
+}
+
 // SetModel records the selected model and forwards it to the harness.
 func (m *Manager) SetModel(ctx context.Context, cmd protocol.CommandModelSet) error {
 	live, err := m.live(cmd.SessionId)

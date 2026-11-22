@@ -55,6 +55,7 @@ components:
         - $ref: ./schemas/command-session-open.json
         - $ref: ./schemas/command-session-list.json
         - $ref: ./schemas/command-session-get.json
+        - $ref: ./schemas/command-session-rename.json
         - $ref: ./schemas/command-prompt.json
         - $ref: ./schemas/command-abort.json
         - $ref: ./schemas/command-ui-response.json
@@ -66,6 +67,7 @@ components:
           session.open: ./schemas/command-session-open.json
           session.list: ./schemas/command-session-list.json
           session.get: ./schemas/command-session-get.json
+          session.rename: ./schemas/command-session-rename.json
           prompt: ./schemas/command-prompt.json
           abort: ./schemas/command-abort.json
           ui.response: ./schemas/command-ui-response.json

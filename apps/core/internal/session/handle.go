@@ -39,6 +39,12 @@ func (m *Manager) Handle(ctx context.Context, cmd protocol.Command) protocol.Res
 			return failure(value.Id, protocol.ErrorCodeNotFound, "session not found", false)
 		}
 		return success(value.Id, map[string]interface{}{"snapshot": snapshot})
+	case string(protocol.CommandTypeSessionRename):
+		value, err := cmd.AsCommandSessionRename()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.Rename(ctx, value))
 	case string(protocol.CommandTypePrompt):
 		value, err := cmd.AsCommandPrompt()
 		if err != nil {

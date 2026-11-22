@@ -44,7 +44,7 @@ func TestLiveStatusReachesSidebar(t *testing.T) {
 	}
 }
 
-func TestFirstPromptNamesDefaultSession(t *testing.T) {
+func TestModelTitleNamesDefaultSession(t *testing.T) {
 	store := settings.NewStore(filepath.Join(t.TempDir(), "settings.json"))
 	app, err := New(Options{
 		SkipOnboarding: true,
@@ -68,16 +68,28 @@ func TestFirstPromptNamesDefaultSession(t *testing.T) {
 	app.activeSpace = space.ID
 	app.shell.SetSpaces(app.spaces, app.activeSpace)
 
-	app.chatTitle("Fix   the sidebar layout\nand titles")
+	app.liveTitle.Store(&titleResult{spaceID: space.ID, title: "Fix sidebar layout"})
 	app.applyLiveTitle()
-	if got := app.spaces[0].Name; got != "Fix the sidebar layout and titles" {
+	if got := app.spaces[0].Name; got != "Fix sidebar layout" {
 		t.Fatalf("auto title = %q", got)
 	}
 
 	app.spaces[0].Name = "manual"
-	app.chatTitle("another prompt")
+	app.liveTitle.Store(&titleResult{spaceID: space.ID, title: "other title"})
 	app.applyLiveTitle()
 	if got := app.spaces[0].Name; got != "manual" {
 		t.Fatalf("manual title overwritten: %q", got)
+	}
+}
+
+func TestTitleOutputAndNormalization(t *testing.T) {
+	out := []byte(`{"type":"message_update","delta":"Working..."}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"Fix sidebar layout\n"}]}}
+`)
+	if got := parseTitleOutput(out); got != "Fix sidebar layout" {
+		t.Fatalf("title = %q", got)
+	}
+	if got := normalizeTitle("\"Title: fix sidebar\""); got != "fix sidebar" {
+		t.Fatalf("normalized title = %q", got)
 	}
 }

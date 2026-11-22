@@ -44,6 +44,21 @@ func TestSendModelAndThinkingFrames(t *testing.T) {
 		t.Fatalf("thinking frame = %v", frame)
 	}
 
+	var renameCmd protocol.Command
+	if err := renameCmd.FromCommandSessionRename(protocol.CommandSessionRename{
+		Id: "n1", ProtocolVersion: protocol.V1, SessionId: "s-test",
+		Title: "Sidebar layout", Type: protocol.CommandTypeSessionRename,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := process.Send(context.Background(), renameCmd); err != nil {
+		t.Fatal(err)
+	}
+	frame = waitFrameType(t, outbound, "set_session_name")
+	if frame["name"] != "Sidebar layout" {
+		t.Fatalf("rename frame = %v", frame)
+	}
+
 	var bad protocol.Command
 	if err := bad.FromCommandModelSet(protocol.CommandModelSet{
 		Id: "m2", ProtocolVersion: protocol.V1, SessionId: "s-test",

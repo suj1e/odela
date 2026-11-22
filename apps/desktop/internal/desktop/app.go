@@ -117,7 +117,9 @@ type App struct {
 	realCore     bool
 	winFocused   atomic.Bool
 	liveState    atomic.Int32
-	liveTitle    atomic.Pointer[string]
+	liveTitle    atomic.Pointer[titleResult]
+	titleMu      sync.Mutex
+	titlePending map[string]bool
 	syncCancel   context.CancelFunc
 	syncWG       sync.WaitGroup
 
@@ -132,6 +134,7 @@ type App struct {
 func New(opts Options) (*App, error) {
 	app := &App{opts: opts}
 	app.liveState.Store(-1)
+	app.titlePending = make(map[string]bool)
 
 	store := opts.SettingsStore
 	if store == nil {

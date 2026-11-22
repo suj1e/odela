@@ -101,6 +101,21 @@ func (e CommandSessionOpenType) Valid() bool {
 	}
 }
 
+// Defines values for CommandSessionRenameType.
+const (
+	CommandTypeSessionRename CommandSessionRenameType = "session.rename"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionRenameType enum.
+func (e CommandSessionRenameType) Valid() bool {
+	switch e {
+	case CommandTypeSessionRename:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandThinkingSetLevel.
 const (
 	ThinkingLevelHigh   CommandThinkingSetLevel = "high"
@@ -761,6 +776,20 @@ type CommandSessionOpen struct {
 // CommandSessionOpenType defines model for CommandSessionOpen.Type.
 type CommandSessionOpenType string
 
+// CommandSessionRename Set the display title of a session.
+type CommandSessionRename struct {
+	Id string `json:"id"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion          `json:"protocolVersion"`
+	SessionId       string                   `json:"sessionId"`
+	Title           string                   `json:"title"`
+	Type            CommandSessionRenameType `json:"type"`
+}
+
+// CommandSessionRenameType defines model for CommandSessionRename.Type.
+type CommandSessionRenameType string
+
 // CommandThinkingSet Select the reasoning effort used by the session.
 type CommandThinkingSet struct {
 	Id    string                  `json:"id"`
@@ -1346,6 +1375,40 @@ func (t *Command) MergeCommandSessionGet(v CommandSessionGet) error {
 	return err
 }
 
+// AsCommandSessionRename returns the union data inside the Command as a CommandSessionRename
+func (t Command) AsCommandSessionRename() (CommandSessionRename, error) {
+	var body CommandSessionRename
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSessionRename overwrites any union data inside the Command as the provided CommandSessionRename
+func (t *Command) FromCommandSessionRename(v CommandSessionRename) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.rename"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSessionRename performs a merge with any union data inside the Command, using the provided CommandSessionRename
+func (t *Command) MergeCommandSessionRename(v CommandSessionRename) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.rename"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCommandPrompt returns the union data inside the Command as a CommandPrompt
 func (t Command) AsCommandPrompt() (CommandPrompt, error) {
 	var body CommandPrompt
@@ -1542,6 +1605,8 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandSessionList()
 	case "session.open":
 		return t.AsCommandSessionOpen()
+	case "session.rename":
+		return t.AsCommandSessionRename()
 	case "thinking.set":
 		return t.AsCommandThinkingSet()
 	case "ui.response":

@@ -254,3 +254,9 @@ type outSetThinking struct {
 	Id    string `json:"id"`
 	Level string `json:"level"`
 }
+
+type outSetSessionName struct {
+	Type string `json:"type"`
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
