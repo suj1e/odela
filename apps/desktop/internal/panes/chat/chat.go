@@ -5,10 +5,7 @@
 package chat
 
 import (
-	"context"
-	"fmt"
 	"math"
-	"strings"
 	"sync"
 	"time"
 
@@ -16,7 +13,6 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/suj1e/odela/apps/desktop/internal/client"
-	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
@@ -291,6 +287,7 @@ func (p *Pane) SetSession(id string) {
 	p.lastSeq = 0
 	p.todos = nil
 	p.todoOpen = false
+	p.prompt = removeAllImageRefs(p.prompt, len(p.images))
 	p.images = nil
 	p.subagents = make(map[string]protocol.Subagent)
 	p.toolImages = make(map[string][]*ui.Bitmap)
@@ -436,58 +433,6 @@ func (p *Pane) View(c *ui.Context) {
 		p.scrollTo = -1
 		p.mu.Unlock()
 	}
-}
-
-// sendText is the one send path for Enter and the button. It ignores an
-// empty or whitespace-only draft and clears the draft it sent on success.
-func (p *Pane) sendText(text string) bool {
-	text = strings.TrimSpace(text)
-	images := p.promptImages()
-	if text == "" && len(images) == 0 {
-		return false
-	}
-	cmd, err := client.PromptWithImages(p.sessionID, text, images)
-	if err == nil {
-		p.mu.Lock()
-		client := p.client
-		p.mu.Unlock()
-		if client == nil {
-			err = fmt.Errorf("core 未连接")
-		} else {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			err = client.Send(ctx, cmd)
-			cancel()
-		}
-	}
-	p.mu.Lock()
-	if err != nil {
-		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("发送失败：%v", err), at: time.Now()})
-		p.mu.Unlock()
-		p.notifyStatus(StatusIdle)
-		p.requestFrame()
-		return false
-	}
-	if strings.TrimSpace(p.prompt) == text {
-		p.prompt = ""
-	}
-	p.images = nil
-	if text != "" && (len(p.history) == 0 || p.history[len(p.history)-1] != text) {
-		p.history = append(p.history, text)
-	}
-	p.historyIndex = len(p.history)
-	p.historyDraft = ""
-	p.prediction = ""
-	p.predictionText = ""
-	p.follow = true
-	p.scrollEnd = true
-	p.mu.Unlock()
-	if text == "" {
-		text = i18n.L("图片")
-	}
-	p.notifyTitle(text)
-	p.notifyStatus(StatusWorking)
-	p.requestFrame()
-	return true
 }
 
 // consume drains events for the pane's whole life. Every event requests a

@@ -380,7 +380,7 @@ func TestComposerPreviewsImageAttachments(t *testing.T) {
 	images := len(pane.images)
 	prompt := pane.prompt
 	pane.mu.Unlock()
-	if images != 1 || prompt != "" {
+	if images != 1 || prompt != "#1" {
 		t.Fatalf("images=%d prompt=%q", images, prompt)
 	}
 	tt := ui.NewTester(pane.View, 800, 600)
@@ -418,5 +418,22 @@ func TestSendDeliversImageAttachment(t *testing.T) {
 	pane.mu.Unlock()
 	if remaining != 0 {
 		t.Fatalf("images after send = %d", remaining)
+	}
+}
+
+func TestRemovingImageRenumbersInlineReference(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	pane.mu.Lock()
+	pane.images = []promptImage{{data: "one"}, {data: "two"}}
+	pane.prompt = "#1 #2 看看"
+	pane.mu.Unlock()
+	pane.removeImage(0)
+	pane.mu.Lock()
+	prompt := pane.prompt
+	images := len(pane.images)
+	pane.mu.Unlock()
+	if prompt != "#1 看看" || images != 1 {
+		t.Fatalf("prompt=%q images=%d", prompt, images)
 	}
 }

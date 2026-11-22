@@ -26,7 +26,7 @@
 - chat 提供 minimap、消息 hover 操作、composer 高度拖拽、审批/停止；model/thinking 切换通过 workspace 命令发到 core。
 - OMP 的 `ask` HTML 表单在 chat 内用原生控件渲染：文本、文本域、下拉、单选、复选、隐藏字段；提交以 `ui.response` 的 `data` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录，支持过滤、↑↓ 选择和 Tab/Enter 补全；工具卡片按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体；edit 卡可打开完整 diff 并保存 hunk 结果，todo 卡可打开全局待办 popover。
-- composer 支持拖拽和纸夹附件：图片显示为带 `#1`、`#2` 标号的缩略图并随 prompt 以 `images` 发给 harness；非图片附件仍插入本地路径。发送成功后附件清空。
+- composer 支持拖拽和纸夹附件：图片显示为带 `#1`、`#2` 标号的缩略图，并在输入框插入对应的 `#1` 引用；发送时引用随 prompt、图片以 `images` 发给 harness。非图片附件仍插入本地路径。发送成功后附件和引用清空。
 - 文件卡可把路径送到 files pane；媒体卡把 http(s) 地址送进 browser pane，工具结果图片直接内联显示。
 
 ## CLI 控制面
