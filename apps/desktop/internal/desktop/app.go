@@ -98,7 +98,6 @@ type App struct {
 	terminal  shell.Pane
 	chat      shell.Pane
 	subagents shell.Pane
-	jobs      shell.Pane
 	note      string
 	session   string
 
@@ -292,14 +291,13 @@ func New(opts Options) (*App, error) {
 		app.terminal = terminal.New(terminal.Config{Dir: root})
 	}
 	app.setupActivityPanes()
-	for _, pane := range []shell.Pane{app.chat, app.browser, app.files, app.terminal, app.subagents, app.jobs} {
+	for _, pane := range []shell.Pane{app.chat, app.browser, app.files, app.terminal, app.subagents} {
 		if pane != nil {
 			s.Register(pane)
 		}
 	}
 	if app.subagents != nil {
 		s.SetVisible(app.subagents.ID(), false)
-		s.SetVisible(app.jobs.ID(), false)
 	}
 	app.wireActivityHandler()
 	s.Focus("chat")

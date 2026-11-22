@@ -204,7 +204,6 @@ const (
 	PaneKindBrowser   PaneKind = "browser"
 	PaneKindChat      PaneKind = "chat"
 	PaneKindFiles     PaneKind = "files"
-	PaneKindJobs      PaneKind = "jobs"
 	PaneKindSubagents PaneKind = "subagents"
 	PaneKindTerminal  PaneKind = "terminal"
 )
@@ -217,8 +216,6 @@ func (e PaneKind) Valid() bool {
 	case PaneKindChat:
 		return true
 	case PaneKindFiles:
-		return true
-	case PaneKindJobs:
 		return true
 	case PaneKindSubagents:
 		return true

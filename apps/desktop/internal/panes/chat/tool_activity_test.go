@@ -203,23 +203,3 @@ func TestSubagentEventFeedsActivity(t *testing.T) {
 		t.Fatalf("subagents = %+v", rows)
 	}
 }
-
-func TestJobsHideSettledAsyncTask(t *testing.T) {
-	pane := New(quietClient{}, "session-1")
-	defer pane.Close()
-	result := map[string]interface{}{"details": map[string]interface{}{"async": map[string]interface{}{
-		"jobId": "DirScout", "state": "running", "type": "task",
-	}}}
-	tool := protocol.Tool{Id: "task-1", Name: "task", Status: protocol.ToolStatusCompleted, Result: &result}
-	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
-		return e.FromEventToolCompleted(protocol.EventToolCompleted{
-			Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
-		})
-	}))
-	pane.mu.Lock()
-	pane.subagents["DirScout"] = protocol.Subagent{Id: "DirScout", Agent: "scout", Status: protocol.SubagentStatusCompleted}
-	pane.mu.Unlock()
-	if jobs := pane.Jobs(); len(jobs) != 0 {
-		t.Fatalf("settled async job still listed: %+v", jobs)
-	}
-}

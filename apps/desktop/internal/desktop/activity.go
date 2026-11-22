@@ -2,13 +2,11 @@ package desktop
 
 import (
 	"github.com/suj1e/odela/apps/desktop/internal/activity"
-	"github.com/suj1e/odela/apps/desktop/internal/panes/jobs"
 	"github.com/suj1e/odela/apps/desktop/internal/panes/subagents"
 )
 
 type activitySource interface {
 	Subagents() []activity.Subagent
-	Jobs() []activity.Job
 }
 
 func (a *App) setupActivityPanes() {
@@ -21,7 +19,6 @@ func (a *App) setupActivityPanes() {
 		reader = value
 	}
 	a.subagents = subagents.New(source, reader)
-	a.jobs = jobs.New(source)
 }
 
 func (a *App) wireActivityHandler() {
@@ -44,8 +41,5 @@ func (a *App) refreshActivity() {
 	}
 	if a.subagents != nil {
 		a.shell.SetVisible(a.subagents.ID(), len(source.Subagents()) > 0)
-	}
-	if a.jobs != nil {
-		a.shell.SetVisible(a.jobs.ID(), len(source.Jobs()) > 0)
 	}
 }
