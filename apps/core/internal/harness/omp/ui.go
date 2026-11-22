@@ -10,6 +10,18 @@ import (
 // `cancel` method closes an existing request and is not a new dialog; every
 // other unsupported environment method (setWidget, notify, ...) is filtered.
 func (p *Process) handleUIRequest(frame *wireFrame) {
+	if frame.Method == "form" {
+		// Forms need an HTML renderer plus a data bridge. Until the client has
+		// one, cancel explicitly: OMP's form dialog has no timeout and would
+		// otherwise block the tool turn forever.
+		cancelled := true
+		_ = p.write(outUiResponse{
+			Type:      "extension_ui_response",
+			Id:        frame.Id,
+			Cancelled: &cancelled,
+		})
+		return
+	}
 	if frame.Method == "cancel" {
 		p.mu.Lock()
 		_, ok := p.pending[frame.TargetId]

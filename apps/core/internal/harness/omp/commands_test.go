@@ -118,3 +118,19 @@ func TestConfirmUIResponseUsesConfirmed(t *testing.T) {
 		t.Fatalf("confirm response carried value: %v", frame)
 	}
 }
+
+func TestUnsupportedFormIsCancelled(t *testing.T) {
+	lines := loadFixture(t, "omp-19.0.1-rpc-ui-session.jsonl")
+	_, input, outbound := newTestProcess(t, lines[0].Frame)
+	_ = waitFrameType(t, outbound, "get_state")
+	_ = waitFrameType(t, outbound, "set_ask_dialog")
+
+	frame := []byte(`{"type":"extension_ui_request","id":"form-1","method":"form","title":"Ask","html":"<form><input name=\"city\"></form>"}`)
+	if _, err := input.Write(append(frame, '\n')); err != nil {
+		t.Fatalf("feed form: %v", err)
+	}
+	response := waitFrameType(t, outbound, "extension_ui_response")
+	if response["id"] != "form-1" || response["cancelled"] != true {
+		t.Fatalf("form cancellation = %v", response)
+	}
+}

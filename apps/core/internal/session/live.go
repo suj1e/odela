@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -87,6 +88,14 @@ func (s *liveSession) restore(cache transcriptCache) {
 	}
 	if cache.Tools != nil {
 		s.tools = append([]protocol.Tool(nil), cache.Tools...)
+		now := time.Now().UTC()
+		for i := range s.tools {
+			if s.tools[i].Status != protocol.ToolStatusRunning {
+				continue
+			}
+			s.tools[i].Status = protocol.ToolStatusCancelled
+			s.tools[i].CompletedAt = &now
+		}
 	}
 	// Pending UI belongs to a live harness process. A restarted core cannot
 	// answer the old process's approvals, so never restore them.

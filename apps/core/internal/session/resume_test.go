@@ -2,6 +2,7 @@ package session_test
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -157,4 +158,50 @@ func TestRestartDropsPendingApprovals(t *testing.T) {
 	if len(after.UiRequests) != 0 {
 		t.Fatalf("restored pending UI = %d, want 0", len(after.UiRequests))
 	}
+}
+
+func TestRestartCancelsRunningTools(t *testing.T) {
+	stateDir := t.TempDir()
+	first := newManager(t, stateDir)
+	record := openFake(t, first, t.TempDir())
+	if err := first.Close(); err != nil {
+		t.Fatalf("close first manager: %v", err)
+	}
+
+	path := filepath.Join(stateDir, "transcripts", record.Id+".json")
+	cache := transcriptCacheFile{
+		Tools: []protocol.Tool{{
+			Id:        "tool-running",
+			SessionId: record.Id,
+			Name:      "ask",
+			Status:    protocol.ToolStatusRunning,
+		}},
+	}
+	payload, err := json.Marshal(cache)
+	if err != nil {
+		t.Fatalf("encode cache: %v", err)
+	}
+	if err := os.WriteFile(path, payload, 0o600); err != nil {
+		t.Fatalf("write cache: %v", err)
+	}
+
+	second := newManager(t, stateDir)
+	snapshot, ok := second.Snapshot(record.Id)
+	if !ok {
+		t.Fatal("snapshot missing after restart")
+	}
+	if len(snapshot.Tools) != 1 {
+		t.Fatalf("restored tools = %d, want 1", len(snapshot.Tools))
+	}
+	if snapshot.Tools[0].Status != protocol.ToolStatusCancelled {
+		t.Fatalf("restored tool status = %q, want cancelled", snapshot.Tools[0].Status)
+	}
+	if snapshot.Tools[0].CompletedAt == nil {
+		t.Fatal("restored cancelled tool has no completedAt")
+	}
+}
+
+type transcriptCacheFile struct {
+	Tools   []protocol.Tool `json:"tools"`
+	LastSeq int             `json:"lastSeq"`
 }
