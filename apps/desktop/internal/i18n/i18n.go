@@ -120,6 +120,10 @@ var english = map[string]string{
 	"已保存":   "Saved",
 	"保存失败：": "Save failed: ",
 
+	"移除":    "Remove",
+	"重命名":   "Rename",
+	"移除文件夹": "Remove folder",
+
 	// Chat.
 	"聊天":             "Chat",
 	"开始对话":           "Start a conversation",
