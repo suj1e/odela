@@ -4,13 +4,11 @@ import (
 	"github.com/suj1e/odela/apps/desktop/internal/activity"
 	"github.com/suj1e/odela/apps/desktop/internal/panes/jobs"
 	"github.com/suj1e/odela/apps/desktop/internal/panes/subagents"
-	"github.com/suj1e/odela/apps/desktop/internal/panes/workbench"
 )
 
 type activitySource interface {
 	Subagents() []activity.Subagent
 	Jobs() []activity.Job
-	ToolRecords() []activity.ToolRecord
 }
 
 func (a *App) setupActivityPanes() {
@@ -18,9 +16,12 @@ func (a *App) setupActivityPanes() {
 	if !ok {
 		return
 	}
-	a.subagents = subagents.New(source)
+	var reader subagents.TranscriptReader
+	if value, ok := a.core.(subagents.TranscriptReader); ok {
+		reader = value
+	}
+	a.subagents = subagents.New(source, reader)
 	a.jobs = jobs.New(source)
-	a.workbench = workbench.New(source)
 }
 
 func (a *App) wireActivityHandler() {
@@ -46,8 +47,5 @@ func (a *App) refreshActivity() {
 	}
 	if a.jobs != nil {
 		a.shell.SetVisible(a.jobs.ID(), len(source.Jobs()) > 0)
-	}
-	if a.workbench != nil {
-		a.shell.SetVisible(a.workbench.ID(), len(source.ToolRecords()) > 0)
 	}
 }

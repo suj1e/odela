@@ -190,7 +190,7 @@ func TestDispatchStatusAndPanes(t *testing.T) {
 		t.Fatalf("app = %+v", appData)
 	}
 	panes := result["panes"].([]protocol.Pane)
-	if len(panes) != 7 {
+	if len(panes) != 6 {
 		t.Fatalf("panes = %d", len(panes))
 	}
 	sessions := result["sessions"].([]map[string]any)
@@ -207,7 +207,7 @@ func TestDispatchStatusAndPanes(t *testing.T) {
 	if _, err := d.Dispatch(context.Background(), protocol.CommandPaneClose, map[string]any{"name": "browser"}); err != nil {
 		t.Fatalf("pane.close: %v", err)
 	}
-	if len(app.Shell().Registry.Infos()) != 7 {
+	if len(app.Shell().Registry.Infos()) != 6 {
 		t.Fatalf("panes after close = %+v", app.Shell().Registry.Infos())
 	}
 	if app.Shell().Registry.IsVisible("browser") {

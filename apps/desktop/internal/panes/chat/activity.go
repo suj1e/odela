@@ -141,55 +141,6 @@ func jobRow(e entry) (activity.Job, bool) {
 	}, true
 }
 
-// ToolRecords exposes completed tool results to the workbench pane.
-func (p *Pane) ToolRecords() []activity.ToolRecord {
-	p.mu.Lock()
-	entries := append([]entry(nil), p.entries...)
-	p.mu.Unlock()
-	out := make([]activity.ToolRecord, 0)
-	for _, e := range entries {
-		if e.kind != entryTool {
-			continue
-		}
-		category := toolCategory(e.toolName)
-		if category == "" {
-			continue
-		}
-		out = append(out, activity.ToolRecord{
-			ID: e.toolID, Name: e.toolName, Category: category, Status: e.toolStatus,
-			Title: toolSubject(e.toolInput), Body: toolOutputText(e.toolResult, e.toolPartial),
-		})
-	}
-	return out
-}
-
-func toolCategory(name string) string {
-	switch name {
-	case "memory_edit", "retain", "recall", "reflect", "learn":
-		return "Memory"
-	case "manage_skill":
-		return "Skills"
-	case "checkpoint", "rewind":
-		return "Checkpoints"
-	case "security_scan":
-		return "Security"
-	case "web_search":
-		return "Web"
-	case "github":
-		return "GitHub"
-	case "lsp":
-		return "Code"
-	}
-	return ""
-}
-
-func derefString(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
-}
-
 func isTaskJob(e entry) bool {
 	if e.toolResult == nil {
 		return false
@@ -200,4 +151,11 @@ func isTaskJob(e entry) bool {
 	}
 	async, ok := details["async"].(map[string]interface{})
 	return ok && stringValue(async, "type") == "task"
+}
+
+func derefString(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
 }

@@ -40,8 +40,8 @@ func TestShellShowsPaneList(t *testing.T) {
 	}
 
 	infos := a.Shell().Registry.Infos()
-	if len(infos) != 7 {
-		t.Fatalf("panes = %d, want 7", len(infos))
+	if len(infos) != 6 {
+		t.Fatalf("panes = %d, want 6", len(infos))
 	}
 	want := []protocol.PaneKind{
 		protocol.PaneKindChat,
@@ -50,7 +50,6 @@ func TestShellShowsPaneList(t *testing.T) {
 		protocol.PaneKindTerminal,
 		protocol.PaneKindSubagents,
 		protocol.PaneKindJobs,
-		protocol.PaneKindWorkbench,
 	}
 	for i, info := range infos {
 		if info.Kind != want[i] {

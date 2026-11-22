@@ -41,7 +41,7 @@
 ## Shell 与内置 panes
 
 - desktop UI = shell + 内置 panes。shell 负责窗口、三栏布局、拆分/最大化、焦点、命令总线、状态存储、pane 生命周期、持久化和错误隔离。
-- 内置 pane：chat、browser、files、terminal；另有 subagents、jobs、workbench 三个按需显示的 dock pane。
+- 内置 pane：chat、browser、files、terminal；另有 subagents、jobs 两个按需显示的 dock pane；subagents 点击 agent 读取子会话 transcript。
 - pane 之间不互相 import，不直接改别的 pane 状态；通过 shell 的命令总线和 capability 交互。
 - 主题、布局、快捷键、pane 顺序/可见性是普通应用设置；M1 设置页含常规、外观、提醒、本机、更新说明（更新只说明未签名 M1 不自动更新）。
 - 代码落点：`apps/desktop/internal/shell/`、`apps/desktop/internal/panes/{chat,browser,files,terminal}/`。

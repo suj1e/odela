@@ -72,9 +72,8 @@ Pi 的扩展/MCP 工具（例如 `ask_question`）如果是标准工具事件，
 
 ## Activity panes
 
-- `subagents`：OMP `subagent_lifecycle/progress` 实时流，状态、当前工具、context 和 task 快照；重连由 `session.snapshot.subagents` 恢复，结果行可回退到 task 工具数据。
+- `subagents`：OMP `subagent_lifecycle/progress` 实时流，状态、当前工具、context 和 task 快照；点击 agent 用 `subagent.messages` 拉取完整子会话 transcript。重连由 `session.snapshot.subagents` 恢复，结果行可回退到 task 工具数据。
 - `jobs`：running 工具和 OMP `details.async` 的后台任务列表；按需显示。
-- `workbench`：Memory / Skills / Checkpoints / Security / Web / GitHub / Code 分页查看对应工具记录；按需显示。
 
 ## 审批
 

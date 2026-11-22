@@ -1,6 +1,7 @@
 package omp
 
 import (
+	"context"
 	"testing"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -31,5 +32,34 @@ func TestSubagentFramesBecomeWorkspaceEvents(t *testing.T) {
 	}
 	if updated.Subagent.Id != "agent-1" || updated.Subagent.Status != protocol.SubagentStatusRunning {
 		t.Fatalf("subagent = %+v", updated.Subagent)
+	}
+}
+
+func TestSubagentMessagesRoundTrip(t *testing.T) {
+	lines := loadFixture(t, "omp-19.0.1-rpc-ui-session.jsonl")
+	process, input, outbound := newTestProcess(t, lines[0].Frame)
+	_ = waitFrameType(t, outbound, "get_state")
+	_ = waitFrameType(t, outbound, "set_ask_dialog")
+	_ = waitFrameType(t, outbound, "set_subagent_subscription")
+
+	type result struct {
+		messages []protocol.Message
+		next     int
+		err      error
+	}
+	done := make(chan result, 1)
+	go func() {
+		messages, next, err := process.SubagentMessages(context.Background(), "agent-1", 0)
+		done <- result{messages: messages, next: next, err: err}
+	}()
+	request := waitFrameType(t, outbound, "get_subagent_messages")
+	id, _ := request["id"].(string)
+	response := []byte(`{"id":"` + id + `","type":"response","command":"get_subagent_messages","success":true,"data":{"messages":[{"role":"assistant","content":[{"type":"text","text":"child hello"}],"timestamp":1}],"nextByte":42}}`)
+	if _, err := input.Write(append(response, '\n')); err != nil {
+		t.Fatal(err)
+	}
+	got := <-done
+	if got.err != nil || len(got.messages) != 1 || got.messages[0].Parts[0].Text == nil || *got.messages[0].Parts[0].Text != "child hello" || got.next != 42 {
+		t.Fatalf("subagent messages = %+v", got)
 	}
 }

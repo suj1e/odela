@@ -62,6 +62,7 @@ components:
         - $ref: ./schemas/command-prompt.json
         - $ref: ./schemas/command-abort.json
         - $ref: ./schemas/command-ui-response.json
+        - $ref: ./schemas/command-subagent-messages.json
         - $ref: ./schemas/command-model-set.json
         - $ref: ./schemas/command-thinking-set.json
       discriminator:
@@ -77,6 +78,7 @@ components:
           prompt: ./schemas/command-prompt.json
           abort: ./schemas/command-abort.json
           ui.response: ./schemas/command-ui-response.json
+          subagent.messages: ./schemas/command-subagent-messages.json
           model.set: ./schemas/command-model-set.json
           thinking.set: ./schemas/command-thinking-set.json
     Event:

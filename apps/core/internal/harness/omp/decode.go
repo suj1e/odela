@@ -74,6 +74,10 @@ func (p *Process) handleResponse(frame *wireFrame) {
 		p.finishPrediction(frame)
 		return
 	}
+	if frame.Command == "get_subagent_messages" {
+		p.finishSubagentMessages(frame)
+		return
+	}
 	if !frame.Success {
 		message := "OMP command failed"
 		if len(frame.Error) > 0 {

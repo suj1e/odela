@@ -10,7 +10,7 @@ contracts/
 ├─ workspace/
 │  ├─ v1.openapi.yaml        # Command / Event 的 oneOf + discriminator
 │  ├─ schemas/
-│  │  ├─ command-*.json      # session.open/list/get/rename/approval/delete、predict.word、prompt、abort、ui.response、model.set、thinking.set
+│  │  ├─ command-*.json      # session.open/list/get/rename/approval/delete、predict.word、subagent.messages、prompt、abort、ui.response、model.set、thinking.set
 │  │  ├─ event-*.json        # session.snapshot、turn.*、message.*、tool.*、ui.*、session.settled、error
 │  │  ├─ message.json  message-part.json
 │  │  ├─ tool.json  ui-request.json  ui-option.json  ui-form-field.json  ui-form-option.json

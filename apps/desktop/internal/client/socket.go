@@ -389,6 +389,41 @@ func approvalModePtr(mode string) *string {
 	return &mode
 }
 
+// SubagentTranscript is one window into a child agent's transcript.
+type SubagentTranscript struct {
+	Messages []protocol.Message
+	NextByte int
+}
+
+// SubagentMessages reads a child transcript page from core.
+func (c *SocketClient) SubagentMessages(ctx context.Context, subagentID string, fromByte int) (SubagentTranscript, error) {
+	var cmd protocol.Command
+	id := fmt.Sprintf("subagent-messages-%d", c.nextID.Add(1))
+	if err := cmd.FromCommandSubagentMessages(protocol.CommandSubagentMessages{
+		Id: id, ProtocolVersion: protocol.V1, SessionId: c.sessionID,
+		SubagentId: subagentID, FromByte: &fromByte, Type: protocol.CommandTypeSubagentMessages,
+	}); err != nil {
+		return SubagentTranscript{}, err
+	}
+	response, err := c.call(ctx, id, cmd)
+	if err != nil {
+		return SubagentTranscript{}, err
+	}
+	if !response.Ok || response.Result == nil {
+		return SubagentTranscript{}, errors.New("client: subagent transcript failed")
+	}
+	raw, err := json.Marshal((*response.Result)["messages"])
+	if err != nil {
+		return SubagentTranscript{}, err
+	}
+	var messages []protocol.Message
+	if err := json.Unmarshal(raw, &messages); err != nil {
+		return SubagentTranscript{}, err
+	}
+	next, _ := (*response.Result)["nextByte"].(float64)
+	return SubagentTranscript{Messages: messages, NextByte: int(next)}, nil
+}
+
 // PredictWord asks core for the next-word suffix from the live harness.
 func (c *SocketClient) PredictWord(ctx context.Context, text string, cursor int) (string, error) {
 	var cmd protocol.Command

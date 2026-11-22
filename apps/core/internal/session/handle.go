@@ -79,6 +79,16 @@ func (m *Manager) Handle(ctx context.Context, cmd protocol.Command) protocol.Res
 			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
 		}
 		return commandResult(value.Id, m.Abort(ctx, value))
+	case string(protocol.CommandTypeSubagentMessages):
+		value, err := cmd.AsCommandSubagentMessages()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		messages, nextByte, err := m.SubagentMessages(ctx, value)
+		if err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), false)
+		}
+		return success(value.Id, map[string]interface{}{"messages": messages, "nextByte": nextByte})
 	case string(protocol.CommandTypeUiResponse):
 		value, err := cmd.AsCommandUiResponse()
 		if err != nil {

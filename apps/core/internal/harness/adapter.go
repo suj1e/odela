@@ -60,6 +60,11 @@ type Adapter interface {
 	ReadTranscript(ctx context.Context, record protocol.Session) ([]protocol.Message, error)
 }
 
+// SubagentReader is implemented by harnesses that can read a child transcript.
+type SubagentReader interface {
+	SubagentMessages(ctx context.Context, subagentID string, fromByte int) ([]protocol.Message, int, error)
+}
+
 // WordPredictor is implemented by harnesses that can suggest the next word
 // for a host-rendered composer.
 type WordPredictor interface {

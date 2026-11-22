@@ -15,16 +15,6 @@ type Subagent struct {
 	Children    []Subagent
 }
 
-// ToolRecord is one tool result exposed to the workbench tabs.
-type ToolRecord struct {
-	ID       string
-	Name     string
-	Category string
-	Status   string
-	Title    string
-	Body     string
-}
-
 // Job is a background tool call.
 type Job struct {
 	ID      string

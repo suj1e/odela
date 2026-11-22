@@ -99,7 +99,6 @@ type App struct {
 	chat      shell.Pane
 	subagents shell.Pane
 	jobs      shell.Pane
-	workbench shell.Pane
 	note      string
 	session   string
 
@@ -293,7 +292,7 @@ func New(opts Options) (*App, error) {
 		app.terminal = terminal.New(terminal.Config{Dir: root})
 	}
 	app.setupActivityPanes()
-	for _, pane := range []shell.Pane{app.chat, app.browser, app.files, app.terminal, app.subagents, app.jobs, app.workbench} {
+	for _, pane := range []shell.Pane{app.chat, app.browser, app.files, app.terminal, app.subagents, app.jobs} {
 		if pane != nil {
 			s.Register(pane)
 		}
@@ -301,7 +300,6 @@ func New(opts Options) (*App, error) {
 	if app.subagents != nil {
 		s.SetVisible(app.subagents.ID(), false)
 		s.SetVisible(app.jobs.ID(), false)
-		s.SetVisible(app.workbench.ID(), false)
 	}
 	app.wireActivityHandler()
 	s.Focus("chat")
@@ -376,6 +374,9 @@ func (a *App) Start() (*mygo.Window, error) {
 		log.Printf("desktop: attach panes: %v", attachErr)
 	}
 	if setter, ok := a.chat.(interface{ SetInvalidate(func()) }); ok {
+		setter.SetInvalidate(a.invalidate)
+	}
+	if setter, ok := a.subagents.(interface{ SetInvalidate(func()) }); ok {
 		setter.SetInvalidate(a.invalidate)
 	}
 	a.startControl()

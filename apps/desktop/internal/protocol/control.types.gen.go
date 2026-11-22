@@ -207,7 +207,6 @@ const (
 	PaneKindJobs      PaneKind = "jobs"
 	PaneKindSubagents PaneKind = "subagents"
 	PaneKindTerminal  PaneKind = "terminal"
-	PaneKindWorkbench PaneKind = "workbench"
 )
 
 // Valid indicates whether the value is a known member of the PaneKind enum.
@@ -224,8 +223,6 @@ func (e PaneKind) Valid() bool {
 	case PaneKindSubagents:
 		return true
 	case PaneKindTerminal:
-		return true
-	case PaneKindWorkbench:
 		return true
 	default:
 		return false

@@ -145,6 +145,13 @@ type outSetSubagentSubscription struct {
 	Level string `json:"level"`
 }
 
+type outGetSubagentMessages struct {
+	Type       string `json:"type"`
+	Id         string `json:"id"`
+	SubagentId string `json:"subagentId"`
+	FromByte   int    `json:"fromByte,omitempty"`
+}
+
 type outSetModel struct {
 	Type     string `json:"type"`
 	Id       string `json:"id"`

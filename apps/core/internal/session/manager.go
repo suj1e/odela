@@ -277,6 +277,30 @@ func (m *Manager) PredictWord(ctx context.Context, cmd protocol.CommandPredictWo
 	return predictor.PredictWord(ctx, cmd.Text, cmd.Cursor)
 }
 
+// SubagentMessages reads one child transcript through the live harness.
+func (m *Manager) SubagentMessages(ctx context.Context, cmd protocol.CommandSubagentMessages) ([]protocol.Message, int, error) {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return nil, 0, err
+	}
+	process := live.processInstance()
+	if process == nil {
+		return nil, 0, ErrProcessGone
+	}
+	reader, ok := process.(harness.SubagentReader)
+	if !ok {
+		return nil, 0, fmt.Errorf("session: subagent transcripts unsupported by harness")
+	}
+	return reader.SubagentMessages(ctx, cmd.SubagentId, derefInt(cmd.FromByte))
+}
+
+func derefInt(value *int) int {
+	if value == nil {
+		return 0
+	}
+	return *value
+}
+
 // Delete stops a session and removes its stored record and transcripts.
 func (m *Manager) Delete(ctx context.Context, sessionID string) error {
 	m.mu.Lock()

@@ -161,6 +161,21 @@ func (e CommandSessionRenameType) Valid() bool {
 	}
 }
 
+// Defines values for CommandSubagentMessagesType.
+const (
+	CommandTypeSubagentMessages CommandSubagentMessagesType = "subagent.messages"
+)
+
+// Valid indicates whether the value is a known member of the CommandSubagentMessagesType enum.
+func (e CommandSubagentMessagesType) Valid() bool {
+	switch e {
+	case CommandTypeSubagentMessages:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandThinkingSetLevel.
 const (
 	ThinkingLevelHigh   CommandThinkingSetLevel = "high"
@@ -953,6 +968,21 @@ type CommandSessionRename struct {
 
 // CommandSessionRenameType defines model for CommandSessionRename.Type.
 type CommandSessionRenameType string
+
+// CommandSubagentMessages Read a subagent transcript by its harness id.
+type CommandSubagentMessages struct {
+	FromByte *int   `json:"fromByte,omitempty"`
+	Id       string `json:"id"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion             `json:"protocolVersion"`
+	SessionId       string                      `json:"sessionId"`
+	SubagentId      string                      `json:"subagentId"`
+	Type            CommandSubagentMessagesType `json:"type"`
+}
+
+// CommandSubagentMessagesType defines model for CommandSubagentMessages.Type.
+type CommandSubagentMessagesType string
 
 // CommandThinkingSet Select the reasoning effort used by the session.
 type CommandThinkingSet struct {
@@ -1867,6 +1897,40 @@ func (t *Command) MergeCommandUiResponse(v CommandUiResponse) error {
 	return err
 }
 
+// AsCommandSubagentMessages returns the union data inside the Command as a CommandSubagentMessages
+func (t Command) AsCommandSubagentMessages() (CommandSubagentMessages, error) {
+	var body CommandSubagentMessages
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSubagentMessages overwrites any union data inside the Command as the provided CommandSubagentMessages
+func (t *Command) FromCommandSubagentMessages(v CommandSubagentMessages) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.messages"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSubagentMessages performs a merge with any union data inside the Command, using the provided CommandSubagentMessages
+func (t *Command) MergeCommandSubagentMessages(v CommandSubagentMessages) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.messages"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCommandModelSet returns the union data inside the Command as a CommandModelSet
 func (t Command) AsCommandModelSet() (CommandModelSet, error) {
 	var body CommandModelSet
@@ -1969,6 +2033,8 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandSessionOpen()
 	case "session.rename":
 		return t.AsCommandSessionRename()
+	case "subagent.messages":
+		return t.AsCommandSubagentMessages()
 	case "thinking.set":
 		return t.AsCommandThinkingSet()
 	case "ui.response":
