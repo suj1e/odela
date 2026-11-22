@@ -1,6 +1,8 @@
 package chat
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -415,5 +417,38 @@ func TestFileToolOpensPath(t *testing.T) {
 	}
 	if opened != "hello.py" {
 		t.Fatalf("opened = %q", opened)
+	}
+}
+
+func TestDiffHunkSaveWritesReviewedText(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "note.txt")
+	if err := os.WriteFile(path, []byte("before"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	input := map[string]interface{}{"path": path, "old_string": "before", "new_string": "after"}
+	result := map[string]interface{}{"details": map[string]interface{}{
+		"path": path, "oldText": "before", "newText": "after", "diff": "-before\n+after",
+	}}
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	tool := protocol.Tool{Id: "edit-1", Name: "edit", Status: protocol.ToolStatusCompleted, Input: &input, Result: &result}
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventToolCompleted(protocol.EventToolCompleted{
+			Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
+		})
+	}))
+	tt := ui.NewTester(pane.View, 800, 600)
+	if err := tt.Click("查看完整 diff"); err != nil {
+		t.Fatalf("open diff: %v", err)
+	}
+	if err := tt.Click("保存修改"); err != nil {
+		t.Fatalf("save diff: %v", err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "after" {
+		t.Fatalf("saved = %q, want after", got)
 	}
 }

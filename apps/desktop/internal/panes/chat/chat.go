@@ -67,6 +67,8 @@ type Pane struct {
 	toolImages  map[string][]*ui.Bitmap
 	toolDiffs   map[string]*editor.DiffState
 	diffOpen    map[string]*bool
+	diffPath    map[string]string
+	diffWrite   map[string]bool
 	abortSent   bool
 	nextCommand int
 
@@ -129,30 +131,6 @@ func (p *Pane) SetTitleHandler(fn func(string)) {
 	p.mu.Lock()
 	p.onTitle = fn
 	p.mu.Unlock()
-}
-
-// SetApprovalHandler installs the callback for a successfully changed
-// per-session approval mode.
-// SetFileHandler installs the callback used by file tool cards.
-func (p *Pane) SetFileHandler(fn func(string)) {
-	p.mu.Lock()
-	p.onOpenFile = fn
-	p.mu.Unlock()
-}
-
-func (p *Pane) SetApprovalHandler(fn func(string)) {
-	p.mu.Lock()
-	p.onApproval = fn
-	p.mu.Unlock()
-}
-
-func (p *Pane) notifyApproval(mode string) {
-	p.mu.Lock()
-	fn := p.onApproval
-	p.mu.Unlock()
-	if fn != nil {
-		fn(mode)
-	}
 }
 
 // SetAutoApprove answers approval requests affirmatively without showing the
@@ -265,6 +243,8 @@ func New(c client.CoreClient, sessionID string) *Pane {
 		toolImages:     make(map[string][]*ui.Bitmap),
 		toolDiffs:      make(map[string]*editor.DiffState),
 		diffOpen:       make(map[string]*bool),
+		diffPath:       make(map[string]string),
+		diffWrite:      make(map[string]bool),
 		localHeight:    38,
 		scrollTo:       -1,
 		follow:         true,
@@ -304,6 +284,8 @@ func (p *Pane) SetSession(id string) {
 	p.toolImages = make(map[string][]*ui.Bitmap)
 	p.toolDiffs = make(map[string]*editor.DiffState)
 	p.diffOpen = make(map[string]*bool)
+	p.diffPath = make(map[string]string)
+	p.diffWrite = make(map[string]bool)
 	p.resetRequestsLocked(nil)
 	p.mu.Unlock()
 	p.requestFrame()

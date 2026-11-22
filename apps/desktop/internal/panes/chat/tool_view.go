@@ -1,12 +1,10 @@
 package chat
 
 import (
-	"encoding/base64"
 	"fmt"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
@@ -116,48 +114,6 @@ func (p *Pane) toolCard(c *ui.Context, index int, e entry) {
 	})
 }
 
-func (p *Pane) toolImageRow(c *ui.Context, e entry) {
-	p.mu.Lock()
-	images := append([]*ui.Bitmap(nil), p.toolImages[e.toolID]...)
-	p.mu.Unlock()
-	for _, image := range images {
-		ui.Image(c, image).MaxWidthPercent(100).MaxHeight(280)
-	}
-}
-
-func toolImages(result map[string]interface{}) []*ui.Bitmap {
-	content, ok := result["content"].([]interface{})
-	if !ok {
-		return nil
-	}
-	var images []*ui.Bitmap
-	for _, raw := range content {
-		item, ok := raw.(map[string]interface{})
-		if !ok || stringValue(item, "type") != "image" {
-			continue
-		}
-		data := stringValue(item, "data", "base64")
-		if strings.HasPrefix(data, "data:") {
-			if comma := strings.IndexByte(data, ','); comma >= 0 {
-				data = data[comma+1:]
-			}
-		}
-		decoded, err := base64.StdEncoding.DecodeString(data)
-		if err != nil {
-			continue
-		}
-		bitmap, err := ui.DecodeBitmap(decoded)
-		if err != nil {
-			continue
-		}
-		images = append(images, bitmap)
-		if len(images) == 4 {
-			break
-		}
-	}
-	return images
-}
-
 func (p *Pane) toolBody(c *ui.Context, kind toolKind, e entry, subject, inputLine string, hasInput bool, output string) {
 	switch kind {
 	case toolTerminalView:
@@ -227,6 +183,14 @@ func (p *Pane) toolFile(c *ui.Context, e entry, path, output string) {
 		p.toolDiffButton(c, e)
 		return
 	}
+	p.mu.Lock()
+	diff := p.toolDiffs[e.toolID]
+	p.mu.Unlock()
+	if diff != nil {
+		ui.Text(c, i18n.L("修改已应用")).FontSize(10.5).TextColor(colSecondary)
+		p.toolDiffButton(c, e)
+		return
+	}
 	if content != "" {
 		ui.Text(c, i18n.L("内容")).FontSize(9).Bold().TextColor(colTertiary)
 		p.toolCode(c, e, content, 5)
@@ -278,28 +242,6 @@ func (p *Pane) toolPatch(c *ui.Context, e entry, before, after string) {
 		ui.Column(c).Grow(1).FillWidth().Gap(2).Children(func() {
 			ui.Text(c, i18n.L("修改后")).FontSize(9).Bold().TextColor(colSuccess)
 			p.toolCode(c, e, after, 6)
-		})
-	})
-}
-
-func (p *Pane) toolDiffButton(c *ui.Context, e entry) {
-	p.mu.Lock()
-	diff := p.toolDiffs[e.toolID]
-	open := p.diffOpen[e.toolID]
-	p.mu.Unlock()
-	if diff == nil || open == nil {
-		return
-	}
-	button := ui.ButtonBase(c).Height(20).Padding(0, 5).Radius(4).
-		AlignItems(ui.Center).Label(i18n.L("查看完整 diff"))
-	button.Children(func() {
-		ui.Text(c, i18n.L("查看完整 diff")).FontSize(9.5).TextColor(colTertiary)
-	})
-	ui.Popover(c, button, open, func() {
-		ui.Column(c).Width(660).Padding(8).Gap(6).Radius(10).
-			Background(colRaised).Border(1, colBorderStrong).Children(func() {
-			ui.Text(c, i18n.L("修改前 / 修改后")).FontSize(10.5).Bold().TextColor(colText)
-			editor.DiffView(c, diff).Height(320).FillWidth()
 		})
 	})
 }

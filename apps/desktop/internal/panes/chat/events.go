@@ -291,12 +291,17 @@ func (p *Pane) applyTool(tool protocol.Tool) {
 		}
 	}
 	if tool.Name == "edit" || tool.Name == "ast_edit" {
-		before, after, _ := toolFilePatch(derefObject(tool.Input))
-		if before != "" || after != "" {
+		oldText, newText, path, writable := editSnapshot(tool)
+		if oldText == "" && newText == "" {
+			oldText, newText, _ = toolFilePatch(derefObject(tool.Input))
+		}
+		if oldText != "" || newText != "" {
 			p.toolDiffs[tool.Id] = &editor.DiffState{
-				Old: editor.NewBuffer(before), New: editor.NewBuffer(after),
-				Layout: editor.DiffUnified, ContextLines: 2,
+				Old: editor.NewBuffer(oldText), New: editor.NewBuffer(newText),
+				Layout: editor.DiffUnified, ContextLines: 2, HunkActions: writable,
 			}
+			p.diffPath[tool.Id] = path
+			p.diffWrite[tool.Id] = writable
 			if p.diffOpen[tool.Id] == nil {
 				p.diffOpen[tool.Id] = new(bool)
 			}
