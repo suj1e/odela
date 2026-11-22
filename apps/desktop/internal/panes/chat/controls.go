@@ -341,12 +341,16 @@ func (p *Pane) completeSlash(k ui.TextKey) bool {
 }
 
 func (p *Pane) moveSlash(k ui.TextKey) bool {
+	return p.moveSlashKey(k.Key)
+}
+
+func (p *Pane) moveSlashKey(key ui.Key) bool {
 	items := p.slashItems()
 	if len(items) == 0 {
 		return false
 	}
 	p.mu.Lock()
-	if k.Key == ui.KeyDown {
+	if key == ui.KeyDown {
 		p.slashIndex = (p.slashIndex + 1) % len(items)
 	} else {
 		p.slashIndex = (p.slashIndex - 1 + len(items)) % len(items)

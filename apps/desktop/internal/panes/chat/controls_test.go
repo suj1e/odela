@@ -298,3 +298,21 @@ func TestNativeSlashMenuFiltersAndCompletes(t *testing.T) {
 		t.Fatalf("prompt = %q, want /review ", prompt)
 	}
 }
+
+func TestSlashMenuArrowMovesSelection(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	pane.commands = []protocol.SlashCommand{{Name: "one", Source: "x"}, {Name: "two", Source: "x"}}
+	pane.prompt = "/"
+	tt := ui.NewTester(pane.View, 800, 600)
+	if err := tt.Click("Message"); err != nil {
+		t.Fatalf("focus composer: %v", err)
+	}
+	tt.Key(0, ui.KeyDown)
+	pane.mu.Lock()
+	index := pane.slashIndex
+	pane.mu.Unlock()
+	if index != 1 {
+		t.Fatalf("slash index = %d, want 1", index)
+	}
+}
