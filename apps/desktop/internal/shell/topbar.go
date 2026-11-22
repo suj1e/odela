@@ -20,7 +20,7 @@ func (s *Shell) topBar(c *ui.Context) {
 		s.machinePill(c)
 		s.screensButton(c)
 		ui.Spacer(c).Grow(1)
-		s.paneToggle(c, "jobs", "clock", "Jobs")
+		s.paneToggle(c, "jobs", "list", "Jobs")
 		s.paneToggle(c, "subagents", "bot", "Subagents")
 		s.paneToggle(c, "terminal", "terminal", "Terminal")
 		s.paneToggle(c, "browser", "browser", "Browser")
