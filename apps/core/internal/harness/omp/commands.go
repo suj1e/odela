@@ -98,7 +98,15 @@ func (p *Process) sendPrompt(cmd protocol.CommandPrompt) error {
 	p.lastResultID = ""
 	p.pending = make(map[string]protocol.UiRequest)
 	p.mu.Unlock()
-	return p.write(outPrompt{Type: "prompt", Id: cmd.Id, Message: cmd.Text})
+	out := outPrompt{Type: "prompt", Id: cmd.Id, Message: cmd.Text}
+	if cmd.Images != nil {
+		for _, image := range *cmd.Images {
+			out.Images = append(out.Images, outPromptImage{
+				Type: "image", Data: image.Data, MimeType: image.MimeType, Detail: (*string)(image.Detail),
+			})
+		}
+	}
+	return p.write(out)
 }
 
 func (p *Process) sendAbort(cmd protocol.CommandAbort) error {

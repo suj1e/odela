@@ -24,8 +24,13 @@
       "minLength": 1
     },
     "text": {
-      "type": "string",
-      "minLength": 1
+      "type": "string"
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "$ref": "prompt-image.json"
+      }
     }
   }
 }

@@ -48,12 +48,23 @@ type CoreClient interface {
 // Prompt builds a prompt command for sessionID. It is a small convenience for
 // the shell and tests; the wire type stays the contract's.
 func Prompt(sessionID, text string) (protocol.Command, error) {
+	return PromptWithImages(sessionID, text, nil)
+}
+
+// PromptWithImages builds a prompt with inline attachments.
+func PromptWithImages(sessionID, text string, images []protocol.PromptImage) (protocol.Command, error) {
 	var cmd protocol.Command
+	var attachments *[]protocol.PromptImage
+	if len(images) > 0 {
+		copyImages := append([]protocol.PromptImage(nil), images...)
+		attachments = &copyImages
+	}
 	err := cmd.FromCommandPrompt(protocol.CommandPrompt{
 		Id:              fmt.Sprintf("prompt-%d", nextID()),
 		ProtocolVersion: protocol.V1,
 		SessionId:       sessionID,
 		Text:            text,
+		Images:          attachments,
 		Type:            protocol.CommandTypePrompt,
 	})
 	return cmd, err

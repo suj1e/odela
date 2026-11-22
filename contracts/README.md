@@ -12,7 +12,7 @@ contracts/
 │  ├─ schemas/
 │  │  ├─ command-*.json      # session.open/list/get/rename/approval/delete、predict.word、subagent.messages、prompt、abort、ui.response、model.set、thinking.set
 │  │  ├─ event-*.json        # session.snapshot、turn.*、message.*、tool.*、ui.*、session.settled、error
-│  │  ├─ message.json  message-part.json
+│  │  ├─ message.json  message-part.json  prompt-image.json
 │  │  ├─ tool.json  ui-request.json  ui-option.json  ui-form-field.json  ui-form-option.json
 │  │  ├─ session.json  session-snapshot.json
 │  │  ├─ response.json  error.json  protocol-version.json

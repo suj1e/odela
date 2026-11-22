@@ -54,6 +54,10 @@ func (p *Pane) attachPaths(paths []string) {
 		if strings.TrimSpace(path) == "" {
 			continue
 		}
+		if image, ok := loadPromptImage(path); ok {
+			p.images = append(p.images, image)
+			continue
+		}
 		if strings.TrimSpace(p.prompt) == "" {
 			p.prompt = path
 		} else {

@@ -87,7 +87,7 @@ func (p *Process) sendPrompt(cmd protocol.CommandPrompt) error {
 	p.lastError = ""
 	p.pending = make(map[string]protocol.UiRequest)
 	p.mu.Unlock()
-	return p.write(outPrompt{Type: "prompt", Id: cmd.Id, Message: cmd.Text})
+	return p.write(outPrompt{Type: "prompt", Id: cmd.Id, Message: cmd.Text, Images: cmd.Images})
 }
 
 func (p *Process) sendAbort(cmd protocol.CommandAbort) error {
@@ -104,9 +104,10 @@ type outGetState struct {
 }
 
 type outPrompt struct {
-	Type    string `json:"type"`
-	Id      string `json:"id"`
-	Message string `json:"message"`
+	Type    string                  `json:"type"`
+	Id      string                  `json:"id"`
+	Message string                  `json:"message"`
+	Images  *[]protocol.PromptImage `json:"images,omitempty"`
 }
 
 type outAbort struct {

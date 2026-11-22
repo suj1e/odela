@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/prompt-image.json",
+  "title": "PromptImage",
+  "description": "An inline image attached to a user prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "data", "mimeType"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["image"],
+      "x-enum-varnames": ["PromptImageTypeImage"]
+    },
+    "data": {
+      "type": "string",
+      "description": "Base64-encoded image bytes."
+    },
+    "mimeType": {
+      "type": "string",
+      "minLength": 1
+    },
+    "detail": {
+      "type": "string",
+      "enum": ["auto", "low", "high", "original"]
+    }
+  }
+}

@@ -656,6 +656,45 @@ func (e MessagePartType) Valid() bool {
 	}
 }
 
+// Defines values for PromptImageDetail.
+const (
+	Auto     PromptImageDetail = "auto"
+	High     PromptImageDetail = "high"
+	Low      PromptImageDetail = "low"
+	Original PromptImageDetail = "original"
+)
+
+// Valid indicates whether the value is a known member of the PromptImageDetail enum.
+func (e PromptImageDetail) Valid() bool {
+	switch e {
+	case Auto:
+		return true
+	case High:
+		return true
+	case Low:
+		return true
+	case Original:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PromptImageType.
+const (
+	PromptImageTypeImage PromptImageType = "image"
+)
+
+// Valid indicates whether the value is a known member of the PromptImageType enum.
+func (e PromptImageType) Valid() bool {
+	switch e {
+	case PromptImageTypeImage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProtocolVersion.
 const (
 	V1 ProtocolVersion = "1"
@@ -881,7 +920,8 @@ type CommandPredictWordType string
 
 // CommandPrompt Send a user prompt and start a turn.
 type CommandPrompt struct {
-	Id string `json:"id"`
+	Id     string         `json:"id"`
+	Images *[]PromptImage `json:"images,omitempty"`
 
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 	ProtocolVersion ProtocolVersion   `json:"protocolVersion"`
@@ -1332,6 +1372,21 @@ type MessagePart struct {
 
 // MessagePartType defines model for MessagePart.Type.
 type MessagePartType string
+
+// PromptImage An inline image attached to a user prompt.
+type PromptImage struct {
+	// Data Base64-encoded image bytes.
+	Data     string             `json:"data"`
+	Detail   *PromptImageDetail `json:"detail,omitempty"`
+	MimeType string             `json:"mimeType"`
+	Type     PromptImageType    `json:"type"`
+}
+
+// PromptImageDetail defines model for PromptImage.Detail.
+type PromptImageDetail string
+
+// PromptImageType defines model for PromptImage.Type.
+type PromptImageType string
 
 // ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 type ProtocolVersion string

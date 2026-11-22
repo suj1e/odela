@@ -37,6 +37,7 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 				}
 				card.Children(func() {
 					p.composerGrip(c)
+					p.imageStrip(c)
 					ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
 						area := ui.TextAreaBase(c.Key("chat-composer"), &p.prompt).Grow(1).Height(height).FontSize(14).
 							InputMethod(!slashOpen).Label("Message").Placeholder(i18n.L("输入消息，Enter 发送，Shift+Enter 换行；↑↓ 历史；Tab 补全"))

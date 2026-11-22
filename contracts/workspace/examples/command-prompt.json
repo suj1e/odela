@@ -3,5 +3,13 @@
   "type": "prompt",
   "protocolVersion": "1",
   "sessionId": "ses_1",
-  "text": "Open https://example.com in the browser pane."
+  "text": "Open https://example.com in the browser pane.",
+  "images": [
+    {
+      "type": "image",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "mimeType": "image/png",
+      "detail": "auto"
+    }
+  ]
 }

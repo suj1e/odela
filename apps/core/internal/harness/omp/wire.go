@@ -110,9 +110,17 @@ type getStateData struct {
 }
 
 type outPrompt struct {
-	Type    string `json:"type"`
-	Id      string `json:"id"`
-	Message string `json:"message"`
+	Type    string           `json:"type"`
+	Id      string           `json:"id"`
+	Message string           `json:"message"`
+	Images  []outPromptImage `json:"images,omitempty"`
+}
+
+type outPromptImage struct {
+	Type     string  `json:"type"`
+	Data     string  `json:"data"`
+	MimeType string  `json:"mimeType"`
+	Detail   *string `json:"detail,omitempty"`
 }
 
 type outAbort struct {

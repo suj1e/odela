@@ -1,6 +1,9 @@
 package chat
 
 import (
+	"encoding/base64"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -358,5 +361,62 @@ func TestComposerAcceptsDroppedFiles(t *testing.T) {
 	pane.mu.Unlock()
 	if prompt != "/tmp/one.png /tmp/two.pdf" {
 		t.Fatalf("prompt = %q", prompt)
+	}
+}
+
+func TestComposerPreviewsImageAttachments(t *testing.T) {
+	data, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "one.png")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+	pane.attachPaths([]string{path})
+	pane.mu.Lock()
+	images := len(pane.images)
+	prompt := pane.prompt
+	pane.mu.Unlock()
+	if images != 1 || prompt != "" {
+		t.Fatalf("images=%d prompt=%q", images, prompt)
+	}
+	tt := ui.NewTester(pane.View, 800, 600)
+	if !tt.HasText("#1") {
+		t.Fatalf("texts %q missing image chip", tt.Texts())
+	}
+}
+
+func TestSendDeliversImageAttachment(t *testing.T) {
+	data, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "one.png")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	core := &captureClient{}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	pane.attachPaths([]string{path})
+	if !pane.sendText("look") {
+		t.Fatal("sendText returned false")
+	}
+	prompt := promptCommand(t, core.last(t))
+	if prompt.Images == nil || len(*prompt.Images) != 1 {
+		t.Fatalf("images = %+v", prompt.Images)
+	}
+	image := (*prompt.Images)[0]
+	if image.Type != protocol.PromptImageTypeImage || image.MimeType != "image/png" || image.Data == "" {
+		t.Fatalf("image = %+v", image)
+	}
+	pane.mu.Lock()
+	remaining := len(pane.images)
+	pane.mu.Unlock()
+	if remaining != 0 {
+		t.Fatalf("images after send = %d", remaining)
 	}
 }

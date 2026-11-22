@@ -16,6 +16,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/suj1e/odela/apps/desktop/internal/client"
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
@@ -67,6 +68,7 @@ type Pane struct {
 	todos          []todoPhase
 	todoOpen       bool
 	subagents      map[string]protocol.Subagent
+	images         []promptImage
 	commands       []protocol.SlashCommand
 	slashIndex     int
 	slashDismissed bool
@@ -289,6 +291,7 @@ func (p *Pane) SetSession(id string) {
 	p.lastSeq = 0
 	p.todos = nil
 	p.todoOpen = false
+	p.images = nil
 	p.subagents = make(map[string]protocol.Subagent)
 	p.toolImages = make(map[string][]*ui.Bitmap)
 	p.toolDiffs = make(map[string]*editor.DiffState)
@@ -439,10 +442,11 @@ func (p *Pane) View(c *ui.Context) {
 // empty or whitespace-only draft and clears the draft it sent on success.
 func (p *Pane) sendText(text string) bool {
 	text = strings.TrimSpace(text)
-	if text == "" {
+	images := p.promptImages()
+	if text == "" && len(images) == 0 {
 		return false
 	}
-	cmd, err := client.Prompt(p.sessionID, text)
+	cmd, err := client.PromptWithImages(p.sessionID, text, images)
 	if err == nil {
 		p.mu.Lock()
 		client := p.client
@@ -466,7 +470,8 @@ func (p *Pane) sendText(text string) bool {
 	if strings.TrimSpace(p.prompt) == text {
 		p.prompt = ""
 	}
-	if len(p.history) == 0 || p.history[len(p.history)-1] != text {
+	p.images = nil
+	if text != "" && (len(p.history) == 0 || p.history[len(p.history)-1] != text) {
 		p.history = append(p.history, text)
 	}
 	p.historyIndex = len(p.history)
@@ -476,6 +481,9 @@ func (p *Pane) sendText(text string) bool {
 	p.follow = true
 	p.scrollEnd = true
 	p.mu.Unlock()
+	if text == "" {
+		text = i18n.L("图片")
+	}
 	p.notifyTitle(text)
 	p.notifyStatus(StatusWorking)
 	p.requestFrame()
