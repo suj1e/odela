@@ -295,7 +295,7 @@ func TestCoreUnavailableDoesNotUseFake(t *testing.T) {
 	if tt.HasText("fake 客户端") {
 		t.Fatalf("fake transcript shown: %q", tt.Texts())
 	}
-	if !tt.HasText("等待 core 事件") {
+	if !tt.HasText("等待 core 连接") {
 		t.Fatalf("texts %q missing waiting state", tt.Texts())
 	}
 }

@@ -391,7 +391,7 @@ func (p *Pane) View(c *ui.Context) {
 						ui.Column(c).WidthPercent(100).MaxWidth(820).Padding(24, 26, 10, 26).
 							Gap(16).Children(func() {
 							if len(entries) == 0 && !active && len(pending) == 0 {
-								emptyState(c)
+								p.emptyState(c, meta)
 								return
 							}
 							for i, e := range entries {
