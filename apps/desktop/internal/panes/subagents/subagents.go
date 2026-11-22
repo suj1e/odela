@@ -2,7 +2,7 @@ package subagents
 
 import (
 	"context"
-	"strings"
+	"fmt"
 	"sync"
 
 	"github.com/egoist/mygo/ui"
@@ -19,7 +19,7 @@ type Source interface {
 
 // TranscriptReader reads one child transcript page from core.
 type TranscriptReader interface {
-	SubagentMessages(context.Context, string, int) (client.SubagentTranscript, error)
+	SubagentMessages(context.Context, string, string, int) (client.SubagentTranscript, error)
 }
 
 // Pane lists subagent rows and shows the selected child transcript.
@@ -28,12 +28,14 @@ type Pane struct {
 	reader TranscriptReader
 	id     string
 
-	mu         sync.Mutex
-	selected   string
-	messages   []protocol.Message
-	loading    bool
-	err        string
-	invalidate func()
+	mu                 sync.Mutex
+	selected           string
+	selectedTranscript string
+	selectedSession    string
+	messages           []protocol.Message
+	loading            bool
+	err                string
+	invalidate         func()
 }
 
 // New returns a subagents pane reading source.
@@ -60,32 +62,82 @@ func (p *Pane) Content(c *ui.Context) {
 	p.mu.Unlock()
 	theme := c.Theme()
 	agents := p.source.Subagents()
-	ui.Column(c).Fill().Padding(8).Gap(6).Children(func() {
-		if len(agents) == 0 {
-			ui.Text(c, "No subagents yet").FontSize(11).TextColor(theme.TextMuted)
-			return
-		}
-		ui.Scroll(c).Grow(1).FillWidth().Children(func() {
-			ui.Column(c).FillWidth().Gap(5).Children(func() {
-				for _, agent := range agents {
-					p.agent(c, agent, 0, selected)
-				}
-				if selected == "" {
-					return
-				}
-				ui.Box(c).FillWidth().Height(1).Background(theme.Border)
-				ui.Text(c, "Transcript · "+selected).FontSize(10).Bold().TextColor(theme.TextMuted)
-				if loading {
-					ui.Text(c, "Loading…").FontSize(10.5).TextColor(theme.TextMuted)
-				}
-				if errText != "" {
-					ui.Text(c, errText).FontSize(10.5).TextColor(theme.Danger)
-				}
-				for _, message := range messages {
-					p.message(c, message)
+	if len(agents) == 0 {
+		ui.Column(c).Fill().Justify(ui.Center).AlignItems(ui.Center).Gap(4).Children(func() {
+			ui.Text(c, "No subagents yet").FontSize(11).Bold().TextColor(theme.TextMuted)
+			ui.Text(c, "Task calls will appear here while they run.").FontSize(10).TextColor(theme.TextMuted)
+		})
+		return
+	}
+	selectedAgent, hasSelected := findAgent(agents, selected)
+	width, _ := c.Size()
+	if width >= 560 {
+		ui.Row(c).Fill().Padding(9).Gap(9).Children(func() {
+			ui.Column(c).Width(210).FillHeight().Gap(6).Children(func() {
+				p.summary(c, agents)
+				p.list(c, agents, selected, true)
+			})
+			ui.Box(c).Width(1).FillHeight().Background(theme.Border)
+			ui.Column(c).Grow(1).FillHeight().Children(func() {
+				if hasSelected {
+					p.detail(c, selectedAgent, messages, loading, errText)
+				} else {
+					p.emptyDetail(c)
 				}
 			})
 		})
+		return
+	}
+	ui.Column(c).Fill().Padding(9).Gap(7).Children(func() {
+		p.summary(c, agents)
+		p.list(c, agents, selected, false)
+		ui.Box(c).FillWidth().Height(1).Background(theme.Border)
+		if hasSelected {
+			p.detail(c, selectedAgent, messages, loading, errText)
+		} else {
+			p.emptyDetail(c)
+		}
+	})
+}
+
+func (p *Pane) list(c *ui.Context, agents []activity.Subagent, selected string, grow bool) {
+	scroll := ui.Scroll(c).FillWidth()
+	if grow {
+		scroll.Grow(1)
+	} else {
+		scroll.MaxHeight(120)
+	}
+	scroll.Children(func() {
+		ui.Column(c).FillWidth().Gap(3).Children(func() {
+			for _, agent := range agents {
+				p.agent(c, agent, 0, selected)
+			}
+		})
+	})
+}
+
+func (p *Pane) emptyDetail(c *ui.Context) {
+	theme := c.Theme()
+	ui.Column(c).Grow(1).FillWidth().Justify(ui.Center).AlignItems(ui.Center).Gap(3).Children(func() {
+		ui.Text(c, "Select an agent").FontSize(10.5).Bold().TextColor(theme.TextMuted)
+		ui.Text(c, "Inspect its transcript or captured output.").FontSize(9.5).TextColor(theme.TextMuted)
+	})
+}
+
+func (p *Pane) summary(c *ui.Context, agents []activity.Subagent) {
+	theme := c.Theme()
+	running := countStatus(agents, "running") + countStatus(agents, "pending")
+	done := countStatus(agents, "completed")
+	ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Text(c, "Agents").FontSize(9).Bold().TextColor(theme.TextMuted)
+		ui.Text(c, fmt.Sprintf("%d", len(agents))).FontSize(9).TextColor(theme.TextMuted)
+		ui.Spacer(c).Grow(1)
+		if running > 0 {
+			ui.Text(c, fmt.Sprintf("%d active", running)).FontSize(9).TextColor(theme.Warning)
+		}
+		if done > 0 {
+			ui.Text(c, fmt.Sprintf("%d done", done)).FontSize(9).TextColor(theme.Success)
+		}
 	})
 }
 
@@ -95,34 +147,35 @@ func (p *Pane) agent(c *ui.Context, agent activity.Subagent, depth int, selected
 	if name == "" {
 		name = "agent"
 	}
-	button := ui.ButtonBase(c).FillWidth().Padding(6, 8+float32(depth)*12).Gap(2).
-		Radius(7).AlignItems(ui.Start).Label(name)
+	id := rowID(agent)
+	button := ui.ButtonBase(c).FillWidth().Padding(6, 8+float32(depth)*11).
+		Radius(8).Background(theme.Surface).AlignItems(ui.Start).Label(name)
+	if selected == id {
+		button.Background(theme.SurfaceHover)
+	}
 	button.Children(func() {
-		ui.Column(c).FillWidth().Gap(2).Children(func() {
-			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Box(c).Size(5, 5).Radius(999).Background(statusColor(theme, agent.Status))
-				ui.Text(c, name).FontSize(10.5).Bold().TextColor(theme.Text)
-				if agent.Agent != "" {
-					ui.Text(c, agent.Agent).FontSize(9.5).TextColor(theme.TextMuted)
+		ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Start).Children(func() {
+			ui.Box(c).Size(6, 6).Radius(999).Background(statusColor(theme, agent.Status))
+			ui.Column(c).Grow(1).Gap(2).Children(func() {
+				ui.Row(c).FillWidth().Gap(5).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, name).FontSize(10.5).Bold().TextColor(theme.Text).SingleLine()
+					if agent.Agent != "" {
+						ui.Text(c, agent.Agent).FontSize(9.5).TextColor(theme.TextMuted).SingleLine()
+					}
+					ui.Spacer(c).Grow(1)
+					ui.Text(c, agent.Status).FontSize(9).TextColor(statusColor(theme, agent.Status))
+				})
+				if agent.Task != "" {
+					ui.Text(c, agent.Task).FontSize(9.5).TextColor(theme.TextMuted).MaxLines(1)
 				}
-				ui.Spacer(c).Grow(1)
-				ui.Text(c, agent.Status).FontSize(9).TextColor(statusColor(theme, agent.Status))
+				if agent.CurrentTool != "" {
+					ui.Text(c, "tool · "+agent.CurrentTool).FontSize(9).TextColor(theme.Warning).MaxLines(1)
+				}
 			})
-			if agent.Task != "" {
-				ui.Text(c, agent.Task).FontSize(10).TextColor(theme.TextMuted).MaxLines(2)
-			}
-			if agent.CurrentTool != "" {
-				ui.Text(c, "tool: "+agent.CurrentTool).FontSize(9.5).TextColor(theme.Warning)
-			}
 		})
 	})
-	if selected == agent.ID {
-		button.Background(theme.SurfaceHover)
-	} else {
-		button.Background(theme.Surface)
-	}
 	if button.Clicked() {
-		p.selectAgent(agent.ID)
+		p.selectAgent(agent)
 		c.Invalidate()
 	}
 	for _, child := range agent.Children {
@@ -130,62 +183,34 @@ func (p *Pane) agent(c *ui.Context, agent activity.Subagent, depth int, selected
 	}
 }
 
-func (p *Pane) selectAgent(id string) {
-	p.mu.Lock()
-	p.selected = id
-	p.loading = true
-	p.err = ""
-	p.messages = nil
-	reader := p.reader
-	fn := p.invalidate
-	p.mu.Unlock()
-	if reader == nil {
-		p.mu.Lock()
-		p.loading = false
-		p.err = "No core transcript reader"
-		p.mu.Unlock()
-		return
+func rowID(agent activity.Subagent) string {
+	if agent.ID != "" {
+		return agent.ID
 	}
-	go func() {
-		transcript, err := reader.SubagentMessages(context.Background(), id, 0)
-		p.mu.Lock()
-		if p.selected != id {
-			p.mu.Unlock()
-			return
-		}
-		p.loading = false
-		if err != nil {
-			p.err = err.Error()
-		} else {
-			p.messages = transcript.Messages
-		}
-		p.mu.Unlock()
-		if fn != nil {
-			fn()
-		}
-	}()
+	return agent.Name
 }
 
-func (p *Pane) message(c *ui.Context, message protocol.Message) {
-	theme := c.Theme()
-	role := string(message.Role)
-	for _, part := range message.Parts {
-		text := ""
-		if part.Text != nil {
-			text = *part.Text
+func findAgent(agents []activity.Subagent, id string) (activity.Subagent, bool) {
+	for _, agent := range agents {
+		if rowID(agent) == id {
+			return agent, true
 		}
-		if strings.TrimSpace(text) == "" {
-			continue
+		if child, ok := findAgent(agent.Children, id); ok {
+			return child, true
 		}
-		label := role
-		if part.Type == protocol.MessagePartTypeThinking {
-			label = "thinking"
-		} else if part.Type == protocol.MessagePartTypeTool {
-			label = "tool"
-		}
-		ui.Text(c, label).FontSize(9).Bold().TextColor(theme.TextMuted)
-		ui.Text(c, text).FontSize(10.5).TextColor(theme.Text).MaxLines(12)
 	}
+	return activity.Subagent{}, false
+}
+
+func countStatus(agents []activity.Subagent, status string) int {
+	count := 0
+	for _, agent := range agents {
+		if agent.Status == status {
+			count++
+		}
+		count += countStatus(agent.Children, status)
+	}
+	return count
 }
 
 func statusColor(theme *ui.Theme, status string) ui.Color {

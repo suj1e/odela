@@ -144,6 +144,7 @@ apps/core/
 - 一个活动 session 一个 harness 进程；进程池设上限，空闲超时回收。
 - `SessionRecord` 至少存：`id`、`harnessId`、`cwd`、`nativeSessionFile`、`model`、`title`、`createdAt`、`lastSeq`。
 - native session 文件是事实源；`transcript cache` 只是派生索引，损坏可重建。
+- 子代理 transcript 优先按 native `sessionFile` 读取；OMP 的 live registry 只覆盖当前进程，resume 后仍能查看历史子会话。
 - 桌面关闭不结束 session；只有显式关闭或空闲回收才 dispose。
 - 同一 native session 同时只允许一个 core 持有，启动前查租约。
 - 进程异常退出：标记 session `disconnected`，保留 native 文件；下一次打开走 resume，不自动重放旧 turn。

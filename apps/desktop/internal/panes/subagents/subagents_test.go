@@ -24,3 +24,23 @@ func TestPaneShowsNestedAgents(t *testing.T) {
 		}
 	}
 }
+
+func TestPaneShowsCapturedOutputWithoutTranscript(t *testing.T) {
+	pane := New(source{rows: []activity.Subagent{{
+		ID: "ListDir", Name: "ListDir", Agent: "scout", Status: "completed",
+		Task: "list files", Output: "src/\nREADME.md",
+	}}}, nil)
+	tt := ui.NewTester(pane.View, 600, 500)
+	if err := tt.Click("ListDir"); err != nil {
+		t.Fatalf("select agent: %v", err)
+	}
+	tt.Frame()
+	for _, want := range []string{"Final output", "src/", "README.md"} {
+		if !tt.HasText(want) {
+			t.Fatalf("texts %q missing %q", tt.Texts(), want)
+		}
+	}
+	if tt.HasText("Transcript unavailable") {
+		t.Fatalf("unexpected transcript error: %q", tt.Texts())
+	}
+}

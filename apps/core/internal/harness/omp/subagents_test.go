@@ -2,6 +2,9 @@ package omp
 
 import (
 	"context"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -51,7 +54,7 @@ func TestSubagentMessagesRoundTrip(t *testing.T) {
 	}
 	done := make(chan result, 1)
 	go func() {
-		messages, next, err := process.SubagentMessages(context.Background(), "agent-1", 0)
+		messages, next, err := process.SubagentMessages(context.Background(), "agent-1", "", 0)
 		done <- result{messages: messages, next: next, err: err}
 	}()
 	request := waitFrameType(t, outbound, "get_subagent_messages")
@@ -86,5 +89,32 @@ func TestAvailableCommandsBecomeCatalogEvent(t *testing.T) {
 	}
 	if len(updated.Commands) != 2 || updated.Commands[0].Name != "compact" || updated.Commands[1].Name != "review" {
 		t.Fatalf("commands = %+v", updated.Commands)
+	}
+}
+
+func TestReadSubagentTranscriptFromNativeFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "child.jsonl")
+	lines := strings.Join([]string{
+		`{"type":"title","title":"child"}`,
+		`{"type":"message","id":"m1","message":{"role":"assistant","content":[{"type":"text","text":"child hello"}]}}`,
+		`{"type":"message","id":"m2","message":{"role":"user","content":[{"type":"text","text":"follow up"}]}}`,
+		"",
+	}, "\n")
+	if err := os.WriteFile(path, []byte(lines), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	messages, next, err := readSubagentTranscript("parent", path, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(messages) != 2 || messages[0].Parts[0].Text == nil || *messages[0].Parts[0].Text != "child hello" {
+		t.Fatalf("messages = %+v", messages)
+	}
+	if next != len(lines) {
+		t.Fatalf("next = %d, want %d", next, len(lines))
+	}
+	messages, next, err = readSubagentTranscript("parent", path, next)
+	if err != nil || len(messages) != 0 || next != len(lines) {
+		t.Fatalf("tail messages=%+v next=%d err=%v", messages, next, err)
 	}
 }

@@ -1024,13 +1024,14 @@ type CommandSessionRename struct {
 // CommandSessionRenameType defines model for CommandSessionRename.Type.
 type CommandSessionRenameType string
 
-// CommandSubagentMessages Read a subagent transcript by its harness id.
+// CommandSubagentMessages Read a subagent transcript by its harness id and optional native session file.
 type CommandSubagentMessages struct {
 	FromByte *int   `json:"fromByte,omitempty"`
 	Id       string `json:"id"`
 
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 	ProtocolVersion ProtocolVersion             `json:"protocolVersion"`
+	SessionFile     *string                     `json:"sessionFile,omitempty"`
 	SessionId       string                      `json:"sessionId"`
 	SubagentId      string                      `json:"subagentId"`
 	Type            CommandSubagentMessagesType `json:"type"`

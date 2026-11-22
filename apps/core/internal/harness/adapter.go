@@ -62,7 +62,7 @@ type Adapter interface {
 
 // SubagentReader is implemented by harnesses that can read a child transcript.
 type SubagentReader interface {
-	SubagentMessages(ctx context.Context, subagentID string, fromByte int) ([]protocol.Message, int, error)
+	SubagentMessages(ctx context.Context, subagentID, sessionFile string, fromByte int) ([]protocol.Message, int, error)
 }
 
 // WordPredictor is implemented by harnesses that can suggest the next word

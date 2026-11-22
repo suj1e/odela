@@ -31,6 +31,7 @@ func (p *Pane) Subagents() []activity.Subagent {
 				ID: subagent.Id, Name: subagent.Id, Agent: subagent.Agent,
 				Status: string(subagent.Status), Task: derefString(subagent.Task),
 				CurrentTool: current, Context: context,
+				TranscriptID: subagent.Id, SessionFile: derefString(subagent.SessionFile),
 			})
 		}
 		return out

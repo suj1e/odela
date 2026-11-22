@@ -1,9 +1,13 @@
 package omp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -16,8 +20,15 @@ type subagentMessagesResult struct {
 	Err      error
 }
 
-// SubagentMessages asks OMP for one child transcript page.
-func (p *Process) SubagentMessages(ctx context.Context, subagentID string, fromByte int) ([]protocol.Message, int, error) {
+// SubagentMessages asks OMP for one child transcript page. A native file path
+// lets a resumed session read historical subagents that are no longer in OMP's
+// in-memory registry.
+func (p *Process) SubagentMessages(ctx context.Context, subagentID, sessionFile string, fromByte int) ([]protocol.Message, int, error) {
+	if sessionFile != "" && p.allowedSubagentFile(sessionFile) {
+		if messages, next, err := readSubagentTranscript(p.sessionID, sessionFile, fromByte); err == nil {
+			return messages, next, nil
+		}
+	}
 	id := fmt.Sprintf("subagent-messages-%d", time.Now().UnixNano())
 	wait := make(chan subagentMessagesResult, 1)
 	p.mu.Lock()
@@ -63,7 +74,11 @@ func (p *Process) finishSubagentMessages(frame *wireFrame) {
 		return
 	}
 	if !frame.Success {
-		wait <- subagentMessagesResult{Err: fmt.Errorf("omp: get_subagent_messages failed")}
+		message := "omp: get_subagent_messages failed"
+		if len(frame.Error) > 0 {
+			message += ": " + tail(string(frame.Error), 200)
+		}
+		wait <- subagentMessagesResult{Err: fmt.Errorf("%s", message)}
 		return
 	}
 	var result subagentMessagesResult
@@ -71,4 +86,55 @@ func (p *Process) finishSubagentMessages(frame *wireFrame) {
 		result.Err = err
 	}
 	wait <- result
+}
+
+func (p *Process) allowedSubagentFile(path string) bool {
+	p.mu.Lock()
+	native := p.nativeFile
+	p.mu.Unlock()
+	if native == "" {
+		return false
+	}
+	rel, err := filepath.Rel(filepath.Dir(native), path)
+	if err != nil || rel == "." || rel == ".." {
+		return false
+	}
+	return !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+func readSubagentTranscript(sessionID, path string, fromByte int) ([]protocol.Message, int, error) {
+	payload, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, fromByte, nil
+		}
+		return nil, fromByte, err
+	}
+	if fromByte < 0 || fromByte > len(payload) {
+		fromByte = 0
+	}
+	chunk := payload[fromByte:]
+	if last := bytes.LastIndexByte(chunk, '\n'); last >= 0 {
+		chunk = chunk[:last+1]
+	} else {
+		chunk = nil
+	}
+	entries, err := parseNativeEntries(chunk)
+	if err != nil {
+		return nil, fromByte, err
+	}
+	messages := make([]protocol.Message, 0, len(entries))
+	for index, entry := range entries {
+		if entry.Type != "message" || entry.Message == nil {
+			continue
+		}
+		id := entry.Id
+		if id == "" {
+			id = fmt.Sprintf("entry-%d", index)
+		}
+		if message := transcriptMessage(sessionID, id, *entry.Message); message != nil {
+			messages = append(messages, *message)
+		}
+	}
+	return messages, fromByte + len(chunk), nil
 }

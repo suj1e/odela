@@ -291,7 +291,14 @@ func (m *Manager) SubagentMessages(ctx context.Context, cmd protocol.CommandSuba
 	if !ok {
 		return nil, 0, fmt.Errorf("session: subagent transcripts unsupported by harness")
 	}
-	return reader.SubagentMessages(ctx, cmd.SubagentId, derefInt(cmd.FromByte))
+	return reader.SubagentMessages(ctx, cmd.SubagentId, derefString(cmd.SessionFile), derefInt(cmd.FromByte))
+}
+
+func derefString(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
 }
 
 func derefInt(value *int) int {

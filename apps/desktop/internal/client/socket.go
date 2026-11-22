@@ -396,12 +396,17 @@ type SubagentTranscript struct {
 }
 
 // SubagentMessages reads a child transcript page from core.
-func (c *SocketClient) SubagentMessages(ctx context.Context, subagentID string, fromByte int) (SubagentTranscript, error) {
+func (c *SocketClient) SubagentMessages(ctx context.Context, subagentID, sessionFile string, fromByte int) (SubagentTranscript, error) {
 	var cmd protocol.Command
 	id := fmt.Sprintf("subagent-messages-%d", c.nextID.Add(1))
+	var file *string
+	if sessionFile != "" {
+		file = &sessionFile
+	}
 	if err := cmd.FromCommandSubagentMessages(protocol.CommandSubagentMessages{
 		Id: id, ProtocolVersion: protocol.V1, SessionId: c.sessionID,
-		SubagentId: subagentID, FromByte: &fromByte, Type: protocol.CommandTypeSubagentMessages,
+		SubagentId: subagentID, SessionFile: file, FromByte: &fromByte,
+		Type: protocol.CommandTypeSubagentMessages,
 	}); err != nil {
 		return SubagentTranscript{}, err
 	}
@@ -410,6 +415,9 @@ func (c *SocketClient) SubagentMessages(ctx context.Context, subagentID string, 
 		return SubagentTranscript{}, err
 	}
 	if !response.Ok || response.Result == nil {
+		if response.Error != nil && response.Error.Message != "" {
+			return SubagentTranscript{}, errors.New(response.Error.Message)
+		}
 		return SubagentTranscript{}, errors.New("client: subagent transcript failed")
 	}
 	raw, err := json.Marshal((*response.Result)["messages"])

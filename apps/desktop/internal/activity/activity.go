@@ -11,5 +11,10 @@ type Subagent struct {
 	Output      string
 	CurrentTool string
 	Context     string
+	// TranscriptID is the live harness id; empty means this row only has
+	// captured task output and cannot be queried for a transcript.
+	TranscriptID string
+	// SessionFile is the harness-native transcript file for TranscriptID.
+	SessionFile string
 	Children    []Subagent
 }
