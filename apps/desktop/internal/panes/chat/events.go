@@ -33,6 +33,7 @@ func (p *Pane) consume() {
 			p.dispatchAutoApprove(ev)
 			p.dispatchAlert(ev)
 			p.dispatchStatus(ev)
+			p.dispatchActivity(ev)
 		default:
 			goto running
 		}
@@ -55,6 +56,7 @@ running:
 			p.dispatchAutoApprove(ev)
 			p.dispatchAlert(ev)
 			p.dispatchStatus(ev)
+			p.dispatchActivity(ev)
 			p.requestFrame()
 		}
 	}
@@ -452,5 +454,25 @@ func (p *Pane) autoApproveRequest(req protocol.UiRequest) {
 				return
 			}
 		}
+	}
+}
+
+func (p *Pane) dispatchActivity(ev protocol.Event) {
+	kind, err := ev.Discriminator()
+	if err != nil {
+		return
+	}
+	switch kind {
+	case string(protocol.EventTypeToolStarted),
+		string(protocol.EventTypeToolUpdated),
+		string(protocol.EventTypeToolCompleted):
+	default:
+		return
+	}
+	p.mu.Lock()
+	fn := p.onActivity
+	p.mu.Unlock()
+	if fn != nil {
+		fn()
 	}
 }

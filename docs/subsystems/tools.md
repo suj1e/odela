@@ -70,6 +70,12 @@ Pi 的扩展/MCP 工具（例如 `ask_question`）如果是标准工具事件，
 - Pi 不发 OMP 的 HTML `form` 请求，因此没有 form 渲染路径。
 - `Subagents=false`；`HostTools=false`；M1 不开放 host tools。
 
+## Activity panes
+
+- `subagents`：task/wait 产生的子代理行，支持嵌套结果；按需显示。
+- `jobs`：running 工具和 OMP `details.async` 的后台任务列表；按需显示。
+- `workbench`：Memory / Skills / Checkpoints / Security / Web / GitHub / Code 分页查看对应工具记录；按需显示。
+
 ## 审批
 
 审批不是按工具名写死的。OMP 发 `confirm` / `select` 时，core 归一成 workspace `ui.requested`；桌面按当前会话的 approval mode 显示允许/拒绝或选项。没有可用 UI 时 fail closed。

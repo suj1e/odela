@@ -7,6 +7,13 @@ func (p *Pane) SetFileHandler(fn func(string)) {
 	p.mu.Unlock()
 }
 
+// SetActivityHandler installs the callback used when tool activity changes.
+func (p *Pane) SetActivityHandler(fn func()) {
+	p.mu.Lock()
+	p.onActivity = fn
+	p.mu.Unlock()
+}
+
 // SetBrowserHandler installs the callback used by browser tool cards.
 func (p *Pane) SetBrowserHandler(fn func(string)) {
 	p.mu.Lock()

@@ -89,16 +89,19 @@ type Options struct {
 
 // App owns the desktop process's state.
 type App struct {
-	shell    *shell.Shell
-	core     client.CoreClient
-	prefs    *settings.View
-	onboard  *onboarding.Flow
-	browser  BrowserPane
-	files    shell.Pane
-	terminal shell.Pane
-	chat     shell.Pane
-	note     string
-	session  string
+	shell     *shell.Shell
+	core      client.CoreClient
+	prefs     *settings.View
+	onboard   *onboarding.Flow
+	browser   BrowserPane
+	files     shell.Pane
+	terminal  shell.Pane
+	chat      shell.Pane
+	subagents shell.Pane
+	jobs      shell.Pane
+	workbench shell.Pane
+	note      string
+	session   string
 
 	spaces       []shell.Space
 	activeSpace  string
@@ -289,11 +292,18 @@ func New(opts Options) (*App, error) {
 	if app.terminal == nil {
 		app.terminal = terminal.New(terminal.Config{Dir: root})
 	}
-	for _, pane := range []shell.Pane{app.chat, app.browser, app.files, app.terminal} {
+	app.setupActivityPanes()
+	for _, pane := range []shell.Pane{app.chat, app.browser, app.files, app.terminal, app.subagents, app.jobs, app.workbench} {
 		if pane != nil {
 			s.Register(pane)
 		}
 	}
+	if app.subagents != nil {
+		s.SetVisible(app.subagents.ID(), false)
+		s.SetVisible(app.jobs.ID(), false)
+		s.SetVisible(app.workbench.ID(), false)
+	}
+	app.wireActivityHandler()
 	s.Focus("chat")
 	return app, nil
 }
@@ -327,23 +337,6 @@ func (a *App) invalidate() {
 	if c != nil {
 		c.Invalidate()
 	}
-}
-
-// settingsView is a page modal over the still-visible shell state.
-func (a *App) settingsView(c *ui.Context) {
-	open := a.showSettings
-	ui.Modal(c, &open, func() {
-		t := c.Theme()
-		ui.Column(c).Width(640).Height(560).Radius(12).
-			Background(t.Background).Border(1, t.Border).Clip().Children(func() {
-			a.prefs.SetBack(func() {
-				open = false
-				c.Invalidate()
-			})
-			a.prefs.View(c)
-		})
-	})
-	a.showSettings = open
 }
 
 // Start creates the window, hands it to panes and starts the control server.

@@ -51,6 +51,7 @@ type Pane struct {
 	onApproval  func(string)
 	onOpenFile  func(string)
 	onOpenURL   func(string)
+	onActivity  func()
 	autoApprove bool
 	stop        chan struct{}
 	done        chan struct{}

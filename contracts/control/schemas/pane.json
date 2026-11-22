@@ -13,12 +13,15 @@
     },
     "kind": {
       "type": "string",
-      "enum": ["chat", "browser", "files", "terminal"],
+      "enum": ["chat", "browser", "files", "terminal", "subagents", "jobs", "workbench"],
       "x-enum-varnames": [
         "PaneKindChat",
         "PaneKindBrowser",
         "PaneKindFiles",
-        "PaneKindTerminal"
+        "PaneKindTerminal",
+        "PaneKindSubagents",
+        "PaneKindJobs",
+        "PaneKindWorkbench"
       ]
     },
     "title": {
