@@ -332,9 +332,12 @@ func TestRichToolCards(t *testing.T) {
 			name: "task results",
 			tool: protocol.Tool{Id: "task-2", Name: "task", Status: protocol.ToolStatusCompleted,
 				Result: &map[string]interface{}{"details": map[string]interface{}{"results": []interface{}{
-					map[string]interface{}{"id": "worker", "agent": "scout", "task": "检查 UI", "output": "done", "exitCode": float64(0)},
+					map[string]interface{}{"id": "worker", "agent": "scout", "task": "检查 UI", "output": "done", "exitCode": float64(0),
+						"extractedToolData": map[string]interface{}{"task": []interface{}{map[string]interface{}{"results": []interface{}{
+							map[string]interface{}{"id": "nested", "agent": "reviewer", "task": "复核", "output": "ok", "exitCode": float64(0)},
+						}}}}},
 				}}}},
-			wants: []string{"worker", "scout", "检查 UI", "completed"},
+			wants: []string{"worker", "scout", "检查 UI", "completed", "nested", "reviewer", "复核"},
 		},
 		{
 			name: "search count",

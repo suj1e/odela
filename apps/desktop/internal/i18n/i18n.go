@@ -142,6 +142,7 @@ var english = map[string]string{
 	"修改后":            "After",
 	"查看完整 diff":      "View full diff",
 	"修改前 / 修改后":      "Before / After",
+	"在浏览器打开":         "Open in browser",
 	"等待表单回答…":        "Waiting for the form…",
 	"表单已处理":          "Form handled",
 	"待办":             "Todo",

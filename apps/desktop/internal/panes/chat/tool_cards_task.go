@@ -1,6 +1,9 @@
 package chat
 
 import (
+	"strings"
+
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
@@ -29,29 +32,7 @@ func (p *Pane) toolTodo(c *ui.Context, e entry) bool {
 func (p *Pane) toolTask(c *ui.Context, e entry, subject, output string) {
 	results := taskResults(e.toolResult)
 	if len(results) > 0 {
-		for _, result := range results {
-			ui.Column(c).FillWidth().Gap(2).Padding(5, 6).Radius(6).Background(colRaised).Children(func() {
-				ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-					ui.Box(c).Size(5, 5).Radius(999).Background(taskColor(result))
-					name := result.name
-					if name == "" {
-						name = "agent"
-					}
-					ui.Text(c, name).FontSize(10.5).Bold().TextColor(colText)
-					if result.agent != "" {
-						ui.Text(c, result.agent).FontSize(9.5).TextColor(colTertiary)
-					}
-					ui.Spacer(c).Grow(1)
-					ui.Text(c, result.status).FontSize(9.5).TextColor(taskColor(result))
-				})
-				if result.task != "" {
-					ui.Text(c, result.task).FontSize(10.5).TextColor(colSecondary).MaxLines(2)
-				}
-				if result.output != "" && e.expanded {
-					p.toolCode(c, e, result.output, 6)
-				}
-			})
-		}
+		p.taskResultRows(c, e, results, 0)
 	} else if len(taskItems(e.toolInput)) > 0 {
 		tasks := taskItems(e.toolInput)
 		for _, task := range tasks {
@@ -84,6 +65,13 @@ func taskResults(result map[string]interface{}) []taskResult {
 	if !ok {
 		return nil
 	}
+	return taskDetailsRows(details, 0)
+}
+
+func taskDetailsRows(details map[string]interface{}, depth int) []taskResult {
+	if depth > 3 {
+		return nil
+	}
 	raw, ok := details["results"].([]interface{})
 	if !ok {
 		return nil
@@ -102,21 +90,58 @@ func taskResults(result map[string]interface{}) []taskResult {
 		} else if exit, ok := value["exitCode"].(float64); ok && exit != 0 {
 			status = "failed"
 		}
-		name := stringValue(value, "id")
-		if label := stringValue(value, "agent"); label != "" {
-			name = stringValue(value, "id")
-		}
-		results = append(results, taskResult{
-			name: name, agent: stringValue(value, "agent"),
+		result := taskResult{
+			name: stringValue(value, "id"), agent: stringValue(value, "agent"),
 			task:   stringValue(value, "task", "assignment"),
 			output: stringValue(value, "output"), status: status,
-		})
+		}
+		if extracted, ok := value["extractedToolData"].(map[string]interface{}); ok {
+			if nested, ok := extracted["task"].([]interface{}); ok {
+				for _, rawDetails := range nested {
+					if child, ok := rawDetails.(map[string]interface{}); ok {
+						result.children = append(result.children, taskDetailsRows(child, depth+1)...)
+					}
+				}
+			}
+		}
+		results = append(results, result)
 	}
 	return results
 }
 
+func (p *Pane) taskResultRows(c *ui.Context, e entry, results []taskResult, depth int) {
+	for _, result := range results {
+		ui.Column(c).FillWidth().Gap(2).Padding(5, 6+float32(depth)*12).Radius(6).
+			Background(colRaised).Children(func() {
+			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+				ui.Box(c).Size(5, 5).Radius(999).Background(taskColor(result))
+				name := result.name
+				if name == "" {
+					name = "agent"
+				}
+				ui.Text(c, name).FontSize(10.5).Bold().TextColor(colText)
+				if result.agent != "" {
+					ui.Text(c, result.agent).FontSize(9.5).TextColor(colTertiary)
+				}
+				ui.Spacer(c).Grow(1)
+				ui.Text(c, result.status).FontSize(9.5).TextColor(taskColor(result))
+			})
+			if result.task != "" {
+				ui.Text(c, result.task).FontSize(10.5).TextColor(colSecondary).MaxLines(2)
+			}
+			if result.output != "" && e.expanded {
+				p.toolCode(c, e, result.output, 6)
+			}
+		})
+		if len(result.children) > 0 {
+			p.taskResultRows(c, e, result.children, depth+1)
+		}
+	}
+}
+
 type taskResult struct {
 	name, agent, task, output, status string
+	children                          []taskResult
 }
 
 func taskColor(result taskResult) ui.Color {
@@ -177,6 +202,16 @@ func (p *Pane) toolMemory(c *ui.Context, e entry, subject, output string) {
 func (p *Pane) toolMedia(c *ui.Context, e entry, subject, output string) {
 	if subject != "" {
 		ui.Text(c, subject).FontSize(11.5).TextColor(colSecondary).MaxLines(3)
+	}
+	if url := stringValue(e.toolInput, "url"); url != "" && (strings.HasPrefix(url, "https://") || strings.HasPrefix(url, "http://")) {
+		button := ui.ButtonBase(c).Height(22).Padding(0, 6).Radius(5).AlignItems(ui.Center).
+			Label(i18n.L("在浏览器打开"))
+		button.Children(func() {
+			ui.Text(c, i18n.L("在浏览器打开")).FontSize(10).TextColor(colPrime)
+		})
+		if button.Clicked() {
+			_ = mygo.Shell.OpenExternal(url)
+		}
 	}
 	if output != "" {
 		p.toolCode(c, e, output, 4)
