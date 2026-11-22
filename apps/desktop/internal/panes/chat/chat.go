@@ -57,25 +57,26 @@ type Pane struct {
 	done        chan struct{}
 	stopOnce    sync.Once
 
-	pending     []protocol.UiRequest
-	uiDraft     map[string]*string
-	uiSent      map[string]bool
-	uiPicked    map[string]map[string]bool
-	uiFormText  map[string]map[string]*string
-	uiFormCheck map[string]*bool
-	uiFormError map[string]string
-	todos       []todoPhase
-	todoOpen    bool
-	subagents   map[string]protocol.Subagent
-	commands    []protocol.SlashCommand
-	slashIndex  int
-	toolImages  map[string][]*ui.Bitmap
-	toolDiffs   map[string]*editor.DiffState
-	diffOpen    map[string]*bool
-	diffPath    map[string]string
-	diffWrite   map[string]bool
-	abortSent   bool
-	nextCommand int
+	pending        []protocol.UiRequest
+	uiDraft        map[string]*string
+	uiSent         map[string]bool
+	uiPicked       map[string]map[string]bool
+	uiFormText     map[string]map[string]*string
+	uiFormCheck    map[string]*bool
+	uiFormError    map[string]string
+	todos          []todoPhase
+	todoOpen       bool
+	subagents      map[string]protocol.Subagent
+	commands       []protocol.SlashCommand
+	slashIndex     int
+	slashDismissed bool
+	toolImages     map[string][]*ui.Bitmap
+	toolDiffs      map[string]*editor.DiffState
+	diffOpen       map[string]*bool
+	diffPath       map[string]string
+	diffWrite      map[string]bool
+	abortSent      bool
+	nextCommand    int
 
 	height      *float32
 	localHeight float32

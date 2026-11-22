@@ -27,6 +27,7 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 				area.OnChange(func() {
 					p.mu.Lock()
 					p.slashIndex = 0
+					p.slashDismissed = false
 					p.mu.Unlock()
 					p.schedulePrediction()
 					c.Invalidate()
@@ -45,8 +46,16 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 					switch k.Key {
 					case ui.KeyEscape:
 						p.mu.Lock()
+						slashOpen := strings.HasPrefix(strings.TrimLeft(p.prompt, " \t"), "/") && !p.slashDismissed
+						if slashOpen {
+							p.slashDismissed = true
+						}
 						active := p.turnActive
 						p.mu.Unlock()
+						if slashOpen {
+							c.Invalidate()
+							return true
+						}
 						if !active {
 							return false
 						}

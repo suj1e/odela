@@ -243,18 +243,36 @@ func (p *Pane) slashMenu(c *ui.Context) {
 	if selected < 0 || selected >= len(items) {
 		selected = 0
 	}
-	ui.Column(c).FillWidth().Padding(6).Gap(2).Radius(10).
+	const visible = 8
+	if len(items) > visible {
+		start := selected - visible/2
+		if start < 0 {
+			start = 0
+		}
+		if start+visible > len(items) {
+			start = len(items) - visible
+		}
+		items = items[start : start+visible]
+		selected -= start
+	}
+	ui.Column(c).Width(620).MaxWidthPercent(92).MaxHeight(330).Padding(7).Gap(2).Radius(10).
 		Background(colRaised).Border(1, colBorderStrong).Children(func() {
+		ui.Row(c).FillWidth().Padding(0, 6, 4, 6).Children(func() {
+			ui.Text(c, i18n.L("命令")).FontSize(9.5).Bold().TextColor(colTertiary).Grow(1)
+			ui.Text(c, "↑↓ · Tab / Enter").FontSize(9).TextColor(colTertiary)
+		})
 		for index, item := range items {
 			item := item
 			index := index
-			b := ui.ButtonBase(c).FillWidth().Height(28).Padding(0, 8).Radius(6).
+			b := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 7).Radius(6).
 				AlignItems(ui.Center).Gap(8).Label("Insert " + item.command)
 			b.Children(func() {
 				ui.Text(c, item.command).FontSize(11.5).TextColor(colText)
 				ui.Text(c, item.detail).FontSize(10).TextColor(colTertiary).Grow(1)
 			})
-			if index == selected || b.Hovered() {
+			if index == selected {
+				b.Background(colSelected)
+			} else if b.Hovered() {
 				b.Background(colHover)
 			}
 			if b.Clicked() {
@@ -271,8 +289,9 @@ func (p *Pane) slashMenu(c *ui.Context) {
 func (p *Pane) slashItems() []slashItem {
 	p.mu.Lock()
 	prompt, commands := p.prompt, append([]protocol.SlashCommand(nil), p.commands...)
+	dismissed := p.slashDismissed
 	p.mu.Unlock()
-	if !strings.HasPrefix(strings.TrimLeft(prompt, " \t"), "/") {
+	if dismissed || !strings.HasPrefix(strings.TrimLeft(prompt, " \t"), "/") {
 		return nil
 	}
 	query := strings.TrimPrefix(strings.TrimLeft(prompt, " \t"), "/")
