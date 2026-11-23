@@ -275,8 +275,8 @@ func (p *Pane) slashMenu(c *ui.Context) {
 					b := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 7).Radius(6).
 						AlignItems(ui.Center).Gap(8).Label("Insert " + item.command)
 					b.Children(func() {
-						ui.Text(c, item.command).FontSize(11.5).TextColor(colText)
-						ui.Text(c, item.detail).FontSize(10).TextColor(colTertiary).Grow(1)
+						ui.Text(c, item.command).FontSize(11.5).TextColor(colText).SingleLine()
+						ui.Text(c, item.detail).FontSize(10).TextColor(colTertiary).Grow(1).SingleLine()
 					})
 					if index == selected {
 						b.Background(colSelected)
