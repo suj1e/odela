@@ -33,6 +33,9 @@ func (p *contentPane) Content(c *ui.Context) {
 
 func newTestShell() (*Shell, *testPane, *testPane, *testPane) {
 	s := New(nil)
+	// Space-specific tests start on the spaces tab; the app default is tested
+	// separately.
+	s.Tab = "spaces"
 	s.SetSession(SessionInfo{
 		Title:   "真正的会话",
 		Harness: "omp",
@@ -191,6 +194,14 @@ func TestSplitStateClampsDock(t *testing.T) {
 	}
 }
 
+func TestDefaultSidebarTabIsAgents(t *testing.T) {
+	s := New(nil)
+	tt := ui.NewTester(s.View, 1200, 800)
+	if !tt.HasText("AGENTS") || tt.HasText("SPACES") {
+		t.Fatalf("default tab texts %q", tt.Texts())
+	}
+}
+
 func TestSidebarHasOneRealSpace(t *testing.T) {
 	s, _, _, _ := newTestShell()
 	tt := ui.NewTester(s.View, 1200, 800)
@@ -263,6 +274,7 @@ func TestComposerHeightStoreIsShellState(t *testing.T) {
 
 func TestMultipleSpacesSwitchExpandAndRename(t *testing.T) {
 	s := New(nil)
+	s.Tab = "spaces"
 	s.SetSpaces([]Space{
 		{ID: "s1", Name: "odela", Path: "/tmp/odela", Harness: "omp", SessionID: "a", State: SessionWorking, Expanded: true},
 		{ID: "s2", Name: "buddy", Path: "/tmp/buddy", Harness: "pi", SessionID: "b", State: SessionDone, Expanded: true},
@@ -384,6 +396,7 @@ func TestRailSectionRestoresExpandedSidebar(t *testing.T) {
 
 func TestSpacesWithSameFolderShareOneGroup(t *testing.T) {
 	s := New(nil)
+	s.Tab = "spaces"
 	s.SetSpaces([]Space{
 		{ID: "s1", Name: "one", Path: "/tmp/testoo", Harness: "omp", SessionID: "a", Expanded: true},
 		{ID: "s2", Name: "two", Path: "/tmp/testoo", Harness: "omp", SessionID: "b", Expanded: true},
@@ -411,6 +424,7 @@ func TestSpacesWithSameFolderShareOneGroup(t *testing.T) {
 
 func TestFolderNewSessionCallback(t *testing.T) {
 	s := New(nil)
+	s.Tab = "spaces"
 	s.SetSpaces([]Space{
 		{ID: "s1", Name: "one", Path: "/tmp/folder", Harness: "omp", SessionID: "a", Expanded: true},
 	}, "s1")
@@ -430,6 +444,7 @@ func TestFolderNewSessionCallback(t *testing.T) {
 
 func TestFolderAndSessionRemoveCallbacks(t *testing.T) {
 	s := New(nil)
+	s.Tab = "spaces"
 	s.SetSpaces([]Space{
 		{ID: "s1", Name: "one", Path: "/tmp/folder", Harness: "omp", SessionID: "a", Expanded: true},
 		{ID: "s2", Name: "two", Path: "/tmp/folder", Harness: "omp", SessionID: "b", Expanded: true},

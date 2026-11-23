@@ -108,7 +108,7 @@ func New(c client.CoreClient) *Shell {
 		Bus:            NewBus(),
 		SidebarPercent: 20,
 		DockPercent:    40,
-		Tab:            "spaces",
+		Tab:            "agents",
 		Session: SessionInfo{
 			Title:   i18n.L("未连接"),
 			Harness: "omp",
