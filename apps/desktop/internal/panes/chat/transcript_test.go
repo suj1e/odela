@@ -296,3 +296,27 @@ func TestUserAndThinkingRendering(t *testing.T) {
 		t.Fatalf("role labels leaked: %q", tt.Texts())
 	}
 }
+
+func TestStreamingThinkingIsExpanded(t *testing.T) {
+	pane := New(quietClient{}, "session-1")
+	defer pane.Close()
+
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventTurnStarted(protocol.EventTurnStarted{
+			Seq: 1, SessionId: "session-1", TurnId: "turn-1",
+			Type: protocol.EventTypeTurnStarted,
+		})
+	}))
+	applyTest(pane, testEvent(t, func(e *protocol.Event) error {
+		return e.FromEventMessageDelta(protocol.EventMessageDelta{
+			Seq: 2, Delta: "先检查上下文", MessageId: "m1",
+			Part: protocol.MessageDeltaPartThinking, SessionId: "session-1",
+			TurnId: "turn-1", Type: protocol.EventTypeMessageDelta,
+		})
+	}))
+	tt := ui.NewTester(pane.View, 800, 600)
+	tt.Frame()
+	if !tt.HasText("先检查上下文") {
+		t.Fatalf("streaming thinking was collapsed: %q", tt.Texts())
+	}
+}

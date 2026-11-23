@@ -37,6 +37,9 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 				}
 				card.Children(func() {
 					p.composerGrip(c)
+					if active {
+						p.runningIndicator(c)
+					}
 					p.imageStrip(c)
 					ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
 						area := ui.TextAreaBase(c.Key("chat-composer"), &p.prompt).Grow(1).Height(height).FontSize(14).
@@ -138,6 +141,24 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 		})
 	})
 
+}
+
+// runningIndicator is the in-composer working state: a pulsing dot and a
+// small travelling highlight, so the user sees progress where they type
+// instead of a separate transcript row.
+func (p *Pane) runningIndicator(c *ui.Context) {
+	row := ui.Row(c).FillWidth().Height(15).Gap(6).AlignItems(ui.Center)
+	row.Children(func() {
+		phase := row.Loop("chat-running", 1500*time.Millisecond, ui.Linear)
+		ui.Box(c).Size(6, 6).Radius(999).Background(colWarning).
+			Opacity(0.35 + 0.65*phase)
+		ui.Text(c, i18n.L("正在运行…")).FontSize(10).TextColor(colTertiary)
+		ui.Spacer(c).Grow(1)
+		ui.Box(c).Width(64).Height(2).Radius(999).Background(colBorderStrong).ClipX().Children(func() {
+			bar := ui.Box(c).Width(18).Height(2).Radius(999).Background(colWarning)
+			bar.TranslatePercent(-100+phase*355, 0)
+		})
+	})
 }
 
 // composerGrip is the top handle: dragging changes the input height, a

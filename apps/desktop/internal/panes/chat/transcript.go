@@ -92,13 +92,6 @@ func userBubble(c *ui.Context, e entry) ui.Element {
 	})
 }
 
-func runningLine(c *ui.Context) {
-	ui.Row(c).FillWidth().Padding(2, 0).Gap(6).AlignItems(ui.Center).Children(func() {
-		ui.Box(c).Size(6, 6).Radius(999).Background(colWarning)
-		ui.Text(c, i18n.L("正在运行…")).FontSize(11).TextColor(colTertiary)
-	})
-}
-
 func copyButton(c *ui.Context, text string) {
 	b := ui.ButtonBase(c).Size(24, 24).Radius(5).
 		AlignItems(ui.Center).Justify(ui.Center).Label("Copy")

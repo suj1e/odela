@@ -276,7 +276,12 @@ func (p *Pane) toggleFold(index int) {
 
 func (p *Pane) streamEntry(kind entryKind, idx *int) *entry {
 	if *idx < 0 || *idx >= len(p.entries) || p.entries[*idx].kind != kind {
-		p.addEntry(entry{kind: kind, at: time.Now()})
+		entry := entry{kind: kind, at: time.Now()}
+		if kind == entryThinking {
+			// Keep the live reasoning visible while the turn runs.
+			entry.expanded = true
+		}
+		p.addEntry(entry)
 		*idx = len(p.entries) - 1
 	}
 	return &p.entries[*idx]
@@ -289,8 +294,8 @@ func (p *Pane) finishStream(idx *int, kind entryKind, text string, at time.Time)
 			p.entries[*idx].text = ""
 			return
 		}
-		// A completed thinking block always starts collapsed.
-		p.entries[*idx] = entry{kind: kind, text: text, at: at}
+		expanded := p.entries[*idx].expanded
+		p.entries[*idx] = entry{kind: kind, text: text, at: at, expanded: expanded}
 		return
 	}
 	if strings.TrimSpace(text) != "" {

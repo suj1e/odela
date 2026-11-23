@@ -384,7 +384,7 @@ func (p *Pane) View(c *ui.Context) {
 	var scrollEl ui.Element
 	ui.Column(c).Fill().Children(func() {
 		ui.Row(c).Grow(1).FillWidth().Children(func() {
-			scroll := ui.Scroll(c).Grow(1).FillHeight().TrackScroll(&p.scroll).Scrollbars(false).
+			scroll := ui.Scroll(c).Grow(1).FillHeight().TrackScroll(&p.scroll).Scrollbars(true).
 				Draw(func(_ *ui.Painter, _ ui.Rect) { p.noteScroll(c) }).
 				Children(func() {
 					ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
@@ -413,9 +413,6 @@ func (p *Pane) View(c *ui.Context) {
 							}
 							for _, req := range pending {
 								p.requestCard(c, req)
-							}
-							if active {
-								runningLine(c)
 							}
 						})
 					})
