@@ -180,7 +180,7 @@ func (s *Shell) folderGroup(c *ui.Context, group folderGroup) {
 			c.Invalidate()
 			return
 		}
-		avatar(c, spaceAvatar(group.Spaces[0]), ui.Hex("#f0d9a8"), ui.Hex("#3a3326"))
+		avatar(c, avatarLetter(group.Name), ui.Hex("#f0d9a8"), ui.Hex("#3a3326"))
 		name := ui.ButtonBase(c).Grow(1).Height(26).Radius(5).
 			AlignItems(ui.Center).Gap(7).Label("Space " + group.Name)
 		name.Children(func() {
@@ -228,8 +228,12 @@ func avatar(c *ui.Context, letter string, text, background ui.Color) {
 }
 
 func spaceAvatar(space Space) string {
-	if space.Name != "" {
-		return strings.ToUpper(string([]rune(space.Name)[0]))
+	return avatarLetter(space.Name)
+}
+
+func avatarLetter(name string) string {
+	if name != "" {
+		return strings.ToUpper(string([]rune(name)[0]))
 	}
 	return "O"
 }
