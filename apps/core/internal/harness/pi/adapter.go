@@ -59,6 +59,7 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 // after a get_state round trip proves the process is usable.
 func (a *Adapter) Spawn(ctx context.Context, input harness.SpawnInput) (harness.Process, error) {
 	command := exec.CommandContext(ctx, a.config.Binary, a.args(input)...)
+	harness.HideConsole(command)
 	if input.Cwd != "" {
 		command.Dir = input.Cwd
 	}
