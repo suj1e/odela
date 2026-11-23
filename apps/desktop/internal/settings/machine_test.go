@@ -70,26 +70,46 @@ func TestViewMachinesShowsOnlyThisMachine(t *testing.T) {
 	}
 }
 
-func TestViewUpdatesExplainsUnsignedNoAutoUpdate(t *testing.T) {
+type fakeUpdateController struct {
+	checks    int
+	automatic bool
+	downloads bool
+	available string
+}
+
+func (f *fakeUpdateController) CheckForUpdates()              { f.checks++ }
+func (f *fakeUpdateController) AutomaticChecks() bool         { return f.automatic }
+func (f *fakeUpdateController) SetAutomaticChecks(on bool)    { f.automatic = on }
+func (f *fakeUpdateController) AutomaticDownloads() bool      { return f.downloads }
+func (f *fakeUpdateController) SetAutomaticDownloads(on bool) { f.downloads = on }
+func (f *fakeUpdateController) AvailableVersion() string      { return f.available }
+
+func TestViewUpdatesShowsSignedUpdateControls(t *testing.T) {
 	v := New(testStore(t))
+	updates := &fakeUpdateController{available: "0.2.0"}
+	v.SetUpdateController(updates)
 	tt := ui.NewTester(v.View, 900, 700)
 	if err := tt.Click("更新"); err != nil {
 		t.Fatalf("click 更新: %v", err)
 	}
 	tt.Frame()
 	for _, want := range []string{
-		"版本与更新", "当前版本", Version, "未签名", "没有自动更新",
-		"签名、公证与自动更新在后续版本提供",
+		"版本与更新", "当前版本", Version, "发现新版本 0.2.0", "检查更新",
+		"自动检查更新", "自动下载并安装", "M1 安装包未做系统代码签名",
 	} {
 		if !tt.HasText(want) {
 			t.Fatalf("updates section missing %q in %q", want, tt.Texts())
 		}
 	}
-	for _, fake := range []string{
-		"检查更新", "立即更新", "下载更新", "安装更新", "重启并更新",
-	} {
-		if tt.HasText(fake) {
-			t.Fatalf("updates section shows fake update action %q", fake)
+	for _, old := range []string{"没有自动更新", "签名、公证与自动更新在后续版本提供"} {
+		if tt.HasText(old) {
+			t.Fatalf("updates section still shows %q", old)
 		}
+	}
+	if err := tt.Click("检查更新…"); err != nil {
+		t.Fatalf("click check updates: %v", err)
+	}
+	if updates.checks != 1 {
+		t.Fatalf("check updates calls = %d", updates.checks)
 	}
 }

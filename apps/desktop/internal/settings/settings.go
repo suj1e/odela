@@ -1,7 +1,7 @@
 // Package settings holds the desktop application's typed preferences and the
 // view that edits them. Settings live in a small JSON file under the user's
-// config directory; there is deliberately no updates section while M1 ships
-// unsigned builds.
+// config directory. Update state is owned by MyGo's updater plugin, not this
+// preferences document.
 package settings
 
 // Languages, themes and accents are stored as stable identifiers so the UI can

@@ -26,12 +26,24 @@ var (
 	tabLabels = []string{"常规", "外观", "提醒", "本机", "更新"}
 )
 
+// UpdateController is the app's updater integration. The settings package
+// stays free of MyGo's updater plugin; desktop supplies the real one.
+type UpdateController interface {
+	CheckForUpdates()
+	AutomaticChecks() bool
+	SetAutomaticChecks(on bool)
+	AutomaticDownloads() bool
+	SetAutomaticDownloads(on bool)
+	AvailableVersion() string
+}
+
 // View is the native settings surface. Every control writes through to the
 // store on change, so there is no unsaved state and no save button to forget.
 // The status line below the form says whether the last write reached disk.
 type View struct {
-	store    *Store
-	settings Settings
+	store     *Store
+	settings  Settings
+	updateCtl UpdateController
 
 	tab       int
 	language  int
@@ -80,6 +92,9 @@ func NewDefault() (*View, error) {
 
 // SetBack sets the action for the sidebar's back button.
 func (v *View) SetBack(fn func()) { v.onBack = fn }
+
+// SetUpdateController connects the settings page to the app's updater.
+func (v *View) SetUpdateController(u UpdateController) { v.updateCtl = u }
 
 // Settings returns a copy of the settings currently shown. Notifications may
 // call it off the UI thread, so it reads the last published snapshot.
@@ -276,11 +291,37 @@ func (v *View) updates(c *ui.Context) {
 	t := c.Theme()
 	ui.Text(c, i18n.L("版本与更新")).FontSize(16).Bold()
 	v.infoRow(c, i18n.L("当前版本"), Version)
-	ui.Text(c, i18n.L("M1 只发布未签名安装包。")).
-		FontSize(13).TextColor(t.TextMuted)
-	ui.Text(c, i18n.L("没有自动更新：应用不会在后台检查、下载或安装新版本。")).
-		FontSize(13).TextColor(t.TextMuted)
-	ui.Text(c, i18n.L("签名、公证与自动更新在后续版本提供。")).
+	if v.updateCtl == nil {
+		ui.Text(c, i18n.L("更新组件未初始化。")).
+			FontSize(13).TextColor(t.TextMuted)
+		return
+	}
+
+	available := v.updateCtl.AvailableVersion()
+	if available != "" {
+		ui.Text(c, i18n.L("发现新版本")+" "+available).
+			FontSize(13).Bold().TextColor(t.Success)
+	}
+	check := ui.Button(c, i18n.L("检查更新…")).Label(i18n.L("检查更新"))
+	if check.Clicked() {
+		v.updateCtl.CheckForUpdates()
+	}
+
+	automatic := v.updateCtl.AutomaticChecks()
+	if ui.Switch(c, &automatic).Label(i18n.L("自动检查更新")).Changed() {
+		v.updateCtl.SetAutomaticChecks(automatic)
+	}
+	ui.Text(c, i18n.L("自动检查更新：启动后和运行期间检查新版本。")).
+		FontSize(12).TextColor(t.TextMuted)
+
+	downloads := v.updateCtl.AutomaticDownloads()
+	if ui.Switch(c, &downloads).Label(i18n.L("自动下载并安装")).Changed() {
+		v.updateCtl.SetAutomaticDownloads(downloads)
+	}
+	ui.Text(c, i18n.L("自动下载并安装：后台发现新版本后下载，并在下次启动时生效。")).
+		FontSize(12).TextColor(t.TextMuted)
+
+	ui.Text(c, i18n.L("M1 安装包未做系统代码签名；更新包仍会校验 MyGo 更新签名。")).
 		FontSize(12).TextColor(t.TextMuted)
 }
 

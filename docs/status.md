@@ -14,6 +14,7 @@
 | Packaging | 三平台未签名包 + SHA256SUMS 已生成；`just release-check` 通过；未发布 |
 | Website | S0 + S1 + S2：中英站、文档、下载页、真实 app 截图；`npm run check/build` 通过；未发布 0.1.0 |
 | Adapters | OMP/Pi fixture 回放；OMP 真实 prompt + 工具 + 审批（桌面卡）通过；Pi 真实 prompt 通过 |
+| Updates | MyGo native updater 已接入 Settings；公钥已写入 `mygo.json`；本机检查入口已验证，开发 feed 尚未发布 |
 | 契约 v1 | workspace/control 生成 + examples 通过；control 28 个命令；fixture P0 字段（usage/state/ui-answer/requestId）已补 |
 | Local acceptance | 按 `docs/runbooks/local-acceptance.md` 待本人验收；未发布 |
 | Releases | `odela-releases` 仓库已建；0.1.0 产物仅本地生成，未上传 |

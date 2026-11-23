@@ -4,6 +4,10 @@
   "identifier": "org.flooc.odela",
   "version": "0.1.0",
   "license": "Apache-2.0",
+  "updates": {
+    "publicKey": "s+pMfy6oWk5CraquiCAQpz7/oahKunQxTXMtfny3HhY=",
+    "github": "suj1e/odela-releases"
+  },
   "icon": "resources/icon.png",
   "out": "build",
   "linux": {

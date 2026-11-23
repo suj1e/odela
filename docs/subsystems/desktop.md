@@ -44,7 +44,7 @@
 - desktop UI = shell + 内置 panes。shell 负责窗口、三栏布局、拆分/最大化、焦点、命令总线、状态存储、pane 生命周期、持久化和错误隔离。
 - 内置 pane：chat、browser、files、terminal；另有 subagents 一个按需显示的 dock pane。宽卡片是左侧 agent 列表、右侧 transcript；窄卡片上下排列。历史或恢复后的子会话按 native `sessionFile` 读取，缺少 transcript 时显示捕获的 task output，读取失败显示原因并可重试。
 - pane 之间不互相 import，不直接改别的 pane 状态；通过 shell 的命令总线和 capability 交互。
-- 主题、布局、快捷键、pane 顺序/可见性是普通应用设置；M1 设置页含常规、外观、提醒、本机、更新说明（更新只说明未签名 M1 不自动更新）。
+- 主题、布局、快捷键、pane 顺序/可见性是普通应用设置；M1 设置页含常规、外观、提醒、本机、更新（MyGo native updater，支持检查与安装签名更新）。
 - 代码落点：`apps/desktop/internal/shell/`、`apps/desktop/internal/panes/{chat,browser,files,terminal}/`。
 - CLI `--skills` 只列内置命令。
 

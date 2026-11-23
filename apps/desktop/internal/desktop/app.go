@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater"
+	updaternative "github.com/egoist/mygo/plugins/updater/native"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/suj1e/odela/apps/desktop/internal/client"
@@ -151,6 +153,7 @@ func New(opts Options) (*App, error) {
 	} else {
 		app.prefs = settings.New(store)
 	}
+	app.prefs.SetUpdateController(updaterController{})
 
 	if !opts.SkipOnboarding {
 		onboardStore := opts.OnboardingStore
@@ -445,6 +448,7 @@ func (a *App) Close() error {
 // Run starts MyGo, opens the window and blocks until quit. It always closes the
 // server, client and panes on the way out.
 func Run() error {
+	mygo.Use(updaternative.New(updater.Options{DisableAutomaticChecks: true}))
 	logFile, err := setupLogging()
 	if err != nil {
 		log.Printf("desktop: logging: %v", err)
