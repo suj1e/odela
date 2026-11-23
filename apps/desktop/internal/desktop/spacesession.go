@@ -223,11 +223,16 @@ func (a *App) applyRoot(path string) {
 }
 
 func (a *App) openAddSpace(c *ui.Context) {
+	a.openAddSpaceForFolder("")
+	c.Invalidate()
+}
+
+func (a *App) openAddSpaceForFolder(path string) {
 	a.showAddSpace = true
-	a.addPath = ""
+	a.addPath = path
 	a.addHarness = 0
 	a.addErr = ""
-	c.Invalidate()
+	a.invalidate()
 }
 
 func (a *App) chooseSpaceFolder() (string, error) {

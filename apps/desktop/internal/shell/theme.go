@@ -45,11 +45,11 @@ func minf(a, b float32) float32 {
 func SetPalette(t *ui.Theme) {
 	colCanvas = t.Background
 	colFrame = t.Background
-	colSidebar = t.Surface
-	colSubtle = t.Surface
+	colSidebar = t.Background
+	colSubtle = t.Background
 	colHover = t.SurfaceHover
 	colSelected = t.SurfacePressed
-	colRaised = t.Surface
+	colRaised = t.Background
 	colText = t.Text
 	colSecondary = t.TextMuted
 	colTertiary = t.TextMuted.Mix(t.Background, 0.25)

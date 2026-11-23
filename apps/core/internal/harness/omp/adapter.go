@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"runtime"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -104,11 +103,6 @@ func (a *Adapter) Spawn(ctx context.Context, input harness.SpawnInput) (harness.
 // native session file stays the source of truth.
 func (a *Adapter) args(input harness.SpawnInput) []string {
 	args := []string{"--mode", "rpc-ui"}
-	if runtime.GOOS == "windows" {
-		// OMP otherwise opens a ConPTY console for its interactive bash on
-		// the first tool call; the desktop has no terminal to show it in.
-		args = append(args, "--no-pty")
-	}
 	if input.Cwd != "" {
 		args = append(args, "--cwd", input.Cwd)
 	}

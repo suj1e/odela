@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -405,6 +406,25 @@ func TestSpacesWithSameFolderShareOneGroup(t *testing.T) {
 	tt.Frame()
 	if tt.HasText("Session actions one") {
 		t.Fatalf("session stayed visible after folding: %q", tt.Texts())
+	}
+}
+
+func TestFolderNewSessionCallback(t *testing.T) {
+	s := New(nil)
+	s.SetSpaces([]Space{
+		{ID: "s1", Name: "one", Path: "/tmp/folder", Harness: "omp", SessionID: "a", Expanded: true},
+	}, "s1")
+	var got string
+	s.OnNewSession = func(path string) { got = path }
+	tt := ui.NewTester(s.View, 1200, 800)
+	if err := tt.Click("Folder actions folder"); err != nil {
+		t.Fatalf("open folder actions: %v", err)
+	}
+	if err := tt.ChooseMenuItem("新建会话"); err != nil {
+		t.Fatalf("new session: %v", err)
+	}
+	if got != filepath.FromSlash("/tmp/folder") {
+		t.Fatalf("new session path = %q", got)
 	}
 }
 

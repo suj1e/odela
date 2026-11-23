@@ -307,6 +307,10 @@ func (s *Shell) folderActions(c *ui.Context, group folderGroup) {
 		b.Background(colHover)
 	}
 	b.Menu(func(m *ui.Menu) {
+		if m.Item(i18n.L("新建会话")).Chosen() && s.OnNewSession != nil {
+			s.OnNewSession(group.Path)
+			c.Invalidate()
+		}
 		if m.Item(i18n.L("移除文件夹")).Chosen() && s.OnSpacesRemove != nil {
 			ids := make([]string, 0, len(group.Spaces))
 			for _, space := range group.Spaces {

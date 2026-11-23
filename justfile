@@ -44,8 +44,9 @@ build:
     cd apps/desktop && go build -o ../../build/desktop/odela .
 
 # 三平台未签名安装包 + SHA256SUMS；不发布
-package:
-    node scripts/package.mjs
+# 例：just package -- --platform windows/amd64
+package *args:
+    node scripts/package.mjs {{args}}
 
 # 校验版本、产物、校验值；不发布
 release-check:

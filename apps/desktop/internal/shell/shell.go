@@ -88,6 +88,7 @@ type Shell struct {
 	OnSpaceRename  func(id, name string)
 	OnSpacesRemove func(ids []string, label string)
 	OnAddSpace     func(c *ui.Context)
+	OnNewSession   func(path string)
 
 	machineOpen bool
 	screensOpen bool

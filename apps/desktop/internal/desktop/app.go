@@ -243,6 +243,7 @@ func New(opts Options) (*App, error) {
 	}
 	s.OnSpacesRemove = app.promptRemove
 	s.OnAddSpace = app.openAddSpace
+	s.OnNewSession = app.openAddSpaceForFolder
 	s.SetSpaces(app.spaces, app.activeSpace)
 
 	app.chat = chat.New(core, sessionID)

@@ -116,6 +116,7 @@ func runTitleCommand(ctx context.Context, harness, model, dir, instruction strin
 	args = append(args, "--", instruction)
 
 	cmd := exec.CommandContext(ctx, binary, args...)
+	hideConsole(cmd)
 	if dir != "" {
 		cmd.Dir = dir
 	}

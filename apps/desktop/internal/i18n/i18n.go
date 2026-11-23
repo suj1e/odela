@@ -121,6 +121,7 @@ var english = map[string]string{
 	"保存失败：": "Save failed: ",
 
 	"移除":    "Remove",
+	"新建会话":  "New session",
 	"重命名":   "Rename",
 	"移除文件夹": "Remove folder",
 
