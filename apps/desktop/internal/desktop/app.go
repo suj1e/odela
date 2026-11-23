@@ -448,7 +448,7 @@ func (a *App) Close() error {
 // Run starts MyGo, opens the window and blocks until quit. It always closes the
 // server, client and panes on the way out.
 func Run() error {
-	mygo.Use(updaternative.New(updater.Options{DisableAutomaticChecks: true}))
+	mygo.Use(updaternative.New(updater.Options{}))
 	logFile, err := setupLogging()
 	if err != nil {
 		log.Printf("desktop: logging: %v", err)

@@ -4,6 +4,7 @@ import (
 	"os"
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -75,6 +76,7 @@ type fakeUpdateController struct {
 	automatic bool
 	downloads bool
 	available string
+	last      time.Time
 }
 
 func (f *fakeUpdateController) CheckForUpdates()              { f.checks++ }
@@ -83,10 +85,15 @@ func (f *fakeUpdateController) SetAutomaticChecks(on bool)    { f.automatic = on
 func (f *fakeUpdateController) AutomaticDownloads() bool      { return f.downloads }
 func (f *fakeUpdateController) SetAutomaticDownloads(on bool) { f.downloads = on }
 func (f *fakeUpdateController) AvailableVersion() string      { return f.available }
+func (f *fakeUpdateController) LastCheck() time.Time          { return f.last }
 
-func TestViewUpdatesShowsSignedUpdateControls(t *testing.T) {
+func TestViewUpdatesShowsUserFacingControls(t *testing.T) {
 	v := New(testStore(t))
-	updates := &fakeUpdateController{available: "0.2.0"}
+	updates := &fakeUpdateController{
+		automatic: true,
+		available: "0.2.0",
+		last:      time.Date(2026, 11, 23, 12, 0, 0, 0, time.Local),
+	}
 	v.SetUpdateController(updates)
 	tt := ui.NewTester(v.View, 900, 700)
 	if err := tt.Click("更新"); err != nil {
@@ -95,13 +102,16 @@ func TestViewUpdatesShowsSignedUpdateControls(t *testing.T) {
 	tt.Frame()
 	for _, want := range []string{
 		"版本与更新", "当前版本", Version, "发现新版本 0.2.0", "检查更新",
-		"自动检查更新", "自动下载并安装", "M1 安装包未做系统代码签名",
+		"自动检查更新", "自动下载并安装", "上次检查", "2026-11-23 12:00",
 	} {
 		if !tt.HasText(want) {
 			t.Fatalf("updates section missing %q in %q", want, tt.Texts())
 		}
 	}
-	for _, old := range []string{"没有自动更新", "签名、公证与自动更新在后续版本提供"} {
+	for _, old := range []string{
+		"没有自动更新", "签名、公证与自动更新在后续版本提供",
+		"M1 安装包未做系统代码签名",
+	} {
 		if tt.HasText(old) {
 			t.Fatalf("updates section still shows %q", old)
 		}

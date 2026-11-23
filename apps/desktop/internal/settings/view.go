@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 	"sync/atomic"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -35,6 +36,7 @@ type UpdateController interface {
 	AutomaticDownloads() bool
 	SetAutomaticDownloads(on bool)
 	AvailableVersion() string
+	LastCheck() time.Time
 }
 
 // View is the native settings surface. Every control writes through to the
@@ -292,7 +294,7 @@ func (v *View) updates(c *ui.Context) {
 	ui.Text(c, i18n.L("版本与更新")).FontSize(16).Bold()
 	v.infoRow(c, i18n.L("当前版本"), Version)
 	if v.updateCtl == nil {
-		ui.Text(c, i18n.L("更新组件未初始化。")).
+		ui.Text(c, i18n.L("更新服务暂不可用，请稍后重试。")).
 			FontSize(13).TextColor(t.TextMuted)
 		return
 	}
@@ -311,18 +313,24 @@ func (v *View) updates(c *ui.Context) {
 	if ui.Switch(c, &automatic).Label(i18n.L("自动检查更新")).Changed() {
 		v.updateCtl.SetAutomaticChecks(automatic)
 	}
-	ui.Text(c, i18n.L("自动检查更新：启动后和运行期间检查新版本。")).
+	ui.Text(c, i18n.L("启动后和运行期间自动查找新版本。")).
 		FontSize(12).TextColor(t.TextMuted)
-
-	downloads := v.updateCtl.AutomaticDownloads()
-	if ui.Switch(c, &downloads).Label(i18n.L("自动下载并安装")).Changed() {
-		v.updateCtl.SetAutomaticDownloads(downloads)
+	if automatic {
+		downloads := v.updateCtl.AutomaticDownloads()
+		if ui.Switch(c, &downloads).Label(i18n.L("自动下载并安装")).Changed() {
+			v.updateCtl.SetAutomaticDownloads(downloads)
+		}
+		ui.Text(c, i18n.L("发现新版本后自动下载，并在下次启动时生效。")).
+			FontSize(12).TextColor(t.TextMuted)
 	}
-	ui.Text(c, i18n.L("自动下载并安装：后台发现新版本后下载，并在下次启动时生效。")).
-		FontSize(12).TextColor(t.TextMuted)
 
-	ui.Text(c, i18n.L("M1 安装包未做系统代码签名；更新包仍会校验 MyGo 更新签名。")).
-		FontSize(12).TextColor(t.TextMuted)
+	last := v.updateCtl.LastCheck()
+	if last.IsZero() {
+		ui.Text(c, i18n.L("尚未检查更新。")).FontSize(12).TextColor(t.TextMuted)
+	} else {
+		ui.Text(c, i18n.L("上次检查")+"："+last.Local().Format("2006-01-02 15:04")).
+			FontSize(12).TextColor(t.TextMuted)
+	}
 }
 
 func (v *View) infoRow(c *ui.Context, label, value string) {

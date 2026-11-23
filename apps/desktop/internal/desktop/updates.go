@@ -1,6 +1,8 @@
 package desktop
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/plugins/updater"
 )
 
@@ -18,3 +20,5 @@ func (updaterController) AutomaticDownloads() bool { return updater.AutomaticDow
 func (updaterController) SetAutomaticDownloads(on bool) { updater.SetAutomaticDownloads(on) }
 
 func (updaterController) AvailableVersion() string { return updater.AvailableVersion() }
+
+func (updaterController) LastCheck() time.Time { return updater.LastCheck() }
