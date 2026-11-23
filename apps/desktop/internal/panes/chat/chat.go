@@ -219,8 +219,9 @@ type entry struct {
 	toolPartial map[string]interface{}
 	detail      string
 	at          time.Time
+	duration    time.Duration
 	// expanded is used by thinking and tool rows. Thinking starts
-	// collapsed and collapses again when its stream finishes.
+	// expanded while streaming and keeps the user's fold state.
 	expanded bool
 	// folded hides a tool card's body entirely, leaving only its header.
 	folded bool

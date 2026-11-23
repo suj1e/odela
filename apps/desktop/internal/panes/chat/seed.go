@@ -75,6 +75,10 @@ func snapshotEntries(snapshot protocol.SessionSnapshot) []entry {
 		if tool.Error != nil {
 			detail = tool.Error.Message
 		}
+		duration := time.Duration(0)
+		if tool.CompletedAt != nil && !tool.StartedAt.IsZero() {
+			duration = tool.CompletedAt.Sub(tool.StartedAt)
+		}
 		add(entry{
 			kind:        entryTool,
 			toolID:      tool.Id,
@@ -85,6 +89,7 @@ func snapshotEntries(snapshot protocol.SessionSnapshot) []entry {
 			toolPartial: derefObject(tool.PartialResult),
 			detail:      detail,
 			at:          at,
+			duration:    duration,
 		}, at)
 	}
 	sort.SliceStable(timedEntries, func(i, j int) bool {

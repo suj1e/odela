@@ -38,9 +38,9 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 			actions.Opacity(0)
 		}
 	case entryThinking:
-		ui.Column(c).FillWidth().Padding(0, 0, 0, 10).Gap(3).
-			BorderWidth(0, 0, 0, 2).BorderColor(colBorderStrong).Children(func() {
-			header := ui.ButtonBase(c).FillWidth().Height(22).Padding(0, 6).Gap(5).
+		ui.Column(c).FillWidth().Padding(8, 10).Radius(8).Gap(4).
+			Background(colCard).Border(1, colBorder).Children(func() {
+			header := ui.ButtonBase(c).FillWidth().Height(20).Padding(0, 2).Gap(5).
 				Radius(5).AlignItems(ui.Center).Justify(ui.Start).
 				Label(fmt.Sprintf("Toggle thinking %d", index+1))
 			header.Children(func() {
@@ -48,7 +48,11 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 				if e.expanded {
 					icon.Rotate(90)
 				}
-				ui.Text(c, i18n.L("思考")).FontSize(9.5).Bold().TextColor(colTertiary)
+				label := i18n.L("思考")
+				if e.duration > 0 {
+					label += " · " + formatDuration(e.duration)
+				}
+				ui.Text(c, label).FontSize(9.5).Bold().TextColor(colTertiary)
 			})
 			if header.Hovered() {
 				header.Background(colHover)
@@ -124,6 +128,19 @@ func relativeTime(at, now time.Time) string {
 	default:
 		return at.Format("Jan 2")
 	}
+}
+
+func formatDuration(d time.Duration) string {
+	if d <= 0 {
+		return ""
+	}
+	if d < time.Second {
+		return fmt.Sprintf("%dms", d.Milliseconds())
+	}
+	if d < time.Minute {
+		return fmt.Sprintf("%.1fs", d.Seconds())
+	}
+	return fmt.Sprintf("%dm%02ds", int(d.Minutes()), int(d.Seconds())%60)
 }
 
 func toolStatusLabel(status string) string {

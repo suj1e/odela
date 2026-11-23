@@ -295,7 +295,11 @@ func (p *Pane) finishStream(idx *int, kind entryKind, text string, at time.Time)
 			return
 		}
 		expanded := p.entries[*idx].expanded
-		p.entries[*idx] = entry{kind: kind, text: text, at: at, expanded: expanded}
+		duration := time.Duration(0)
+		if !p.entries[*idx].at.IsZero() && at.After(p.entries[*idx].at) {
+			duration = at.Sub(p.entries[*idx].at)
+		}
+		p.entries[*idx] = entry{kind: kind, text: text, at: at, expanded: expanded, duration: duration}
 		return
 	}
 	if strings.TrimSpace(text) != "" {
@@ -340,6 +344,10 @@ func (p *Pane) applyTool(tool protocol.Tool) {
 	if tool.Error != nil {
 		detail = tool.Error.Message
 	}
+	duration := time.Duration(0)
+	if tool.CompletedAt != nil && !tool.StartedAt.IsZero() {
+		duration = tool.CompletedAt.Sub(tool.StartedAt)
+	}
 	for i := len(p.entries) - 1; i >= 0; i-- {
 		if p.entries[i].kind == entryTool && p.entries[i].toolID == tool.Id {
 			p.entries[i].toolName = tool.Name
@@ -349,6 +357,7 @@ func (p *Pane) applyTool(tool protocol.Tool) {
 			p.entries[i].toolPartial = derefObject(tool.PartialResult)
 			p.entries[i].detail = detail
 			p.entries[i].at = at
+			p.entries[i].duration = duration
 			return
 		}
 	}
@@ -362,6 +371,7 @@ func (p *Pane) applyTool(tool protocol.Tool) {
 		toolPartial: derefObject(tool.PartialResult),
 		detail:      detail,
 		at:          at,
+		duration:    duration,
 	})
 }
 

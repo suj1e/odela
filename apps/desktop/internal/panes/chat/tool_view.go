@@ -73,10 +73,10 @@ func (p *Pane) toolCard(c *ui.Context, index int, e entry) {
 	}
 	kind := toolKindOf(e.toolName)
 	subject := toolSubject(e.toolInput)
-	ui.Column(c).FillWidth().Padding(7, 10).Radius(8).Gap(4).
-		Background(colSubtle).Children(func() {
-		header := ui.ButtonBase(c).FillWidth().Height(22).Padding(0, 4).Gap(6).
-			Radius(5).AlignItems(ui.Center).Justify(ui.Start).
+	ui.Column(c).FillWidth().Padding(8, 10).Radius(10).Gap(6).
+		Background(colCard).Border(1, colBorder).Children(func() {
+		header := ui.ButtonBase(c).FillWidth().Height(26).Padding(0, 4).Gap(6).
+			Radius(6).AlignItems(ui.Center).Justify(ui.Start).
 			Label("Toggle " + e.toolName + " card")
 		header.Children(func() {
 			icon := ui.Icon(c, shell.Glyph("caret")).Size(10, 10).TextColor(colTertiary)
@@ -90,6 +90,10 @@ func (p *Pane) toolCard(c *ui.Context, index int, e entry) {
 				ui.Text(c, truncate(subject, 72)).FontSize(10.5).TextColor(colTertiary)
 			}
 			ui.Spacer(c).Grow(1)
+			if e.duration > 0 {
+				ui.Text(c, formatDuration(e.duration)).FontSize(10).
+					TextColor(colTertiary)
+			}
 			ui.Text(c, toolStatusLabel(e.toolStatus)).FontSize(10.5).
 				TextColor(toolStatusColor(e.toolStatus))
 		})
@@ -250,8 +254,11 @@ func (p *Pane) toolCode(c *ui.Context, e entry, text string, lines int) {
 	if e.expanded {
 		lines = 0
 	}
-	ui.Text(c, text).Font("monospace").FontSize(10.5).
-		TextColor(colTertiary).MaxLines(lines)
+	ui.Column(c).FillWidth().Padding(7, 9).Radius(6).
+		Background(colCanvas).Border(1, colBorder).Children(func() {
+		ui.Text(c, text).Font("monospace").FontSize(10.5).
+			TextColor(colSecondary).MaxLines(lines)
+	})
 }
 
 func (p *Pane) toolRawDetails(c *ui.Context, e entry, output string) {
