@@ -15,18 +15,18 @@ func (s *Shell) sidebarTabs(c *ui.Context) {
 		AlignItems(ui.Center).Children(func() {
 		ui.Row(c).Gap(2).Padding(2).Radius(8).
 			Border(1, colBorder).Background(colSubtle).Children(func() {
-			tabButton(c, "spaces", s.Tab == "spaces", func() {
-				if s.Tab == "spaces" {
-					return
-				}
-				s.Tab = "spaces"
-				c.Invalidate()
-			})
 			tabButton(c, "agents", s.Tab == "agents", func() {
 				if s.Tab == "agents" {
 					return
 				}
 				s.Tab = "agents"
+				c.Invalidate()
+			})
+			tabButton(c, "spaces", s.Tab == "spaces", func() {
+				if s.Tab == "spaces" {
+					return
+				}
+				s.Tab = "spaces"
 				c.Invalidate()
 			})
 		})
@@ -65,14 +65,14 @@ func (s *Shell) rail(c *ui.Context) {
 			c.Invalidate()
 		})
 		ui.Box(c).Width(18).Height(1).Background(colBorder).Margin(2, 0)
-		iconButton(c, "folder", "Spaces", s.Tab == "spaces", false, 26, func() {
-			s.expandSidebar()
-			s.Tab = "spaces"
-			c.Invalidate()
-		})
 		iconButton(c, "bot", "Agents", s.Tab == "agents", false, 26, func() {
 			s.expandSidebar()
 			s.Tab = "agents"
+			c.Invalidate()
+		})
+		iconButton(c, "folder", "Spaces", s.Tab == "spaces", false, 26, func() {
+			s.expandSidebar()
+			s.Tab = "spaces"
 			c.Invalidate()
 		})
 	})
