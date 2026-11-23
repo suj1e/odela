@@ -77,8 +77,7 @@ func (c *SocketClient) dial(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	dialer := net.Dialer{Timeout: 5 * time.Second}
-	conn, err := dialer.DialContext(ctx, "unix", socket)
+	conn, err := dialSocket(ctx, socket)
 	if err != nil {
 		c.setStatus(CoreStatus{State: StateDisconnected, Endpoint: socket, Err: err.Error()})
 		return fmt.Errorf("client: dial core socket %s: %w", socket, err)

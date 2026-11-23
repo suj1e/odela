@@ -4,21 +4,26 @@ package control
 
 import (
 	"context"
-	"errors"
+	"crypto/sha256"
+	"encoding/hex"
 	"net"
+
+	"github.com/Microsoft/go-winio"
 )
 
-// errWindowsTransport marks the named-pipe transport as not implemented yet.
-// It is a build-tagged stub so the rest of the control plane and the CLI stay
-// platform-neutral. The CLI maps dial failures to not_running.
-var errWindowsTransport = errors.New("control: Windows named pipe transport is not implemented")
-
-func listenControl(string) (net.Listener, error) {
-	return nil, errWindowsTransport
+func pipeName(path string) string {
+	sum := sha256.Sum256([]byte(path))
+	return `\\.\pipe\odela-control-` + hex.EncodeToString(sum[:8])
 }
 
-func dialControl(context.Context, string) (net.Conn, error) {
-	return nil, errWindowsTransport
+func listenControl(path string) (net.Listener, error) {
+	return winio.ListenPipe(pipeName(path), &winio.PipeConfig{
+		SecurityDescriptor: "D:P(A;;GA;;;OW)",
+	})
+}
+
+func dialControl(ctx context.Context, path string) (net.Conn, error) {
+	return winio.DialPipeContext(ctx, pipeName(path))
 }
 
 func chmodControlSocket(string) error { return nil }
