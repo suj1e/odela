@@ -57,7 +57,7 @@
 - 键盘路径与鼠标路径一致：Tab/方向键/Enter/Esc 都能完成同一任务。
 - 不抢用户上下文：流式输出、自动滚动、后台 subagent 都不能覆盖用户正在读的位置或正在输入的内容。
 - 文案用用户语言，命名动作而不是内部实现；不显示 raw key、协议名或调试字段。
-- 产品 chrome 不显示 harness 品牌：聊天头部、欢迎页、session 行、状态行只用 odela 身份和用户可见的模型/会话信息；OMP/Pi 只出现在新建 space 的 agent 选择等必要配置里。
+- harness 图形标识可以保留，但不显示 OMP/Pi 文案、feature 列表或 harness 名称；聊天头部、欢迎页的文字身份用 odela，sidebar session 行保留图形标识，OMP/Pi 文字只出现在新建 space 的 agent 选择等必要配置里。
 - 所有面板共享同一套控件词汇、间距和状态色；不为单个面板另造按钮样式。
 
 ## 滚动
