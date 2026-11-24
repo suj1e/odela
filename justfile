@@ -4,7 +4,7 @@ default:
 # 检查 Go、MyGo CLI、just、gh、Node 与平台依赖
 doctor:
     @go version
-    @mygo doctor
+    @cd apps/desktop && go tool mygo doctor
     @node --version
     @just --version
     @gh --version | head -1

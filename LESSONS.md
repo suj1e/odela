@@ -16,6 +16,12 @@
 
 ## 在册
 
+**多模块仓库根要显式告诉 LSP 模块在哪**
+- 事故：2026-11-24 本机 `lsp` 对全部 `.go` 返回 `gopls` 不可用，先被误判成“没装 gopls”；实测是两个独立原因叠加：仓库根没有 `go.mod`/`go.work`（`scripts/contracts.mjs` 明确不用 `go.work`），omp 的 gopls 只按 cwd 找 `rootMarkers`，找不到就报 `all language servers failed`；另外 omp 进程的 PATH 里看不到 mise shim，裸 `gopls` 报 `not found on PATH`（bash 里能查到，属环境不一致）。
+- 修复：`.omp/lsp.json` 把 gopls 的 `rootMarkers` 指向两个模块的 `go.mod`；用户级 `~/.omp/agent/lsp.json` 用绝对路径（mise shim）指定 `command`，不进仓库。
+- 做对的样子：改完 `lsp reload`，再跑 `lsp definition` 拿到跨文件命中（`main.go:10` → `internal/desktop/app.go:436`），而不是只看“无报错”。
+- Seen 1× (2026-11-24)
+
 **不要用每帧 offset 覆盖框架的平滑滚动**
 - 事故：2026-11-24 桌面 chat transcript 在视图里每帧把 `scroll.Y` 钉到底部，用户滚轮一离开底部就被拉回；用户反馈“滑动不灵敏、不舒适”。
 - 修复：`0a27fd4`，自动跟随只在明确的新内容/发送/首次 seed 时触发，wheel/trackpad 有回归测试。
