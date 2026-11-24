@@ -97,8 +97,8 @@ type Shell struct {
 	OnAddSpace     func(c *ui.Context)
 	OnNewSession   func(path string)
 
-	spacesList ui.ListState
-	agentsList ui.ListState
+	spacesList    ui.ListState
+	agentsList    ui.ListState
 	machineOpen   bool
 	screensOpen   bool
 	panelAddOpen  bool

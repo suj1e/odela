@@ -457,17 +457,6 @@ func stateLabel(state SessionState) string {
 	}
 }
 
-func agentIcon(c *ui.Context, harness string) {
-	switch strings.ToLower(strings.TrimSpace(harness)) {
-	case "pi":
-		piIcon(c)
-	case "omp", "":
-		ompIcon(c)
-	default:
-		ui.Icon(c, Glyph("bolt")).Size(13, 13).TextColor(colWarning)
-	}
-}
-
 // collapseSidebar remembers the expanded share before switching to the rail.
 func (s *Shell) collapseSidebar() {
 	if s.Collapsed {
