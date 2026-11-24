@@ -56,5 +56,5 @@ MyGo 文档：https://mygo.run/zh/docs
 
 ## 验证
 
-- 唯一入口：`just check`。
-- 没跑的检查写成「未跑」，不能省略。
+- 唯一入口：`just check`；没跑的检查写成「未跑」，不能省略。
+- 本机工具链、LSP、daemon 清理见 `DEVELOPMENT.md`；二进制只走 mise，`mygo` 用 `go tool mygo`。

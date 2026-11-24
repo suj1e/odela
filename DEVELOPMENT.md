@@ -5,12 +5,20 @@
 | 工具 | 版本 | 用途 |
 | --- | --- | --- |
 | Go | 1.27.4 | 全部应用；`.mise.toml` 已固定，MyGo v0.10.0 要求 1.27.3+ |
-| MyGo CLI | 0.10.0 | 开发、构建、打包；`go install github.com/egoist/mygo/cmd/mygo@latest` |
+| MyGo CLI | 0.10.0 | 开发、构建、打包；`go tool mygo`（`apps/desktop/go.mod` 的 tool 指令，无需全局安装） |
 | Node | 22+ | `scripts/` 的文档、契约与布局校验 |
 | just | 最新 | 唯一命令入口 |
 | gh | 最新 | PR、发布、`just status` |
 
 原生 UI 不需要 Bun、Vite 或任何前端构建。`mise exec -- just doctor` 会检查 Go、MyGo、Node、just、gh 与平台依赖。桌面端不使用 cgo；iOS / Android 是例外：iOS 用 Xcode 的 clang 链接，Android 用 NDK 构建，两者都需要 cgo。
+
+## 本机工具链
+
+- 一律用 mise 装：`mise use -g <tool>@<ver>`。不要手放二进制进 `mise/installs/<tool>/<ver>/bin`，升级即丢；Go / Node / bun / gopls 都走这里。
+- `mygo` 不进全局 PATH，用 `go tool mygo`（`apps/desktop/go.mod` 的 tool 指令）。`just doctor` 与 `scripts/package.mjs` 已按此写。
+- omp 的 LSP 解析不走 mise shim，且只按 cwd 找 `rootMarkers`：用户级 `~/.omp/agent/lsp.json` 给 `gopls` 绝对路径，仓库 `.omp/lsp.json` 指向 `apps/desktop/go.mod`、`apps/core/go.mod`（本仓库不用 `go.work`，见 `scripts/contracts.mjs`）。改完跑 `lsp reload`，再用 `lsp definition` 验跨文件命中，别只看“无报错”。
+- `omp ps` 里 `exited` / `failed` 的单元没有删除命令：`taskkill /F /PID <daemon pid>` → 删 `~/.omp/run/daemon/units/<uuid>`、`services/<env>/<key>` 与 `units` 表对应行 → `omp ps` 冷启动。只删库不重启无效，daemon 会从内存回读。
+- 浏览器：omp 自带无头引擎可直接驱动；要驱动本机 Chrome，需一次性在 `chrome://extensions` 打开开发者模式并加载 `~/.omp/browser-relay/extension`，之后 relay 自动同步；`omp config set browser.relay true` 才会默认用它。
 
 ## 命令
 
