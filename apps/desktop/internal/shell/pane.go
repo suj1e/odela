@@ -40,3 +40,9 @@ type PaneContent interface {
 type TabTitle interface {
 	TabTitle() string
 }
+
+// HeaderActions lets the chat pane put session tools in the conversation
+// header instead of attaching a menu to the composer.
+type HeaderActions interface {
+	HeaderActions(c *ui.Context)
+}

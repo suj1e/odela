@@ -155,7 +155,7 @@ func TestSessionTreeLoadsAndShowsEntries(t *testing.T) {
 	core := &treeTestClient{tree: treeFixture()}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 
 	openTree(t, tt, pane)
 	for _, want := range []string{"会话树", "当前叶子：方案", "user", "assistant", "实现会话树", "开始实现", "当前"} {
@@ -175,7 +175,7 @@ func TestSessionTreeBranchForkLabelAndNavigate(t *testing.T) {
 	core := &treeTestClient{tree: treeFixture()}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 
 	openTree(t, tt, pane)
 
@@ -267,7 +267,7 @@ func TestSessionTreeUnsupportedErrorIsReadable(t *testing.T) {
 	}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 
 	openTree(t, tt, pane)
 	if err := tt.Click("Tree entry e1"); err != nil {
@@ -299,7 +299,7 @@ func TestSessionTreeHidesMutationsUnsupportedByHarness(t *testing.T) {
 	pane := New(core, "session-1")
 	defer pane.Close()
 	pane.capabilities = &protocol.HarnessCapabilities{SessionTree: true, Fork: true}
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 
 	openTree(t, tt, pane)
 	if _, ok := tt.Find("分支"); ok {
@@ -320,7 +320,7 @@ func TestSessionTreeLoadErrorKeepsPopoverUsable(t *testing.T) {
 	core := &treeTestClient{tree: treeFixture(), loadErr: errors.New("adapter offline")}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 
 	tt.Frame()
 	openMore(t, tt)

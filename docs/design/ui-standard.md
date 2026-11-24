@@ -31,7 +31,7 @@
 - footer 在输入框**外面**，单独一行：
   - 左：权限模式（如 `Auto`）、附件 `+`、麦克风。
   - 右：模型 + reasoning、运行状态。
-- footer 不塞 Tree / Goal / Compact / BTW / Todo；这些进 `...` 或命令菜单。
+- footer 不塞 Tree / Goal / Compact / BTW / Todo；这些进聊天头部（conversation header）的 `会话` 菜单，不挂在输入框上。
 - 队列、审批、目标、BTW 放在输入框上方，形成 banner stack，不进入输入框。
 - 聊天列宽度独立于右栏；输入框固定在聊天列底部，不随右栏变宽。
 - 运行中：输入框内保持草稿；footer 右侧显示状态；发送动作切换为 stop/queue/steer。
@@ -45,7 +45,7 @@
 - 首批 surface：`files`、`browser`、`terminal`、`subagents`。
 - 右栏 `+` 菜单只列当前未打开的 surface；全部打开时显示禁用说明。
 - 输入框的权限控件继续复用现有 approval popover，只改变位置和默认展示密度。
-- `Tree` / `Goal` / `Compact` / `Recap` / `BTW` / `Todo` 收进 footer 的 `More` 菜单，不删除能力。
+- `Tree` / `Goal` / `Compact` / `Recap` / `BTW` / `Todo` 收进聊天头部的 `会话` 菜单，不删除能力；输入框 footer 不出现 kebab。
 
 ## 当前实现状态
 

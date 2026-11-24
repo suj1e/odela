@@ -114,7 +114,7 @@ func TestRecapButtonAsksBtwWithoutPrompt(t *testing.T) {
 	}
 	pane := New(c, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	openMore(t, tt)
 
@@ -163,7 +163,7 @@ func TestBtwDeltaAndRecordRenderOutsideTranscript(t *testing.T) {
 	applyTest(pane, btwDeltaEvent(t, 2, "rec-1", "Current state: tests pass. "))
 	applyTest(pane, btwDeltaEvent(t, 3, "rec-1", "Next step: run desktop tests."))
 
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	for _, want := range []string{"进行中", "Current state: tests pass.", "Next step: run desktop tests."} {
 		if !tt.HasText(want) {
 			t.Fatalf("streaming texts %q missing %q", tt.Texts(), want)
@@ -197,7 +197,7 @@ func TestBtwCancelAndErrorStatesAreVisible(t *testing.T) {
 	pane := New(c, "session-1")
 	defer pane.Close()
 	applyTest(pane, btwRecordEvent(t, 1, runningBtwRecord("rec-1", btwRecapQuestion)))
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	if err := tt.Click("取消回顾"); err != nil {
 		t.Fatalf("click cancel recap: %v", err)
@@ -249,10 +249,11 @@ func TestBtwHistoryListSelectsAndReusesRecord(t *testing.T) {
 	defer pane.Close()
 	applyTest(pane, btwRecordEvent(t, 1, runningBtwRecord("rec-local", btwRecapQuestion)))
 
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
+	openMore(t, tt)
 	if err := tt.Click("历史"); err != nil {
-		t.Fatalf("click history: %v", err)
+		t.Fatalf("open history: %v", err)
 	}
 	select {
 	case <-c.historyCalls:

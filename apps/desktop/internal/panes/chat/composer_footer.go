@@ -19,7 +19,6 @@ func (p *Pane) composerFooter(c *ui.Context, meta Meta, active, aborted bool) {
 		p.runningStatus(c, aborted)
 	}
 	p.modelControl(c, meta)
-	p.moreControl(c, meta)
 }
 
 func (p *Pane) primaryAction(c *ui.Context, active, aborted bool) {
@@ -52,8 +51,8 @@ func (p *Pane) runningStatus(c *ui.Context, aborted bool) {
 	})
 }
 
-// menuRow is the visual vocabulary inside composer More: a flat, full-width
-// menu item, never an outlined form button.
+// menuRow is the visual vocabulary inside the session menu: a flat,
+// full-width menu item, never an outlined form button.
 func menuRow(c *ui.Context, label string) ui.Element {
 	row := ui.ButtonBase(c).FillWidth().Height(28).Padding(0, 6).Radius(6).
 		AlignItems(ui.Center).Justify(ui.Start).Gap(7).Label(label)
@@ -63,14 +62,24 @@ func menuRow(c *ui.Context, label string) ui.Element {
 	return row
 }
 
-// moreControl is the progressive-disclosure home for session tools that are
-// not high-frequency enough for the footer.
-func (p *Pane) moreControl(c *ui.Context, meta Meta) {
-	button := ui.ButtonBase(c).Size(26, 26).Radius(7).
-		AlignItems(ui.Center).Justify(ui.Center).Label(i18n.L("更多"))
+// HeaderActions is the session-tools entry. It lives in the conversation
+// header, not in the composer, so the input has no kebab menu.
+func (p *Pane) HeaderActions(c *ui.Context) {
+	button := ui.ButtonBase(c).Height(24).Padding(0, 7).Radius(6).
+		AlignItems(ui.Center).Gap(5).Label(i18n.L("会话工具"))
 	button.Children(func() {
-		ui.Icon(c, shell.Glyph("more")).Size(13, 13).TextColor(colTertiary)
+		ui.Icon(c, shell.Glyph("grid")).Size(12, 12).TextColor(colTertiary)
+		ui.Text(c, i18n.T("会话", "Session")).FontSize(10.5).TextColor(colSecondary)
 	})
+	p.mu.Lock()
+	open := p.composerMoreOpen
+	meta := p.meta
+	p.mu.Unlock()
+	if open {
+		button.Background(colHover)
+	} else if button.Hovered() {
+		button.Background(colHover)
+	}
 	if button.Clicked() {
 		p.mu.Lock()
 		p.composerMoreOpen = !p.composerMoreOpen
@@ -78,7 +87,7 @@ func (p *Pane) moreControl(c *ui.Context, meta Meta) {
 		c.Invalidate()
 	}
 	ui.PopoverBase(c, button, &p.composerMoreOpen, func(panel ui.Element) {
-		panel.Width(248).AttachTo(button, ui.AnchorTopEnd, ui.AnchorBottomEnd).
+		panel.Width(248).AttachTo(button, ui.AnchorBottomEnd, ui.AnchorTopEnd).
 			Margin(0, 0, 6, 0).Padding(8).Gap(4).Radius(10).
 			Background(colRaised).Border(1, colBorderStrong)
 		panel.Children(func() {

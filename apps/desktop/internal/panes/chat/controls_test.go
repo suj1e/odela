@@ -27,7 +27,7 @@ func TestSlashMenuInsertsCommand(t *testing.T) {
 	pane := New(&captureClient{}, "session-1")
 	defer pane.Close()
 	pane.prompt = "/"
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	for _, cmd := range []string{"/compact", "/resume", "/model", "/skills"} {
 		if !tt.HasText(cmd) {
@@ -47,7 +47,7 @@ func TestAttachInsertsPath(t *testing.T) {
 	pane := New(&captureClient{}, "session-1")
 	defer pane.Close()
 	pane.SetFilePicker(func() (string, error) { return "/tmp/screenshot.png", nil })
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	if err := tt.Click("Attach file"); err != nil {
 		t.Fatalf("attach: %v", err)
@@ -62,7 +62,7 @@ func TestContextChipShowsUsage(t *testing.T) {
 	pane := New(&captureClient{}, "session-1")
 	defer pane.Close()
 	pane.SetMeta(Meta{ContextTokens: 12300, ContextWindow: 128000, ContextPercent: 9.6})
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	openMore(t, tt)
 	if !tt.HasText("12.3k / 128.0k · 10%") {
@@ -83,7 +83,7 @@ func TestEnterSendsOnceAndClears(t *testing.T) {
 	core := &captureClient{}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	if err := tt.Click("Message"); err != nil {
 		t.Fatalf("focus composer: %v", err)
@@ -106,7 +106,7 @@ func TestShiftEnterDoesNotSend(t *testing.T) {
 	core := &captureClient{}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	if err := tt.Click("Message"); err != nil {
 		t.Fatalf("focus composer: %v", err)
@@ -126,7 +126,7 @@ func TestClickSendAndEmptyDraft(t *testing.T) {
 	core := &captureClient{}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 
 	pane.prompt = "   "
@@ -174,7 +174,7 @@ func TestPiPermissionPickerSendsChoice(t *testing.T) {
 	pane := New(core, "session-1")
 	defer pane.Close()
 	pane.SetMeta(Meta{Harness: "pi", ApprovalMode: "always-ask"})
-	tt := ui.NewTester(pane.View, 1200, 800)
+	tt := ui.NewTester(paneHeaderView(pane), 1200, 800)
 	tt.Frame()
 	if !tt.HasText("每次询问") {
 		t.Fatalf("permission label missing: %v", tt.Texts())
@@ -215,7 +215,7 @@ func TestComposerHistoryAndDoubleEscape(t *testing.T) {
 	core := &captureClient{}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	tt.Frame()
 	if err := tt.Click("Message"); err != nil {
 		t.Fatalf("focus composer: %v", err)
@@ -255,7 +255,7 @@ func TestPredictionGhostTextIsAcceptedInline(t *testing.T) {
 	core := &predictClient{suffix: "debar"}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	tt.Frame()
 	if err := tt.Click("Message"); err != nil {
 		t.Fatalf("focus composer: %v", err)
@@ -295,7 +295,7 @@ func TestNativeSlashMenuFiltersAndCompletes(t *testing.T) {
 		{Name: "review", Source: source, Description: &description},
 	}
 	pane.prompt = "/re"
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	if !tt.HasText("/review") || tt.HasText("/compact") {
 		t.Fatalf("native slash menu texts = %q", tt.Texts())
 	}
@@ -315,7 +315,7 @@ func TestSlashMenuArrowMovesSelection(t *testing.T) {
 	defer pane.Close()
 	pane.commands = []protocol.SlashCommand{{Name: "one", Source: "x"}, {Name: "two", Source: "x"}}
 	pane.prompt = "/"
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	if err := tt.Click("Message"); err != nil {
 		t.Fatalf("focus composer: %v", err)
 	}
@@ -342,7 +342,7 @@ func TestHarnessWelcomeIdentities(t *testing.T) {
 		pane.commands = []protocol.SlashCommand{{Name: "compact", Source: "builtin"}}
 		pane.mu.Unlock()
 		pane.SetMeta(Meta{Harness: tc.harness})
-		tt := ui.NewTester(pane.View, 800, 600)
+		tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 		for _, want := range tc.want {
 			if !tt.HasText(want) {
 				t.Fatalf("%s welcome texts %q missing %q", tc.harness, tt.Texts(), want)
@@ -355,7 +355,7 @@ func TestHarnessWelcomeIdentities(t *testing.T) {
 func TestComposerAcceptsDroppedFiles(t *testing.T) {
 	pane := New(quietClient{}, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	rect, ok := tt.Find("Message")
 	if !ok {
 		t.Fatal("composer not found")
@@ -391,7 +391,7 @@ func TestComposerPreviewsImageAttachments(t *testing.T) {
 	if images != 1 || prompt != "#1" {
 		t.Fatalf("images=%d prompt=%q", images, prompt)
 	}
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	if !tt.HasText("#1") {
 		t.Fatalf("texts %q missing image chip", tt.Texts())
 	}

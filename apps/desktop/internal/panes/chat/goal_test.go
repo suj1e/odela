@@ -112,7 +112,7 @@ func TestGoalCreateSendsGoalCommandWithoutPrompt(t *testing.T) {
 	}}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	openMore(t, tt)
 
@@ -169,7 +169,7 @@ func TestGoalPauseResumeDropFromControl(t *testing.T) {
 	defer pane.Close()
 	initialGoal, initialState := goalFixture("Ship P1 parity", protocol.GoalStatusActive)
 	applyTest(pane, goalEvent(t, 1, initialGoal, initialState))
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	openMore(t, tt)
 
@@ -229,7 +229,7 @@ func TestGoalPauseResumeDropFromControl(t *testing.T) {
 func TestGoalUpdatedEventStatuses(t *testing.T) {
 	pane := New(quietClient{}, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 
 	active, activeState := goalFixture("Ship P1 parity", protocol.GoalStatusActive)
 	applyTest(pane, goalEvent(t, 1, active, activeState))
@@ -278,7 +278,7 @@ func TestGoalPendingAndErrorStatesAreVisible(t *testing.T) {
 	pane := New(core, "session-1")
 	defer pane.Close()
 	pane.goalDraft = "Ship P1 parity"
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	openMore(t, tt)
 

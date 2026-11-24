@@ -72,7 +72,7 @@ func TestRichToolCards(t *testing.T) {
 					Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
 				})
 			}))
-			tt := ui.NewTester(pane.View, 800, 600)
+			tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 			for _, want := range tc.wants {
 				if !tt.HasText(want) {
 					t.Fatalf("texts %q missing %q", tt.Texts(), want)
@@ -97,7 +97,7 @@ func TestTodoPopoverShowsGlobalState(t *testing.T) {
 			Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
 		})
 	}))
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	tt.Frame()
 	openMore(t, tt)
 	if !tt.HasText("待办 1/2") {
@@ -125,7 +125,7 @@ func TestFileToolOpensPath(t *testing.T) {
 			Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
 		})
 	}))
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	if err := tt.Click("打开文件"); err != nil {
 		t.Fatalf("open file: %v", err)
 	}
@@ -151,7 +151,7 @@ func TestDiffHunkSaveWritesReviewedText(t *testing.T) {
 			Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
 		})
 	}))
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	if err := tt.Click("查看完整 diff"); err != nil {
 		t.Fatalf("open diff: %v", err)
 	}
@@ -179,7 +179,7 @@ func TestBrowserToolOpensPaneURL(t *testing.T) {
 			Seq: 1, SessionId: "session-1", Tool: tool, Type: protocol.EventTypeToolCompleted,
 		})
 	}))
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	if err := tt.Click("在浏览器打开"); err != nil {
 		t.Fatalf("open browser: %v", err)
 	}

@@ -68,7 +68,7 @@ func TestCompactNeedsConfirmationAndSendsNoPrompt(t *testing.T) {
 	core := &compactTestClient{}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	openMore(t, tt)
 
@@ -112,7 +112,7 @@ func TestCompactSendsCustomInstructions(t *testing.T) {
 	core := &compactTestClient{}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	openMore(t, tt)
 
@@ -149,7 +149,7 @@ func TestCompactRunningAndErrorState(t *testing.T) {
 	}}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	openMore(t, tt)
 
@@ -191,7 +191,7 @@ func TestCompactFallsBackToGeneratedCommand(t *testing.T) {
 	core := &captureClient{}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	openMore(t, tt)
 
@@ -235,7 +235,7 @@ func TestCompactHiddenWhenHarnessLacksCompaction(t *testing.T) {
 	pane.mu.Lock()
 	pane.capabilities = &protocol.HarnessCapabilities{Compaction: false}
 	pane.mu.Unlock()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	if tt.HasText("压缩") {
 		t.Fatalf("texts %q show compact without the capability", tt.Texts())
