@@ -40,4 +40,3 @@ type PaneContent interface {
 type TabTitle interface {
 	TabTitle() string
 }
-
