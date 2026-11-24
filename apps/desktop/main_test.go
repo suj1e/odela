@@ -34,7 +34,7 @@ func TestShellShowsPaneList(t *testing.T) {
 	a.Shell().Tab = "spaces"
 	tt := ui.NewTester(a.View, 1120, 720)
 
-	for _, title := range []string{"· OMP", "SPACES"} {
+	for _, title := range []string{"Panel", "SPACES"} {
 		if !tt.HasText(title) {
 			t.Fatalf("texts %q missing %q", tt.Texts(), title)
 		}

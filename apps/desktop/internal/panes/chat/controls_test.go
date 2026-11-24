@@ -328,24 +328,20 @@ func TestSlashMenuArrowMovesSelection(t *testing.T) {
 	}
 }
 
-func TestHarnessWelcomeIdentities(t *testing.T) {
-	cases := []struct {
-		harness string
-		want    []string
-	}{
-		{"omp", []string{"omp", "AI CODING AGENT", "OMP"}},
-		{"pi", []string{"pi", "minimal coding agent", "Pi"}},
-	}
-	for _, tc := range cases {
+func TestWelcomeIdentityIsOdela(t *testing.T) {
+	for _, harness := range []string{"omp", "pi"} {
 		pane := New(quietClient{}, "session-1")
 		pane.mu.Lock()
 		pane.commands = []protocol.SlashCommand{{Name: "compact", Source: "builtin"}}
 		pane.mu.Unlock()
-		pane.SetMeta(Meta{Harness: tc.harness})
+		pane.SetMeta(Meta{Harness: harness})
 		tt := ui.NewTester(paneHeaderView(pane), 800, 600)
-		for _, want := range tc.want {
-			if !tt.HasText(want) {
-				t.Fatalf("%s welcome texts %q missing %q", tc.harness, tt.Texts(), want)
+		if !tt.HasText("odela") {
+			t.Fatalf("%s welcome texts %q missing odela", harness, tt.Texts())
+		}
+		for _, banned := range []string{"OMP", "Pi", "AI CODING AGENT", "minimal coding agent"} {
+			if tt.HasText(banned) {
+				t.Fatalf("%s welcome leaks harness brand %q: %q", harness, banned, tt.Texts())
 			}
 		}
 		pane.Close()

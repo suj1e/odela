@@ -443,13 +443,6 @@ func (s *Shell) chatView(c *ui.Context) {
 
 func (s *Shell) paneByID(id string) (Pane, bool) { return s.Registry.Pane(id) }
 
-func harnessLabel(h string) string {
-	if strings.EqualFold(h, "pi") {
-		return "Pi"
-	}
-	return "OMP"
-}
-
 // registerCommands wires the same operations the control dispatcher and top
 // bar use.
 func (s *Shell) registerCommands() {

@@ -30,7 +30,7 @@ func TestPanelMaximizeCloseAllAndReopen(t *testing.T) {
 	if s.Maximized != "files" {
 		t.Fatalf("maximized = %q, want files", s.Maximized)
 	}
-	if tt.HasText("odela · OMP") {
+	if tt.HasText("view chat") {
 		t.Fatalf("chat still drawn while maximized: %q", tt.Texts())
 	}
 	if !tt.HasText("content files") {
@@ -42,7 +42,7 @@ func TestPanelMaximizeCloseAllAndReopen(t *testing.T) {
 	if s.Maximized != "" {
 		t.Fatalf("Escape left %q maximized", s.Maximized)
 	}
-	if !tt.HasText("odela · OMP") {
+	if !tt.HasText("view chat") {
 		t.Fatalf("chat not restored: %q", tt.Texts())
 	}
 

@@ -9,8 +9,8 @@ import (
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 )
 
-// Official marks, kept in their own colors. OMP's gradient π and Pi's
-// tri-color glyph are the identity; the wordmark and tagline stay text.
+// Harness marks are product identity only here; names, tags, and feature
+// lists stay odela's. The harness is an implementation detail outside setup.
 var ompMark = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
 <stop offset="0" stop-color="#ed4abf"/><stop offset=".5" stop-color="#9b4dff"/><stop offset="1" stop-color="#5ad8e6"/>
@@ -30,15 +30,6 @@ var odelaMark = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" 
 <circle cx="25.5" cy="7.5" r="2.4" fill="currentColor" stroke="none"/>
 </svg>`))
 
-type welcomeBrand struct {
-	mark     *ui.SVG
-	official bool
-	wordmark string
-	tagline  string
-	features string
-	name     string
-}
-
 func (p *Pane) emptyState(c *ui.Context, meta Meta) {
 	p.mu.Lock()
 	commandCount := len(p.commands)
@@ -51,27 +42,26 @@ func (p *Pane) emptyState(c *ui.Context, meta Meta) {
 		})
 		return
 	}
-	brand := welcomeBrandFor(meta.Harness)
 	ui.Column(c).FillWidth().PaddingY(54).Center().Gap(9).Children(func() {
-		if brand.official {
-			ui.Image(c, brand.mark).Size(46, 46)
+		if meta.Harness == "omp" || meta.Harness == "pi" {
+			mark := ompMark
+			if meta.Harness == "pi" {
+				mark = piMark
+			}
+			ui.Image(c, mark).Size(46, 46)
 		} else {
 			ui.Column(c).Size(58, 58).Radius(17).Background(colRaised).
 				Border(1, colBorderStrong).AlignItems(ui.Center).Justify(ui.Center).
 				Children(func() {
-					ui.Icon(c, brand.mark).Size(34, 34).TextColor(colText)
+					ui.Icon(c, odelaMark).Size(34, 34).TextColor(colText)
 				})
 		}
-		ui.Text(c, brand.wordmark).FontSize(30).Bold().TextColor(colText)
-		ui.Text(c, brand.tagline).Font("monospace").FontSize(10).
-			TextColor(colTertiary)
-		if brand.features != "" {
-			ui.Text(c, brand.features).Font("monospace").FontSize(8.5).
-				TextColor(colTertiary)
-		}
+		ui.Text(c, "odela").FontSize(30).Bold().TextColor(colText)
+		ui.Text(c, i18n.T("本地 agent 工作区", "your local agent workspace")).
+			Font("monospace").FontSize(10).TextColor(colTertiary)
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			ui.Box(c).Size(6, 6).Radius(999).Background(colSuccess)
-			ui.Text(c, brand.name).FontSize(10.5).TextColor(colSecondary)
+			ui.Text(c, i18n.L("已就绪")).FontSize(10.5).TextColor(colSecondary)
 			if meta.Model != "" {
 				ui.Text(c, "· "+meta.Model).FontSize(10.5).TextColor(colTertiary).SingleLine()
 			}
@@ -91,26 +81,4 @@ func keycap(c *ui.Context, label string) {
 	ui.Text(c, label).Font("monospace").FontSize(10).Bold().
 		TextColor(colSecondary).Padding(2, 6).Radius(4).
 		Background(colSubtle).Border(1, colBorderStrong)
-}
-
-func welcomeBrandFor(harness string) welcomeBrand {
-	switch harness {
-	case "omp":
-		return welcomeBrand{
-			mark: ompMark, official: true, wordmark: "omp",
-			tagline:  "[ AI CODING AGENT ]",
-			features: "MCP · LSP · SUBAGENTS · WEB SEARCH", name: "OMP",
-		}
-	case "pi":
-		return welcomeBrand{
-			mark: piMark, official: true, wordmark: "pi",
-			tagline:  "minimal coding agent",
-			features: "EXTENSIONS · SKILLS · THEMES", name: "Pi",
-		}
-	default:
-		return welcomeBrand{
-			mark: odelaMark, wordmark: "odela",
-			tagline: "your local agent workspace", name: "core",
-		}
-	}
 }
