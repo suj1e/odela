@@ -328,6 +328,9 @@ func (p *Pane) composerInput(ev ui.InputEvent) bool {
 	switch ev.Kind {
 	case ui.InputKeyDown:
 		p.promptFromEditor()
+		if pasteKey(ev) && p.pasteClipboard() {
+			return true
+		}
 		switch ev.Key {
 		case ui.KeyEscape:
 			p.mu.Lock()
@@ -404,8 +407,17 @@ func (p *Pane) composerInput(ev ui.InputEvent) bool {
 			return true
 		}
 		p.dropPrediction()
-	case ui.InputText, ui.InputCompose, ui.InputCommand:
+	case ui.InputText, ui.InputCompose:
 		p.dropPrediction()
+	case ui.InputCommand:
+		p.dropPrediction()
+		if ev.Text != "paste" && ev.Text != "pasteAndMatchStyle" {
+			return false
+		}
+		p.promptFromEditor()
+		if p.pasteClipboard() {
+			return true
+		}
 	}
 	return false
 }

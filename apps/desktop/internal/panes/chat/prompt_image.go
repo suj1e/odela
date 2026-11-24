@@ -21,28 +21,42 @@ type promptImage struct {
 }
 
 func loadPromptImage(path string) (promptImage, bool) {
-	ext := strings.ToLower(filepath.Ext(path))
-	switch ext {
-	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp":
-	default:
+	if !isImagePath(path) {
 		return promptImage{}, false
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return promptImage{}, false
 	}
+	return promptImageFromBytes(data, strings.ToLower(filepath.Ext(path)))
+}
+
+// promptImageFromBytes decodes an image already in memory, such as a clipboard
+// PNG. ext names the format when the bytes do not carry a detectable MIME type.
+func promptImageFromBytes(data []byte, ext string) (promptImage, bool) {
 	bitmap, err := ui.DecodeBitmap(data)
 	if err != nil {
 		return promptImage{}, false
 	}
 	mime := http.DetectContentType(data)
 	if !strings.HasPrefix(mime, "image/") {
+		if ext == "" {
+			return promptImage{}, false
+		}
 		mime = "image/" + strings.TrimPrefix(ext, ".")
 	}
 	return promptImage{
 		data: base64.StdEncoding.EncodeToString(data),
 		mime: mime, bitmap: bitmap,
 	}, true
+}
+
+func isImagePath(path string) bool {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp":
+		return true
+	}
+	return false
 }
 
 func (p *Pane) imageStrip(c *ui.Context) {

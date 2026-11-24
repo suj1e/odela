@@ -140,6 +140,7 @@ type Pane struct {
 	height             *float32
 	localHeight        float32
 	chooseFile         func() (string, error)
+	clipboard          func() ([]byte, []string)
 	modelOpen          bool
 	modelDraft         string
 	modelQuery         string
