@@ -216,8 +216,6 @@ func (s *Shell) folderSessions(c *ui.Context, group folderGroup) {
 	})
 }
 
-
-
 // sessionRow is one real core session under its folder. The status leads,
 // the harness mark sits next to the title, and rename stays on the right.
 func (s *Shell) sessionRow(c *ui.Context, space Space) {

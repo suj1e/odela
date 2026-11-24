@@ -62,4 +62,3 @@ func (a *App) settingsView(c *ui.Context) {
 	})
 	a.showSettings = open
 }
-
