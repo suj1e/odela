@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/suj1e/odela/apps/core/internal/harness/fake"
@@ -131,8 +132,10 @@ func TestRestartSnapshotFromTranscriptCache(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat transcript: %v", err)
 	}
-	if mode := info.Mode().Perm(); mode != 0o600 {
-		t.Fatalf("transcript mode = %o, want 600", mode)
+	if runtime.GOOS != "windows" {
+		if mode := info.Mode().Perm(); mode != 0o600 {
+			t.Fatalf("transcript mode = %o, want 600", mode)
+		}
 	}
 }
 

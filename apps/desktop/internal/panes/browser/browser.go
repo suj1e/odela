@@ -5,6 +5,7 @@ package browser
 
 import (
 	"errors"
+	"strings"
 	"sync"
 
 	"github.com/egoist/mygo"
@@ -63,6 +64,27 @@ func (*Pane) Kind() protocol.PaneKind { return protocol.PaneKindBrowser }
 
 // Title implements shell.Pane.
 func (*Pane) Title() string { return i18n.L("浏览器") }
+
+// TabTitle names the active page, then its host, then the pane kind.
+func (p *Pane) TabTitle() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, tab := range p.tabs {
+		if tab.id != p.active {
+			continue
+		}
+		if title := strings.TrimSpace(tab.title); title != "" {
+			return title
+		}
+		if parsed := mustParseURL(tab.url); parsed != nil && parsed.Host != "" {
+			return parsed.Host
+		}
+		if tab.url != "" {
+			return tab.url
+		}
+	}
+	return i18n.L("浏览器")
+}
 
 // Attach implements shell.WindowAttachable. It starts an empty tab once the
 // window exists.

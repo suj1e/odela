@@ -3,6 +3,7 @@ package onboarding
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -61,8 +62,10 @@ func TestStorePermissionsAndCleanUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if mode := info.Mode().Perm(); mode != 0o600 {
-		t.Fatalf("file mode = %o, want 600", mode)
+	if runtime.GOOS != "windows" {
+		if mode := info.Mode().Perm(); mode != 0o600 {
+			t.Fatalf("file mode = %o, want 600", mode)
+		}
 	}
 	entries, err := os.ReadDir(filepath.Dir(store.Path()))
 	if err != nil {
@@ -192,7 +195,7 @@ func TestFlowAlreadyCompleted(t *testing.T) {
 func TestFlowReportsStorageFailure(t *testing.T) {
 	dir := t.TempDir()
 	blocked := filepath.Join(dir, "blocked")
-	if err := os.WriteFile(blocked, []byte("x"), 0o600); err != nil {
+	if err := os.MkdirAll(filepath.Join(blocked, "onboarding.json"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	f := NewFlow(NewStore(filepath.Join(blocked, "onboarding.json")))

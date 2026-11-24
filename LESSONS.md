@@ -16,6 +16,17 @@
 
 ## 在册
 
+**交付/安装必须走真实打包产物**
+- 事故：2026-11-23 本机重装（无 commit），把 `build/desktop/odela` 直接复制到 `%LOCALAPPDATA%\Programs\odela`；后果是 GUI 变 console、图标与资源丢失，用户看到黑控制台。
+- 修复：`scripts/package.mjs` 接受 `--`，用 `just package -- --platform windows/amd64` 生成 setup，再以 `/S` 安装并验证。
+- 做对的样子：从 setup 安装后的 `odela.exe` 启动，确认图标、开始菜单、进程路径和 GUI 子系统。
+- Seen 1× (2026-11-23)
+
+**GUI 验证必须从用户启动环境走**
+- 事故：2026-11-23 setup 安装后从受限 Git Bash PATH 启动，`cored` 找不到 `omp`，OMP 子进程启动失败，模型目录不可用。
+- 修复：从开始菜单 / Explorer 启动，继承用户 PATH；core 返回真实 spawn 错误，模型面板映射为“找不到 OMP”或“会话未运行”。
+- Seen 1× (2026-11-23)
+
 **本地协议标识不要绑定网站域名**
 - 事故：`fa1db08`，contract schema 的 `$id` 一度写成 `odela.dev` / `odela.beer`，后果是把本地协议和无关域名绑在一起，冻结后还要迁移。
 - 修复：`d32cd02`，全部改成 `urn:odela:contracts:...`。

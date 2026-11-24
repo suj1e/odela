@@ -2,19 +2,16 @@ package chat
 
 import (
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
 
 func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height float32) {
-	p.mu.Lock()
-	prediction := p.prediction
-	prompt := p.prompt
-	p.mu.Unlock()
+	prompt := p.syncComposer()
 	slashOpen := strings.HasPrefix(strings.TrimLeft(prompt, " \t"), "/")
 	ui.Column(c).FillWidth().Padding(8, 16, 14, 16).Gap(6).Children(func() {
 		if slashOpen {
@@ -24,152 +21,85 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 				})
 			})
 		}
+		p.queueStrip(c)
+		p.goalCard(c)
+		p.btwCard(c)
 		ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-			ui.Column(c).WidthPercent(100).MaxWidth(760).Children(func() {
-				card := ui.Column(c).FillWidth().Padding(8).Gap(6).Radius(12).
+			ui.Column(c).WidthPercent(100).MaxWidth(760).Gap(4).Children(func() {
+				surface := ui.Column(c).FillWidth().Padding(8).Gap(6).Radius(14).
 					Border(1, colBorderStrong).Background(colRaised)
-				files := card.DroppedFiles()
+				files := surface.DroppedFiles()
 				if len(files) > 0 {
 					p.attachPaths(files)
 				}
-				if card.FileDragOver() {
-					card.BorderColor(colPrime)
+				if surface.FileDragOver() {
+					surface.BorderColor(colPrime)
 				}
-				card.Children(func() {
+				surface.Children(func() {
 					p.composerGrip(c)
-					if active {
-						p.runningIndicator(c)
-					}
 					p.imageStrip(c)
 					ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
-						area := ui.TextAreaBase(c.Key("chat-composer"), &p.prompt).Grow(1).Height(height).FontSize(14).
-							InputMethod(!slashOpen).Label("Message").Placeholder(i18n.L("输入消息，Enter 发送，Shift+Enter 换行；↑↓ 历史；Tab 补全"))
+						state := p.composerEditor(c, slashOpen)
+						area := editor.View(c, state).Grow(1).Height(height)
 						if slashOpen {
 							area.Focus(ui.FocusOptions{PreventScroll: true})
 						}
-						area.OnShortcut(0, ui.KeyUp, func() {
-							if p.moveSlashKey(ui.KeyUp) {
-								c.Invalidate()
-								return
-							}
-							if p.historyMove(-1) {
-								c.Invalidate()
-							}
-						})
-						area.OnShortcut(0, ui.KeyDown, func() {
-							if p.moveSlashKey(ui.KeyDown) {
-								c.Invalidate()
-								return
-							}
-							if p.historyMove(1) {
-								c.Invalidate()
-							}
-						})
-						area.OnChange(func() {
-							p.mu.Lock()
-							p.slashIndex = 0
-							p.slashDismissed = false
-							p.slashScroll = true
-							p.mu.Unlock()
-							p.schedulePrediction()
-							c.Invalidate()
-						})
-						area.OnTextKey(func(k ui.TextKey) bool {
-							switch k.Key {
-							case ui.KeyEscape:
-								p.mu.Lock()
-								slashOpen := strings.HasPrefix(strings.TrimLeft(p.prompt, " \t"), "/") && !p.slashDismissed
-								if slashOpen {
-									p.slashDismissed = true
-								}
-								active := p.turnActive
-								p.mu.Unlock()
-								if slashOpen {
-									c.Invalidate()
-									return true
-								}
-								if !active {
-									return false
-								}
-								if time.Since(p.lastEscape) < 500*time.Millisecond {
-									p.lastEscape = time.Time{}
-									p.abort()
-									return true
-								}
-								p.lastEscape = time.Now()
-								return true
-							case ui.KeyUp, ui.KeyDown:
-								if p.moveSlash(k) {
-									return true
-								}
-								if p.historyStep(k) {
-									return true
-								}
-							case ui.KeyTab:
-								if p.completeSlash(k) {
-									return true
-								}
-								if p.acceptPrediction(k) {
-									return true
-								}
-							case ui.KeyEnter:
-								if k.Mods&ui.Shift != 0 {
-									return false
-								}
-								if p.completeSlash(k) {
-									return true
-								}
-								text := k.Text()
-								if p.sendText(text) {
-									k.SetText("")
-								}
-								return true
-							}
-							p.schedulePrediction()
-							return false
-						})
+						p.showPrediction(state)
+						p.primaryAction(c, active, aborted)
 					})
-					if prediction != "" {
-						ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-							ui.Text(c, "Tab").FontSize(9).Bold().TextColor(colTertiary)
-							ui.Text(c, prediction).FontSize(11).TextColor(colTertiary).SingleLine()
-						})
-					}
-					p.metaRow(c, meta, active, aborted)
+				})
+				footer := ui.Row(c).FillWidth().Height(30).Gap(5).AlignItems(ui.Center)
+				footer.Children(func() {
+					p.composerFooter(c, meta, active, aborted)
 				})
 			})
 		})
 	})
-
 }
 
-// runningIndicator is the in-composer working state: a pulsing dot and a
-// small travelling highlight, so the user sees progress where they type
-// instead of a separate transcript row.
-func (p *Pane) runningIndicator(c *ui.Context) {
-	row := ui.Row(c).FillWidth().Height(15).Gap(6).AlignItems(ui.Center)
-	row.Children(func() {
-		phase := row.Loop("chat-running", 1500*time.Millisecond, ui.Linear)
-		ui.Box(c).Size(6, 6).Radius(999).Background(colWarning).
-			Opacity(0.35 + 0.65*phase)
-		ui.Text(c, i18n.L("正在运行…")).FontSize(10).TextColor(colTertiary)
-		ui.Spacer(c).Grow(1)
-		ui.Box(c).Width(64).Height(2).Radius(999).Background(colBorderStrong).ClipX().Children(func() {
-			bar := ui.Box(c).Width(18).Height(2).Radius(999).Background(colWarning)
-			bar.TranslatePercent(-100+phase*355, 0)
+// queueStrip shows pending steering and follow-up text. Actions stay disabled
+// until the harness adapter exposes queue editing.
+func (p *Pane) queueStrip(c *ui.Context) {
+	p.mu.Lock()
+	steering := append([]string(nil), p.queueSteering...)
+	followUp := append([]string(nil), p.queueFollowUp...)
+	p.mu.Unlock()
+	if len(steering)+len(followUp) == 0 {
+		return
+	}
+	ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
+		ui.Column(c).WidthPercent(100).MaxWidth(760).Children(func() {
+			ui.Row(c).FillWidth().Gap(5).Wrap().Children(func() {
+				for _, item := range steering {
+					p.queueChip(c, i18n.T("转向", "Steer"), item)
+				}
+				for _, item := range followUp {
+					p.queueChip(c, i18n.T("后续", "Follow-up"), item)
+				}
+			})
 		})
 	})
 }
 
-// composerGrip is the top handle: dragging changes the input height, a
-// double click resets it, and Up/Down step it while focused.
+func (p *Pane) queueChip(c *ui.Context, label, text string) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return
+	}
+	ui.Row(c).Gap(4).Padding(2, 6).Radius(5).Background(colRaised).
+		Border(1, colBorder).Children(func() {
+		ui.Text(c, label+" · "+firstLine(text)).FontSize(9.5).
+			TextColor(colTertiary).SingleLine()
+	})
+}
+
+// composerGrip is an invisible top edge: dragging changes the input height,
+// a double click resets it, and Up/Down step it while focused. The visible
+// handle bar is gone so the input reads as one surface.
 func (p *Pane) composerGrip(c *ui.Context) {
-	handle := ui.ButtonBase(c).FillWidth().Height(10).
+	handle := ui.ButtonBase(c).FillWidth().Height(4).
 		AlignItems(ui.Center).Justify(ui.Center).
 		Cursor(ui.CursorResizeRow).Label("Resize composer")
-	handle.Children(func() {
-		ui.Box(c).Width(38).Height(3).Radius(2).Background(colTertiary).Opacity(0.5)
-	})
 	if _, dy, ok := handle.Dragged(); ok && dy != 0 {
 		p.setComposerHeight(p.composerHeight() - dy)
 		c.Invalidate()
@@ -197,73 +127,6 @@ func (p *Pane) attach(c *ui.Context) {
 	if b.Clicked() {
 		p.attachFile()
 	}
-}
-
-func (p *Pane) metaRow(c *ui.Context, meta Meta, active, aborted bool) {
-	ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-		p.attach(c)
-		ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-			ui.Icon(c, shell.Glyph("folder")).Size(11, 11).TextColor(colTertiary)
-			ui.Text(c, folderLabel(meta.Folder)).FontSize(10.5).TextColor(colSecondary)
-		})
-		ui.Text(c, "·").FontSize(10.5).TextColor(colTertiary)
-		ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-			ui.Icon(c, shell.Glyph("branch")).Size(11, 11).TextColor(colTertiary)
-			ui.Text(c, branchLabel(meta.Branch)).FontSize(10.5).TextColor(colTertiary)
-		})
-		ui.Spacer(c).Grow(1)
-		p.todoButton(c)
-		model := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(5).
-			AlignItems(ui.Center).Label("Model")
-		model.Children(func() {
-			ui.Text(c, modelLabel(meta.Model)).FontSize(10.5).TextColor(colSecondary)
-		})
-		if model.Clicked() {
-			p.refreshMeta()
-			p.modelDraft = meta.Model
-			p.modelOpen = true
-			c.Invalidate()
-		}
-		p.modelPopover(c, model, meta.Model)
-		ui.Text(c, "·").FontSize(10.5).TextColor(colTertiary)
-		thinking := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(5).
-			AlignItems(ui.Center).Label("Thinking level")
-		thinking.Children(func() {
-			ui.Text(c, thinkingLabel(meta.Thinking)).FontSize(10.5).TextColor(colSecondary)
-		})
-		if thinking.Clicked() {
-			p.cycleThinking(meta.Thinking)
-		}
-		ui.Text(c, "·").FontSize(10.5).TextColor(colTertiary)
-		if meta.Harness != "pi" {
-			permission := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(5).
-				AlignItems(ui.Center).Label("Permission mode")
-			permission.Children(func() {
-				ui.Text(c, approvalModeLabel(meta.ApprovalMode)).FontSize(10.5).TextColor(colSecondary)
-			})
-			permission.Menu(func(m *ui.Menu) {
-				for _, option := range approvalModeOptions() {
-					if m.Item(option.label).Chosen() {
-						p.setApproval(option.value)
-					}
-				}
-			})
-			ui.Text(c, "·").FontSize(10.5).TextColor(colTertiary)
-		}
-		ui.Text(c, contextLabel(meta.ContextTokens, meta.ContextWindow, meta.ContextPercent)).
-			FontSize(10.5).TextColor(colTertiary)
-		mic := ui.ButtonBase(c).Size(26, 26).Radius(999).
-			AlignItems(ui.Center).Justify(ui.Center).Label("Dictate")
-		mic.Children(func() {
-			ui.Icon(c, shell.Glyph("mic")).Size(13, 13).TextColor(colTertiary)
-		})
-		mic.Disabled(true)
-		if active {
-			stopButton(c, aborted, func() { p.abort() })
-		} else {
-			sendButton(c, func() { p.sendText(p.prompt) })
-		}
-	})
 }
 
 func sendButton(c *ui.Context, onClick func()) {
@@ -314,20 +177,134 @@ func modelLabel(s string) string {
 	return s
 }
 
-func approvalModeOptions() []struct{ label, value string } {
-	return []struct{ label, value string }{
-		{i18n.L("每次询问"), "always-ask"},
-		{i18n.L("每次询问 + 记住"), "always-ask-cached"},
-		{i18n.L("读写自动"), "write"},
-		{i18n.L("完全访问"), "yolo"},
-	}
+type approvalOption struct {
+	label  string
+	detail string
+	value  string
 }
 
-func approvalModeLabel(mode string) string {
-	for _, option := range approvalModeOptions() {
+// permissionControl keeps the current policy visible beside the composer.
+// It uses the same chip vocabulary as Tree, Goal, and Compact instead of a
+// bare label, so a security setting reads as a control rather than metadata.
+func (p *Pane) permissionControl(c *ui.Context, meta Meta) {
+	p.mu.Lock()
+	open := p.permissionOpen
+	p.mu.Unlock()
+	label := approvalModeLabel(meta.Harness, meta.ApprovalMode)
+	b := ui.ButtonBase(c).Height(24).Padding(0, 5).Radius(6).
+		AlignItems(ui.Center).Gap(4).Label("Permission mode")
+	if open {
+		b.Background(colHover)
+	} else if b.Hovered() {
+		b.Background(colHover)
+	}
+	b.Children(func() {
+		ui.Icon(c, shell.Glyph("shield")).Size(10, 10).
+			TextColor(approvalModeColor(meta.ApprovalMode))
+		ui.Text(c, label).FontSize(10.5).TextColor(colSecondary).SingleLine()
+	})
+	if b.Clicked() {
+		p.mu.Lock()
+		p.permissionOpen = !p.permissionOpen
+		p.mu.Unlock()
+		c.Invalidate()
+	}
+	p.permissionPopover(c, b, meta)
+}
+
+func (p *Pane) permissionPopover(c *ui.Context, anchor ui.Element, meta Meta) {
+	ui.PopoverBase(c, anchor, &p.permissionOpen, func(panel ui.Element) {
+		panel.Width(304).AttachTo(anchor, ui.AnchorTopEnd, ui.AnchorBottomEnd).
+			Margin(0, 0, 6, 0).Padding(9).Gap(2).Radius(12).
+			Background(colRaised).Border(1, colBorderStrong)
+		panel.Children(func() {
+			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).
+				Padding(2, 4, 6, 4).Children(func() {
+				ui.Icon(c, shell.Glyph("shield")).Size(12, 12).
+					TextColor(colTertiary)
+				ui.Text(c, i18n.T("权限模式", "Permission mode")).FontSize(11).
+					Bold().TextColor(colText)
+				ui.Spacer(c).Grow(1)
+				ui.Text(c, approvalModeLabel(meta.Harness, meta.ApprovalMode)).
+					FontSize(9.5).TextColor(colTertiary)
+			})
+			current := approvalModeKey(meta.Harness, meta.ApprovalMode)
+			for _, option := range approvalModeOptions(meta.Harness) {
+				selected := option.value == current
+				row := ui.ButtonBase(c).FillWidth().Padding(6, 7).Radius(7).
+					AlignItems(ui.Start).Gap(8).Label(option.label)
+				if selected {
+					row.Background(colSelected)
+				}
+				row.Children(func() {
+					dot := colBorderStrong
+					if selected {
+						dot = colPrime
+					}
+					ui.Box(c).Size(6, 6).Radius(999).Background(dot).
+						Margin(5, 0, 0, 0)
+					ui.Column(c).Gap(1).Children(func() {
+						ui.Text(c, option.label).FontSize(11).
+							TextColor(colText).SingleLine()
+						ui.Text(c, option.detail).FontSize(9.5).
+							TextColor(colTertiary)
+					})
+				})
+				if row.Clicked() {
+					p.mu.Lock()
+					p.permissionOpen = false
+					p.mu.Unlock()
+					if !selected {
+						p.setApproval(option.value)
+					}
+					c.Invalidate()
+				}
+			}
+			ui.Text(c, i18n.T("切换权限会重启当前会话。", "Changing permission restarts this session.")).
+				FontSize(9).TextColor(colTertiary).Padding(4, 4, 2, 4)
+		})
+	})
+}
+
+// approvalModeOptions lists only policies the harness can actually honor.
+// Pi has no cached-approval primitive, so offering "记住" there would lie.
+func approvalModeOptions(harness string) []approvalOption {
+	options := []approvalOption{
+		{label: i18n.L("每次询问"), detail: i18n.L("每个工具调用都确认"), value: "always-ask"},
+		{label: i18n.L("每次询问 + 记住"), detail: i18n.L("本会话记住同类调用"), value: "always-ask-cached"},
+		{label: i18n.L("读写自动"), detail: i18n.L("编辑自动，其他调用确认"), value: "write"},
+		{label: i18n.L("完全访问"), detail: i18n.L("不再确认，谨慎使用"), value: "yolo"},
+	}
+	if harness != "pi" {
+		return options
+	}
+	return []approvalOption{options[0], options[2], options[3]}
+}
+
+func approvalModeKey(harness, mode string) string {
+	if harness == "pi" && mode == "always-ask-cached" {
+		return "always-ask"
+	}
+	return mode
+}
+
+func approvalModeLabel(harness, mode string) string {
+	mode = approvalModeKey(harness, mode)
+	for _, option := range approvalModeOptions(harness) {
 		if option.value == mode {
 			return option.label
 		}
 	}
 	return i18n.L("每次询问")
+}
+
+func approvalModeColor(mode string) ui.Color {
+	switch mode {
+	case "write":
+		return colWarning
+	case "yolo":
+		return colDanger
+	default:
+		return colTertiary
+	}
 }

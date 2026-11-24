@@ -1,0 +1,8 @@
+{
+  "id": "navigate",
+  "type": "session.navigate",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "entryId": "entry-10",
+  "summarize": true
+}

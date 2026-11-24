@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-auth-accounts.json",
+  "title": "CommandAuthAccounts",
+  "description": "List stored credentials for a provider.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "providerId"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "type": { "type": "string", "enum": ["auth.accounts"], "x-enum-varnames": ["CommandTypeAuthAccounts"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "providerId": { "type": "string", "minLength": 1 }
+  }
+}

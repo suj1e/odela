@@ -40,6 +40,9 @@
     "state": {
       "$ref": "session-state.json"
     },
+    "capabilities": {
+      "$ref": "harness-capabilities.json"
+    },
     "subagents": {
       "type": "array",
       "description": "Live child agents; absent on old snapshots.",

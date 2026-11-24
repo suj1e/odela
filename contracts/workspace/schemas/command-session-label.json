@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-session-label.json",
+  "title": "CommandSessionLabel",
+  "description": "Set or clear a session tree entry label.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "entryId"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "type": { "type": "string", "enum": ["session.label"], "x-enum-varnames": ["CommandTypeSessionLabel"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "entryId": { "type": "string", "minLength": 1 },
+    "label": { "type": "string" }
+  }
+}

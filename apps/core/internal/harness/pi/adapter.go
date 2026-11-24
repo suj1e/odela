@@ -16,9 +16,15 @@ import (
 type Config struct {
 	// Binary is the Pi executable. Defaults to "pi".
 	Binary string
-	// SessionDir maps to Pi's --session-dir. Empty leaves Pi's default.
+	// SessionDir maps to Pi's --session-dir. Empty leaves Pi's default. The
+	// generated permission extension is written to its parent directory.
 	SessionDir string
-	// Args are appended last for local experiments and smoke tests.
+	// Environment overlays the host environment for the Pi process. Adapter
+	// owned variables (the permission runtime mode) are written last.
+	Environment map[string]string
+	// Args are appended for local experiments. Reserved flags that would
+	// replace the adapter's session, model, mode or permission extension are
+	// rejected by Spawn.
 	Args []string
 }
 
@@ -38,7 +44,13 @@ func New(config Config) *Adapter {
 // ID returns the Pi harness identifier.
 func (a *Adapter) ID() protocol.HarnessId { return protocol.HarnessIdPi }
 
-// Capabilities declares what the Pi adapter supports.
+// Capabilities declares what the Pi adapter supports. Pi 1.6.0 RPC exposes
+// select/confirm/input/editor dialogs, a get_commands catalog, a
+// get_available_models catalog, steering/follow-up prompts plus clear_queue,
+// and manual compaction, but has no ask/form dialog, no localized command
+// output stream, and no per-message queue editing: queue.remove and
+// queue.promote remain unsupported and Send rejects them with
+// ErrUnsupportedCommand.
 func (a *Adapter) Capabilities() harness.Capabilities {
 	return harness.Capabilities{
 		UI: []protocol.UiRequestMethod{
@@ -46,11 +58,28 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 			protocol.UiMethodConfirm,
 			protocol.UiMethodInput,
 			protocol.UiMethodEditor,
-			protocol.UiMethodAsk,
 		},
-		HostTools: false,
+		Commands:      true,
+		CommandOutput: false,
+		// Queue is true for the supported subset only: steer/follow-up
+		// prompts, queue_update and clear_queue. remove/promote stay rejected.
+		Queue:       true,
+		ModelPicker: true,
+		// Pi 1.6.0 exposes get_entries/get_tree and fork/clone, but no RPC
+		// branch navigation or label mutation, so only these read/derive
+		// operations are advertised.
+		SessionTree: true,
+		Fork:        true,
+		Compaction:  true,
+		Branch:      false,
+		HostTools:   false,
+		// Pi subagent state is observed (sync tool results and the async
+		// pi-subagents widget) and emitted as subagent.updated, but stays
+		// unadvertised: the desktop pane always offers a child transcript,
+		// and pi-subagents provides neither a session file nor a Pi RPC
+		// transcript read. Advertising would promise a transcript this
+		// adapter cannot serve. Observation remains renderable as rows.
 		Subagents: false,
-		Fork:      false,
 		Resume:    true,
 	}
 }
@@ -58,7 +87,12 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 // Spawn starts `pi --mode rpc`. Pi has no ready frame, so Spawn returns only
 // after a get_state round trip proves the process is usable.
 func (a *Adapter) Spawn(ctx context.Context, input harness.SpawnInput) (harness.Process, error) {
-	command := exec.CommandContext(ctx, a.config.Binary, a.args(input)...)
+	launch, err := a.launch(input)
+	if err != nil {
+		return nil, err
+	}
+	command := exec.CommandContext(ctx, a.config.Binary, launch.args...)
+	command.Env = launch.env
 	harness.HideConsole(command)
 	if input.Cwd != "" {
 		command.Dir = input.Cwd
@@ -92,22 +126,6 @@ func (a *Adapter) ReadTranscript(ctx context.Context, record protocol.Session) (
 		return nil, nil
 	}
 	return readTranscript(ctx, *record.NativeSessionFile, record.Id)
-}
-
-// args builds the Pi command line. The working directory is the process cwd;
-// resume passes the native session file through untouched.
-func (a *Adapter) args(input harness.SpawnInput) []string {
-	args := []string{"--mode", "rpc"}
-	if a.config.SessionDir != "" {
-		args = append(args, "--session-dir", a.config.SessionDir)
-	}
-	if input.Model != "" {
-		args = append(args, "--model", input.Model)
-	}
-	if input.SessionFile != "" {
-		args = append(args, "--session", input.SessionFile)
-	}
-	return append(args, a.config.Args...)
 }
 
 func tail(value string, limit int) string {

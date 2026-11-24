@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/auth-account.json",
+  "title": "AuthAccount",
+  "description": "A stored credential that can be removed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["credentialId", "provider", "label", "detail", "type", "active"],
+  "properties": {
+    "credentialId": { "type": "integer", "minimum": 0 },
+    "provider": { "type": "string" },
+    "label": { "type": "string" },
+    "detail": { "type": "string" },
+    "type": {
+      "type": "string",
+      "enum": ["api_key", "oauth"],
+      "x-enum-varnames": ["AuthAccountTypeApiKey", "AuthAccountTypeOauth"]
+    },
+    "active": { "type": "boolean" }
+  }
+}

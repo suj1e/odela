@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-btw-history.json",
+  "title": "CommandBtwHistory",
+  "description": "List this session's side-question history.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "type": { "type": "string", "enum": ["btw.history"], "x-enum-varnames": ["CommandTypeBtwHistory"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "sessionId": { "type": "string", "minLength": 1 }
+  }
+}

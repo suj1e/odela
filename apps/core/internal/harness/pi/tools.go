@@ -32,7 +32,7 @@ func (p *Process) handleToolUpdate(frame *wireFrame) {
 		tool.StartedAt = p.now().UTC()
 	}
 	tool.Status = protocol.ToolStatusRunning
-	if partial := decodeObject(frame.PartialResult); partial != nil {
+	if partial := normalizeToolPayload(frame.PartialResult); partial != nil {
 		tool.PartialResult = partial
 	}
 	p.toolIDs[frame.ToolCallId] = tool
@@ -53,15 +53,22 @@ func (p *Process) handleToolEnd(frame *wireFrame) {
 		tool.StartedAt = p.now().UTC()
 	}
 	delete(p.toolIDs, frame.ToolCallId)
+	var failureText string
+	if frame.IsError {
+		// Extract the real failure text before the size bound replaces an
+		// oversized payload with a truncation note.
+		failureText = toolErrorText(decodeObject(frame.Result), frame)
+	}
+	result := normalizeToolPayload(frame.Result)
 	tool.Status = protocol.ToolStatusCompleted
 	switch {
 	case p.aborting || p.lastStop == "aborted":
 		tool.Status = protocol.ToolStatusCancelled
 	case frame.IsError:
 		tool.Status = protocol.ToolStatusFailed
-		tool.Error = p.workspaceError(protocol.ErrorCodeInternal, "tool call failed", false)
+		tool.Error = p.workspaceError(protocol.ErrorCodeInternal, failureText, false)
 	}
-	if result := decodeObject(frame.Result); result != nil {
+	if result != nil {
 		tool.Result = result
 	}
 	completed := p.now().UTC()
@@ -72,6 +79,12 @@ func (p *Process) handleToolEnd(frame *wireFrame) {
 		Tool:            tool,
 		Type:            protocol.EventTypeToolCompleted,
 	})
+	// Pi's subagent extension reports finished children inline on the tool
+	// result. This is observation only: no wait/close/fork controls and no
+	// child transcript handle.
+	if frame.ToolName == "subagent" && len(frame.Result) > 0 {
+		p.observeSyncSubagents(frame.ToolCallId, frame.Result)
+	}
 }
 
 func (p *Process) toolFromFrame(frame *wireFrame, status protocol.ToolStatus) protocol.Tool {

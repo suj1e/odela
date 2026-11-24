@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/event-session-updated.json",
+  "title": "EventSessionUpdated",
+  "description": "A live harness changed session metadata or model configuration.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["session.updated"],
+      "x-enum-varnames": ["EventTypeSessionUpdated"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "thinkingLevel": {
+      "type": "string"
+    }
+  }
+}

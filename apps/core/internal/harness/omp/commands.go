@@ -78,27 +78,80 @@ func (p *Process) Send(ctx context.Context, cmd protocol.Command) error {
 		}); err != nil {
 			return err
 		}
+		p.mu.Lock()
+		p.configuredThinking = string(value.Level)
+		p.mu.Unlock()
 		p.rememberThinking(string(value.Level))
 		return nil
+	case string(protocol.CommandTypeQueueRemove):
+		value, err := cmd.AsCommandQueueRemove()
+		if err != nil {
+			return err
+		}
+		return p.sendQueueRemove(value)
+	case string(protocol.CommandTypeQueuePromote):
+		value, err := cmd.AsCommandQueuePromote()
+		if err != nil {
+			return err
+		}
+		return p.sendQueuePromote(value)
+	case string(protocol.CommandTypeBtwAsk):
+		value, err := cmd.AsCommandBtwAsk()
+		if err != nil {
+			return err
+		}
+		return p.sendBtwAsk(value)
+	case string(protocol.CommandTypeBtwCancel):
+		value, err := cmd.AsCommandBtwCancel()
+		if err != nil {
+			return err
+		}
+		return p.sendBtwCancel(value)
+	case string(protocol.CommandTypeBtwHistory):
+		value, err := cmd.AsCommandBtwHistory()
+		if err != nil {
+			return err
+		}
+		return p.sendBtwHistory(value)
+	case string(protocol.CommandTypeGoal):
+		value, err := cmd.AsCommandGoal()
+		if err != nil {
+			return err
+		}
+		return p.sendGoal(value)
 	default:
 		return fmt.Errorf("%w: %s", ErrUnsupportedCommand, disc)
 	}
 }
 
 func (p *Process) sendPrompt(cmd protocol.CommandPrompt) error {
-	p.mu.Lock()
-	p.turnCount++
-	p.turnID = fmt.Sprintf("turn-%s-%d", p.runID, p.turnCount)
-	p.promptID = cmd.Id
-	p.turnStarted = false
-	p.turnSettled = false
-	p.aborting = false
-	p.settleEmitted = false
-	p.lastStatus = ""
-	p.lastResultID = ""
-	p.pending = make(map[string]protocol.UiRequest)
-	p.mu.Unlock()
 	out := outPrompt{Type: "prompt", Id: cmd.Id, Message: cmd.Text}
+	if cmd.StreamingBehavior != nil {
+		// A streaming prompt joins the active run instead of starting a
+		// turn; leaving the active prompt/turn state untouched keeps
+		// turn_started and prompt_result correlation on the original turn.
+		behavior := string(*cmd.StreamingBehavior)
+		switch behavior {
+		case string(protocol.PromptStreamingBehaviorSteer),
+			string(protocol.PromptStreamingBehaviorFollowUp):
+		default:
+			return fmt.Errorf("omp: unsupported streamingBehavior %q", behavior)
+		}
+		out.StreamingBehavior = &behavior
+	} else {
+		p.mu.Lock()
+		p.turnCount++
+		p.turnID = fmt.Sprintf("turn-%s-%d", p.runID, p.turnCount)
+		p.promptID = cmd.Id
+		p.turnStarted = false
+		p.turnSettled = false
+		p.aborting = false
+		p.settleEmitted = false
+		p.lastStatus = ""
+		p.lastResultID = ""
+		p.pending = make(map[string]protocol.UiRequest)
+		p.mu.Unlock()
+	}
 	if cmd.Images != nil {
 		for _, image := range *cmd.Images {
 			out.Images = append(out.Images, outPromptImage{
@@ -107,6 +160,21 @@ func (p *Process) sendPrompt(cmd protocol.CommandPrompt) error {
 		}
 	}
 	return p.write(out)
+}
+
+func (p *Process) sendQueueRemove(cmd protocol.CommandQueueRemove) error {
+	if !cmd.Queue.Valid() {
+		return fmt.Errorf("omp: unsupported queue %q", cmd.Queue)
+	}
+	return p.write(outRemoveQueuedMessage{
+		Type: "remove_queued_message", Id: cmd.Id, Message: cmd.Message, Queue: string(cmd.Queue),
+	})
+}
+
+func (p *Process) sendQueuePromote(cmd protocol.CommandQueuePromote) error {
+	return p.write(outPromoteQueuedMessage{
+		Type: "promote_queued_message", Id: cmd.Id, Message: cmd.Message,
+	})
 }
 
 func (p *Process) sendAbort(cmd protocol.CommandAbort) error {

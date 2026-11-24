@@ -8,8 +8,6 @@ import (
 // maps agent_settled to session.settled.
 func (p *Process) handleSettled(frame *wireFrame) {
 	p.mu.Lock()
-	defer p.mu.Unlock()
-
 	status := protocol.TurnStatusCompleted
 	reason := protocol.SettleReasonIdle
 	switch {
@@ -45,25 +43,9 @@ func (p *Process) handleSettled(frame *wireFrame) {
 	p.turnSettled = true
 	p.aborting = false
 	p.assistantID = ""
-}
-
-// settleFailedTurn closes a turn Pi never started because it rejected prompt.
-func (p *Process) settleFailedTurn(message string) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if !p.turnActive || p.turnSettled {
-		return
-	}
-	settled := protocol.EventTurnSettled{
-		ProtocolVersion: protocol.V1,
-		SessionId:       p.sessionID,
-		TurnId:          p.turnID,
-		Status:          protocol.TurnStatusFailed,
-		Error:           p.workspaceError(protocol.ErrorCodeInternal, message, false),
-		Type:            protocol.EventTypeTurnSettled,
-	}
-	p.emit(settled)
-	p.turnSettled = true
+	p.mu.Unlock()
+	// Message counts and context usage changed with the run.
+	p.refreshState()
 }
 
 func (p *Process) errorMessage() string {

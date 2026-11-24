@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/btw-record.json",
+  "title": "BtwRecord",
+  "description": "One side-question topic and its latest answer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "question", "answer", "status", "createdAt", "updatedAt"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "question": { "type": "string" },
+    "answer": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["running", "complete", "cancelled", "error", "interrupted"],
+      "x-enum-varnames": [
+        "BtwStatusRunning",
+        "BtwStatusComplete",
+        "BtwStatusCancelled",
+        "BtwStatusError",
+        "BtwStatusInterrupted"
+      ]
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "leafId": { "type": "string" },
+    "error": { "type": "string" }
+  }
+}

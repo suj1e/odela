@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-session-navigate.json",
+  "title": "CommandSessionNavigate",
+  "description": "Move the session leaf, optionally summarizing the abandoned branch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "entryId"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "type": { "type": "string", "enum": ["session.navigate"], "x-enum-varnames": ["CommandTypeSessionNavigate"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "entryId": { "type": "string", "minLength": 1 },
+    "summarize": { "type": "boolean" },
+    "customInstructions": { "type": "string" }
+  }
+}

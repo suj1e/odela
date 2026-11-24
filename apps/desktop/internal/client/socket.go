@@ -29,6 +29,7 @@ type SocketClient struct {
 	status    CoreStatus
 	sessionID string
 	pending   map[string]chan protocol.Response
+	observers []func(protocol.Event)
 	nextID    atomic.Int64
 	closeOnce sync.Once
 }
@@ -364,11 +365,32 @@ func (c *SocketClient) dispatch(line []byte) {
 		if err := json.Unmarshal(line, &event); err != nil {
 			return
 		}
+		c.notifyObservers(event)
 		select {
 		case c.events <- event:
 		default:
 			// Drop while the UI is behind; reconnect's snapshot repairs it.
 		}
+	}
+}
+
+// ObserveEvents registers a read-only observer. Observers run on the reader
+// goroutine before the event reaches the chat channel, so they must not block.
+func (c *SocketClient) ObserveEvents(fn func(protocol.Event)) {
+	if fn == nil {
+		return
+	}
+	c.mu.Lock()
+	c.observers = append(c.observers, fn)
+	c.mu.Unlock()
+}
+
+func (c *SocketClient) notifyObservers(event protocol.Event) {
+	c.mu.Lock()
+	observers := append([]func(protocol.Event){}, c.observers...)
+	c.mu.Unlock()
+	for _, observe := range observers {
+		observe(event)
 	}
 }
 

@@ -12,8 +12,9 @@
 
 ## UI 形态
 
-- shell、chat、sidebar、dock、settings、onboarding 全部用原生 UI。
-- 布局与视觉以 `.prototypes/desktop` 为准：40px top bar、可折叠 sidebar、chat 画布、右侧 pane dock；原型只作参考，不嵌入产品。
+- shell、chat、sidebar、右栏、settings、onboarding 全部用原生 UI。
+- 右栏是四向 docking 的单面板 tabs：`Files`、`Browser`、`Terminal`、`Subagents` 以实例标题显示；`+` 添加，关闭只隐藏 pane，支持最大化、左右上下移动、宽度拖拽和 Files/Terminal/Subagents 弹窗。布局标准见 [design/ui-standard.md](../design/ui-standard.md)。
+- 布局与视觉以当前原生实现和该标准为准。
 - sidebar 管理 spaces：每个 space 绑定 folder、harness 与 session；Add space 用原生目录选择；切换 space 同步 chat session 与 files/terminal root；inline rename 持久化。
 - browser pane 用 `Window.NewWebView` 创建，`ui.WebView` 显示；每个标签页一个 WebView，只显示当前页；历史、下载记录存本地 SQLite。按标准浏览器做：多标签、地址栏、前进/后退/刷新、历史、下载、查找、缩放、真实页面交互。页面加载外部 URL 时按 `PageOptions.Untrusted` 处理，不给绑定方法、不继承应用权限。
 - files pane 可编辑保存，使用 `ui/editor` 与 diff 控件；不只是预览。
@@ -23,7 +24,10 @@
 
 性能边界（官方基准，Apple M5）：1,000 个静态标签约 397 µs/帧；3,000 行 `List` 中一行变化约 0.2 ms；50 KB Markdown 约 1.3 ms/帧；流式 Markdown 每帧 16 字节约 0.8 ms。长列表必须用 `List`/`Table`，不要用会构建每一行的 `Scroll`。
 
-- chat 提供 minimap、消息 hover 操作、composer 高度拖拽、审批/停止；model/thinking 切换通过 workspace 命令发到 core。
+- chat 提供 minimap、消息 hover 操作、composer 高度拖拽、审批/停止。
+- composer 分两层：圆角 surface 只放 prompt 和输入内主操作；footer 在外部，左侧权限、附件、麦克风，右侧 model + reasoning。Tree / Goal / Compact / Recap / BTW / Todo 收进聊天头部的 `会话` 菜单；输入框不挂 kebab。
+- composer 的 model + reasoning 控件通过 `model.picker` 读取 harness 的模型目录，再用 `model.set` / `thinking.set` 发到 core；不支持模型目录的 harness 回退为手动输入 model id。
+- composer 的权限控件在 footer 中无边框；点开是带说明的 popover，当前项有选中点，切换提示会重启会话。Pi 只显示其真正支持的逐次询问、读写自动、完全访问，不显示未实现的 cached 审批。
 - OMP 的 `ask` HTML 表单在 chat 内用原生控件渲染：文本、文本域、下拉、单选、复选、隐藏字段；提交以 `ui.response` 的 `data` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录，支持过滤、↑↓ 选择和 Tab/Enter 补全；工具卡片按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体；edit 卡可打开完整 diff 并保存 hunk 结果，todo 卡可打开全局待办 popover。
 - composer 支持拖拽和纸夹附件：图片显示为带 `#1`、`#2` 标号的缩略图，并在输入框插入对应的 `#1` 引用；发送时引用随 prompt、图片以 `images` 发给 harness。非图片附件仍插入本地路径。发送成功后附件和引用清空。
@@ -41,8 +45,8 @@
 
 ## Shell 与内置 panes
 
-- desktop UI = shell + 内置 panes。shell 负责窗口、三栏布局、拆分/最大化、焦点、命令总线、状态存储、pane 生命周期、持久化和错误隔离。
-- 内置 pane：chat、browser、files、terminal；另有 subagents 一个按需显示的 dock pane。宽卡片是左侧 agent 列表、右侧 transcript；窄卡片上下排列。历史或恢复后的子会话按 native `sessionFile` 读取，缺少 transcript 时显示捕获的 task output，读取失败显示原因并可重试。
+- desktop UI = shell + 内置 panes。shell 负责窗口、sidebar + chat + 右栏 tabs/下方面板的布局、焦点、命令总线、状态存储、pane 生命周期、持久化和错误隔离。
+- 内置 pane：chat、browser、files、terminal；另有 subagents 一个按需打开的 tab。右栏不自动抢占：subagents 有内容时只作为可打开的 tab，用户主动打开后保留；有 agent 列表与 transcript 时才展开。历史或恢复后的子会话按 native `sessionFile` 读取，缺少 transcript 时显示捕获的 task output，读取失败显示原因并可重试。
 - pane 之间不互相 import，不直接改别的 pane 状态；通过 shell 的命令总线和 capability 交互。
 - 主题、布局、快捷键、pane 顺序/可见性是普通应用设置；M1 设置页含常规、外观、提醒、本机、更新（MyGo native updater，支持检查与安装签名更新）。
 - 代码落点：`apps/desktop/internal/shell/`、`apps/desktop/internal/panes/{chat,browser,files,terminal}/`。

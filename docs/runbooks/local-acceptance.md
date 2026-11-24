@@ -20,7 +20,7 @@ odela status --json
 
 预期：
 
-- 顶栏、sidebar、chat、右侧 dock 与 `.prototypes/desktop` 结构一致。
+- 顶栏、sidebar、chat、右侧 dock 与当前原生实现一致。
 - `--skills` 返回 28 个命令、`running: true`。
 - `status` 返回 4 个 pane 和当前 session。
 

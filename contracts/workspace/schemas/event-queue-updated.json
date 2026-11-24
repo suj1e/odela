@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/event-queue-updated.json",
+  "title": "EventQueueUpdated",
+  "description": "Displayable steering and follow-up queue text changed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "steering", "followUp"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["queue.updated"],
+      "x-enum-varnames": ["EventTypeQueueUpdated"]
+    },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "steering": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "followUp": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

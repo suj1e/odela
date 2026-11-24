@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-queue-remove.json",
+  "title": "CommandQueueRemove",
+  "description": "Remove the first matching queued user message.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "message", "queue"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "type": { "type": "string", "enum": ["queue.remove"], "x-enum-varnames": ["CommandTypeQueueRemove"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "message": { "type": "string" },
+    "queue": {
+      "type": "string",
+      "enum": ["steering", "followUp"],
+      "x-enum-varnames": ["QueueNameSteering", "QueueNameFollowUp"]
+    }
+  }
+}

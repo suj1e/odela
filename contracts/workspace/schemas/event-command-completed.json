@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/event-command-completed.json",
+  "title": "EventCommandCompleted",
+  "description": "A prompt finished locally without starting an agent turn.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "requestId", "status"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["command.completed"],
+      "x-enum-varnames": ["EventTypeCommandCompleted"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": ["completed", "cancelled", "error"],
+      "x-enum-varnames": [
+        "CommandCompletionStatusCompleted",
+        "CommandCompletionStatusCancelled",
+        "CommandCompletionStatusError"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  }
+}

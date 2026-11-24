@@ -1,94 +1,33 @@
 package chat
 
 import (
+	"context"
 	"encoding/base64"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 )
 
-func TestThinkingChipCyclesAndSends(t *testing.T) {
-	core := &captureClient{}
-	pane := New(core, "session-1")
-	defer pane.Close()
-	pane.SetMeta(Meta{Thinking: "low"})
-	tt := ui.NewTester(pane.View, 900, 700)
-	tt.Frame()
-
-	if err := tt.Click("Thinking level"); err != nil {
-		t.Fatalf("click thinking: %v", err)
-	}
-	resp := thinkingCommand(t, core.last(t))
-	if resp.Level != protocol.ThinkingLevelMedium || resp.SessionId != "session-1" {
-		t.Fatalf("thinking = %+v", resp)
-	}
-	if pane.meta.Thinking != "medium" {
-		t.Fatalf("meta thinking = %q", pane.meta.Thinking)
-	}
-	tt.Frame()
-	if !tt.HasText("Medium") {
-		t.Fatalf("texts %q missing Medium", tt.Texts())
-	}
-	if err := tt.Click("Thinking level"); err != nil {
-		t.Fatalf("click thinking again: %v", err)
-	}
-	if got := thinkingCommand(t, core.last(t)).Level; got != protocol.ThinkingLevelHigh {
-		t.Fatalf("level = %q, want high", got)
-	}
+type predictClient struct {
+	captureClient
+	suffix string
 }
 
-func thinkingCommand(t *testing.T, cmd protocol.Command) protocol.CommandThinkingSet {
-	t.Helper()
-	value, err := cmd.AsCommandThinkingSet()
-	if err != nil {
-		t.Fatalf("not thinking.set: %v", err)
-	}
-	return value
-}
-
-func TestModelChipSetsRealModelID(t *testing.T) {
-	core := &captureClient{}
-	pane := New(core, "session-1")
-	defer pane.Close()
-	pane.SetMeta(Meta{Model: "deepseek-v4"})
-	tt := ui.NewTester(pane.View, 900, 700)
-	tt.Frame()
-	if !tt.HasText("deepseek-v4") {
-		t.Fatalf("texts %q missing snapshot model", tt.Texts())
-	}
-	if err := tt.Click("Model"); err != nil {
-		t.Fatalf("open model: %v", err)
-	}
-	tt.Frame()
-	if !tt.HasText("Model") {
-		t.Fatalf("popover missing: %q", tt.Texts())
-	}
-	pane.modelDraft = "claude-sonnet"
-	if err := tt.Click("设置"); err != nil {
-		t.Fatalf("set model: %v", err)
-	}
-	tt.Frame()
-	value, err := core.last(t).AsCommandModelSet()
-	if err != nil {
-		t.Fatalf("not model.set: %v", err)
-	}
-	if value.Model != "claude-sonnet" || value.SessionId != "session-1" {
-		t.Fatalf("model set = %+v", value)
-	}
-	if pane.meta.Model != "claude-sonnet" {
-		t.Fatalf("meta model = %q", pane.meta.Model)
-	}
+func (c *predictClient) PredictWord(context.Context, string, int) (string, error) {
+	return c.suffix, nil
 }
 
 func TestSlashMenuInsertsCommand(t *testing.T) {
 	pane := New(&captureClient{}, "session-1")
 	defer pane.Close()
 	pane.prompt = "/"
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	for _, cmd := range []string{"/compact", "/resume", "/model", "/skills"} {
 		if !tt.HasText(cmd) {
@@ -108,7 +47,7 @@ func TestAttachInsertsPath(t *testing.T) {
 	pane := New(&captureClient{}, "session-1")
 	defer pane.Close()
 	pane.SetFilePicker(func() (string, error) { return "/tmp/screenshot.png", nil })
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	if err := tt.Click("Attach file"); err != nil {
 		t.Fatalf("attach: %v", err)
@@ -123,8 +62,9 @@ func TestContextChipShowsUsage(t *testing.T) {
 	pane := New(&captureClient{}, "session-1")
 	defer pane.Close()
 	pane.SetMeta(Meta{ContextTokens: 12300, ContextWindow: 128000, ContextPercent: 9.6})
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
+	openMore(t, tt)
 	if !tt.HasText("12.3k / 128.0k · 10%") {
 		t.Fatalf("texts %q missing context usage", tt.Texts())
 	}
@@ -143,7 +83,7 @@ func TestEnterSendsOnceAndClears(t *testing.T) {
 	core := &captureClient{}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	if err := tt.Click("Message"); err != nil {
 		t.Fatalf("focus composer: %v", err)
@@ -166,7 +106,7 @@ func TestShiftEnterDoesNotSend(t *testing.T) {
 	core := &captureClient{}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 	if err := tt.Click("Message"); err != nil {
 		t.Fatalf("focus composer: %v", err)
@@ -186,7 +126,7 @@ func TestClickSendAndEmptyDraft(t *testing.T) {
 	core := &captureClient{}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 900, 700)
+	tt := ui.NewTester(paneHeaderView(pane), 900, 700)
 	tt.Frame()
 
 	pane.prompt = "   "
@@ -214,6 +154,49 @@ func TestClickSendAndEmptyDraft(t *testing.T) {
 	}
 }
 
+func TestPiPermissionOptionsUseNativeModes(t *testing.T) {
+	options := approvalModeOptions("pi")
+	if len(options) != 3 {
+		t.Fatalf("Pi options = %+v, want 3", options)
+	}
+	for _, option := range options {
+		if option.value == "always-ask-cached" {
+			t.Fatal("Pi must not offer cached approvals it cannot honor")
+		}
+	}
+	if got := approvalModeLabel("pi", "always-ask-cached"); got != i18n.L("每次询问") {
+		t.Fatalf("cached Pi label = %q", got)
+	}
+}
+
+func TestPiPermissionPickerSendsChoice(t *testing.T) {
+	core := &captureClient{}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	pane.SetMeta(Meta{Harness: "pi", ApprovalMode: "always-ask"})
+	tt := ui.NewTester(paneHeaderView(pane), 1200, 800)
+	tt.Frame()
+	if !tt.HasText("每次询问") {
+		t.Fatalf("permission label missing: %v", tt.Texts())
+	}
+	if err := tt.Click("Permission mode"); err != nil {
+		t.Fatalf("open permission popover: %v", err)
+	}
+	if tt.HasText("每次询问 + 记住") {
+		t.Fatalf("Pi popover offers cached approvals: %v", tt.Texts())
+	}
+	if err := tt.Click("完全访问"); err != nil {
+		t.Fatalf("choose full access: %v", err)
+	}
+	value, err := core.last(t).AsCommandSessionApproval()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value.Mode != "yolo" {
+		t.Fatalf("approval mode = %q, want yolo", value.Mode)
+	}
+}
+
 func TestPermissionModeCommand(t *testing.T) {
 	core := &captureClient{}
 	pane := New(core, "session-1")
@@ -232,7 +215,7 @@ func TestComposerHistoryAndDoubleEscape(t *testing.T) {
 	core := &captureClient{}
 	pane := New(core, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	tt.Frame()
 	if err := tt.Click("Message"); err != nil {
 		t.Fatalf("focus composer: %v", err)
@@ -268,12 +251,37 @@ func TestComposerHistoryAndDoubleEscape(t *testing.T) {
 	}
 }
 
-func TestLocalPredictionCompletesWord(t *testing.T) {
-	if got := localPrediction("fix the si", []string{"fix the sidebar"}); got != "debar" {
-		t.Fatalf("local prediction = %q", got)
+func TestPredictionGhostTextIsAcceptedInline(t *testing.T) {
+	core := &predictClient{suffix: "debar"}
+	pane := New(core, "session-1")
+	defer pane.Close()
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
+	tt.Frame()
+	if err := tt.Click("Message"); err != nil {
+		t.Fatalf("focus composer: %v", err)
 	}
-	if got := localPrediction("fix the ", []string{"fix the sidebar"}); got != "" {
-		t.Fatalf("prediction after space = %q", got)
+	tt.Type("fix the si")
+	tt.Frame()
+	deadline := time.Now().Add(3 * time.Second)
+	ghost := func() string {
+		pane.mu.Lock()
+		defer pane.mu.Unlock()
+		return pane.composerGhost
+	}
+	for ghost() == "" && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+		tt.Frame()
+	}
+	if got := ghost(); got != "debar" {
+		t.Fatalf("ghost = %q, want debar", got)
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if got := pane.prompt; got != "fix the sidebar" {
+		t.Fatalf("prompt after Tab = %q", got)
+	}
+	if got := pane.composerState.Buffer.String(); got != "fix the sidebar" {
+		t.Fatalf("buffer after Tab = %q", got)
 	}
 }
 
@@ -287,7 +295,7 @@ func TestNativeSlashMenuFiltersAndCompletes(t *testing.T) {
 		{Name: "review", Source: source, Description: &description},
 	}
 	pane.prompt = "/re"
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	if !tt.HasText("/review") || tt.HasText("/compact") {
 		t.Fatalf("native slash menu texts = %q", tt.Texts())
 	}
@@ -307,7 +315,7 @@ func TestSlashMenuArrowMovesSelection(t *testing.T) {
 	defer pane.Close()
 	pane.commands = []protocol.SlashCommand{{Name: "one", Source: "x"}, {Name: "two", Source: "x"}}
 	pane.prompt = "/"
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	if err := tt.Click("Message"); err != nil {
 		t.Fatalf("focus composer: %v", err)
 	}
@@ -334,7 +342,7 @@ func TestHarnessWelcomeIdentities(t *testing.T) {
 		pane.commands = []protocol.SlashCommand{{Name: "compact", Source: "builtin"}}
 		pane.mu.Unlock()
 		pane.SetMeta(Meta{Harness: tc.harness})
-		tt := ui.NewTester(pane.View, 800, 600)
+		tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 		for _, want := range tc.want {
 			if !tt.HasText(want) {
 				t.Fatalf("%s welcome texts %q missing %q", tc.harness, tt.Texts(), want)
@@ -347,7 +355,7 @@ func TestHarnessWelcomeIdentities(t *testing.T) {
 func TestComposerAcceptsDroppedFiles(t *testing.T) {
 	pane := New(quietClient{}, "session-1")
 	defer pane.Close()
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	rect, ok := tt.Find("Message")
 	if !ok {
 		t.Fatal("composer not found")
@@ -383,7 +391,7 @@ func TestComposerPreviewsImageAttachments(t *testing.T) {
 	if images != 1 || prompt != "#1" {
 		t.Fatalf("images=%d prompt=%q", images, prompt)
 	}
-	tt := ui.NewTester(pane.View, 800, 600)
+	tt := ui.NewTester(paneHeaderView(pane), 800, 600)
 	if !tt.HasText("#1") {
 		t.Fatalf("texts %q missing image chip", tt.Texts())
 	}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-goal.json",
+  "title": "CommandGoal",
+  "description": "Read or change the session goal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "op"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "type": { "type": "string", "enum": ["goal"], "x-enum-varnames": ["CommandTypeGoal"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "op": {
+      "type": "string",
+      "enum": ["get", "create", "resume", "pause", "drop"],
+      "x-enum-varnames": ["GoalOpGet", "GoalOpCreate", "GoalOpResume", "GoalOpPause", "GoalOpDrop"]
+    },
+    "objective": { "type": "string" },
+    "tokenBudget": { "type": "integer", "minimum": 1 }
+  }
+}

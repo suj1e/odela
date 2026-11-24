@@ -48,6 +48,14 @@ paths:
                 $ref: ./schemas/error.json
 components:
   schemas:
+    AuthProviderResult:
+      $ref: ./schemas/auth-provider.json
+    AuthAccountResult:
+      $ref: ./schemas/auth-account.json
+    SessionEntryResult:
+      $ref: ./schemas/session-entry.json
+    SessionTreeResult:
+      $ref: ./schemas/session-tree.json
     Command:
       title: Command
       description: Discriminated workspace command union.
@@ -64,7 +72,26 @@ components:
         - $ref: ./schemas/command-ui-response.json
         - $ref: ./schemas/command-subagent-messages.json
         - $ref: ./schemas/command-model-set.json
+        - $ref: ./schemas/command-model-picker.json
         - $ref: ./schemas/command-thinking-set.json
+        - $ref: ./schemas/command-queue-remove.json
+        - $ref: ./schemas/command-queue-promote.json
+        - $ref: ./schemas/command-queue-clear.json
+        - $ref: ./schemas/command-btw-ask.json
+        - $ref: ./schemas/command-btw-cancel.json
+        - $ref: ./schemas/command-btw-history.json
+        - $ref: ./schemas/command-goal.json
+        - $ref: ./schemas/command-auth-providers.json
+        - $ref: ./schemas/command-auth-login.json
+        - $ref: ./schemas/command-auth-accounts.json
+        - $ref: ./schemas/command-auth-logout.json
+        - $ref: ./schemas/command-session-entries.json
+        - $ref: ./schemas/command-session-tree.json
+        - $ref: ./schemas/command-session-branch.json
+        - $ref: ./schemas/command-session-fork.json
+        - $ref: ./schemas/command-session-navigate.json
+        - $ref: ./schemas/command-session-label.json
+        - $ref: ./schemas/command-session-compact.json
       discriminator:
         propertyName: type
         mapping:
@@ -80,7 +107,26 @@ components:
           ui.response: ./schemas/command-ui-response.json
           subagent.messages: ./schemas/command-subagent-messages.json
           model.set: ./schemas/command-model-set.json
+          model.picker: ./schemas/command-model-picker.json
           thinking.set: ./schemas/command-thinking-set.json
+          queue.remove: ./schemas/command-queue-remove.json
+          queue.promote: ./schemas/command-queue-promote.json
+          queue.clear: ./schemas/command-queue-clear.json
+          btw.ask: ./schemas/command-btw-ask.json
+          btw.cancel: ./schemas/command-btw-cancel.json
+          btw.history: ./schemas/command-btw-history.json
+          goal: ./schemas/command-goal.json
+          auth.providers: ./schemas/command-auth-providers.json
+          auth.login: ./schemas/command-auth-login.json
+          auth.accounts: ./schemas/command-auth-accounts.json
+          auth.logout: ./schemas/command-auth-logout.json
+          session.entries: ./schemas/command-session-entries.json
+          session.tree: ./schemas/command-session-tree.json
+          session.branch: ./schemas/command-session-branch.json
+          session.fork: ./schemas/command-session-fork.json
+          session.navigate: ./schemas/command-session-navigate.json
+          session.label: ./schemas/command-session-label.json
+          session.compact: ./schemas/command-session-compact.json
     Event:
       title: Event
       description: Discriminated workspace event union, ordered by `seq`.
@@ -97,6 +143,13 @@ components:
         - $ref: ./schemas/event-ui-resolved.json
         - $ref: ./schemas/event-subagent-updated.json
         - $ref: ./schemas/event-commands-updated.json
+        - $ref: ./schemas/event-command-output.json
+        - $ref: ./schemas/event-command-completed.json
+        - $ref: ./schemas/event-session-updated.json
+        - $ref: ./schemas/event-queue-updated.json
+        - $ref: ./schemas/event-btw-record.json
+        - $ref: ./schemas/event-btw-delta.json
+        - $ref: ./schemas/event-goal-updated.json
         - $ref: ./schemas/event-session-settled.json
         - $ref: ./schemas/event-error.json
       discriminator:
@@ -114,5 +167,12 @@ components:
           ui.resolved: ./schemas/event-ui-resolved.json
           subagent.updated: ./schemas/event-subagent-updated.json
           commands.updated: ./schemas/event-commands-updated.json
+          command.output: ./schemas/event-command-output.json
+          command.completed: ./schemas/event-command-completed.json
+          session.updated: ./schemas/event-session-updated.json
+          queue.updated: ./schemas/event-queue-updated.json
+          btw.record: ./schemas/event-btw-record.json
+          btw.delta: ./schemas/event-btw-delta.json
+          goal.updated: ./schemas/event-goal-updated.json
           session.settled: ./schemas/event-session-settled.json
           error: ./schemas/event-error.json

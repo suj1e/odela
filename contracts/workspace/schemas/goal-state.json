@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/goal-state.json",
+  "title": "GoalState",
+  "description": "Session goal mode and its current goal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["enabled", "mode", "goal"],
+  "properties": {
+    "enabled": { "type": "boolean" },
+    "mode": {
+      "type": "string",
+      "enum": ["active", "exiting"],
+      "x-enum-varnames": ["GoalModeActive", "GoalModeExiting"]
+    },
+    "reason": { "type": "string", "enum": ["completed"], "x-enum-varnames": ["GoalModeReasonCompleted"] },
+    "goal": {
+      "anyOf": [
+        { "$ref": "goal.json" },
+        { "type": "null" }
+      ]
+    }
+  }
+}

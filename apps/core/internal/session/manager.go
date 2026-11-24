@@ -230,84 +230,6 @@ func (m *Manager) List(cwd *string) []protocol.Session {
 	return records
 }
 
-// Prompt delivers a prompt to the session's harness process.
-func (m *Manager) Prompt(ctx context.Context, cmd protocol.CommandPrompt) error {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return err
-	}
-	cmd.Type = protocol.CommandTypePrompt
-	return live.send(ctx, commandOf(cmd))
-}
-
-// Abort cancels the active turn.
-func (m *Manager) Abort(ctx context.Context, cmd protocol.CommandAbort) error {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return err
-	}
-	cmd.Type = protocol.CommandTypeAbort
-	return live.send(ctx, commandOf(cmd))
-}
-
-// Respond answers a pending UI request.
-func (m *Manager) Respond(ctx context.Context, cmd protocol.CommandUiResponse) error {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return err
-	}
-	cmd.Type = protocol.CommandTypeUiResponse
-	return live.send(ctx, commandOf(cmd))
-}
-
-// PredictWord asks the live harness for a next-word suffix.
-func (m *Manager) PredictWord(ctx context.Context, cmd protocol.CommandPredictWord) (string, error) {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return "", err
-	}
-	process := live.processInstance()
-	if process == nil {
-		return "", ErrProcessGone
-	}
-	predictor, ok := process.(harness.WordPredictor)
-	if !ok {
-		return "", fmt.Errorf("session: word prediction unsupported by harness")
-	}
-	return predictor.PredictWord(ctx, cmd.Text, cmd.Cursor)
-}
-
-// SubagentMessages reads one child transcript through the live harness.
-func (m *Manager) SubagentMessages(ctx context.Context, cmd protocol.CommandSubagentMessages) ([]protocol.Message, int, error) {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return nil, 0, err
-	}
-	process := live.processInstance()
-	if process == nil {
-		return nil, 0, ErrProcessGone
-	}
-	reader, ok := process.(harness.SubagentReader)
-	if !ok {
-		return nil, 0, fmt.Errorf("session: subagent transcripts unsupported by harness")
-	}
-	return reader.SubagentMessages(ctx, cmd.SubagentId, derefString(cmd.SessionFile), derefInt(cmd.FromByte))
-}
-
-func derefString(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
-}
-
-func derefInt(value *int) int {
-	if value == nil {
-		return 0
-	}
-	return *value
-}
-
 // Delete stops a session and removes its stored record and transcripts.
 func (m *Manager) Delete(ctx context.Context, sessionID string) error {
 	m.mu.Lock()
@@ -359,54 +281,6 @@ func (m *Manager) SetApproval(ctx context.Context, cmd protocol.CommandSessionAp
 		return err
 	}
 	return nil
-}
-
-// Rename sets a session display title and forwards it to the harness.
-func (m *Manager) Rename(ctx context.Context, cmd protocol.CommandSessionRename) error {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return err
-	}
-	cmd.Type = protocol.CommandTypeSessionRename
-	if err := live.send(ctx, commandOf(cmd)); err != nil {
-		return err
-	}
-	live.mu.Lock()
-	title := cmd.Title
-	live.record.Title = &title
-	record := live.record
-	live.mu.Unlock()
-	live.save(record)
-	return nil
-}
-
-// SetModel records the selected model and forwards it to the harness.
-func (m *Manager) SetModel(ctx context.Context, cmd protocol.CommandModelSet) error {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return err
-	}
-	cmd.Type = protocol.CommandTypeModelSet
-	if err := live.send(ctx, commandOf(cmd)); err != nil {
-		return err
-	}
-	live.mu.Lock()
-	model := cmd.Model
-	live.record.Model = &model
-	record := live.record
-	live.mu.Unlock()
-	live.save(record)
-	return nil
-}
-
-// SetThinking forwards the selected thinking level to the harness.
-func (m *Manager) SetThinking(ctx context.Context, cmd protocol.CommandThinkingSet) error {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return err
-	}
-	cmd.Type = protocol.CommandTypeThinkingSet
-	return live.send(ctx, commandOf(cmd))
 }
 
 func (m *Manager) live(sessionID string) (*liveSession, error) {

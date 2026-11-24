@@ -5,6 +5,7 @@ package terminal
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"sync"
 
 	term "github.com/egoist/mygo/plugins/terminal"
@@ -61,6 +62,14 @@ func (*Pane) Kind() protocol.PaneKind { return protocol.PaneKindTerminal }
 
 // Title implements shell.Pane.
 func (*Pane) Title() string { return i18n.L("终端") }
+
+// TabTitle names the terminal's working directory.
+func (p *Pane) TabTitle() string {
+	if name := filepath.Base(filepath.Clean(p.dir())); name != "" && name != "." {
+		return name
+	}
+	return i18n.L("终端")
+}
 
 // Colors and type from the desktop prototype's terminal token.
 var (

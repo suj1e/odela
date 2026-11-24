@@ -1,0 +1,9 @@
+{
+  "type": "session.updated",
+  "protocolVersion": "1",
+  "seq": 24,
+  "sessionId": "ses_1",
+  "title": "Browser check",
+  "model": "example-model",
+  "thinkingLevel": "low"
+}

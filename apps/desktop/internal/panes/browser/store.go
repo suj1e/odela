@@ -76,7 +76,12 @@ func (s *memoryStore) History(_ context.Context, limit int) ([]protocol.HistoryE
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := append([]protocol.HistoryEntry(nil), s.history...)
-	sort.SliceStable(out, func(i, j int) bool { return out[i].VisitedAt.After(out[j].VisitedAt) })
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].VisitedAt.Equal(out[j].VisitedAt) {
+			return i > j
+		}
+		return out[i].VisitedAt.After(out[j].VisitedAt)
+	})
 	if n := normalizeLimit(limit); len(out) > n {
 		out = out[:n]
 	}

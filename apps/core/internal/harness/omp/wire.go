@@ -39,10 +39,44 @@ type wireFrame struct {
 	Multiple     bool     `json:"multiple"`
 	DefaultValue *string  `json:"defaultValue"`
 	Html         string   `json:"html"`
+	Url          string   `json:"url"`
 	Timeout      int      `json:"timeout"`
 
 	Status         string `json:"status"`
 	SessionSettled bool   `json:"sessionSettled"`
+	AgentInvoked   *bool  `json:"agentInvoked"`
+
+	// Text is the payload of a command_output frame.
+	Text string `json:"text"`
+
+	// Steering and FollowUp carry the queue_update chip text. LiveSteered
+	// counts leading steering entries already sent into the streaming
+	// response; it is not part of the workspace event.
+	Steering    []string `json:"steering"`
+	FollowUp    []string `json:"followUp"`
+	LiveSteered int      `json:"liveSteered"`
+
+	// Record, RecordId and Delta carry side-question frames and responses.
+	Record   json.RawMessage `json:"record"`
+	RecordId string          `json:"recordId"`
+	Delta    string          `json:"delta"`
+
+	// SessionId, Title and ThinkingLevel are pushed by session_info_update,
+	// config_update and session metadata frames.
+	SessionId     string     `json:"sessionId"`
+	ThinkingLevel string     `json:"thinkingLevel"`
+	Model         *wireModel `json:"model"`
+
+	// Goal and State carry goal_updated; either is null when the session has
+	// no goal left.
+	Goal  *wireGoal      `json:"goal"`
+	State *wireGoalState `json:"state"`
+}
+
+// wireModel is the ModelInfo subset carried by get_state and config_update.
+type wireModel struct {
+	Id       string `json:"id"`
+	Provider string `json:"provider"`
 }
 
 // omMessage is the OMP AgentMessage shape shared by live frames, get_messages_page
@@ -89,20 +123,62 @@ type omAssistantEvent struct {
 	Delta string `json:"delta"`
 }
 
+// wireBtwRecord is OMP's side-question record as carried by btw_record frames,
+// the btw response and each get_btw_history entry. Follow-ups are part of the
+// OMP shape but the workspace record is the topic's first turn for now.
+type wireBtwRecord struct {
+	Id        string  `json:"id"`
+	Question  string  `json:"question"`
+	Answer    string  `json:"answer"`
+	Status    string  `json:"status"`
+	CreatedAt int64   `json:"createdAt"`
+	UpdatedAt int64   `json:"updatedAt"`
+	LeafId    *string `json:"leafId"`
+	Error     *string `json:"error"`
+}
+
+type outBtwAsk struct {
+	Type     string  `json:"type"`
+	Id       string  `json:"id"`
+	Question string  `json:"question"`
+	RecordId *string `json:"recordId,omitempty"`
+}
+
+type outBtwCancel struct {
+	Type     string  `json:"type"`
+	Id       string  `json:"id"`
+	RecordId *string `json:"recordId,omitempty"`
+}
+
+type outGetBtwHistory struct {
+	Type string `json:"type"`
+	Id   string `json:"id"`
+}
+
+// outCompact asks OMP to compact the live context. OMP answers with the
+// CompactionResult only after the compaction committed, so the response is the
+// completion signal.
+type outCompact struct {
+	Type               string  `json:"type"`
+	Id                 string  `json:"id"`
+	CustomInstructions *string `json:"customInstructions,omitempty"`
+}
+
 // getStateData is the subset of get_state used for workspace SessionState.
 type getStateData struct {
 	Model *struct {
 		Id       string `json:"id"`
 		Provider string `json:"provider"`
 	} `json:"model"`
-	ThinkingLevel  string                 `json:"thinkingLevel"`
-	SessionFile    string                 `json:"sessionFile"`
-	SessionId      string                 `json:"sessionId"`
-	MessageCount   int                    `json:"messageCount"`
-	IsSettled      bool                   `json:"isSettled"`
-	QueuedMessages map[string]interface{} `json:"queuedMessages"`
-	TodoPhases     []string               `json:"todoPhases"`
-	ContextUsage   *struct {
+	ThinkingLevel           string                 `json:"thinkingLevel"`
+	ConfiguredThinkingLevel string                 `json:"configuredThinkingLevel"`
+	SessionFile             string                 `json:"sessionFile"`
+	SessionId               string                 `json:"sessionId"`
+	MessageCount            int                    `json:"messageCount"`
+	IsSettled               bool                   `json:"isSettled"`
+	QueuedMessages          map[string]interface{} `json:"queuedMessages"`
+	TodoPhases              []string               `json:"todoPhases"`
+	ContextUsage            *struct {
 		Tokens        int     `json:"tokens"`
 		ContextWindow int     `json:"contextWindow"`
 		Percent       float32 `json:"percent"`
@@ -110,10 +186,24 @@ type getStateData struct {
 }
 
 type outPrompt struct {
-	Type    string           `json:"type"`
-	Id      string           `json:"id"`
-	Message string           `json:"message"`
-	Images  []outPromptImage `json:"images,omitempty"`
+	Type              string           `json:"type"`
+	Id                string           `json:"id"`
+	Message           string           `json:"message"`
+	Images            []outPromptImage `json:"images,omitempty"`
+	StreamingBehavior *string          `json:"streamingBehavior,omitempty"`
+}
+
+type outRemoveQueuedMessage struct {
+	Type    string `json:"type"`
+	Id      string `json:"id"`
+	Message string `json:"message"`
+	Queue   string `json:"queue"`
+}
+
+type outPromoteQueuedMessage struct {
+	Type    string `json:"type"`
+	Id      string `json:"id"`
+	Message string `json:"message"`
 }
 
 type outPromptImage struct {

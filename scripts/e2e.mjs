@@ -16,7 +16,7 @@ const dir = await mkdtemp(path.join(tmpdir(), "odela-e2e-"));
 const socketPath = path.join(dir, "core.sock");
 const tokenPath = path.join(dir, "core.token");
 const stateDir = path.join(dir, "state");
-const coreBin = path.join(root, "build", "core", "cored");
+const coreBin = path.join(root, "build", "core", process.platform === "win32" ? "cored.exe" : "cored");
 
 if (!existsSync(coreBin)) {
   console.error(`e2e: ${coreBin} missing; run just build`);
@@ -42,7 +42,7 @@ async function startCore() {
 
 async function stopCore() {
   if (!core) return;
-  core.kill("SIGTERM");
+  core.kill(process.platform === "win32" ? undefined : "SIGTERM");
   await new Promise((resolve) => core.once("exit", resolve));
   core = null;
 }

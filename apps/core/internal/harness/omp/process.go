@@ -48,45 +48,61 @@ type Process struct {
 	emitMu       sync.Mutex
 	eventsClosed bool
 
-	mu              sync.Mutex
-	messageIDs      map[string]string
-	toolIDs         map[string]string
-	tools           map[string]protocol.Tool
-	pending         map[string]protocol.UiRequest
-	turnID          string
-	promptID        string
-	turnCount       int
-	turnStarted     bool
-	turnSettled     bool
-	aborting        bool
-	settleEmitted   bool
-	lastStatus      string
-	lastResultID    string
-	state           *protocol.SessionState
-	modelProvider   string
-	predictPending  map[string]chan string
-	subagentPending map[string]chan subagentMessagesResult
-	nativeFile      string
+	mu                 sync.Mutex
+	messageIDs         map[string]string
+	toolIDs            map[string]string
+	tools              map[string]protocol.Tool
+	pending            map[string]protocol.UiRequest
+	localCompleted     map[string]struct{}
+	turnID             string
+	promptID           string
+	turnCount          int
+	turnStarted        bool
+	turnSettled        bool
+	aborting           bool
+	settleEmitted      bool
+	lastStatus         string
+	lastResultID       string
+	state              *protocol.SessionState
+	modelProvider      string
+	configuredThinking string
+	predictPending     map[string]chan string
+	modelPickerPending map[string]chan modelPickerResult
+	subagentPending    map[string]chan subagentMessagesResult
+	btwPending         map[string]string
+	goalPending        map[string]string
+	compactPending     map[string]chan error
+	authPending        map[string]chan authResult
+	treePending        map[string]chan treeResult
+	treeSeq            int
+	nativeFile         string
 }
 
 func newProcess(sessionID string, in io.ReadCloser, out io.WriteCloser, cmd *exec.Cmd) *Process {
 	return &Process{
-		sessionID:       sessionID,
-		runID:           newRunID(),
-		in:              in,
-		out:             out,
-		reader:          ndjson.NewReader(in, defaultMaxFrame),
-		writer:          ndjson.NewWriter(out, defaultMaxFrame),
-		cmd:             cmd,
-		events:          make(chan protocol.Event, eventBuffer),
-		done:            make(chan struct{}),
-		runDone:         make(chan struct{}),
-		messageIDs:      make(map[string]string),
-		toolIDs:         make(map[string]string),
-		tools:           make(map[string]protocol.Tool),
-		pending:         make(map[string]protocol.UiRequest),
-		predictPending:  make(map[string]chan string),
-		subagentPending: make(map[string]chan subagentMessagesResult),
+		sessionID:          sessionID,
+		runID:              newRunID(),
+		in:                 in,
+		out:                out,
+		reader:             ndjson.NewReader(in, defaultMaxFrame),
+		writer:             ndjson.NewWriter(out, defaultMaxFrame),
+		cmd:                cmd,
+		events:             make(chan protocol.Event, eventBuffer),
+		done:               make(chan struct{}),
+		runDone:            make(chan struct{}),
+		messageIDs:         make(map[string]string),
+		toolIDs:            make(map[string]string),
+		tools:              make(map[string]protocol.Tool),
+		pending:            make(map[string]protocol.UiRequest),
+		localCompleted:     make(map[string]struct{}),
+		predictPending:     make(map[string]chan string),
+		modelPickerPending: make(map[string]chan modelPickerResult),
+		subagentPending:    make(map[string]chan subagentMessagesResult),
+		btwPending:         make(map[string]string),
+		goalPending:        make(map[string]string),
+		compactPending:     make(map[string]chan error),
+		authPending:        make(map[string]chan authResult),
+		treePending:        make(map[string]chan treeResult),
 	}
 }
 
@@ -143,6 +159,7 @@ func (p *Process) start() {
 func (p *Process) run() {
 	defer close(p.runDone)
 	defer p.closeEvents()
+	defer p.failPendingCompaction()
 	for {
 		raw, err := p.reader.ReadFrame(context.Background())
 		if err != nil {

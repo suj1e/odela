@@ -12,6 +12,11 @@ import (
 // the chat consumer goroutine, so it only reads immutable app state and the
 // settings snapshot.
 func (a *App) chatAlert(alert chat.Alert) {
+	if a.win == nil {
+		// Tests and headless startup have no window main loop; asking MyGo for
+		// notification support would block waiting for that loop.
+		return
+	}
 	prefs := a.prefs.Settings()
 	if !alertEnabled(prefs, alert.Kind) || a.winFocused.Load() || !mygo.NotificationsSupported() {
 		return

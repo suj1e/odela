@@ -10,7 +10,6 @@ import (
 	"os"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
@@ -49,50 +48,11 @@ type SessionAttacher interface {
 	Attach(sessionID string)
 }
 
-// Options configure New and Run. Zero values load the platform paths and probe
-// the real core.
-type Options struct {
-	SettingsStore   *settings.Store
-	OnboardingStore *onboarding.Store
-	SkipOnboarding  bool
-	SkipSettings    bool
-
-	// SessionID is the core session to attach. Empty reads ODELA_SESSION_ID,
-	// then the persisted last-session state when SessionState is set.
-	SessionID string
-	// SessionState persists the last session id across launches. Run sets the
-	// default store; tests use NewSessionStore.
-	SessionState *SessionStore
-	// SpacesStore persists spaces and the active one. Run sets the default.
-	SpacesStore *SpaceStore
-	// ChooseFolder picks a directory for Add space. Tests replace the native
-	// dialog; nil opens mygo.Dialog.
-	ChooseFolder func() (string, error)
-	// Root is the files and terminal working directory. Empty uses the
-	// process working directory.
-	Root string
-
-	Connect ConnectFunc
-	// FakeCore forces the fake client; tests and ODELA_FAKE=1 use it.
-	FakeCore bool
-	// Launcher starts core when Connect fails; tests replace it.
-	Launcher   Launcher
-	LaunchWait time.Duration
-
-	// Browser, Files and Terminal override the built-in panes in tests.
-	Browser  BrowserPane
-	Files    shell.Pane
-	Terminal shell.Pane
-
-	// ControlPaths overrides the control endpoint; DisableControl skips it.
-	ControlPaths   control.Paths
-	DisableControl bool
-}
-
 // App owns the desktop process's state.
 type App struct {
 	shell     *shell.Shell
 	core      client.CoreClient
+	auth      authState
 	prefs     *settings.View
 	onboard   *onboarding.Flow
 	browser   BrowserPane
@@ -118,12 +78,15 @@ type App struct {
 	opts Options
 
 	win          *mygo.Window
+	popouts      map[string]*mygo.Window
 	showSettings bool
+	settingsTab  int
 	server       *control.Server
 	realCore     bool
 	winFocused   atomic.Bool
 	liveState    atomic.Int32
 	liveTitle    atomic.Pointer[titleResult]
+	liveSession  atomic.Pointer[chat.SessionUpdate]
 	titleMu      sync.Mutex
 	titlePending map[string]bool
 	syncCancel   context.CancelFunc
@@ -138,7 +101,7 @@ type App struct {
 // New loads settings, chooses a core client and builds the shell with panes.
 // It does not create a window or start the control server.
 func New(opts Options) (*App, error) {
-	app := &App{opts: opts}
+	app := &App{opts: opts, popouts: make(map[string]*mygo.Window)}
 	app.liveState.Store(-1)
 	app.titlePending = make(map[string]bool)
 
@@ -222,6 +185,7 @@ func New(opts Options) (*App, error) {
 	app.shell = s
 	s.SettingsButton = func(c *ui.Context) {
 		app.showSettings = true
+		app.settingsTab = 0
 		c.Invalidate()
 	}
 	app.spaces = loadedSpaces
@@ -249,6 +213,9 @@ func New(opts Options) (*App, error) {
 	s.OnNewSession = app.openAddSpaceForFolder
 	s.SetSpaces(app.spaces, app.activeSpace)
 
+	if observer, ok := core.(client.EventObserver); ok {
+		observer.ObserveEvents(app.observeCoreEvent)
+	}
 	app.chat = chat.New(core, sessionID)
 	if handler, ok := app.chat.(interface{ SetAlertHandler(func(chat.Alert)) }); ok {
 		handler.SetAlertHandler(app.chatAlert)
@@ -258,6 +225,11 @@ func New(opts Options) (*App, error) {
 	}
 	if handler, ok := app.chat.(interface{ SetTitleHandler(func(string)) }); ok {
 		handler.SetTitleHandler(app.chatTitle)
+	}
+	if handler, ok := app.chat.(interface {
+		SetSessionUpdateHandler(func(chat.SessionUpdate))
+	}); ok {
+		handler.SetSessionUpdateHandler(app.chatSessionUpdate)
 	}
 	if handler, ok := app.chat.(interface{ SetApprovalHandler(func(string)) }); ok {
 		handler.SetApprovalHandler(app.chatApproval)
@@ -314,8 +286,10 @@ func (a *App) View(c *ui.Context) {
 	a.uiMu.Lock()
 	a.uiCtx = c
 	a.uiMu.Unlock()
+	a.applyPendingAuthURL()
 	a.applyLiveTitle()
 	a.applyLiveState()
+	a.applyLiveSession()
 	a.applyPreferences(c)
 	if a.onboard != nil && !a.onboard.Done() {
 		a.onboard.View(c)
@@ -375,6 +349,7 @@ func (a *App) Start() (*mygo.Window, error) {
 	if attachErr != nil {
 		log.Printf("desktop: attach panes: %v", attachErr)
 	}
+	a.shell.Popout = a.popoutPane
 	if setter, ok := a.chat.(interface{ SetInvalidate(func()) }); ok {
 		setter.SetInvalidate(a.invalidate)
 	}
@@ -435,6 +410,10 @@ func (a *App) Close() error {
 		}
 		if closer, ok := a.core.(interface{ Close() error }); ok {
 			errs = append(errs, closer.Close())
+		}
+		for id, win := range a.popouts {
+			delete(a.popouts, id)
+			win.Close()
 		}
 		if a.shell != nil {
 			errs = append(errs, a.shell.CloseAll())

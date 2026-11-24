@@ -10,6 +10,7 @@ import (
 	"io"
 	"os/exec"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -49,40 +50,62 @@ type Process struct {
 	emitMu       sync.Mutex
 	eventsClosed bool
 
-	mu           sync.Mutex
-	state        *protocol.SessionState
-	turnID       string
-	requestID    string
-	turnActive   bool
-	turnSettled  bool
-	aborting     bool
-	turnCount    int
-	assistantID  string
-	lastStop     string
-	lastError    string
-	messageIDs   map[string]int
-	transcript   []protocol.Message
-	toolIDs      map[string]protocol.Tool
-	pending      map[string]protocol.UiRequest
-	stateRequest string
+	mu              sync.Mutex
+	state           *protocol.SessionState
+	stateSeq        int
+	nativeFile      string
+	nativeID        string
+	sessionName     string
+	pendingCmds     map[string]pendingCommand
+	turnID          string
+	requestID       string
+	pendingPromptID string
+	turnActive      bool
+	turnSettled     bool
+	aborting        bool
+	turnCount       int
+	assistantID     string
+	lastStop        string
+	lastError       string
+	messageIDs      map[string]int
+	transcript      []protocol.Message
+	toolIDs         map[string]protocol.Tool
+	pending         map[string]protocol.UiRequest
+	// subagentStates dedupes async widget rows so repeated setWidget frames do
+	// not emit identical subagent.updated events.
+	subagentStates map[string]string
+	// modelPickerPending correlates one get_available_models round trip per
+	// request id; modelPickerSeq makes those ids unique per process.
+	modelPickerPending map[string]*modelPickerWait
+	modelPickerSeq     int
+	// treePending correlates one session tree read per request id;
+	// treeSeq makes those ids unique per process.
+	treePending map[string]chan treeResult
+	treeSeq     int
+	// compactPending correlates one manual compaction per request id;
+	// compactSeq makes those ids unique per process.
+	compactPending map[string]chan error
+	compactSeq     int
 }
 
 func newProcess(sessionID string, in io.ReadCloser, out io.WriteCloser, cmd *exec.Cmd) *Process {
 	return &Process{
-		sessionID:  sessionID,
-		runID:      newRunID(),
-		in:         in,
-		out:        out,
-		reader:     ndjson.NewReader(in, defaultMaxFrame),
-		writer:     ndjson.NewWriter(out, defaultMaxFrame),
-		cmd:        cmd,
-		now:        time.Now,
-		events:     make(chan protocol.Event, eventBuffer),
-		done:       make(chan struct{}),
-		runDone:    make(chan struct{}),
-		messageIDs: make(map[string]int),
-		toolIDs:    make(map[string]protocol.Tool),
-		pending:    make(map[string]protocol.UiRequest),
+		sessionID:      sessionID,
+		runID:          newRunID(),
+		in:             in,
+		out:            out,
+		reader:         ndjson.NewReader(in, defaultMaxFrame),
+		writer:         ndjson.NewWriter(out, defaultMaxFrame),
+		cmd:            cmd,
+		now:            time.Now,
+		events:         make(chan protocol.Event, eventBuffer),
+		done:           make(chan struct{}),
+		runDone:        make(chan struct{}),
+		messageIDs:     make(map[string]int),
+		toolIDs:        make(map[string]protocol.Tool),
+		pending:        make(map[string]protocol.UiRequest),
+		subagentStates: make(map[string]string),
+		pendingCmds:    make(map[string]pendingCommand),
 	}
 }
 
@@ -99,7 +122,6 @@ func newRunID() string {
 // that the process is usable.
 func (p *Process) handshake(ctx context.Context) error {
 	requestID := p.runID + "-state"
-	p.stateRequest = requestID
 	if err := p.write(outGetState{Type: "get_state", Id: requestID}); err != nil {
 		return err
 	}
@@ -133,22 +155,110 @@ func (p *Process) applyState(raw json.RawMessage) {
 	if err := json.Unmarshal(raw, &data); err != nil {
 		return
 	}
-	state := &protocol.SessionState{}
-	if data.Model != nil && data.Model.Id != "" {
-		state.Model = new(data.Model.Id)
-	}
-	if data.ThinkingLevel != "" {
-		state.ThinkingLevel = new(data.ThinkingLevel)
-	}
 	p.mu.Lock()
-	p.state = state
+	defer p.mu.Unlock()
+	p.state = data.toWorkspace(p.state)
+	if data.SessionFile != "" {
+		p.nativeFile = data.SessionFile
+	}
+	if data.SessionId != "" {
+		p.nativeID = data.SessionId
+	}
+	p.sessionName = data.SessionName
+}
+
+// toWorkspace maps get_state onto the workspace state. Context usage survives a
+// get_state refresh because only get_session_stats reports it.
+func (d getStateData) toWorkspace(previous *protocol.SessionState) *protocol.SessionState {
+	state := &protocol.SessionState{}
+	if d.Model != nil && d.Model.Id != "" {
+		model := d.Model.Id
+		if d.Model.Provider != "" && !strings.Contains(model, "/") {
+			model = d.Model.Provider + "/" + model
+		}
+		state.Model = &model
+	}
+	if d.ThinkingLevel != "" {
+		level := d.ThinkingLevel
+		state.ThinkingLevel = &level
+	}
+	if usage := d.ContextUsage.toWorkspace(); usage != nil {
+		state.ContextUsage = usage
+	} else if previous != nil && previous.ContextUsage != nil {
+		usage := *previous.ContextUsage
+		state.ContextUsage = &usage
+	}
+	return state
+}
+
+func (d *contextUsageData) toWorkspace() *struct {
+	ContextWindow int     `json:"contextWindow"`
+	Percent       float32 `json:"percent"`
+	Tokens        int     `json:"tokens"`
+} {
+	if d == nil || d.Tokens == nil || d.ContextWindow == nil {
+		return nil
+	}
+	percent := float32(0)
+	if d.Percent != nil {
+		percent = *d.Percent
+	}
+	return &struct {
+		ContextWindow int     `json:"contextWindow"`
+		Percent       float32 `json:"percent"`
+		Tokens        int     `json:"tokens"`
+	}{ContextWindow: *d.ContextWindow, Percent: percent, Tokens: *d.Tokens}
+}
+
+// State returns a copy of the latest live state so callers cannot mutate the
+// process snapshot.
+func (p *Process) State() *protocol.SessionState {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.state == nil {
+		return nil
+	}
+	state := *p.state
+	if p.state.ContextUsage != nil {
+		usage := *p.state.ContextUsage
+		state.ContextUsage = &usage
+	}
+	return &state
+}
+
+// NativeSessionFile reports Pi's session file. Pi's --session flag also takes a
+// session id, so an id is a usable fallback when no file is reported.
+func (p *Process) NativeSessionFile() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.nativeFile != "" {
+		return p.nativeFile
+	}
+	return p.nativeID
+}
+
+// refreshState asks Pi for state that changes outside command responses. The
+// replies update State(); snapshots read it on the next pull.
+func (p *Process) refreshState() {
+	p.mu.Lock()
+	p.stateSeq++
+	id := fmt.Sprintf("%s-state-%d", p.runID, p.stateSeq)
 	p.mu.Unlock()
+	if err := p.write(outGetState{Type: "get_state", Id: id}); err != nil {
+		return
+	}
+	_ = p.write(outGetSessionStats{Type: "get_session_stats", Id: id + "-stats"})
 }
 
 // start launches the frame loop after a successful handshake.
 func (p *Process) start() {
 	if p.started.Swap(true) {
 		return
+	}
+	// get_state runs in the handshake. Context usage and the slash catalog are
+	// only available from separate requests, so ask once the loop is primed.
+	if p.write(outGetSessionStats{Type: "get_session_stats", Id: p.runID + "-stats"}) == nil {
+		_ = p.write(outGetCommands{Type: "get_commands", Id: p.runID + "-commands"})
 	}
 	go p.run()
 }

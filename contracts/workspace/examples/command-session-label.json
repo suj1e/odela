@@ -1,0 +1,8 @@
+{
+  "id": "label",
+  "type": "session.label",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "entryId": "entry-10",
+  "label": "before refactor"
+}

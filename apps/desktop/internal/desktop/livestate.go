@@ -12,6 +12,36 @@ func (a *App) chatStatus(status chat.Status) {
 	a.invalidate()
 }
 
+// chatSessionUpdate only publishes the update; View applies it on the UI
+// thread, like chatStatus and generated titles.
+func (a *App) chatSessionUpdate(update chat.SessionUpdate) {
+	a.liveSession.Store(&update)
+	a.invalidate()
+}
+
+func (a *App) applyLiveSession() {
+	update := a.liveSession.Swap(nil)
+	if update == nil || a.shell == nil {
+		return
+	}
+	if update.Model != "" {
+		a.shell.Session.Model = update.Model
+	}
+	if update.Thinking != "" {
+		a.shell.Session.Thinking = update.Thinking
+	}
+	i := a.spaceIndex(a.activeSpace)
+	if i >= 0 {
+		space := &a.spaces[i]
+		if update.Title != "" && validTitle(update.Title) &&
+			(space.Name == "" || space.Name == sessionLabel(space.Path)) {
+			space.Name = update.Title
+			a.shell.SetSpaces(a.spaces, a.activeSpace)
+			a.saveSpaces()
+		}
+	}
+}
+
 func (a *App) applyLiveState() {
 	value := a.liveState.Load()
 	if value < 0 {

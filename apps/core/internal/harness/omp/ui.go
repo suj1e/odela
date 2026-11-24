@@ -63,6 +63,10 @@ func (p *Process) handleUIRequest(frame *wireFrame) {
 		CreatedAt:    time.Now().UTC(),
 		DefaultValue: frame.DefaultValue,
 	}
+	if frame.Url != "" {
+		url := frame.Url
+		request.Url = &url
+	}
 	if turnID != "" {
 		request.TurnId = &turnID
 	}
@@ -151,6 +155,8 @@ func uiMethod(method string) (protocol.UiRequestMethod, bool) {
 		return protocol.UiMethodEditor, true
 	case "ask":
 		return protocol.UiMethodAsk, true
+	case "open_url":
+		return protocol.UiMethodOpenUrl, true
 	default:
 		return "", false
 	}

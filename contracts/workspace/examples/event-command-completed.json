@@ -1,0 +1,8 @@
+{
+  "type": "command.completed",
+  "protocolVersion": "1",
+  "seq": 23,
+  "sessionId": "ses_1",
+  "requestId": "prompt-1",
+  "status": "completed"
+}

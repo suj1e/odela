@@ -34,3 +34,15 @@ type Pane interface {
 type PaneContent interface {
 	Content(c *ui.Context)
 }
+
+// TabTitle is implemented by panes whose tab should name the open instance,
+// as a file, site or shell does, rather than the pane kind.
+type TabTitle interface {
+	TabTitle() string
+}
+
+// HeaderActions lets the chat pane put session tools in the conversation
+// header instead of attaching a menu to the composer.
+type HeaderActions interface {
+	HeaderActions(c *ui.Context)
+}

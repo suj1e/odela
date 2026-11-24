@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -125,15 +126,19 @@ func TestStoreWritesAtomicallyWithOwnerOnlyPermissions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Stat: %v", err)
 	}
-	if mode := info.Mode().Perm(); mode != 0o600 {
-		t.Fatalf("file mode = %o, want 600", mode)
+	if runtime.GOOS != "windows" {
+		if mode := info.Mode().Perm(); mode != 0o600 {
+			t.Fatalf("file mode = %o, want 600", mode)
+		}
 	}
 	dirInfo, err := os.Stat(filepath.Dir(store.Path()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if mode := dirInfo.Mode().Perm(); mode != 0o700 {
-		t.Fatalf("dir mode = %o, want 700", mode)
+	if runtime.GOOS != "windows" {
+		if mode := dirInfo.Mode().Perm(); mode != 0o700 {
+			t.Fatalf("dir mode = %o, want 700", mode)
+		}
 	}
 	entries, err := os.ReadDir(filepath.Dir(store.Path()))
 	if err != nil {
@@ -164,8 +169,10 @@ func TestStoreOverwriteTightensPermissions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if mode := info.Mode().Perm(); mode != 0o600 {
-		t.Fatalf("mode after overwrite = %o, want 600", mode)
+	if runtime.GOOS != "windows" {
+		if mode := info.Mode().Perm(); mode != 0o600 {
+			t.Fatalf("mode after overwrite = %o, want 600", mode)
+		}
 	}
 }
 

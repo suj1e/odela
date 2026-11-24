@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
+	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
 
 func (p *Pane) todoButton(c *ui.Context) {
@@ -17,9 +18,9 @@ func (p *Pane) todoButton(c *ui.Context) {
 	}
 	done, total := todoCounts(todos)
 	label := fmt.Sprintf("%s %d/%d", i18n.L("待办"), done, total)
-	button := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(5).
-		AlignItems(ui.Center).Label(label)
+	button := menuRow(c, label)
 	button.Children(func() {
+		ui.Icon(c, shell.Glyph("list")).Size(10, 10).TextColor(colTertiary)
 		ui.Text(c, label).FontSize(10.5).TextColor(colSecondary)
 	})
 	ui.Popover(c, button, &p.todoOpen, func() {

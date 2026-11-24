@@ -1,0 +1,8 @@
+{
+  "id": "q-1",
+  "type": "queue.remove",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "message": "Use the existing parser",
+  "queue": "steering"
+}

@@ -3,12 +3,12 @@ package shell
 import "github.com/egoist/mygo/ui"
 
 const (
-	dockMinWidth = 360
-	dockMaxWidth = 640
+	dockMinWidth     = 360
+	dockMaxWorkspace = 70 // percent
 )
 
-// clampDock keeps the dock between 360 and 640 DIPs of the workspace, as the
-// prototype's clamp(360px, 40%, 640px) does.
+// clampDock keeps the right panel between 360 DIPs and 70% of the workspace,
+// matching the panel's wider reading and editing surface.
 func (s *Shell) clampDock(c *ui.Context) {
 	if s.DockPercent <= 0 {
 		s.DockPercent = 40
@@ -23,7 +23,7 @@ func (s *Shell) clampDock(c *ui.Context) {
 
 func (s *Shell) clampDockTo(workspace float32) {
 	minPct := dockMinWidth / workspace * 100
-	maxPct := dockMaxWidth / workspace * 100
+	maxPct := float32(dockMaxWorkspace)
 	if maxPct < minPct {
 		maxPct = minPct
 	}

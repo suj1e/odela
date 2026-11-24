@@ -5,7 +5,6 @@
 package chat
 
 import (
-	"math"
 	"sync"
 	"time"
 
@@ -26,33 +25,41 @@ type Pane struct {
 	title     string
 	sessionID string
 
-	prompt         string
-	history        []string
-	historyIndex   int
-	historyDraft   string
-	lastEscape     time.Time
-	prediction     string
-	predictionText string
-	predictSeq     uint64
-	entries        []entry
-	streamText     int
-	streamThinking int
-	turnActive     bool
-	lastSeq        int
+	prompt          string
+	history         []string
+	historyIndex    int
+	historyDraft    string
+	lastEscape      time.Time
+	prediction      string
+	predictionText  string
+	predictSeq      uint64
+	composerState   *editor.State
+	composerText    string
+	composerVersion uint64
+	composerGhost   string
+	composerAt      int
+	composerTheme   *editor.Theme
+	composerBase    *ui.Theme
+	entries         []entry
+	streamText      int
+	streamThinking  int
+	turnActive      bool
+	lastSeq         int
 
-	meta        Meta
-	invalidate  func()
-	alert       func(Alert)
-	status      func(Status)
-	onTitle     func(string)
-	onApproval  func(string)
-	onOpenFile  func(string)
-	onOpenURL   func(string)
-	onActivity  func()
-	autoApprove bool
-	stop        chan struct{}
-	done        chan struct{}
-	stopOnce    sync.Once
+	meta            Meta
+	invalidate      func()
+	alert           func(Alert)
+	status          func(Status)
+	onTitle         func(string)
+	onSessionUpdate func(SessionUpdate)
+	onApproval      func(string)
+	onOpenFile      func(string)
+	onOpenURL       func(string)
+	onActivity      func()
+	autoApprove     bool
+	stop            chan struct{}
+	done            chan struct{}
+	stopOnce        sync.Once
 
 	pending        []protocol.UiRequest
 	uiDraft        map[string]*string
@@ -66,6 +73,8 @@ type Pane struct {
 	subagents      map[string]protocol.Subagent
 	images         []promptImage
 	commands       []protocol.SlashCommand
+	commandsLoaded bool
+	capabilities   *protocol.HarnessCapabilities
 	slashIndex     int
 	slashDismissed bool
 	slashScroll    bool
@@ -76,18 +85,69 @@ type Pane struct {
 	diffWrite      map[string]bool
 	abortSent      bool
 	nextCommand    int
+	commandRequest string
+	queueSteering  []string
+	queueFollowUp  []string
 
-	height      *float32
-	localHeight float32
-	chooseFile  func() (string, error)
-	modelOpen   bool
-	modelDraft  string
-	scroll      ui.ScrollState
-	scrollTo    int
-	follow      bool
-	scrollEnd   bool
-	activeTick  int
-	sparseTicks bool
+	btwRecords     []protocol.BtwRecord
+	btwLive        map[string]string
+	btwSelected    string
+	btwOpen        bool
+	btwHistoryOpen bool
+	btwAsking      bool
+	btwErr         string
+	btwHistoryErr  string
+
+	permissionOpen   bool
+	composerMoreOpen bool
+
+	goal      *protocol.Goal
+	goalState protocol.GoalState
+	goalOpen  bool
+	goalDraft string
+	goalBusy  bool
+	goalErr   string
+
+	compactOpen  bool
+	compactDraft string
+	compactBusy  bool
+	compactDone  bool
+	compactErr   string
+
+	treeOpen       bool
+	treeEntries    []protocol.SessionEntry
+	treeLeaf       string
+	treeSelected   string
+	treeLoading    bool
+	treeLoaded     bool
+	treeBusy       bool
+	treeErr        string
+	treeLabelEdit  string
+	treeLabelDraft string
+	treeSummarize  bool
+
+	height             *float32
+	localHeight        float32
+	chooseFile         func() (string, error)
+	modelOpen          bool
+	modelDraft         string
+	modelRows          []client.ModelPickerRow
+	modelTotal         int
+	modelThinking      []string
+	modelLevel         string
+	modelAuto          bool
+	modelLoading       bool
+	modelLoaded        bool
+	modelUnsupported   bool
+	modelErr           string
+	modelShowAll       bool
+	modelThinkingIndex float64
+	scroll             ui.ScrollState
+	scrollTo           int
+	follow             bool
+	scrollEnd          bool
+	activeTick         int
+	sparseTicks        bool
 }
 
 // Status is the live turn phase the sidebar groups sessions by.
@@ -120,6 +180,22 @@ type Alert struct {
 func (p *Pane) SetAlertHandler(fn func(Alert)) {
 	p.mu.Lock()
 	p.alert = fn
+	p.mu.Unlock()
+}
+
+// SessionUpdate is a harness-originated metadata change. Empty fields were not
+// part of that update.
+type SessionUpdate struct {
+	Title    string
+	Model    string
+	Thinking string
+}
+
+// SetSessionUpdateHandler installs the callback for harness-originated title,
+// model and thinking changes.
+func (p *Pane) SetSessionUpdateHandler(fn func(SessionUpdate)) {
+	p.mu.Lock()
+	p.onSessionUpdate = fn
 	p.mu.Unlock()
 }
 
@@ -171,6 +247,15 @@ func (p *Pane) notifyTitle(title string) {
 	}
 }
 
+func (p *Pane) notifySessionUpdate(update SessionUpdate) {
+	p.mu.Lock()
+	fn := p.onSessionUpdate
+	p.mu.Unlock()
+	if fn != nil {
+		fn(update)
+	}
+}
+
 func (p *Pane) notifyStatus(status Status) {
 	p.mu.Lock()
 	fn := p.status
@@ -204,6 +289,7 @@ const (
 	entryError
 	entryNotice
 	entryResolved
+	entryCommandOutput
 )
 
 // entry is one row of the transcript. System and turn-status events never
@@ -218,6 +304,7 @@ type entry struct {
 	toolResult  map[string]interface{}
 	toolPartial map[string]interface{}
 	detail      string
+	requestID   string
 	at          time.Time
 	duration    time.Duration
 	// expanded is used by thinking and tool rows. Thinking starts
@@ -252,6 +339,8 @@ func New(c client.CoreClient, sessionID string) *Pane {
 		diffOpen:       make(map[string]*bool),
 		diffPath:       make(map[string]string),
 		diffWrite:      make(map[string]bool),
+		btwLive:        make(map[string]string),
+		btwOpen:        true,
 		localHeight:    38,
 		scrollTo:       -1,
 		follow:         true,
@@ -281,10 +370,15 @@ func (p *Pane) Close() error {
 func (p *Pane) SetSession(id string) {
 	p.mu.Lock()
 	p.sessionID = id
+	p.title = "聊天"
 	p.entries = nil
 	p.streamText, p.streamThinking = -1, -1
 	p.turnActive = false
 	p.abortSent = false
+	p.commandRequest = ""
+	p.queueSteering = nil
+	p.queueFollowUp = nil
+	p.capabilities = nil
 	p.lastSeq = 0
 	p.todos = nil
 	p.todoOpen = false
@@ -296,6 +390,23 @@ func (p *Pane) SetSession(id string) {
 	p.diffOpen = make(map[string]*bool)
 	p.diffPath = make(map[string]string)
 	p.diffWrite = make(map[string]bool)
+	p.btwRecords = nil
+	p.btwLive = make(map[string]string)
+	p.btwSelected = ""
+	p.btwHistoryOpen = false
+	p.btwAsking = false
+	p.btwErr = ""
+	p.btwHistoryErr = ""
+	p.treeOpen = false
+	p.treeEntries = nil
+	p.treeLeaf = ""
+	p.treeSelected = ""
+	p.treeLoading = false
+	p.treeLoaded = false
+	p.treeBusy = false
+	p.treeErr = ""
+	p.treeLabelEdit = ""
+	p.treeLabelDraft = ""
 	p.resetRequestsLocked(nil)
 	p.mu.Unlock()
 	p.notifyActivity()
@@ -342,102 +453,10 @@ func (p *Pane) ID() string { return p.id }
 func (p *Pane) Kind() protocol.PaneKind { return protocol.PaneKindChat }
 
 // Title implements shell.Pane.
-func (p *Pane) Title() string { return p.title }
-
-// View implements shell.Pane. The shell draws the chat header; this is the
-// transcript and composer, deliberately not a card.
-func (p *Pane) View(c *ui.Context) {
+func (p *Pane) Title() string {
 	p.mu.Lock()
-	entries := append([]entry(nil), p.entries...)
-	meta := p.meta
-	active := p.turnActive
-	aborted := p.abortSent
-	pending := append([]protocol.UiRequest(nil), p.pending...)
-	scrollTo := p.scrollTo
-	follow := p.follow
-	pendingEnd := p.scrollEnd
-	p.mu.Unlock()
-	if p.scroll.MaxY > 0 {
-		if p.scroll.Y < p.scroll.MaxY-8 {
-			follow = false
-		} else {
-			follow = true
-		}
-	}
-	if scrollTo >= 0 {
-		// An explicit minimap jump owns this frame; do not pull the view
-		// back to the end before ScrollIntoView runs.
-		follow = false
-	}
-	if pendingEnd {
-		follow = true
-		p.scrollEnd = false
-	}
-	if follow {
-		p.scroll.Y = math.MaxFloat32
-	}
-	p.follow = follow
-	showJump := !follow && p.scroll.MaxY > 0
-	now := c.Now()
-	height := p.composerHeight()
-
-	var ticks []userTick
-	var scrollEl ui.Element
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Grow(1).FillWidth().Children(func() {
-			scroll := ui.Scroll(c).Grow(1).FillHeight().TrackScroll(&p.scroll).Scrollbars(true).
-				Draw(func(_ *ui.Painter, _ ui.Rect) { p.noteScroll(c) }).
-				Children(func() {
-					ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-						ui.Column(c).WidthPercent(100).MaxWidth(820).Padding(24, 26, 10, 26).
-							Gap(16).Children(func() {
-							if len(entries) == 0 && !active && len(pending) == 0 {
-								p.emptyState(c, meta)
-								return
-							}
-							for i, e := range entries {
-								if e.text == "" && e.kind != entryTool {
-									continue
-								}
-								if e.kind == entryUser {
-									el := userBubble(c, e)
-									ticks = append(ticks, userTick{
-										index: i, preview: firstLine(e.text), el: el,
-									})
-									if scrollTo == i {
-										el.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart})
-										scrollTo = -1
-									}
-									continue
-								}
-								p.transcriptEntry(c, i, e, now)
-							}
-							for _, req := range pending {
-								p.requestCard(c, req)
-							}
-						})
-					})
-				})
-			scrollEl = scroll
-			p.minimap(c, ticks, scroll)
-		})
-		p.composer(c, meta, active, aborted, height)
-		if showJump {
-			p.jumpButton(c, scrollEl)
-		}
-	})
-	if p.scrollTo >= 0 {
-		p.mu.Lock()
-		p.scrollTo = -1
-		p.mu.Unlock()
-	}
+	defer p.mu.Unlock()
+	return p.title
 }
-
-// consume drains events for the pane's whole life. Every event requests a
-// frame after its state change, so streaming does not wait for another click.
-// historyStep moves through sent-message history with Up/Down.
-
-// consume drains events for the pane's whole life. Every event requests a
-// frame after its state change, so streaming does not wait for another click.
 
 var _ shell.Pane = (*Pane)(nil)

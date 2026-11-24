@@ -45,6 +45,13 @@ type CoreClient interface {
 	Status() CoreStatus
 }
 
+// EventObserver is an optional capability for clients that can let the app
+// observe events without taking them away from the single chat consumer. It
+// must not replace or widen CoreClient.
+type EventObserver interface {
+	ObserveEvents(fn func(protocol.Event))
+}
+
 // Prompt builds a prompt command for sessionID. It is a small convenience for
 // the shell and tests; the wire type stays the contract's.
 func Prompt(sessionID, text string) (protocol.Command, error) {

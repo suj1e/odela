@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/session-entry.json",
+  "title": "SessionEntry",
+  "description": "One node in a harness session tree.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "parentId": { "type": "string" },
+    "kind": { "type": "string", "minLength": 1 },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "label": { "type": "string" },
+    "text": { "type": "string" }
+  }
+}

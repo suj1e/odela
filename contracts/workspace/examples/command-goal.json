@@ -1,0 +1,9 @@
+{
+  "id": "goal-1",
+  "type": "goal",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "op": "create",
+  "objective": "Ship P1 parity",
+  "tokenBudget": 200000
+}

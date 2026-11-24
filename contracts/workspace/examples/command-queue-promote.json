@@ -1,0 +1,7 @@
+{
+  "id": "q-2",
+  "type": "queue.promote",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "message": "Also update the tests"
+}

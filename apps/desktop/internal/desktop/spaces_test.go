@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -46,8 +47,11 @@ func TestSpacesRestoreAndRenamePersists(t *testing.T) {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(store.Path())
-	if err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("spaces mode = %v, %v", info.Mode().Perm(), err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+		t.Fatalf("spaces mode = %v", info.Mode().Perm())
 	}
 	core := &fakeCore{state: client.StateConnected, attached: "b", snapshots: map[string]protocol.SessionSnapshot{
 		"a": spaceSnapshot("a", "第一空间", d1),
@@ -153,6 +157,7 @@ func TestAddSpaceModalValidationAndOpen(t *testing.T) {
 	}
 	core.openSnapshot = spaceSnapshot("added-space", "新增空间", picked)
 
+	app.Shell().Tab = "spaces"
 	tt := ui.NewTester(app.View, 1000, 700)
 	if err := tt.Click("Add space"); err != nil {
 		t.Fatalf("open add space: %v", err)

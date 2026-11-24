@@ -39,7 +39,33 @@ func (s *liveSession) snapshotLocked() protocol.SessionSnapshot {
 	if s.state != nil {
 		snapshot.State = s.state
 	}
+	if s.adapter != nil {
+		capabilities := workspaceCapabilities(s.adapter.Capabilities())
+		snapshot.Capabilities = &capabilities
+	}
 	return snapshot
+}
+
+func workspaceCapabilities(c harness.Capabilities) protocol.HarnessCapabilities {
+	return protocol.HarnessCapabilities{
+		Commands:       c.Commands,
+		CommandOutput:  c.CommandOutput,
+		Queue:          c.Queue,
+		SessionTree:    c.SessionTree,
+		Branch:         c.Branch,
+		Fork:           c.Fork,
+		Goals:          c.Goals,
+		Btw:            c.Btw,
+		Auth:           c.Auth,
+		ModelPicker:    c.ModelPicker,
+		WordPrediction: c.WordPrediction,
+		Subagents:      c.Subagents,
+		HostTools:      c.HostTools,
+		Resume:         c.Resume,
+		Compaction:     c.Compaction,
+		LiveVoice:      c.LiveVoice,
+		Dictation:      c.Dictation,
+	}
 }
 
 // subscribe replays events after fromSeq, then streams live events. The

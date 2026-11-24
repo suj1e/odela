@@ -3,9 +3,12 @@ package pi
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"strings"
+	"sync"
 	"testing"
 
+	"github.com/suj1e/odela/apps/core/internal/harness/ndjson"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
@@ -77,18 +80,42 @@ func (nopWriteCloser) Write(p []byte) (int, error) { return len(p), nil }
 
 func (nopWriteCloser) Close() error { return nil }
 
+type nopReadCloser struct{}
+
+func (nopReadCloser) Read([]byte) (int, error) { return 0, io.EOF }
+
+func (nopReadCloser) Close() error { return nil }
+
 type writeCollector struct {
+	mu     sync.Mutex
 	buffer bytes.Buffer
 }
 
-func (w *writeCollector) Write(p []byte) (int, error) { return w.buffer.Write(p) }
+// newWritableProcess returns an in-memory process whose outbound frames are
+// captured for assertions.
+func newWritableProcess(t *testing.T) (*Process, *writeCollector) {
+	t.Helper()
+	process := newProcess("session-test", io.NopCloser(strings.NewReader("")), nopWriteCloser{}, nil)
+	collector := &writeCollector{}
+	process.writer = ndjson.NewWriter(collector, 0)
+	return process, collector
+}
+
+func (w *writeCollector) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.buffer.Write(p)
+}
 
 func (w *writeCollector) Close() error { return nil }
 
 func (w *writeCollector) frames(t *testing.T) []map[string]interface{} {
 	t.Helper()
+	w.mu.Lock()
+	raw := w.buffer.String()
+	w.mu.Unlock()
 	var frames []map[string]interface{}
-	for _, line := range strings.Split(strings.TrimSpace(w.buffer.String()), "\n") {
+	for _, line := range strings.Split(strings.TrimSpace(raw), "\n") {
 		if line == "" {
 			continue
 		}

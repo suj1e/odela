@@ -25,12 +25,16 @@
     },
     "level": {
       "type": "string",
-      "enum": ["off", "low", "medium", "high"],
+      "enum": ["off", "minimal", "low", "medium", "high", "xhigh", "max", "auto"],
       "x-enum-varnames": [
         "ThinkingLevelOff",
+        "ThinkingLevelMinimal",
         "ThinkingLevelLow",
         "ThinkingLevelMedium",
-        "ThinkingLevelHigh"
+        "ThinkingLevelHigh",
+        "ThinkingLevelXhigh",
+        "ThinkingLevelMax",
+        "ThinkingLevelAuto"
       ]
     }
   }

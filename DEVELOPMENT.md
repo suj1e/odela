@@ -10,7 +10,7 @@
 | just | 最新 | 唯一命令入口 |
 | gh | 最新 | PR、发布、`just status` |
 
-原生 UI 不需要 Bun、Vite 或任何前端构建。`mise exec -- just doctor` 会检查 Go、MyGo、Node、just、gh 与平台依赖。desktop 的视觉参考在 `.prototypes/desktop/index.html`（只作参考，不进入产品）；桌面端不使用 cgo；iOS / Android 是例外：iOS 用 Xcode 的 clang 链接，Android 用 NDK 构建，两者都需要 cgo。
+原生 UI 不需要 Bun、Vite 或任何前端构建。`mise exec -- just doctor` 会检查 Go、MyGo、Node、just、gh 与平台依赖。桌面端不使用 cgo；iOS / Android 是例外：iOS 用 Xcode 的 clang 链接，Android 用 NDK 构建，两者都需要 cgo。
 
 ## 命令
 

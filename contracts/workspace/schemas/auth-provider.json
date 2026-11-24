@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/auth-provider.json",
+  "title": "AuthProvider",
+  "description": "An OAuth provider the harness can sign in to.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "available", "authenticated"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string" },
+    "available": { "type": "boolean" },
+    "authenticated": { "type": "boolean" }
+  }
+}

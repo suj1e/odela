@@ -52,10 +52,23 @@ type HarnessAdapter = {
   id: "omp" | "pi" | string;
   capabilities: {
     ui: Array<"select" | "confirm" | "input" | "editor" | "ask" | "form">;
-    hostTools: boolean;
-    subagents: boolean;
+    commands: boolean;
+    commandOutput: boolean;
+    queue: boolean;
+    sessionTree: boolean;
+    branch: boolean;
     fork: boolean;
+    goals: boolean;
+    btw: boolean;
+    auth: boolean;
+    modelPicker: boolean;
+    wordPrediction: boolean;
+    subagents: boolean;
+    hostTools: boolean;
     resume: boolean;
+    compaction: boolean;
+    liveVoice: boolean;
+    dictation: boolean;
   };
   spawn(input: { cwd: string; sessionFile?: string; model?: string }): HarnessProcess;
   encode(cmd: WorkspaceCommand): unknown[];
@@ -79,6 +92,37 @@ adapter 的硬性要求：
 | --- | --- | --- |
 | OMP | `omp --mode rpc-ui` | 先 `ready`；`ask` 要 `set_ask_dialog`；结束信号 `session_settled` |
 | Pi | `pi --mode rpc` | 无 `ready`；1.6.0 结束信号 `agent_settled`（0.73.1 是 `agent_end`）；命令与 entry 形状不同 |
+
+能力表基线（2026-11-23；只记录 adapter 当前真实支持，计划项不提前置 true）：
+
+| 能力 | OMP | Pi | 说明 |
+| --- | --- | --- | --- |
+| UI | ✅ | ✅ | OMP `select/confirm/input/editor/ask/form`；Pi 只有 `select/confirm/input/editor` |
+| commands | ✅ | ✅ | OMP available commands；Pi `get_commands` |
+| commandOutput | ✅ | ❌ | OMP `command_output`；Pi 没有独立输出流 |
+| queue | ✅ | ✅ | OMP steer/follow-up、移除/提升；Pi steer/follow-up/clear，单条移除/提升无 RPC |
+| sessionTree / branch / fork | ✅ | ✅ / ❌ / ✅ | OMP/Pi entries/tree/fork 已接；Pi branch/navigate/label 无 RPC；desktop tree UI 已接 |
+| goals | ✅ | ❌ | OMP goal RPC；Pi 无 |
+| btw | ✅ | ❌ | OMP BTW RPC + desktop recap；Pi 无 |
+| auth | ✅ | ❌ | OMP auth RPC + open_url + desktop accounts tab；Pi 仅 CLI |
+| modelPicker | ✅ | ✅ | OMP ranked picker；Pi `get_available_models` |
+| wordPrediction | ✅ | ❌ | OMP 已接；Pi 无 RPC |
+| subagents | ✅ | 观察 | Pi 从 `subagent` 工具结果与 `setWidget` 只读观察；无 wait/close/fork，也不承诺子 transcript |
+| permissions | ✅ | ✅ | OMP 原生 approval mode；Pi 用 `tool_call` extension + `ODELA_PI_RUNTIME_MODE`，切换会重启会话 |
+| hostTools | ❌ | ❌ | 两端都未接 |
+| resume | ✅ | ✅ | native session file；Pi cwd 不匹配自动 `--fork`，fork 后刷新 native file |
+| compaction | ✅ | ✅ | OMP/Pi `compact`；desktop 手动 compact |
+| liveVoice / dictation | P2 | ❌ | OMP RPC 有；未接；Pi 无 |
+
+`session.snapshot.capabilities` 是客户端能力入口：false 时隐藏对应控件，不把未实现命令当 prompt 发送。Pi 的能力由 Pi 协议审计后填入，不复制 OMP 表。
+
+Pi 的权限与恢复细节：
+
+- Pi 没有原生 approval mode；adapter 生成最小 `tool_call` extension，启动时放在 session 目录旁并用 `--extension` 注入，同时写 `ODELA_PI_RUNTIME_MODE`（最后写入，覆盖继承值）。
+- `write` 映射为编辑自动、`yolo` 为完全访问，其余模式 fail closed 到逐次确认。Pi 没有 cached-approval 原语，桌面不为 Pi 显示“每次询问 + 记住”。
+- 用户 `Args` 不得覆盖 adapter 控制的 `--mode`、`--session`、`--extension`、`--model` 等参数。
+- resume 前读 native session 第一行的 `cwd`；与当前会话 cwd 不一致时改用 `--fork <file>`，fork 成功后同步 `get_state`，避免继续使用旧 native file。
+- MCP 不做 core 侧桥：Pi 1.6.0 自带 `pi mcp` / `--no-mcp`，配置读 `~/.pi/agent/mcp.json` 或项目 `.pi/mcp.json`；外部 MCP server 由 Pi 自己管理。OMP 的 host tools 只用其原生 RPC，不复制成 Pi 的 MCP 桥。
 
 OMP 19.0.1 的真实帧基线与完整映射见 `docs/spikes/0001-harness-fixtures.md`。adapter 必须按这些规则实现：
 
@@ -127,6 +171,12 @@ apps/core/
 | `tool.started` / `tool.updated` / `tool.completed` | 工具卡片 |
 | `subagent.updated` | 子代理 pane；OMP lifecycle/progress 归一 |
 | `commands.updated` | composer 原生斜杠命令目录；OMP available commands 归一 |
+| `command.output` | 本地 slash command 的输出，带 `requestId` |
+| `command.completed` | 本地 slash command 完成；不启动 agent turn |
+| `session.updated` | harness 改了标题、模型或推理等级 |
+| `queue.updated` | steering / follow-up 队列文本变化 |
+| `btw.delta` / `btw.record` | 侧问流式文本与完整记录 |
+| `goal.updated` | goal 状态变化 |
 | `ui.requested` / `ui.resolved` | 需要人回答的对话框 |
 | `turn.settled` | 本轮已 yield，模型不再自动继续这一轮 |
 | `session.settled` | 没有排队、后台任务或子代理能再唤醒 session |
@@ -188,6 +238,20 @@ apps/core/
 | UI 超时 | 发 `cancel`，按 adapter 默认值继续，并通知发起方 |
 | 客户端过慢 | 断开或降级为快照模式；不影响 session 运行 |
 | 重复 session | 租约拒绝第二个 core；不并发写同一 native 文件 |
+
+## TUI-only 与未接 RPC
+
+这些能力没有可消费的 RPC/协议，不能在 odela 里假装支持：
+
+| 能力 | 状态 |
+| --- | --- |
+| idle recap | OMP 仍是 TUI `RecapNotice`；odela 用 BTW 手动 recap 代替，自动 idle 触发未做 |
+| collab / join / leave | OMP RPC 未暴露 |
+| screen recording | OMP RPC 未暴露 |
+| git UI / agents hub 管理 UI | OMP TUI 专属；odela 现有 files diff/branches 与 subagents 观察 pane，不是完整管理界面 |
+| live voice / dictation | OMP RPC 有命令，但 odela 还没有音频采集/播放链路 |
+| plan / vibe / loop / queue TUI 模式 | 大部分仍是 TUI-only；goal 已通过 RPC 接入 |
+| Pi auth / BTW / goals / subagents / host tools | Pi 1.6.0 无对应 RPC；capability 保持 false |
 
 ## 版本与测试
 

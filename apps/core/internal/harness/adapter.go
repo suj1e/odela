@@ -20,11 +20,24 @@ var ErrUnknownAdapter = errors.New("unknown harness adapter")
 // Capabilities is the explicit feature set an adapter supports. Core hides
 // entry points for unsupported features instead of failing at runtime.
 type Capabilities struct {
-	UI        []protocol.UiRequestMethod
-	HostTools bool
-	Subagents bool
-	Fork      bool
-	Resume    bool
+	UI             []protocol.UiRequestMethod
+	Commands       bool
+	CommandOutput  bool
+	Queue          bool
+	SessionTree    bool
+	Branch         bool
+	Fork           bool
+	Goals          bool
+	Btw            bool
+	Auth           bool
+	ModelPicker    bool
+	WordPrediction bool
+	Subagents      bool
+	HostTools      bool
+	Resume         bool
+	Compaction     bool
+	LiveVoice      bool
+	Dictation      bool
 }
 
 // SupportsUI reports whether the adapter can route the given UI method.
@@ -69,6 +82,86 @@ type SubagentReader interface {
 // for a host-rendered composer.
 type WordPredictor interface {
 	PredictWord(ctx context.Context, text string, cursor int) (string, error)
+}
+
+// ModelPickerRole is one role a model holds in the harness's picker.
+type ModelPickerRole struct {
+	Role  string
+	Label string
+	Auto  bool
+}
+
+// ModelPickerRow is one model in the harness's own model picker.
+type ModelPickerRow struct {
+	Provider      string
+	ID            string
+	Name          string
+	Role          string
+	Roles         []ModelPickerRole
+	Thinking      []string
+	ThinkingLevel string
+	OverContext   bool
+	Current       bool
+}
+
+// ModelPickerResult is the ranked catalog a harness offers to workspace
+// clients. ThinkingLevels and ThinkingLevel describe the live model when the
+// harness exposes them; Auto reports the session's selector when it is auto.
+type ModelPickerResult struct {
+	Rows           []ModelPickerRow
+	Recent         int
+	Total          int
+	ThinkingLevels []string
+	ThinkingLevel  string
+	Auto           bool
+}
+
+// ModelPicker is implemented by harnesses that can list and rank models for
+// a host-rendered picker.
+type ModelPicker interface {
+	ModelPicker(ctx context.Context, query string, limit int) (ModelPickerResult, error)
+}
+
+// AuthProvider is one provider a harness can sign in to.
+type AuthProvider struct {
+	ID            string
+	Name          string
+	Available     bool
+	Authenticated bool
+}
+
+// AuthAccount is one stored credential a harness can remove.
+type AuthAccount struct {
+	CredentialID int
+	Provider     string
+	Label        string
+	Detail       string
+	Type         string
+	Active       bool
+}
+
+// Authenticator is implemented by harnesses that expose provider auth RPC.
+type Authenticator interface {
+	AuthProviders(ctx context.Context) ([]AuthProvider, error)
+	AuthLogin(ctx context.Context, providerID string) error
+	AuthAccounts(ctx context.Context, providerID string) ([]AuthAccount, error)
+	AuthLogout(ctx context.Context, providerID string, credentialID int) error
+}
+
+// SessionTreeReader is implemented by harnesses that expose session entries
+// and tree navigation. `SessionEntries` may return a partial tree from `since`.
+type SessionTreeReader interface {
+	SessionEntries(ctx context.Context, since string) (protocol.SessionTree, error)
+	SessionTree(ctx context.Context) (protocol.SessionTree, error)
+	SessionBranch(ctx context.Context, entryID string) error
+	SessionFork(ctx context.Context, entryID string) error
+	SessionNavigate(ctx context.Context, entryID string, summarize bool, instructions string) error
+	SessionLabel(ctx context.Context, entryID, label string) error
+}
+
+// Compactor is implemented by harnesses that expose manual context compaction.
+type Compactor interface {
+	Compact(ctx context.Context, customInstructions string) error
 }
 
 // Process is a running harness process.

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/event-btw-record.json",
+  "title": "EventBtwRecord",
+  "description": "A side-question record changed; the latest record wins.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "record"],
+  "properties": {
+    "type": { "type": "string", "enum": ["btw.record"], "x-enum-varnames": ["EventTypeBtwRecord"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "record": { "$ref": "btw-record.json" }
+  }
+}

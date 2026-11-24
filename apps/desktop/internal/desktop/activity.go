@@ -30,7 +30,9 @@ func (a *App) wireActivityHandler() {
 	a.refreshActivity()
 }
 
-// refreshActivity shows the activity panes only while they have rows.
+// refreshActivity hides an open subagents tab once it has no rows. It never
+// opens the panel on its own: activity earns a tab only when the user opens
+// it, so background work cannot take over the right panel.
 func (a *App) refreshActivity() {
 	if a.shell == nil {
 		return
@@ -39,7 +41,7 @@ func (a *App) refreshActivity() {
 	if !ok {
 		return
 	}
-	if a.subagents != nil {
-		a.shell.SetVisible(a.subagents.ID(), len(source.Subagents()) > 0)
+	if a.subagents != nil && a.shell.Registry.IsVisible(a.subagents.ID()) && len(source.Subagents()) == 0 {
+		a.shell.ClosePanelTab(a.subagents.ID())
 	}
 }
