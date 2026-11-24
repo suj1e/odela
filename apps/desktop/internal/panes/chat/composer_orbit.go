@@ -104,7 +104,7 @@ func (p *Pane) drawWorkingOrbit(c *ui.Context, paint *ui.Painter, r ui.Rect, pha
 	if phase.kind != composerBorderWorking && phase.kind != composerBorderThinking {
 		return
 	}
-	reduce := c.Preferences().ReduceMotion
+	reduce := c.Preferences().ReduceMotion || p.reducedMotionEnabled()
 	now := c.Now()
 	progress := float32(.16)
 	if !reduce {

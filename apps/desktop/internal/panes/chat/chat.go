@@ -43,6 +43,7 @@ type Pane struct {
 	composerBase    *ui.Theme
 	composerMeasure float32
 	workingEffect   string
+	reducedMotion   bool
 	workingAt       time.Time
 	entries         []entry
 	streamText      int

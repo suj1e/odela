@@ -49,6 +49,9 @@ func (a *App) applyPreferences(c *ui.Context) {
 	if setter, ok := a.chat.(interface{ SetWorkingEffect(string) }); ok {
 		setter.SetWorkingEffect(prefs.Appearance.WorkingEffect)
 	}
+	if setter, ok := a.chat.(interface{ SetReducedMotion(bool) }); ok {
+		setter.SetReducedMotion(prefs.Appearance.ReducedMotion)
+	}
 	if scale := float32(prefs.Appearance.TextScale); scale > 0 && c.Zoom() != scale {
 		c.SetZoom(scale)
 	}

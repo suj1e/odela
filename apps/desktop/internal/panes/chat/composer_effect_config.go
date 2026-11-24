@@ -25,3 +25,21 @@ func (p *Pane) workingEffectValue() string {
 	}
 	return settings.WorkingEffectPaperPlane
 }
+
+// SetReducedMotion mirrors the Appearance → Reduce Motion switch for the
+// composer's effects. The platform preference still wins.
+func (p *Pane) SetReducedMotion(on bool) {
+	p.mu.Lock()
+	changed := p.reducedMotion != on
+	p.reducedMotion = on
+	p.mu.Unlock()
+	if changed {
+		p.requestFrame()
+	}
+}
+
+func (p *Pane) reducedMotionEnabled() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.reducedMotion
+}

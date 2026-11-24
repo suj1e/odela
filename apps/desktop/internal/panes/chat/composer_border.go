@@ -89,7 +89,7 @@ func (p *Pane) drawComposerBorder(c *ui.Context, paint *ui.Painter, r ui.Rect, p
 	radius := float32(16)
 	rr := ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
 	path := roundedRectPath(rr, radius-1)
-	reduce := c.Preferences().ReduceMotion
+	reduce := c.Preferences().ReduceMotion || p.reducedMotionEnabled()
 	now := c.Now()
 	if dragOver {
 		paint.StrokePath(path, 1.8, colPrime)
