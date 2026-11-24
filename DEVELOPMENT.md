@@ -18,7 +18,8 @@
 | --- | --- |
 | `just doctor` | 检查 Go、MyGo CLI、Node、just、gh 与平台依赖 |
 | `just fmt` | 格式化各 Go module |
-| `just check` | 文档结构与链接、`AGENTS.md` 行数、源文件布局、契约 drift、Go module vet/test |
+| `just check` | 文档结构与链接、`AGENTS.md` 行数、源文件布局、状态断言（应用状态 / 命令数 / 已修复结论）、契约 drift、Go module vet/test |
+| `just check-doc-state` | 单独跑状态断言：README 与 apps/README 应用状态、`just` recipe、control 命令数、已修复问题的残留说法 |
 | `just contracts` | 生成 `contracts/` 的 Go 类型 |
 | `just test` | 各 Go module 的 vet/test |
 | `just build` | 编译 core + desktop（本机平台） |
@@ -30,7 +31,7 @@
 | `just dev-desktop` | 用 MyGo 热重载运行 desktop |
 | `just status` | 当前分支、未发布提交数、开放 issue |
 
-`just dev` / `just package` 还没落地，按 `docs/milestones/m1.md` 的 Wave 顺序补，避免空转 recipe。网站是独立仓库 `suj1e/odela-website`，不在本仓库的 justfile 里；M1 发布检查确认 `odela.beer` 已部署。
+`just dev`（同时起 core + desktop）还没落地，目前用 `just dev-core` / `just dev-desktop` 分开起。网站是独立仓库 `suj1e/odela-website`，不在本仓库的 justfile 里；M1 发布检查确认 `odela.beer` 已部署。
 
 ## 平台要求
 

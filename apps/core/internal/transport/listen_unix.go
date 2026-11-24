@@ -8,7 +8,7 @@ import (
 )
 
 // listen binds the local IPC endpoint. Unix sockets are used on darwin and
-// linux; Windows uses the named-pipe stub instead.
+// linux; Windows uses named pipes, see listen_windows.go.
 func listen(path string) (net.Listener, error) {
 	return net.Listen("unix", path)
 }

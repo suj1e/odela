@@ -2,9 +2,9 @@
 
 | 目录 | 是什么 | 技术栈 | 状态 |
 | --- | --- | --- | --- |
-| `desktop` | 桌面客户端 | MyGo（Go 1.27+） | 初始化 |
-| `mobile` | 手机端 | MyGo mobile | 未开始 |
-| `relay` | 手机端跨网络中继 | Go | 未开始 |
-| `core` | 网关、会话宿主与 harness 适配 | Go | 未开始 |
+| `desktop` | 桌面客户端 | MyGo（Go 1.27+） | M1 已实现 |
+| `mobile` | 手机端 | MyGo mobile | 未开始（M2） |
+| `relay` | 手机端跨网络中继 | Go | 未开始（M2） |
+| `core` | 网关、会话宿主与 harness 适配 | Go | M1 已实现 |
 
 每个应用是独立构建单元。共享代码先提炼成独立 Go 包或写进 `contracts/`，不要在应用之间用相对路径互相引用源码。

@@ -14,14 +14,18 @@ fmt:
     cd apps/core && go fmt ./...
     cd apps/desktop && go fmt ./...
 
-# 唯一门禁：文档/布局 → 契约 drift → Go vet/test
-check: check-docs check-layout _check-contracts check-go
+# 唯一门禁：文档/布局/状态 → 契约 drift → Go vet/test
+check: check-docs check-layout check-doc-state _check-contracts check-go
 
 check-docs:
     node scripts/check-docs.mjs
 
 check-layout:
     node scripts/check-layout.mjs
+
+# 状态表与代码事实、文档里的命令/计数与 justfile、契约一致
+check-doc-state:
+    node scripts/check-doc-state.mjs
 
 # 重新生成 contracts 的 Go 类型
 contracts:
