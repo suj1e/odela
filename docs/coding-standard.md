@@ -68,6 +68,7 @@
 - 主题、布局、快捷键、pane 顺序/可见性是普通应用设置。
 - browser pane 是唯一 `ui.WebView`，默认 `PageOptions.Untrusted`：不绑定应用服务、不继承权限、不读应用秘密。
 - 长集合用 `List` / `Table`；流式文本用 Markdown 控件，不每帧重建整棵树。
+- 所有滚动必须 smooth：用 MyGo `Scroll` / `List` / `Table` 的 glide，不手写滚动物理；禁止每帧把 offset 钉到底部，自动跟随只由明确的新内容/发送/首次 seed 触发。滚动条统一细 overlay（track ≤8 DIP、thumb ≤4 DIP、最短 ≥30 DIP），细节见 `design/ui-standard.md` 的「滚动」。
 - 视图只做展示与交互；状态、IPC、协议放在 client/state 层。
 - 颜色、间距、字体走主题 token；交互元素要有可访问名称与键盘路径。
 - 原型 HTML 只作视觉参考，不进入产品。

@@ -37,8 +37,9 @@ func (p *Pane) View(c *ui.Context) {
 		follow = true
 		p.scrollEnd = false
 	}
-	if follow {
+	if follow && pendingEnd {
 		p.scroll.Y = math.MaxFloat32
+		p.scrollEnd = false
 	}
 	p.follow = follow
 	showJump := !follow && p.scroll.MaxY > 0
@@ -50,6 +51,10 @@ func (p *Pane) View(c *ui.Context) {
 	ui.Column(c).Fill().Children(func() {
 		ui.Row(c).Grow(1).FillWidth().Children(func() {
 			scroll := ui.Scroll(c).Grow(1).FillHeight().TrackScroll(&p.scroll).Scrollbars(true).
+				ScrollbarStyle(ui.ScrollbarStyle{
+					TrackWidth: 8, ThumbWidth: 4, Radius: 2, MinLength: 30,
+					Thumb: colBorderStrong, Hover: colTertiary, Active: colSecondary,
+				}).
 				Draw(func(_ *ui.Painter, _ ui.Rect) { p.noteScroll(c) }).
 				Children(func() {
 					ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {

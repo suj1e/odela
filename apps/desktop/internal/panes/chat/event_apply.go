@@ -181,6 +181,11 @@ func (p *Pane) apply(ev protocol.Event) {
 			p.addEntry(entry{kind: entryError, text: e.Error.Message, at: time.Now()})
 		}
 	}
+	// Follow once for this event, not on every painted frame: a wheel notch
+	// must be able to leave the bottom while streaming continues.
+	if p.follow {
+		p.scrollEnd = true
+	}
 }
 
 // streamEntry returns the block a delta grows, creating it the first time.

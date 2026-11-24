@@ -29,6 +29,12 @@ func (a *App) applyPreferences(c *ui.Context) {
 	if accent, ok := accentColor(prefs.Appearance.Accent); ok {
 		theme = *theme.WithAccent(accent)
 	}
+	// One thin overlay scrollbar for every surface. MyGo's wheel glide stays
+	// intact; views must not pin the offset on every frame.
+	theme.ScrollbarWidth = 4
+	theme.ScrollbarStyle = ui.ScrollbarStyle{
+		TrackWidth: 8, ThumbWidth: 4, Radius: 2, MinLength: 30,
+	}
 	c.SetTheme(&theme)
 	shell.SetPalette(&theme)
 	chat.SetPalette(&theme)

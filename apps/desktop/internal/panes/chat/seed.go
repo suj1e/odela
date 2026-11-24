@@ -45,6 +45,11 @@ func (p *Pane) Seed(snapshot protocol.SessionSnapshot) bool {
 		}
 	}
 	p.lastSeq = snapshot.Seq
+	// First paint and resumed sessions land at the end; a reader who has
+	// scrolled up keeps their place.
+	if p.follow {
+		p.scrollEnd = true
+	}
 	return true
 }
 

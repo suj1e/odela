@@ -31,7 +31,7 @@
 - footer 在输入框**外面**，单独一行：
   - 左：权限模式（如 `Auto`）、附件 `+`、麦克风。
   - 右：模型 + reasoning、运行状态。
-- footer 不塞 Tree / Goal / Compact / BTW / Todo；这些进聊天头部（conversation header）的 `会话` 菜单，不挂在输入框上。
+- footer 不塞 Tree / Goal / Compact / BTW / Todo；输入框和聊天头部都不挂常驻菜单。
 - 队列、审批、目标、BTW 放在输入框上方，形成 banner stack，不进入输入框。
 - 聊天列宽度独立于右栏；输入框固定在聊天列底部，不随右栏变宽。
 - 运行中：输入框内保持草稿；footer 右侧显示状态；发送动作切换为 stop/queue/steer。
@@ -45,7 +45,15 @@
 - 首批 surface：`files`、`browser`、`terminal`、`subagents`。
 - 右栏 `+` 菜单只列当前未打开的 surface；全部打开时显示禁用说明。
 - 输入框的权限控件继续复用现有 approval popover，只改变位置和默认展示密度。
-- `Tree` / `Goal` / `Compact` / `Recap` / `BTW` / `Todo` 收进聊天头部的 `会话` 菜单，不删除能力；输入框 footer 不出现 kebab。
+- `Tree` / `Goal` / `Compact` / `Recap` / `BTW` / `Todo` 不作为输入框/头部常驻菜单暴露；输入框 footer 不出现 kebab。
+
+## 滚动
+
+- 所有可滚动表面用 MyGo `Scroll` / `List` / `Table` 的 glide，不手写滚动物理。
+- 不得在每帧把 offset 钉到底部。自动跟随只在明确的新内容/发送/首次 seed 时触发；用户滚轮一离开底部就交还控制权。
+- 滚动条统一为细 overlay：track 8 DIP、thumb 4 DIP、最短 30 DIP；不显示 12 DIP 以上的常驻粗条。
+- 不让嵌套 `Scroll` 抢滚轮；确实需要嵌套时，内层到边界后把滚轮交给外层。
+- 必须验证：滚轮/触控板离开底部后不反弹、不跳回；流式新内容只在底部时跟随；拖动/键盘滚动不抖动。
 
 ## 当前实现状态
 

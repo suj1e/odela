@@ -19,12 +19,6 @@ func (s *Shell) chatHeader(c *ui.Context) {
 				ui.Text(c, branch).FontSize(10.5).TextColor(colTertiary)
 			})
 		}
-		if pane, ok := s.paneByID("chat"); ok {
-			if actions, ok := pane.(HeaderActions); ok {
-				ui.Spacer(c).Grow(1)
-				actions.HeaderActions(c)
-			}
-		}
 	})
 }
 

@@ -151,3 +151,25 @@ func TestStreamingDoesNotStealScroll(t *testing.T) {
 		t.Fatalf("streaming moved scroll: before=%v after=%v", before, pane.scroll.Y)
 	}
 }
+
+func TestWheelLeavesBottomSmoothly(t *testing.T) {
+	pane := New(&captureClient{}, "s")
+	defer pane.Close()
+	pane.Seed(longSnapshot(12))
+	tt := ui.NewTester(pane.View, 900, 400)
+	tt.Frame()
+	tt.Frame()
+	if pane.scroll.MaxY <= 0 {
+		t.Fatalf("no overflow: maxY=%v", pane.scroll.MaxY)
+	}
+	tt.Move(450, 180)
+	tt.Wheel(450, 180, 0, -80)
+	tt.Advance(200 * time.Millisecond)
+	tt.Frame()
+	if pane.scroll.Y >= pane.scroll.MaxY-8 {
+		t.Fatalf("wheel did not leave the end: y=%v max=%v", pane.scroll.Y, pane.scroll.MaxY)
+	}
+	if pane.follow {
+		t.Fatal("wheel still follows the end")
+	}
+}

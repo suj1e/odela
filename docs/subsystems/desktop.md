@@ -25,7 +25,7 @@
 性能边界（官方基准，Apple M5）：1,000 个静态标签约 397 µs/帧；3,000 行 `List` 中一行变化约 0.2 ms；50 KB Markdown 约 1.3 ms/帧；流式 Markdown 每帧 16 字节约 0.8 ms。长列表必须用 `List`/`Table`，不要用会构建每一行的 `Scroll`。
 
 - chat 提供 minimap、消息 hover 操作、composer 高度拖拽、审批/停止。
-- composer 分两层：圆角 surface 只放 prompt 和输入内主操作；footer 在外部，左侧权限、附件、麦克风，右侧 model + reasoning。Tree / Goal / Compact / Recap / BTW / Todo 收进聊天头部的 `会话` 菜单；输入框不挂 kebab。
+- composer 分两层：圆角 surface 只放 prompt 和输入内主操作；footer 在外部，左侧权限、附件、麦克风，右侧 model + reasoning。输入框和聊天头部都不挂 Tree / Goal / Compact / Recap / BTW / Todo 常驻菜单。
 - composer 的 model + reasoning 控件通过 `model.picker` 读取 harness 的模型目录，再用 `model.set` / `thinking.set` 发到 core；不支持模型目录的 harness 回退为手动输入 model id。
 - composer 的权限控件在 footer 中无边框；点开是带说明的 popover，当前项有选中点，切换提示会重启会话。Pi 只显示其真正支持的逐次询问、读写自动、完全访问，不显示未实现的 cached 审批。
 - OMP 的 `ask` HTML 表单在 chat 内用原生控件渲染：文本、文本域、下拉、单选、复选、隐藏字段；提交以 `ui.response` 的 `data` 回传 core。
