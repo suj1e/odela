@@ -27,11 +27,19 @@ func (p *Pane) Subagents() []activity.Subagent {
 			if subagent.ContextTokens != nil && subagent.ContextWindow != nil {
 				context = fmt.Sprintf("%d/%d", *subagent.ContextTokens, *subagent.ContextWindow)
 			}
+			// Observed-only harnesses (Pi) have no child transcript handle.
+			// Leave TranscriptID empty so the row stays informational instead
+			// of opening a transcript request that cannot succeed.
+			transcript := ""
+			sessionFile := derefString(subagent.SessionFile)
+			if sessionFile != "" {
+				transcript = subagent.Id
+			}
 			out = append(out, activity.Subagent{
 				ID: subagent.Id, Name: subagent.Id, Agent: subagent.Agent,
 				Status: string(subagent.Status), Task: derefString(subagent.Task),
 				CurrentTool: current, Context: context,
-				TranscriptID: subagent.Id, SessionFile: derefString(subagent.SessionFile),
+				TranscriptID: transcript, SessionFile: sessionFile,
 			})
 		}
 		return out

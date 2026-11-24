@@ -1,0 +1,7 @@
+{
+  "id": "compact",
+  "type": "session.compact",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "customInstructions": "Keep architecture decisions."
+}

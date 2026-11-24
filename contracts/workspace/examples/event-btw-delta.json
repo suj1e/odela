@@ -1,0 +1,8 @@
+{
+  "type": "btw.delta",
+  "protocolVersion": "1",
+  "seq": 27,
+  "sessionId": "ses_1",
+  "recordId": "btw-1",
+  "delta": "P0 is complete;"
+}

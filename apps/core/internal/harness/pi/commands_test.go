@@ -74,15 +74,27 @@ func TestCapabilitiesAndIdentity(t *testing.T) {
 		t.Fatalf("id = %q, want pi", adapter.ID())
 	}
 	capabilities := adapter.Capabilities()
-	if !capabilities.SupportsUI(protocol.UiMethodSelect) || !capabilities.SupportsUI(protocol.UiMethodAsk) {
+	if !capabilities.SupportsUI(protocol.UiMethodSelect) || !capabilities.SupportsUI(protocol.UiMethodEditor) {
 		t.Fatalf("ui capabilities = %v", capabilities.UI)
+	}
+	if capabilities.SupportsUI(protocol.UiMethodAsk) {
+		t.Fatalf("ask is not a Pi 1.6.0 dialog: %v", capabilities.UI)
+	}
+	if !capabilities.Commands {
+		t.Fatal("commands capability must be true once get_commands is handled")
+	}
+	if capabilities.CommandOutput {
+		t.Fatal("Pi has no command output stream")
 	}
 	if !capabilities.Resume {
 		t.Fatal("resume capability must be true")
 	}
-	args := adapter.args(harness.SpawnInput{Cwd: "/tmp", Model: "claude-sonnet", SessionFile: "/tmp/session.json"})
+	launch, err := adapter.launch(harness.SpawnInput{Cwd: "/tmp", Model: "claude-sonnet", SessionFile: "/tmp/session.json"})
+	if err != nil {
+		t.Fatalf("launch: %v", err)
+	}
 	want := []string{"--mode", "rpc", "--model", "claude-sonnet", "--session", "/tmp/session.json"}
-	if strings.Join(args, " ") != strings.Join(want, " ") {
-		t.Fatalf("args = %v, want %v", args, want)
+	if len(launch.args) < len(want) || strings.Join(launch.args[:len(want)], " ") != strings.Join(want, " ") {
+		t.Fatalf("args = %v, want prefix %v", launch.args, want)
 	}
 }

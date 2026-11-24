@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/event-command-output.json",
+  "title": "EventCommandOutput",
+  "description": "Text emitted by a local-only harness slash command.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "text"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["command.output"],
+      "x-enum-varnames": ["EventTypeCommandOutput"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Prompt command id that caused this output, when known."
+    },
+    "text": {
+      "type": "string"
+    }
+  }
+}

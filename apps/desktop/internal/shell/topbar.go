@@ -7,12 +7,10 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
-
-	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 )
 
-// topBar is the 40px global bar: machine context, screens placeholder, pane
-// toggles and settings.
+// topBar is the 40px global bar: machine context, screens placeholder, the
+// right-panel toggle, and settings.
 func (s *Shell) topBar(c *ui.Context) {
 	ui.Row(c).FillWidth().Height(40).Padding(0, 10).Gap(3).
 		AlignItems(ui.Center).Background(colCanvas).
@@ -20,10 +18,7 @@ func (s *Shell) topBar(c *ui.Context) {
 		s.machinePill(c)
 		s.screensButton(c)
 		ui.Spacer(c).Grow(1)
-		s.paneToggle(c, "subagents", "bot", "Subagents")
-		s.paneToggle(c, "terminal", "terminal", "Terminal")
-		s.paneToggle(c, "browser", "browser", "Browser")
-		s.paneToggle(c, "files", "folder", "Files")
+		s.panelToggle(c)
 		ui.Box(c).Width(1).Height(16).Background(colBorder).Margin(4, 4)
 		iconButton(c, "settings", i18n.L("设置"), false, false, 28, func() {
 			if s.SettingsButton != nil {
@@ -115,37 +110,13 @@ func (s *Shell) screensButton(c *ui.Context) {
 	})
 }
 
-// paneToggle opens a hidden pane, focuses a visible one, and hides a focused
-// one. Hiding never unregisters the pane.
-func (s *Shell) paneToggle(c *ui.Context, id, icon, label string) {
-	info, ok := s.paneInfo(id)
-	if !ok {
-		return
-	}
-	active := info.Visible
-	focused := info.Focused
-	iconButton(c, icon, label, active, false, 28, func() {
-		switch {
-		case !s.Registry.IsVisible(id):
-			s.SetVisible(id, true)
-			s.Focus(id)
-		case s.Registry.FocusedID() == id:
-			s.HidePane(id)
-		default:
-			s.Focus(id)
-		}
+// panelToggle opens or closes the right panel. Tabs stay mounted while the
+// panel is closed, so reopening restores the last active surface.
+func (s *Shell) panelToggle(c *ui.Context) {
+	iconButton(c, "panel", "Panel", s.panels[panelRight].open, false, 28, func() {
+		s.TogglePanel()
 		c.Invalidate()
 	})
-	_ = focused
-}
-
-func (s *Shell) paneInfo(id string) (protocol.Pane, bool) {
-	for _, info := range s.Registry.Infos() {
-		if info.Id == id {
-			return info, true
-		}
-	}
-	return protocol.Pane{}, false
 }
 
 // iconButton is a ghost 28px control. ButtonBase gives it focus and keyboard

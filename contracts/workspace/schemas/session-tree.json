@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/session-tree.json",
+  "title": "SessionTree",
+  "description": "The session's entry tree and active leaf.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entries"],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "session-entry.json" }
+    },
+    "leafId": { "type": "string" }
+  }
+}

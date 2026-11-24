@@ -31,6 +31,15 @@
       "items": {
         "$ref": "prompt-image.json"
       }
+    },
+    "streamingBehavior": {
+      "type": "string",
+      "enum": ["steer", "followUp"],
+      "x-enum-varnames": [
+        "PromptStreamingBehaviorSteer",
+        "PromptStreamingBehaviorFollowUp"
+      ],
+      "description": "Queue this prompt against a streaming turn instead of starting a new turn."
     }
   }
 }

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/event-btw-delta.json",
+  "title": "EventBtwDelta",
+  "description": "Streaming text for a side-question answer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "recordId", "delta"],
+  "properties": {
+    "type": { "type": "string", "enum": ["btw.delta"], "x-enum-varnames": ["EventTypeBtwDelta"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "recordId": { "type": "string", "minLength": 1 },
+    "delta": { "type": "string" }
+  }
+}

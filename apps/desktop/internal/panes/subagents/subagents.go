@@ -47,6 +47,17 @@ func (p *Pane) ID() string              { return p.id }
 func (p *Pane) Kind() protocol.PaneKind { return protocol.PaneKindSubagents }
 func (p *Pane) Title() string           { return "Subagents" }
 
+// TabTitle carries the visible child count without changing the pane title.
+func (p *Pane) TabTitle() string {
+	if p.source == nil {
+		return "Subagents"
+	}
+	if count := len(p.source.Subagents()); count > 0 {
+		return fmt.Sprintf("Subagents %d", count)
+	}
+	return "Subagents"
+}
+
 // SetInvalidate installs the callback used when a transcript load finishes.
 func (p *Pane) SetInvalidate(fn func()) {
 	p.mu.Lock()

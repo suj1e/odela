@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/harness-capabilities.json",
+  "title": "HarnessCapabilities",
+  "description": "Features the live harness exposes through core. Clients hide unsupported controls instead of failing at runtime.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "commands",
+    "commandOutput",
+    "queue",
+    "sessionTree",
+    "branch",
+    "fork",
+    "goals",
+    "btw",
+    "auth",
+    "modelPicker",
+    "wordPrediction",
+    "subagents",
+    "hostTools",
+    "resume",
+    "compaction",
+    "liveVoice",
+    "dictation"
+  ],
+  "properties": {
+    "commands": {
+      "type": "boolean",
+      "description": "Harness advertises a slash-command catalog."
+    },
+    "commandOutput": {
+      "type": "boolean",
+      "description": "Harness emits output for local-only slash commands."
+    },
+    "queue": {
+      "type": "boolean",
+      "description": "Harness supports steering, follow-up and queue editing."
+    },
+    "sessionTree": {
+      "type": "boolean",
+      "description": "Harness exposes entries, branch, fork and tree navigation."
+    },
+    "branch": {
+      "type": "boolean",
+      "description": "Harness can move the session to another branch."
+    },
+    "fork": {
+      "type": "boolean",
+      "description": "Harness can fork a session."
+    },
+    "goals": {
+      "type": "boolean",
+      "description": "Harness exposes goal state and goal operations."
+    },
+    "btw": {
+      "type": "boolean",
+      "description": "Harness supports side questions and their history."
+    },
+    "auth": {
+      "type": "boolean",
+      "description": "Harness exposes provider login and logout."
+    },
+    "modelPicker": {
+      "type": "boolean",
+      "description": "Harness exposes its ranked model picker."
+    },
+    "wordPrediction": {
+      "type": "boolean",
+      "description": "Harness can suggest composer ghost text."
+    },
+    "subagents": {
+      "type": "boolean",
+      "description": "Harness exposes child-agent state and transcripts."
+    },
+    "hostTools": {
+      "type": "boolean",
+      "description": "Harness can call tools registered by the host."
+    },
+    "resume": {
+      "type": "boolean",
+      "description": "Harness can resume a native session file."
+    },
+    "compaction": {
+      "type": "boolean",
+      "description": "Harness exposes manual compaction."
+    },
+    "liveVoice": {
+      "type": "boolean",
+      "description": "Harness exposes live voice controls."
+    },
+    "dictation": {
+      "type": "boolean",
+      "description": "Harness exposes draft-only speech-to-text."
+    }
+  }
+}

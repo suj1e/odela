@@ -31,6 +31,7 @@ func newTestApp(t *testing.T) *desktop.App {
 
 func TestShellShowsPaneList(t *testing.T) {
 	a := newTestApp(t)
+	a.Shell().Tab = "spaces"
 	tt := ui.NewTester(a.View, 1120, 720)
 
 	for _, title := range []string{"· OMP", "SPACES"} {
@@ -69,7 +70,13 @@ func TestShellFocusAndVisibility(t *testing.T) {
 		t.Fatalf("focused = %q, want chat", got)
 	}
 
-	if err := tt.Click("Browser"); err != nil {
+	if err := tt.Click("Panel"); err != nil {
+		t.Fatalf("open panel: %v", err)
+	}
+	if err := tt.Click("添加标签页"); err != nil {
+		t.Fatalf("open add menu: %v", err)
+	}
+	if err := tt.Click("浏览器"); err != nil {
 		t.Fatalf("click browser: %v", err)
 	}
 	tt.Frame()

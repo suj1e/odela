@@ -98,6 +98,8 @@ func TestTodoPopoverShowsGlobalState(t *testing.T) {
 		})
 	}))
 	tt := ui.NewTester(pane.View, 800, 600)
+	tt.Frame()
+	openMore(t, tt)
 	if !tt.HasText("待办 1/2") {
 		t.Fatalf("texts %q missing todo count", tt.Texts())
 	}
@@ -201,5 +203,8 @@ func TestSubagentEventFeedsActivity(t *testing.T) {
 	rows := pane.Subagents()
 	if len(rows) != 1 || rows[0].ID != "agent-1" || rows[0].Status != "running" || rows[0].Task != "inspect" {
 		t.Fatalf("subagents = %+v", rows)
+	}
+	if rows[0].TranscriptID != "" {
+		t.Fatalf("observed-only subagent exposed transcript %q", rows[0].TranscriptID)
 	}
 }

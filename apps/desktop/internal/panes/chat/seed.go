@@ -2,6 +2,7 @@ package chat
 
 import (
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
@@ -21,13 +22,22 @@ func (p *Pane) Seed(snapshot protocol.SessionSnapshot) bool {
 		return false
 	}
 	p.entries = snapshotEntries(snapshot)
+	if snapshot.Session.Title != nil && strings.TrimSpace(*snapshot.Session.Title) != "" {
+		p.title = strings.TrimSpace(*snapshot.Session.Title)
+	}
 	p.streamText, p.streamThinking = -1, -1
 	p.turnActive = snapshot.ActiveTurnId != nil && *snapshot.ActiveTurnId != ""
+	p.commandRequest = ""
+	p.queueSteering = nil
+	p.queueFollowUp = nil
 	p.resetRequestsLocked(snapshot.UiRequests)
 	p.subagents = make(map[string]protocol.Subagent)
 	p.commands = nil
+	p.commandsLoaded = false
+	p.capabilities = snapshot.Capabilities
 	if snapshot.Commands != nil {
 		p.commands = append([]protocol.SlashCommand(nil), (*snapshot.Commands)...)
+		p.commandsLoaded = true
 	}
 	if snapshot.Subagents != nil {
 		for _, subagent := range *snapshot.Subagents {

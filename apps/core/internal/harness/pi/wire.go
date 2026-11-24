@@ -41,6 +41,38 @@ type wireFrame struct {
 	Multiple     bool            `json:"multiple"`
 	DefaultValue *string         `json:"defaultValue"`
 	Value        json.RawMessage `json:"value"`
+
+	// Dialogs: confirm carries text in message, input a placeholder, editor a
+	// prefill. timeout is milliseconds; Pi resolves on its own when it elapses.
+	Timeout     *int   `json:"timeout"`
+	Placeholder string `json:"placeholder"`
+	Prefill     string `json:"prefill"`
+
+	// Live state and catalog frames.
+	Level string `json:"level"`
+	Name  string `json:"name"`
+
+	// queue_update carries the pending steering and follow-up chip text.
+	Steering []string `json:"steering"`
+	FollowUp []string `json:"followUp"`
+
+	// Retry and compaction lifecycle frames. Retry events carry their own
+	// failure text; compaction_end also reuses the generic ErrorMessage field.
+	Attempt      int    `json:"attempt"`
+	MaxAttempts  int    `json:"maxAttempts"`
+	DelayMs      int    `json:"delayMs"`
+	FinalError   string `json:"finalError"`
+	ErrorMessage string `json:"errorMessage"`
+	Reason       string `json:"reason"`
+
+	// extension_error names the extension and hook that failed.
+	ExtensionPath string `json:"extensionPath"`
+	Event         string `json:"event"`
+
+	// setWidget is fire-and-forget; widget lines carry extension-owned text.
+	WidgetKey       string   `json:"widgetKey"`
+	WidgetLines     []string `json:"widgetLines"`
+	WidgetPlacement string   `json:"widgetPlacement"`
 }
 
 // piMessage is the AgentMessage shape Pi uses for streaming and history.
@@ -98,14 +130,44 @@ type piAssistantEvent struct {
 
 // getStateData is the subset of the get_state response the adapter keeps.
 type getStateData struct {
-	Model *struct {
-		Id string `json:"id"`
-	} `json:"model"`
-	ThinkingLevel   string `json:"thinkingLevel"`
-	IsStreaming     bool   `json:"isStreaming"`
-	SessionId       string `json:"sessionId"`
-	MessageCount    int    `json:"messageCount"`
-	PendingMessages int    `json:"pendingMessageCount"`
+	Model           *piModel          `json:"model"`
+	ThinkingLevel   string            `json:"thinkingLevel"`
+	IsStreaming     bool              `json:"isStreaming"`
+	IsCompacting    bool              `json:"isCompacting"`
+	SessionFile     string            `json:"sessionFile"`
+	SessionId       string            `json:"sessionId"`
+	SessionName     string            `json:"sessionName"`
+	MessageCount    int               `json:"messageCount"`
+	PendingMessages int               `json:"pendingMessageCount"`
+	ContextUsage    *contextUsageData `json:"contextUsage"`
+}
+
+// piModel is the part of Pi's Model object the adapter needs. get_state and
+// set_model return the full object; provider plus id is the workspace model ref.
+type piModel struct {
+	Id       string `json:"id"`
+	Name     string `json:"name"`
+	Provider string `json:"provider"`
+	// Reasoning and ThinkingLevelMap describe which thinking levels the model
+	// supports; get_available_models returns both on every model.
+	Reasoning        bool               `json:"reasoning"`
+	ThinkingLevelMap map[string]*string `json:"thinkingLevelMap"`
+	ContextWindow    int                `json:"contextWindow"`
+}
+
+// contextUsageData is Pi's context window estimate. Pi reports tokens and
+// percent as null right after compaction, so both stay nullable.
+type contextUsageData struct {
+	Tokens        *int     `json:"tokens"`
+	ContextWindow *int     `json:"contextWindow"`
+	Percent       *float32 `json:"percent"`
+}
+
+// sessionStatsData is the subset of get_session_stats the adapter keeps.
+type sessionStatsData struct {
+	SessionFile  string            `json:"sessionFile"`
+	SessionId    string            `json:"sessionId"`
+	ContextUsage *contextUsageData `json:"contextUsage"`
 }
 
 // decodeContent turns Pi's content union (string or block array) into blocks.

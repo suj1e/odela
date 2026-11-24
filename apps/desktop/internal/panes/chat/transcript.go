@@ -73,6 +73,17 @@ func (p *Pane) transcriptEntry(c *ui.Context, index int, e entry, now time.Time)
 			ui.Text(c, i18n.L("错误")).FontSize(9.5).Bold().TextColor(colDanger)
 			ui.Text(c, e.text).FontSize(12).TextColor(colDanger)
 		})
+	case entryCommandOutput:
+		ui.Column(c).FillWidth().Padding(8, 10).Radius(8).Gap(3).
+			Background(colSubtle).BorderWidth(0, 0, 0, 2).BorderColor(colPrime).Children(func() {
+			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+				ui.Text(c, i18n.T("命令输出", "Command output")).FontSize(9.5).Bold().
+					TextColor(colPrime).Grow(1)
+				copyButton(c, e.text)
+			})
+			ui.Text(c, e.text).Font("monospace").FontSize(11.5).
+				TextColor(colSecondary).FillWidth()
+		})
 	case entryNotice:
 		ui.Row(c).FillWidth().Padding(7, 10).Radius(8).Gap(8).
 			AlignItems(ui.Center).Background(colSubtle).Children(func() {

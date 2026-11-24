@@ -59,121 +59,120 @@ func newTestShell() (*Shell, *testPane, *testPane, *testPane) {
 	return s, files, browser, terminal
 }
 
-func TestTopBarTogglesOpenFocusAndHide(t *testing.T) {
+func TestPanelTabsOpenSwitchAndClose(t *testing.T) {
 	s, files, browser, terminal := newTestShell()
 	tt := ui.NewTester(s.View, 1200, 800)
 
-	if s.Registry.IsVisible("files") || s.Registry.IsVisible("browser") || s.Registry.IsVisible("terminal") {
-		t.Fatal("a dock pane opened by default")
+	if s.panels[panelRight].open || s.Registry.IsVisible("files") || s.Registry.IsVisible("browser") || s.Registry.IsVisible("terminal") {
+		t.Fatal("right panel or a tab opened by default")
 	}
 
-	if err := tt.Click("Terminal"); err != nil {
-		t.Fatalf("open terminal: %v", err)
+	if err := tt.Click("Panel"); err != nil {
+		t.Fatalf("open panel: %v", err)
 	}
 	tt.Frame()
-	if !s.Registry.IsVisible("terminal") || s.Registry.FocusedID() != "terminal" {
-		t.Fatalf("terminal visible=%v focused=%q", s.Registry.IsVisible("terminal"), s.Registry.FocusedID())
+	if !s.panels[panelRight].open || !tt.HasText("打开一个工具") {
+		t.Fatalf("panel empty state missing: %q", tt.Texts())
+	}
+
+	if err := tt.Click("添加标签页"); err != nil {
+		t.Fatalf("open add menu: %v", err)
+	}
+	if err := tt.Click("终端"); err != nil {
+		t.Fatalf("open terminal tab: %v", err)
+	}
+	tt.Frame()
+	if !s.Registry.IsVisible("terminal") || s.panels[panelRight].active != "terminal" || s.Registry.FocusedID() != "terminal" {
+		t.Fatalf("terminal visible=%v active=%q focused=%q", s.Registry.IsVisible("terminal"), s.panels[panelRight].active, s.Registry.FocusedID())
 	}
 	if !tt.HasText("view terminal") {
 		t.Fatalf("terminal not drawn: %q", tt.Texts())
 	}
 
-	if err := tt.Click("Terminal"); err != nil {
-		t.Fatalf("close terminal: %v", err)
+	if err := tt.Click("添加标签页"); err != nil {
+		t.Fatalf("open add menu again: %v", err)
+	}
+	if err := tt.Click("浏览器"); err != nil {
+		t.Fatalf("open browser tab: %v", err)
+	}
+	tt.Frame()
+	if !s.Registry.IsVisible("browser") || !s.Registry.IsVisible("terminal") || s.panels[panelRight].active != "browser" {
+		t.Fatalf("tabs after browser: active=%q terminal=%v browser=%v", s.panels[panelRight].active, s.Registry.IsVisible("terminal"), s.Registry.IsVisible("browser"))
+	}
+	if !tt.HasText("view browser") || tt.HasText("view terminal") {
+		t.Fatalf("wrong active surface: %q", tt.Texts())
+	}
+
+	if err := tt.Click("终端"); err != nil {
+		t.Fatalf("switch to terminal tab: %v", err)
+	}
+	tt.Frame()
+	if s.panels[panelRight].active != "terminal" || s.Registry.FocusedID() != "terminal" {
+		t.Fatalf("switch active=%q focused=%q", s.panels[panelRight].active, s.Registry.FocusedID())
+	}
+	if !tt.HasText("view terminal") {
+		t.Fatalf("terminal surface missing: %q", tt.Texts())
+	}
+
+	if err := tt.Click("面板操作"); err != nil {
+		t.Fatalf("open panel actions: %v", err)
+	}
+	if err := tt.Click("关闭当前标签页"); err != nil {
+		t.Fatalf("close terminal tab: %v", err)
 	}
 	tt.Frame()
 	if s.Registry.IsVisible("terminal") {
-		t.Fatal("terminal still visible after its focused toggle")
+		t.Fatal("terminal still visible after closing its tab")
+	}
+	if s.panels[panelRight].active != "browser" || s.Registry.FocusedID() != "browser" {
+		t.Fatalf("next tab active=%q focused=%q", s.panels[panelRight].active, s.Registry.FocusedID())
 	}
 	if _, ok := s.Registry.Pane("terminal"); !ok {
-		t.Fatal("terminal was unregistered by hiding it")
+		t.Fatal("terminal was unregistered by closing its tab")
 	}
-	if terminal.closed != 0 {
-		t.Fatalf("terminal closed %d times, want hide only", terminal.closed)
+	if terminal.closed != 0 || browser.closed != 0 || files.closed != 0 {
+		t.Fatal("closing a tab must not destroy pane resources")
 	}
-
-	if err := tt.Click("Browser"); err != nil {
-		t.Fatalf("open browser: %v", err)
-	}
-	tt.Frame()
-	if s.Registry.FocusedID() != "browser" {
-		t.Fatalf("focused = %q, want browser", s.Registry.FocusedID())
-	}
-	if !tt.HasText("view browser") {
-		t.Fatalf("browser not drawn: %q", tt.Texts())
-	}
-	// A visible but unfocused pane is focused, not closed.
-	if err := tt.Click("Files"); err != nil {
-		t.Fatalf("focus files: %v", err)
-	}
-	tt.Frame()
-	if s.Registry.FocusedID() != "files" || !s.Registry.IsVisible("browser") {
-		t.Fatalf("focus files: focused=%q browser visible=%v", s.Registry.FocusedID(), s.Registry.IsVisible("browser"))
-	}
-	if !tt.HasText("content files") {
-		t.Fatalf("PaneContent was not used: %q", tt.Texts())
-	}
-	_ = files
-	_ = browser
 }
 
-func TestCardCloseMaximizeAndEscape(t *testing.T) {
+func TestPanelMoveTabToBottomAndBack(t *testing.T) {
 	s, _, _, _ := newTestShell()
 	tt := ui.NewTester(s.View, 1200, 800)
-	if err := tt.Click("Files"); err != nil {
-		t.Fatalf("open files: %v", err)
+	tt.Frame()
+	if !s.OpenPanelTab("terminal") {
+		t.Fatal("open terminal tab")
 	}
 	tt.Frame()
-
-	if err := tt.Click("Maximize pane"); err != nil {
-		t.Fatalf("maximize: %v", err)
+	if err := tt.Click("面板操作"); err != nil {
+		t.Fatalf("open actions: %v", err)
+	}
+	if err := tt.Click("移到下方"); err != nil {
+		t.Fatalf("move to bottom: %v", err)
 	}
 	tt.Frame()
-	if s.Maximized != "files" {
-		t.Fatalf("maximized = %q, want files", s.Maximized)
+	if !s.panels[panelBottom].open || s.panels[panelBottom].active != "terminal" || s.panels[panelRight].open {
+		t.Fatalf("bottom state: open=%v tab=%q rightOpen=%v", s.panels[panelBottom].open, s.panels[panelBottom].active, s.panels[panelRight].open)
 	}
-	if tt.HasText("odela · OMP") {
-		t.Fatalf("chat still drawn while maximized: %q", tt.Texts())
+	if !tt.HasText("view terminal") {
+		t.Fatalf("bottom terminal missing: %q", tt.Texts())
 	}
-	if !tt.HasText("content files") {
-		t.Fatalf("maximized files missing: %q", tt.Texts())
+	if err := tt.Click("面板操作"); err != nil {
+		t.Fatalf("open bottom actions: %v", err)
 	}
-
-	tt.Key(0, ui.KeyEscape)
-	tt.Frame()
-	if s.Maximized != "" {
-		t.Fatalf("Escape left %q maximized", s.Maximized)
-	}
-	if !tt.HasText("odela · OMP") {
-		t.Fatalf("chat not restored: %q", tt.Texts())
-	}
-
-	if err := tt.Click("Close files pane"); err != nil {
-		t.Fatalf("close files: %v", err)
+	if err := tt.Click("移到右侧"); err != nil {
+		t.Fatalf("move back right: %v", err)
 	}
 	tt.Frame()
-	if s.Registry.IsVisible("files") {
-		t.Fatal("files still visible after close")
-	}
-	if _, ok := s.Registry.Pane("files"); !ok {
-		t.Fatal("files unregistered by close")
-	}
-	if got := s.Registry.FocusedID(); got != "chat" {
-		t.Fatalf("focused after close = %q, want chat", got)
-	}
-	if !s.SetVisible("files", true) || !s.Focus("files") {
-		t.Fatal("closed files could not be reopened")
-	}
-	if tt.HasText("content files") {
-		t.Fatalf("closed card still drawn: %q", tt.Texts())
+	if !s.panels[panelRight].open || s.panels[panelBottom].open || s.panels[panelRight].active != "terminal" {
+		t.Fatalf("right state: open=%v bottom=%v active=%q", s.panels[panelRight].open, s.panels[panelBottom].open, s.panels[panelRight].active)
 	}
 }
 
 func TestSplitStateClampsDock(t *testing.T) {
 	s, _, _, _ := newTestShell()
 	tt := ui.NewTester(s.View, 1200, 800)
-	if s.DockPercent < 39 || s.DockPercent > 41 {
-		t.Fatalf("default dock = %v, want 40", s.DockPercent)
+	if s.DockPercent < 54 || s.DockPercent > 56 {
+		t.Fatalf("default dock = %v, want 55", s.DockPercent)
 	}
 	if s.SidebarPercent < 19 || s.SidebarPercent > 21 {
 		t.Fatalf("default sidebar = %v, want 20", s.SidebarPercent)
@@ -181,9 +180,9 @@ func TestSplitStateClampsDock(t *testing.T) {
 
 	s.DockPercent = 90
 	tt.Frame()
-	// 1200 - 240 sidebar = 960 workspace; 640px cap is 66.7%.
-	if s.DockPercent > 67 {
-		t.Fatalf("dock = %v, want clamped to 640px", s.DockPercent)
+	// 1200 - 240 sidebar = 960 workspace; the panel cap is 70%.
+	if s.DockPercent > 70.1 {
+		t.Fatalf("dock = %v, want clamped to 70%%", s.DockPercent)
 	}
 
 	s.DockPercent = 5

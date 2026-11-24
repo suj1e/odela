@@ -101,12 +101,146 @@ func (m *Manager) Handle(ctx context.Context, cmd protocol.Command) protocol.Res
 			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
 		}
 		return commandResult(value.Id, m.SetModel(ctx, value))
+	case string(protocol.CommandTypeModelPicker):
+		value, err := cmd.AsCommandModelPicker()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		result, err := m.ModelPicker(ctx, value)
+		if err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), false)
+		}
+		return success(value.Id, result)
 	case string(protocol.CommandTypeThinkingSet):
 		value, err := cmd.AsCommandThinkingSet()
 		if err != nil {
 			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
 		}
 		return commandResult(value.Id, m.SetThinking(ctx, value))
+	case string(protocol.CommandTypeQueueRemove):
+		value, err := cmd.AsCommandQueueRemove()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.RemoveQueuedMessage(ctx, value))
+	case string(protocol.CommandTypeQueuePromote):
+		value, err := cmd.AsCommandQueuePromote()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.PromoteQueuedMessage(ctx, value))
+	case string(protocol.CommandTypeQueueClear):
+		value, err := cmd.AsCommandQueueClear()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.ClearQueuedMessages(ctx, value))
+	case string(protocol.CommandTypeBtwAsk):
+		value, err := cmd.AsCommandBtwAsk()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.BtwAsk(ctx, value))
+	case string(protocol.CommandTypeBtwCancel):
+		value, err := cmd.AsCommandBtwCancel()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.BtwCancel(ctx, value))
+	case string(protocol.CommandTypeBtwHistory):
+		value, err := cmd.AsCommandBtwHistory()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.BtwHistory(ctx, value))
+	case string(protocol.CommandTypeGoal):
+		value, err := cmd.AsCommandGoal()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.Goal(ctx, value))
+	case string(protocol.CommandTypeAuthProviders):
+		value, err := cmd.AsCommandAuthProviders()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		result, err := m.AuthProviders(ctx, value)
+		if err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), retryable(err))
+		}
+		return success(value.Id, result)
+	case string(protocol.CommandTypeAuthLogin):
+		value, err := cmd.AsCommandAuthLogin()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.AuthLogin(ctx, value))
+	case string(protocol.CommandTypeAuthAccounts):
+		value, err := cmd.AsCommandAuthAccounts()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		result, err := m.AuthAccounts(ctx, value)
+		if err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), retryable(err))
+		}
+		return success(value.Id, result)
+	case string(protocol.CommandTypeAuthLogout):
+		value, err := cmd.AsCommandAuthLogout()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.AuthLogout(ctx, value))
+	case string(protocol.CommandTypeSessionEntries):
+		value, err := cmd.AsCommandSessionEntries()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		result, err := m.SessionEntries(ctx, value)
+		if err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), retryable(err))
+		}
+		return success(value.Id, result)
+	case string(protocol.CommandTypeSessionTree):
+		value, err := cmd.AsCommandSessionTree()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		result, err := m.SessionTree(ctx, value)
+		if err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), retryable(err))
+		}
+		return success(value.Id, result)
+	case string(protocol.CommandTypeSessionBranch):
+		value, err := cmd.AsCommandSessionBranch()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.SessionBranch(ctx, value))
+	case string(protocol.CommandTypeSessionFork):
+		value, err := cmd.AsCommandSessionFork()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.SessionFork(ctx, value))
+	case string(protocol.CommandTypeSessionNavigate):
+		value, err := cmd.AsCommandSessionNavigate()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.SessionNavigate(ctx, value))
+	case string(protocol.CommandTypeSessionLabel):
+		value, err := cmd.AsCommandSessionLabel()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.SessionLabel(ctx, value))
+	case string(protocol.CommandTypeSessionCompact):
+		value, err := cmd.AsCommandSessionCompact()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.Compact(ctx, value))
 	default:
 		return failure("", protocol.ErrorCodeBadRequest, fmt.Sprintf("unsupported command %q", disc), false)
 	}

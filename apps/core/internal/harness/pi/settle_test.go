@@ -122,20 +122,33 @@ func TestErrorMessageMapsToWorkspaceError(t *testing.T) {
 	}
 }
 
-func TestPromptRejectionFailsTurn(t *testing.T) {
+func TestPromptRejectionFailsCommand(t *testing.T) {
 	process := newProcess("session-test", io.NopCloser(strings.NewReader("")), nopWriteCloser{}, nil)
 	process.turnID = "turn-1"
-	process.turnActive = true
+	process.requestID = "p1"
 	feed(t, process,
 		`{"id":"p1","type":"response","command":"prompt","success":false,"error":{"message":"no model"}}`,
 	)
 	events := drain(process)
-	assertEventTypes(t, events, []string{"error", "turn.settled"})
-	turn, err := events[1].AsEventTurnSettled()
+	assertEventTypes(t, events, []string{"error", "command.completed"})
+	errorEvent, err := events[0].AsEventError()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if turn.Status != protocol.TurnStatusFailed {
-		t.Fatalf("status = %q, want failed", turn.Status)
+	if !strings.Contains(errorEvent.Error.Message, "no model") {
+		t.Fatalf("error message = %q, want no model", errorEvent.Error.Message)
+	}
+	completed, err := events[1].AsEventCommandCompleted()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if completed.RequestId != "p1" || completed.Status != protocol.CommandCompletionStatusError {
+		t.Fatalf("command.completed = %+v", completed)
+	}
+	if completed.Message == nil || !strings.Contains(*completed.Message, "no model") {
+		t.Fatalf("command.completed message = %v", completed.Message)
+	}
+	if process.turnID != "" || process.requestID != "" {
+		t.Fatalf("running state not cleared: turn %q request %q", process.turnID, process.requestID)
 	}
 }

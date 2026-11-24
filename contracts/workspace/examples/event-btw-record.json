@@ -1,0 +1,14 @@
+{
+  "type": "btw.record",
+  "protocolVersion": "1",
+  "seq": 26,
+  "sessionId": "ses_1",
+  "record": {
+    "id": "btw-1",
+    "question": "What changed since I left?",
+    "answer": "P0 is complete; next is P1.",
+    "status": "complete",
+    "createdAt": "2026-11-23T09:00:00Z",
+    "updatedAt": "2026-11-23T09:00:03Z"
+  }
+}

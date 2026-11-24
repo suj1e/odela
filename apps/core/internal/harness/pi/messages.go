@@ -10,23 +10,7 @@ import (
 func (p *Process) startTurn() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.turnActive {
-		return
-	}
-	p.turnActive = true
-	p.turnSettled = false
-	requestID := p.requestID
-	event := protocol.EventTurnStarted{
-		ProtocolVersion: protocol.V1,
-		SessionId:       p.sessionID,
-		TurnId:          p.turnID,
-		StartedAt:       p.now().UTC(),
-		Type:            protocol.EventTypeTurnStarted,
-	}
-	if requestID != "" {
-		event.RequestId = new(requestID)
-	}
-	p.emit(event)
+	p.ensureTurnLocked()
 }
 
 func (p *Process) handleMessageStart(frame *wireFrame) {
@@ -174,16 +158,20 @@ func (p *Process) allocateMessageID(role string, timestamp int64) string {
 	return messageID(role, timestamp, ordinal)
 }
 
-// ensureTurnLocked creates the workspace turn if Pi streamed without a
-// turn_start frame. Callers must hold p.mu.
+// ensureTurnLocked creates the workspace turn Pi is running, or is about to
+// run, if no turn is active. Pi has no prompt_result and turn_start carries no
+// id, so the newest submitted prompt supplies the correlation.
+// Callers must hold p.mu.
 func (p *Process) ensureTurnLocked() {
-	if p.turnID == "" {
-		p.turnCount++
-		p.turnID = fmt.Sprintf("turn-%s-%d", p.runID, p.turnCount)
-	}
 	if p.turnActive {
 		return
 	}
+	if p.pendingPromptID != "" {
+		p.requestID = p.pendingPromptID
+		p.pendingPromptID = ""
+	}
+	p.turnCount++
+	p.turnID = fmt.Sprintf("turn-%s-%d", p.runID, p.turnCount)
 	p.turnActive = true
 	p.turnSettled = false
 	event := protocol.EventTurnStarted{

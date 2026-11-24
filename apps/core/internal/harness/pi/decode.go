@@ -3,8 +3,6 @@ package pi
 import (
 	"encoding/json"
 	"time"
-
-	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
 // handleFrame routes one decoded Pi frame. Raw frames never leave this method:
@@ -37,28 +35,25 @@ func (p *Process) handleFrame(frame *wireFrame) {
 		p.handleToolEnd(frame)
 	case "extension_ui_request":
 		p.handleUIRequest(frame)
+	case "thinking_level_changed":
+		p.handleThinkingLevelChanged(frame)
+	case "session_info_changed":
+		p.handleSessionNameChanged(frame)
+	case "queue_update":
+		p.handleQueueUpdate(frame)
+	case "extension_error":
+		p.handleExtensionError(frame)
+	case "auto_retry_start":
+		p.handleAutoRetryStart(frame)
+	case "auto_retry_end":
+		p.handleAutoRetryEnd(frame)
+	case "compaction_start", "auto_compaction_start", "manual_compaction_start":
+		p.handleCompactionStart(frame)
+	case "compaction_end", "auto_compaction_end", "manual_compaction_end":
+		p.handleCompactionEnd(frame)
 	default:
-		// setWidget, notify, setStatus, available_commands_update and every
-		// other M1-irrelevant frame are dropped here.
-	}
-}
-
-func (p *Process) handleResponse(frame *wireFrame) {
-	switch frame.Command {
-	case "get_state":
-		p.applyState(frame.Data)
-	case "prompt":
-		if frame.Success {
-			// {"disposition":"started"} only acknowledges receipt; turn.started
-			// must come from Pi's own turn_start frame.
-			return
-		}
-		turnID := p.currentTurnID()
-		p.emitError(protocol.ErrorCodeInternal, frameError(frame.Error), false, turnID)
-		p.settleFailedTurn("Pi rejected the prompt")
-	default:
-		// get_state/prompt are the only commands the adapter sends. Abort and
-		// ui.response acknowledgements need no workspace event.
+		// entry_appended and other extension-specific frames are dropped here;
+		// none has a workspace event yet.
 	}
 }
 
@@ -82,6 +77,17 @@ func decodeObject(raw json.RawMessage) *map[string]interface{} {
 		return nil
 	}
 	return &value
+}
+
+func rawString(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var value string
+	if json.Unmarshal(raw, &value) != nil {
+		return ""
+	}
+	return value
 }
 
 func frameError(raw json.RawMessage) string {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -25,8 +26,10 @@ func TestTokenFileMode0600(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat token: %v", err)
 	}
-	if mode := info.Mode().Perm(); mode != 0o600 {
-		t.Fatalf("token mode = %o, want 600", mode)
+	if runtime.GOOS != "windows" {
+		if mode := info.Mode().Perm(); mode != 0o600 {
+			t.Fatalf("token mode = %o, want 600", mode)
+		}
 	}
 	read, err := ReadTokenFile(path)
 	if err != nil {
@@ -43,8 +46,10 @@ func TestTokenFileMode0600(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat rewritten token: %v", err)
 	}
-	if mode := info.Mode().Perm(); mode != 0o600 {
-		t.Fatalf("rewritten token mode = %o, want 600", mode)
+	if runtime.GOOS != "windows" {
+		if mode := info.Mode().Perm(); mode != 0o600 {
+			t.Fatalf("rewritten token mode = %o, want 600", mode)
+		}
 	}
 }
 
@@ -90,8 +95,10 @@ func TestServerClientRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat server token: %v", err)
 	}
-	if mode := info.Mode().Perm(); mode != 0o600 {
-		t.Fatalf("server token mode = %o, want 600", mode)
+	if runtime.GOOS != "windows" {
+		if mode := info.Mode().Perm(); mode != 0o600 {
+			t.Fatalf("server token mode = %o, want 600", mode)
+		}
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())

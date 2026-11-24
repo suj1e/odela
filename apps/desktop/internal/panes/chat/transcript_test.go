@@ -35,7 +35,7 @@ func TestTurnStatusIsOneRunningLine(t *testing.T) {
 		})
 	}))
 	tt := ui.NewTester(pane.View, 800, 600)
-	if !tt.HasText("正在运行…") {
+	if !tt.HasText("运行中") {
 		t.Fatalf("texts %q missing running line", tt.Texts())
 	}
 	if tt.HasText("系统") || tt.HasText("turn-1") {
@@ -49,7 +49,7 @@ func TestTurnStatusIsOneRunningLine(t *testing.T) {
 		})
 	}))
 	tt.Frame()
-	if tt.HasText("正在运行…") {
+	if tt.HasText("运行中") {
 		t.Fatalf("running line stayed after settle: %q", tt.Texts())
 	}
 	if tt.HasText("回合结束") || tt.HasText("completed") {

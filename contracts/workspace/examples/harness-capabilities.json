@@ -1,0 +1,19 @@
+{
+  "commands": true,
+  "commandOutput": false,
+  "queue": false,
+  "sessionTree": false,
+  "branch": false,
+  "fork": false,
+  "goals": false,
+  "btw": false,
+  "auth": false,
+  "modelPicker": true,
+  "wordPrediction": true,
+  "subagents": true,
+  "hostTools": false,
+  "resume": true,
+  "compaction": false,
+  "liveVoice": false,
+  "dictation": false
+}

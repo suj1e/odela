@@ -22,10 +22,18 @@ func nextID() int { return int(fakeID.Add(1)) }
 type FakeClient struct {
 	events chan protocol.Event
 
-	mu     sync.Mutex
-	seq    int
-	turns  int
-	status CoreStatus
+	mu        sync.Mutex
+	seq       int
+	turns     int
+	btw       []protocol.BtwRecord
+	goal      *protocol.Goal
+	tree      []protocol.SessionEntry
+	treeLeaf  string
+	status    CoreStatus
+	observers []func(protocol.Event)
+
+	compactCalls        int
+	compactInstructions string
 }
 
 // NewFake returns a fake client with its first turn already queued, so the
@@ -35,8 +43,21 @@ func NewFake() *FakeClient {
 		events: make(chan protocol.Event, 256),
 		status: CoreStatus{State: StateConnected, Endpoint: "fake://" + FakeSessionID},
 	}
+	f.seedTree()
 	f.emitTurn()
 	return f
+}
+
+// seedTree starts the fake session tree with the user's opening message.
+func (f *FakeClient) seedTree() {
+	text := "开始会话"
+	now := time.Unix(0, 0).UTC()
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.tree = append(f.tree, protocol.SessionEntry{
+		Id: "entry-0", Kind: "user", Text: &text, Timestamp: &now,
+	})
+	f.treeLeaf = "entry-0"
 }
 
 // Send accepts a prompt and queues another deterministic turn. Other
@@ -51,6 +72,25 @@ func (f *FakeClient) Send(_ context.Context, cmd protocol.Command) error {
 
 // Events returns the client's ordered event stream.
 func (f *FakeClient) Events() <-chan protocol.Event { return f.events }
+
+// ObserveEvents registers a read-only observer on the fake stream.
+func (f *FakeClient) ObserveEvents(fn func(protocol.Event)) {
+	if fn == nil {
+		return
+	}
+	f.mu.Lock()
+	f.observers = append(f.observers, fn)
+	f.mu.Unlock()
+}
+
+func (f *FakeClient) notifyObservers(event protocol.Event) {
+	f.mu.Lock()
+	observers := append([]func(protocol.Event){}, f.observers...)
+	f.mu.Unlock()
+	for _, observe := range observers {
+		observe(event)
+	}
+}
 
 // Snapshot returns a resumable state for the fake session.
 func (f *FakeClient) Snapshot(_ context.Context) (protocol.EventSessionSnapshot, error) {
@@ -99,6 +139,14 @@ func (f *FakeClient) emitTurn() {
 	f.mu.Lock()
 	f.turns++
 	turnNo := f.turns
+	turnText := fakeAnswer
+	turnAt := time.Unix(int64(turnNo), 0).UTC()
+	entry := protocol.SessionEntry{
+		Id: fmt.Sprintf("entry-%d", turnNo), Kind: "assistant",
+		Text: &turnText, Timestamp: &turnAt,
+	}
+	f.tree = append(f.tree, entry)
+	f.treeLeaf = entry.Id
 	f.mu.Unlock()
 
 	turn := fmt.Sprintf("turn-%d", turnNo)
@@ -225,6 +273,7 @@ func (f *FakeClient) push(build func(*protocol.Event) error) {
 		f.mu.Unlock()
 		return
 	}
+	f.notifyObservers(event)
 	select {
 	case f.events <- event:
 	default:
@@ -251,4 +300,3 @@ func fakeMessageFor(id, sessionID, turn, text string, at time.Time) protocol.Mes
 		TurnId:    &turn,
 	}
 }
-

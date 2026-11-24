@@ -1,0 +1,7 @@
+{
+  "id": "fork",
+  "type": "session.fork",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "entryId": "entry-10"
+}

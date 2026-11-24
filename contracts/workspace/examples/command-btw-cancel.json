@@ -1,0 +1,7 @@
+{
+  "id": "btw-cancel",
+  "type": "btw.cancel",
+  "protocolVersion": "1",
+  "sessionId": "ses_1",
+  "recordId": "btw-1"
+}

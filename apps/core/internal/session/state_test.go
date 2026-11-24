@@ -14,7 +14,9 @@ type stateAdapter struct{}
 
 func (stateAdapter) ID() protocol.HarnessId { return protocol.HarnessId("state-test") }
 
-func (stateAdapter) Capabilities() harness.Capabilities { return harness.Capabilities{} }
+func (stateAdapter) Capabilities() harness.Capabilities {
+	return harness.Capabilities{Commands: true, ModelPicker: true, Resume: true}
+}
 
 func (stateAdapter) Spawn(context.Context, harness.SpawnInput) (harness.Process, error) {
 	return &stateProcess{events: make(chan protocol.Event)}, nil
@@ -83,6 +85,11 @@ func TestSnapshotIncludesHarnessState(t *testing.T) {
 	}
 	if snapshot.State.ContextUsage == nil || snapshot.State.ContextUsage.Tokens != 50000 {
 		t.Fatalf("state context usage = %+v", snapshot.State.ContextUsage)
+	}
+	if snapshot.Capabilities == nil || !snapshot.Capabilities.Commands ||
+		!snapshot.Capabilities.ModelPicker || !snapshot.Capabilities.Resume ||
+		snapshot.Capabilities.CommandOutput {
+		t.Fatalf("capabilities = %+v", snapshot.Capabilities)
 	}
 	if err := first.Close(); err != nil {
 		t.Fatalf("close first manager: %v", err)

@@ -20,14 +20,15 @@
     },
     "method": {
       "type": "string",
-      "enum": ["select", "confirm", "input", "editor", "ask", "form"],
+      "enum": ["select", "confirm", "input", "editor", "ask", "form", "open_url"],
       "x-enum-varnames": [
         "UiMethodSelect",
         "UiMethodConfirm",
         "UiMethodInput",
         "UiMethodEditor",
         "UiMethodAsk",
-        "UiMethodForm"
+        "UiMethodForm",
+        "UiMethodOpenUrl"
       ]
     },
     "kind": {
@@ -54,6 +55,11 @@
     },
     "message": {
       "type": "string"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Target of an open_url request."
     },
     "options": {
       "type": "array",

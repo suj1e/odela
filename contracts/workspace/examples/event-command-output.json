@@ -1,0 +1,8 @@
+{
+  "type": "command.output",
+  "protocolVersion": "1",
+  "seq": 22,
+  "sessionId": "ses_1",
+  "requestId": "prompt-1",
+  "text": "Model: magpie/auto/deepseek-v4.1-flash"
+}

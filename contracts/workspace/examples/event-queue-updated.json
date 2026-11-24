@@ -1,0 +1,8 @@
+{
+  "type": "queue.updated",
+  "protocolVersion": "1",
+  "seq": 25,
+  "sessionId": "ses_1",
+  "steering": ["Use the existing parser"],
+  "followUp": ["Also update the tests"]
+}

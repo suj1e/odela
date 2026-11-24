@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-btw-ask.json",
+  "title": "CommandBtwAsk",
+  "description": "Ask a side question without adding a transcript turn.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "question"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "type": { "type": "string", "enum": ["btw.ask"], "x-enum-varnames": ["CommandTypeBtwAsk"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "question": { "type": "string" },
+    "recordId": { "type": "string" }
+  }
+}

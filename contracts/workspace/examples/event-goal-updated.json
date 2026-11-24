@@ -1,0 +1,30 @@
+{
+  "type": "goal.updated",
+  "protocolVersion": "1",
+  "seq": 28,
+  "sessionId": "ses_1",
+  "goal": {
+    "id": "goal-1",
+    "objective": "Ship P1 parity",
+    "status": "active",
+    "tokenBudget": 200000,
+    "tokensUsed": 0,
+    "timeUsedSeconds": 0,
+    "createdAt": "2026-11-23T09:00:00Z",
+    "updatedAt": "2026-11-23T09:00:00Z"
+  },
+  "state": {
+    "enabled": true,
+    "mode": "active",
+    "goal": {
+      "id": "goal-1",
+      "objective": "Ship P1 parity",
+      "status": "active",
+      "tokenBudget": 200000,
+      "tokensUsed": 0,
+      "timeUsedSeconds": 0,
+      "createdAt": "2026-11-23T09:00:00Z",
+      "updatedAt": "2026-11-23T09:00:00Z"
+    }
+  }
+}

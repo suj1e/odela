@@ -62,6 +62,9 @@ type Shell struct {
 	StatusNote string
 	// SettingsButton, when set, opens the app's settings modal.
 	SettingsButton func(c *ui.Context)
+	// Popout moves a tab into its own native window. It returns false when the
+	// pane cannot leave the main window.
+	Popout func(id string) bool
 
 	// SidebarPercent is the share of the window the sidebar takes, and
 	// DockPercent the share of the workspace the pane dock takes. Both are
@@ -74,7 +77,11 @@ type Shell struct {
 	// ComposerHeight is the chat composer input height, shared so panes and
 	// reopen keep it. Zero means the default 54.
 	ComposerHeight float32
-	// Maximized is the dock pane filling the workspace, empty for the split.
+	// panels hold the state of the four dock sides. A pane becomes a tab on
+	// the side in panelOf; active is the selected tab on that side.
+	panels  [4]panelState
+	panelOf map[string]panelSide
+	// Maximized is the panel filling the workspace, empty for the split.
 	Maximized string
 	// Session is the active space's session. SetSession updates it as core
 	// reports snapshots.
@@ -90,11 +97,13 @@ type Shell struct {
 	OnAddSpace     func(c *ui.Context)
 	OnNewSession   func(path string)
 
-	machineOpen bool
-	screensOpen bool
-	renaming    string
-	renameDraft string
-	defaulted   bool
+	machineOpen   bool
+	screensOpen   bool
+	panelAddOpen  bool
+	panelMoreOpen bool
+	renaming      string
+	renameDraft   string
+	defaulted     bool
 	// expandedPercent remembers the sidebar width across a collapse.
 	expandedPercent float32
 	skipSidebarSync bool
@@ -107,7 +116,8 @@ func New(c client.CoreClient) *Shell {
 		Registry:       NewRegistry(),
 		Bus:            NewBus(),
 		SidebarPercent: 20,
-		DockPercent:    40,
+		DockPercent:    55,
+		panelOf:        make(map[string]panelSide),
 		Tab:            "agents",
 		Session: SessionInfo{
 			Title:   i18n.L("未连接"),
@@ -115,6 +125,9 @@ func New(c client.CoreClient) *Shell {
 			State:   SessionIdle,
 			Folder:  "odela",
 		},
+	}
+	for side := panelRight; side <= panelBottom; side++ {
+		s.panels[side].percent = defaultPanelPercent(side)
 	}
 	s.registerCommands()
 	return s
@@ -236,8 +249,8 @@ func (s *Shell) SetSession(info SessionInfo) {
 	s.Session = info
 }
 
-// SetDockPercent sets the dock share and clamps it to 360–640px of the
-// current workspace. It exists for tests and app settings.
+// SetDockPercent sets the right panel's share and clamps it to 360 DIPs and
+// 70% of the current workspace. It exists for tests and app settings.
 func (s *Shell) SetDockPercent(c *ui.Context, p float32) {
 	s.DockPercent = p
 	s.clampDock(c)
@@ -245,34 +258,6 @@ func (s *Shell) SetDockPercent(c *ui.Context, p float32) {
 
 // Register adds a pane to the shell. It reports false for a duplicate ID.
 func (s *Shell) Register(p Pane) bool { return s.Registry.Register(p) }
-
-// Focus moves the focus to pane id.
-func (s *Shell) Focus(id string) bool { return s.Registry.Focus(id) }
-
-// SetVisible shows or hides a pane, clearing a maximized card that hides.
-func (s *Shell) SetVisible(id string, visible bool) bool {
-	if !s.Registry.SetVisible(id, visible) {
-		return false
-	}
-	if !visible && s.Maximized == id {
-		s.Maximized = ""
-	}
-	return true
-}
-
-// HidePane hides a pane without unregistering it. Closing from the top bar or
-// a card is a hide, so the pane keeps its state and can be opened again. When
-// the hidden pane had the focus, chat takes it, as the canvas is always there.
-func (s *Shell) HidePane(id string) bool {
-	wasFocused := s.Registry.FocusedID() == id
-	if !s.SetVisible(id, false) {
-		return false
-	}
-	if wasFocused {
-		s.Focus("chat")
-	}
-	return true
-}
 
 // CloseAll closes every pane and releases its resources.
 func (s *Shell) CloseAll() error { return s.Registry.CloseAll() }
@@ -317,7 +302,8 @@ func (s *Shell) body(c *ui.Context) {
 	s.skipSidebarSync = false
 }
 
-// workspace draws chat beside the dock, or one maximized dock pane.
+// workspace composes the four dock sides around the chat canvas. Top and
+// bottom span the workspace; left and right flank the middle row.
 func (s *Shell) workspace(c *ui.Context) {
 	if s.Maximized != "" {
 		if _, ok := s.paneByID(s.Maximized); ok && s.Registry.IsVisible(s.Maximized) {
@@ -326,16 +312,84 @@ func (s *Shell) workspace(c *ui.Context) {
 		}
 		s.Maximized = ""
 	}
-	dock := s.dockPanes()
-	if len(dock) == 0 {
+	s.drawWorkspace(c)
+}
+
+func (s *Shell) sideShown(side panelSide) bool {
+	if !s.panels[side].open {
+		return false
+	}
+	if len(s.panelTabsOn(side)) > 0 {
+		return true
+	}
+	return side == panelRight
+}
+
+func (s *Shell) drawWorkspace(c *ui.Context) {
+	if s.sideShown(panelTop) {
+		top := clampPercent(s.panels[panelTop].percent, 18, 55)
+		ui.SplitVerticalPercent(c, &top, func() {
+			s.panel(c, s.panelTabsOn(panelTop), false, panelTop)
+		}, func() {
+			s.drawMiddleAndBottom(c)
+		}).Fill()
+		s.panels[panelTop].percent = top
+		return
+	}
+	s.drawMiddleAndBottom(c)
+}
+
+func (s *Shell) drawMiddleAndBottom(c *ui.Context) {
+	if s.sideShown(panelBottom) {
+		drawer := clampPercent(s.panels[panelBottom].percent, 18, 55)
+		top := 100 - drawer
+		ui.SplitVerticalPercent(c, &top, func() {
+			s.drawMiddle(c)
+		}, func() {
+			s.panel(c, s.panelTabsOn(panelBottom), false, panelBottom)
+		}).Fill()
+		s.panels[panelBottom].percent = 100 - top
+		return
+	}
+	s.drawMiddle(c)
+}
+
+func (s *Shell) drawMiddle(c *ui.Context) {
+	if s.sideShown(panelLeft) {
+		left := clampPercent(s.panels[panelLeft].percent, 22, 50)
+		ui.SplitPercent(c, &left, func() {
+			s.panel(c, s.panelTabsOn(panelLeft), false, panelLeft)
+		}, func() {
+			s.drawChatAndRight(c)
+		}).Fill()
+		s.panels[panelLeft].percent = left
+		return
+	}
+	s.drawChatAndRight(c)
+}
+
+func (s *Shell) drawChatAndRight(c *ui.Context) {
+	if !s.sideShown(panelRight) {
 		s.chatView(c)
 		return
 	}
-	chat := 100 - s.DockPercent
-	ui.SplitPercent(c, &chat, func() { s.chatView(c) }, func() { s.dock(c, dock) }).Fill()
-	if chat > 0 && chat < 100 {
-		s.DockPercent = 100 - chat
+	chat := 100 - clampPercent(s.DockPercent, 30, 70)
+	ui.SplitPercent(c, &chat, func() {
+		s.chatView(c)
+	}, func() {
+		s.panel(c, s.panelTabsOn(panelRight), false, panelRight)
+	}).Fill()
+	s.DockPercent = 100 - chat
+}
+
+func clampPercent(value, low, high float32) float32 {
+	if value < low {
+		return low
 	}
+	if value > high {
+		return high
+	}
+	return value
 }
 
 // applyDefaults starts with only the chat canvas. Dock panes stay hidden until

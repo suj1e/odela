@@ -20,7 +20,11 @@ func (p *Pane) sendText(text string) bool {
 		return false
 	}
 	cmd, err := client.PromptWithImages(p.sessionID, text, images)
+	requestID := ""
 	if err == nil {
+		if prompt, parseErr := cmd.AsCommandPrompt(); parseErr == nil {
+			requestID = prompt.Id
+		}
 		p.mu.Lock()
 		client := p.client
 		p.mu.Unlock()
@@ -45,6 +49,11 @@ func (p *Pane) sendText(text string) bool {
 		p.prompt = ""
 	}
 	p.images = nil
+	if strings.HasPrefix(text, "/") {
+		p.commandRequest = requestID
+	} else {
+		p.commandRequest = ""
+	}
 	if text != "" && (len(p.history) == 0 || p.history[len(p.history)-1] != text) {
 		p.history = append(p.history, text)
 	}
@@ -52,6 +61,9 @@ func (p *Pane) sendText(text string) bool {
 	p.historyDraft = ""
 	p.prediction = ""
 	p.predictionText = ""
+	p.composerGhost = ""
+	p.composerAt = 0
+	p.predictSeq++
 	p.follow = true
 	p.scrollEnd = true
 	p.mu.Unlock()

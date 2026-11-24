@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
 
@@ -23,16 +22,7 @@ func (a *App) wireFileHandler(s *shell.Shell) {
 	})
 	if browser, ok := a.chat.(interface{ SetBrowserHandler(func(string)) }); ok {
 		browser.SetBrowserHandler(func(url string) {
-			if a.browser == nil {
-				return
-			}
-			s.SetVisible(a.browser.ID(), true)
-			s.Focus(a.browser.ID())
-			if opener, ok := a.browser.(interface {
-				Open(string) (protocol.BrowserTab, error)
-			}); ok {
-				_, _ = opener.Open(url)
-			}
+			a.openBrowserURL(url)
 		})
 	}
 }

@@ -1,0 +1,6 @@
+{
+  "id": "q-clear",
+  "type": "queue.clear",
+  "protocolVersion": "1",
+  "sessionId": "ses_1"
+}

@@ -101,6 +101,14 @@ func (*Pane) Kind() protocol.PaneKind { return protocol.PaneKindFiles }
 // Title implements shell.Pane.
 func (*Pane) Title() string { return i18n.L("文件") }
 
+// TabTitle names the open root instead of repeating the pane kind.
+func (p *Pane) TabTitle() string {
+	if name := filepath.Base(filepath.Clean(p.root)); name != "" && name != "." {
+		return name
+	}
+	return i18n.L("文件")
+}
+
 func (p *Pane) openFlag(dir string) *bool {
 	if open, ok := p.expanded[dir]; ok {
 		return open

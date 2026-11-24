@@ -2,9 +2,9 @@ package shell
 
 import "github.com/egoist/mygo/ui"
 
-// The prototype's palette. Keeping it here (rather than restyling the theme)
-// leaves the built-in panes on their own theme while the shell frame matches
-// .prototypes/desktop.
+// The desktop palette. Keeping it here (rather than restyling the theme)
+// leaves the built-in panes on their own theme while the shell frame keeps
+// its own contrast.
 var (
 	colCanvas       = ui.Hex("#171716")
 	colFrame        = ui.Hex("#121211")
