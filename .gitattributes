@@ -1,0 +1,16 @@
+# 统一换行符（仓库内一律 LF）。不依赖各人的 core.autocrlf，
+# 否则 Windows 检出是 CRLF，按字节比较生成物的脚本会误报 drift。
+* text=auto eol=lf
+
+# 二进制资源不做换行转换。
+*.png binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.woff2 binary
+*.exe binary
+*.dll binary
+*.zip binary
+*.gz binary
+*.tar binary

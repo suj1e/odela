@@ -16,6 +16,10 @@ const targets = [
 
 const temp = await mkdtemp(path.join(tmpdir(), "odela-contracts-"));
 
+// 生成物按 LF 写入，Windows 检出时工作树是 CRLF；比较前统一换行符，
+// 否则 Windows 上 drift 检查永远失败。
+const normalize = (text) => text.replace(/\r\n/g, "\n");
+
 try {
   execFileSync(
     process.execPath,
@@ -32,8 +36,8 @@ try {
       failed = true;
       continue;
     }
-    const want = await readFile(generated, "utf8");
-    const got = await readFile(committed, "utf8");
+    const want = normalize(await readFile(generated, "utf8"));
+    const got = normalize(await readFile(committed, "utf8"));
     if (want !== got) {
       console.error(`check-contracts: ${target} 与生成结果不一致；运行 just contracts`);
       failed = true;
