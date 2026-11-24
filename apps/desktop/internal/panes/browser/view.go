@@ -130,20 +130,36 @@ func (p *Pane) Content(c *ui.Context) {
 // tabStrip shows the open tabs once there is more than one: one bordered card
 // is the prototype's default, so a single tab needs no strip.
 func (p *Pane) tabStrip(c *ui.Context, pal palette, tabs []tabView, activeID string) {
+	selected := 0
+	for i, tab := range tabs {
+		if tab.id == activeID {
+			selected = i
+			break
+		}
+	}
 	ui.Row(c).FillWidth().Padding(6, 8, 0, 8).Gap(4).AlignItems(ui.Center).
 		Children(func() {
-			for _, tab := range tabs {
-				label := tabLabel(tab)
-				b := ui.Button(c, label).FontSize(11).Height(24).MaxWidth(180).
-					Padding(0, 7).Radius(6).BorderWidth(0).
-					Background(ui.Transparent).TextColor(pal.faint)
-				if tab.id == activeID {
-					b.Background(pal.selected).TextColor(pal.text)
+			list := ui.TabsBase(c, &selected, len(tabs))
+			list.List.Gap(4).AlignItems(ui.Center).Children(func() {
+				for i, tab := range tabs {
+					label := tabLabel(tab)
+					b := list.Tab(i).Height(24).MaxWidth(180).
+						Padding(0, 7).Radius(6).AlignItems(ui.Center).Label(label)
+					if tab.id == activeID {
+						b.Background(pal.selected)
+					}
+					b.Children(func() {
+						color := pal.faint
+						if tab.id == activeID {
+							color = pal.text
+						}
+						ui.Text(c, label).FontSize(11).TextColor(color).SingleLine()
+					})
 				}
-				if b.Clicked() {
-					p.SelectTab(tab.id)
-					c.Invalidate()
-				}
+			})
+			if list.List.Changed() && selected >= 0 && selected < len(tabs) {
+				p.SelectTab(tabs[selected].id)
+				c.Invalidate()
 			}
 			ui.Spacer(c).Grow(1)
 			if activeID != "" {

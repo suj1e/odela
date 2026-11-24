@@ -78,6 +78,7 @@ type Pane struct {
 	slashIndex     int
 	slashDismissed bool
 	slashScroll    bool
+	slashList      ui.ListState
 	toolImages     map[string][]*ui.Bitmap
 	toolDiffs      map[string]*editor.DiffState
 	diffOpen       map[string]*bool

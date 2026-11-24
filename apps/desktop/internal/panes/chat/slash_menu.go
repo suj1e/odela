@@ -35,46 +35,43 @@ func (p *Pane) slashMenu(c *ui.Context) {
 	if selected < 0 || selected >= len(items) {
 		selected = 0
 	}
-	var selectedElement ui.Element
 	ui.Column(c).FillWidth().MaxHeight(330).Padding(7).Gap(2).Radius(10).
 		Background(colRaised).Border(1, colBorderStrong).Children(func() {
 		ui.Row(c).FillWidth().Padding(0, 6, 4, 6).Children(func() {
 			ui.Text(c, i18n.L("命令")).FontSize(9.5).Bold().TextColor(colTertiary).Grow(1)
 			ui.Text(c, "↑↓ · Tab / Enter · 滚轮").FontSize(9).TextColor(colTertiary)
 		})
-		ui.Scroll(c).FillWidth().MaxHeight(270).Children(func() {
-			ui.Column(c).FillWidth().Gap(2).Children(func() {
-				for index, item := range items {
-					item := item
-					index := index
-					b := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 7).Radius(6).
-						AlignItems(ui.Center).Gap(8).Label("Insert " + item.command)
-					b.Children(func() {
-						ui.Text(c, item.command).FontSize(11.5).TextColor(colText).SingleLine()
-						if item.meta != "" {
-							ui.Text(c, item.meta).Font("monospace").FontSize(9.5).
-								TextColor(colTertiary).SingleLine()
-						}
-						ui.Text(c, item.detail).FontSize(10).TextColor(colTertiary).Grow(1).SingleLine()
-					})
-					if index == selected {
-						b.Background(colSelected)
-						selectedElement = b
-					} else if b.Hovered() {
-						b.Background(colHover)
-					}
-					if b.Clicked() {
-						p.insertSlashItem(item)
-						p.mu.Lock()
-						p.slashIndex = 0
-						p.mu.Unlock()
-						c.Invalidate()
-					}
+		height := float32(len(items)) * 32
+		if height > 270 {
+			height = 270
+		}
+		ui.List(c, &p.slashList, len(items), func(index int) {
+			item := items[index]
+			b := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 7).Radius(6).
+				AlignItems(ui.Center).Gap(8).Label("Insert " + item.command)
+			b.Children(func() {
+				ui.Text(c, item.command).FontSize(11.5).TextColor(colText).SingleLine()
+				if item.meta != "" {
+					ui.Text(c, item.meta).Font("monospace").FontSize(9.5).
+						TextColor(colTertiary).SingleLine()
 				}
+				ui.Text(c, item.detail).FontSize(10).TextColor(colTertiary).Grow(1).SingleLine()
 			})
-		})
+			if index == selected {
+				b.Background(colSelected)
+			} else if b.Hovered() {
+				b.Background(colHover)
+			}
+			if b.Clicked() {
+				p.insertSlashItem(item)
+				p.mu.Lock()
+				p.slashIndex = 0
+				p.mu.Unlock()
+				c.Invalidate()
+			}
+		}).FillWidth().Height(height)
 		if scroll {
-			selectedElement.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollCenter})
+			p.slashList.ScrollTo(selected, ui.Center)
 		}
 	})
 }

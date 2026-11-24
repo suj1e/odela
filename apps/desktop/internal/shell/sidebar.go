@@ -11,50 +11,46 @@ import (
 )
 
 func (s *Shell) sidebarTabs(c *ui.Context) {
+	selected := 0
+	if s.Tab == "spaces" {
+		selected = 1
+	}
 	ui.Row(c).FillWidth().Padding(12, 10, 8, 10).Gap(4).
 		AlignItems(ui.Center).Children(func() {
-		ui.Row(c).Gap(2).Padding(2).Radius(8).
+		tabs := ui.TabsBase(c, &selected, 2)
+		tabs.List.Gap(2).Padding(2).Radius(8).
 			Border(1, colBorder).Background(colSubtle).Children(func() {
-			tabButton(c, "agents", s.Tab == "agents", func() {
-				if s.Tab == "agents" {
-					return
+			for i, name := range []string{"agents", "spaces"} {
+				tab := tabs.Tab(i).Height(24).Padding(0, 10).Radius(6).
+					AlignItems(ui.Center)
+				if i == selected {
+					tab.Background(colSelected)
+				} else if tab.Hovered() {
+					tab.Background(colHover)
 				}
-				s.Tab = "agents"
-				c.Invalidate()
-			})
-			tabButton(c, "spaces", s.Tab == "spaces", func() {
-				if s.Tab == "spaces" {
-					return
-				}
-				s.Tab = "spaces"
-				c.Invalidate()
-			})
+				tab.Children(func() {
+					color := colTertiary
+					if i == selected {
+						color = colText
+					}
+					ui.Text(c, name).FontSize(11.5).TextColor(color)
+				})
+			}
 		})
+		if tabs.List.Changed() {
+			if selected == 1 {
+				s.Tab = "spaces"
+			} else {
+				s.Tab = "agents"
+			}
+			c.Invalidate()
+		}
 		ui.Spacer(c).Grow(1)
 		iconButton(c, "panel", "Collapse sidebar", false, false, 26, func() {
 			s.collapseSidebar()
 			c.Invalidate()
 		})
 	})
-}
-
-func tabButton(c *ui.Context, label string, active bool, onClick func()) {
-	b := ui.ButtonBase(c).Height(24).Padding(0, 10).Radius(6).Label(label)
-	b.Children(func() {
-		color := colTertiary
-		if active {
-			color = colText
-		}
-		ui.Text(c, label).FontSize(11.5).TextColor(color)
-	})
-	if active {
-		b.Background(colSelected)
-	} else if b.Hovered() {
-		b.Background(colHover)
-	}
-	if b.Clicked() {
-		onClick()
-	}
 }
 
 func (s *Shell) rail(c *ui.Context) {

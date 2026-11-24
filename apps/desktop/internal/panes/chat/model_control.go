@@ -178,13 +178,13 @@ func (p *Pane) modelPopover(c *ui.Context, anchor ui.Element, meta Meta) {
 				visible = 4
 			}
 			selectedKey := meta.Model
-			ui.Scroll(c).FillWidth().MaxHeight(260).Children(func() {
-				ui.Column(c).FillWidth().Gap(1).Children(func() {
-					for i := range visible {
-						p.modelRow(c, rows[i], i, selectedKey)
-					}
-				})
-			})
+			height := float32(visible) * 33
+			if height > 260 {
+				height = 260
+			}
+			ui.List(c, nil, visible, func(i int) {
+				p.modelRow(c, rows[i], i, selectedKey)
+			}).FillWidth().Height(height)
 			if !showAll && total > visible {
 				more := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 7).Radius(6).
 					Gap(6).AlignItems(ui.Center).Label("更多模型")
