@@ -9,8 +9,9 @@ import (
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 )
 
-// topBar is the 40px global bar: machine context, screens placeholder, the
-// right-panel toggle, and settings.
+// topBar is the 40px global bar: machine context, screens placeholder, and
+// settings. The panel toggle lives in the chat header, where its panel
+// belongs.
 func (s *Shell) topBar(c *ui.Context) {
 	ui.Row(c).FillWidth().Height(40).Padding(0, 10).Gap(3).
 		AlignItems(ui.Center).Background(colCanvas).
@@ -18,7 +19,6 @@ func (s *Shell) topBar(c *ui.Context) {
 		s.machinePill(c)
 		s.screensButton(c)
 		ui.Spacer(c).Grow(1)
-		s.panelToggle(c)
 		ui.Box(c).Width(1).Height(16).Background(colBorder).Margin(4, 4)
 		iconButton(c, "settings", i18n.L("设置"), false, false, 28, func() {
 			if s.SettingsButton != nil {
@@ -107,15 +107,6 @@ func (s *Shell) screensButton(c *ui.Context) {
 				FontSize(10.5).TextColor(colTertiary)
 			ui.Text(c, "M2").FontSize(9.5).Bold().TextColor(colPrime)
 		})
-	})
-}
-
-// panelToggle opens or closes the right panel. Tabs stay mounted while the
-// panel is closed, so reopening restores the last active surface.
-func (s *Shell) panelToggle(c *ui.Context) {
-	iconButton(c, "panel", "Panel", s.panels[panelRight].open, false, 28, func() {
-		s.TogglePanel()
-		c.Invalidate()
 	})
 }
 

@@ -16,6 +16,17 @@ func (s *Shell) chatHeader(c *ui.Context) {
 				ui.Text(c, branch).FontSize(10.5).TextColor(colTertiary)
 			})
 		}
+		ui.Spacer(c).Grow(1)
+		s.panelToggle(c)
+	})
+}
+
+// panelToggle opens or closes the right panel. Tabs stay mounted while the
+// panel is closed, so reopening restores the last active surface.
+func (s *Shell) panelToggle(c *ui.Context) {
+	iconButton(c, "panel", "Panel", s.panels[panelRight].open, false, 28, func() {
+		s.TogglePanel()
+		c.Invalidate()
 	})
 }
 
