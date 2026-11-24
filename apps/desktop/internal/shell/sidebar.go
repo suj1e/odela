@@ -75,19 +75,16 @@ func (s *Shell) rail(c *ui.Context) {
 }
 
 func (s *Shell) spaces(c *ui.Context) {
-	ui.Column(c).Grow(1).FillWidth().Children(func() {
-		ui.Scroll(c).Grow(1).FillWidth().Children(func() {
-			ui.Column(c).FillWidth().Padding(0, 8, 8, 8).Children(func() {
-				s.spacesHeader(c)
-				groups := s.folderGroups()
-				if len(groups) == 0 {
-					ui.Text(c, i18n.L("还没有空间")).FontSize(11).TextColor(colTertiary).Padding(10, 8)
-				}
-				for _, group := range groups {
-					s.folderGroup(c, group)
-				}
-			})
-		})
+	ui.Column(c).Grow(1).FillWidth().Padding(0, 8, 8, 8).Children(func() {
+		s.spacesHeader(c)
+		rows := s.spaceRows()
+		if len(rows) == 0 {
+			ui.Text(c, i18n.L("还没有空间")).FontSize(11).TextColor(colTertiary).Padding(10, 8)
+			return
+		}
+		ui.List(c, &s.spacesList, len(rows), func(i int) {
+			s.spaceListRow(c, rows[i])
+		}).Grow(1).FillWidth()
 	})
 }
 
@@ -95,6 +92,48 @@ type folderGroup struct {
 	Path   string
 	Name   string
 	Spaces []Space
+}
+
+type spaceRow struct {
+	folder  folderGroup
+	space   Space
+	isGroup bool
+}
+
+func (s *Shell) spaceRows() []spaceRow {
+	groups := s.folderGroups()
+	rows := make([]spaceRow, 0, len(groups))
+	for _, group := range groups {
+		rows = append(rows, spaceRow{folder: group, isGroup: true})
+		open := false
+		for _, space := range group.Spaces {
+			if space.Expanded {
+				open = true
+				break
+			}
+		}
+		if !open {
+			continue
+		}
+		for _, space := range group.Spaces {
+			rows = append(rows, spaceRow{folder: group, space: space})
+		}
+	}
+	return rows
+}
+
+func (s *Shell) spaceListRow(c *ui.Context, row spaceRow) {
+	if row.isGroup {
+		s.folderRow(c, row.folder)
+		return
+	}
+	ui.Row(c).FillWidth().Padding(1, 0, 1, 0).Children(func() {
+		ui.Box(c).Width(6)
+		ui.Column(c).Grow(1).
+			BorderWidth(0, 0, 0, 1).BorderColor(colBorder).Children(func() {
+			s.sessionRow(c, row.space)
+		})
+	})
 }
 
 // folderGroups collapses repeated spaces that point at the same folder into
@@ -134,9 +173,7 @@ func (s *Shell) spacesHeader(c *ui.Context) {
 	ui.Row(c).FillWidth().Padding(8, 8, 4, 8).Gap(6).
 		AlignItems(ui.Center).Children(func() {
 		ui.Text(c, "SPACES").FontSize(10).FontWeight(650).TextColor(colTertiary)
-		ui.Box(c).Padding(0, 4).Radius(999).Background(colSelected).Children(func() {
-			ui.Text(c, fmt.Sprintf("%d", len(s.folderGroups()))).FontSize(9.5).TextColor(colSecondary)
-		})
+		ui.Badge(c, fmt.Sprintf("%d", len(s.folderGroups())))
 		ui.Spacer(c).Grow(1)
 		iconButton(c, "plus", "Add space", false, s.OnAddSpace == nil, 24, func() {
 			if s.OnAddSpace != nil {
@@ -305,22 +342,86 @@ func (s *Shell) folderActions(c *ui.Context, group folderGroup) {
 }
 
 func (s *Shell) agents(c *ui.Context) {
-	ui.Column(c).Grow(1).FillWidth().Children(func() {
-		ui.Scroll(c).Grow(1).FillWidth().Children(func() {
-			ui.Column(c).FillWidth().Padding(0, 8, 8, 8).Children(func() {
-				ui.Row(c).FillWidth().Padding(8, 8, 4, 8).Gap(6).
-					AlignItems(ui.Center).Children(func() {
-					ui.Text(c, "AGENTS").FontSize(10).FontWeight(650).TextColor(colTertiary)
-					ui.Box(c).Padding(0, 4).Radius(999).Background(colSelected).Children(func() {
-						ui.Text(c, fmt.Sprintf("%d", s.sessionCount())).FontSize(9.5).TextColor(colSecondary)
-					})
-				})
-				for _, state := range []SessionState{SessionBlocked, SessionWorking, SessionDone, SessionIdle} {
-					s.agentGroup(c, state)
-				}
-			})
+	ui.Column(c).Grow(1).FillWidth().Padding(0, 8, 8, 8).Children(func() {
+		ui.Row(c).FillWidth().Padding(8, 8, 4, 8).Gap(6).
+			AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "AGENTS").FontSize(10).FontWeight(650).TextColor(colTertiary)
+			ui.Badge(c, fmt.Sprintf("%d", s.sessionCount()))
 		})
+		rows := s.agentRows()
+		if len(rows) == 0 {
+			return
+		}
+		ui.List(c, &s.agentsList, len(rows), func(i int) {
+			s.agentListRow(c, rows[i])
+		}).Grow(1).FillWidth()
 	})
+}
+
+type agentRow struct {
+	label string
+	space Space
+}
+
+func (s *Shell) agentRows() []agentRow {
+	rows := make([]agentRow, 0, len(s.Spaces)+4)
+	for _, state := range []SessionState{SessionBlocked, SessionWorking, SessionDone, SessionIdle} {
+		var spaces []Space
+		for _, space := range s.Spaces {
+			if space.SessionID == "" || normalizedState(space.State) != state {
+				continue
+			}
+			spaces = append(spaces, space)
+		}
+		if len(spaces) == 0 {
+			continue
+		}
+		rows = append(rows, agentRow{label: stateLabel(state)})
+		for _, space := range spaces {
+			rows = append(rows, agentRow{space: space})
+		}
+	}
+	return rows
+}
+
+func (s *Shell) agentListRow(c *ui.Context, row agentRow) {
+	if row.space.ID == "" {
+		ui.Text(c, row.label).FontSize(10).TextColor(colTertiary).Padding(6, 8, 2, 8)
+		return
+	}
+	space := row.space
+	b := ui.ButtonBase(c).FillWidth().Height(32).Padding(0, 7).Gap(7).
+		Radius(7).AlignItems(ui.Center).Label("Agent " + space.Name + " " + space.ID)
+	if space.ID == s.ActiveSpace {
+		b.Background(colSelected)
+	} else if b.Hovered() {
+		b.Background(colHover)
+	}
+	b.Children(func() {
+		statusLight(c, space.State)
+		agentIcon(c, space.Harness)
+		if s.renaming == space.ID {
+			field := ui.TextInput(c, &s.renameDraft).Grow(1).FontSize(11.5)
+			field.OnSubmit(func() {
+				s.CommitRename(s.renameDraft)
+				c.Invalidate()
+			})
+			if ui.Button(c, i18n.L("保存")).FontSize(9).Clicked() {
+				s.CommitRename(s.renameDraft)
+				c.Invalidate()
+			}
+			return
+		}
+		ui.Text(c, space.Name).FontSize(11.5).TextColor(colSecondary).Grow(1).SingleLine()
+		s.sessionActions(c, space, space.Name)
+	})
+	if b.Clicked() {
+		s.SetActiveSpace(space.ID)
+		if s.OnSpaceSelect != nil {
+			s.OnSpaceSelect(space.ID)
+		}
+		c.Invalidate()
+	}
 }
 
 func (s *Shell) sessionCount() int {
@@ -331,57 +432,6 @@ func (s *Shell) sessionCount() int {
 		}
 	}
 	return count
-}
-
-func (s *Shell) agentGroup(c *ui.Context, state SessionState) {
-	var spaces []Space
-	for _, space := range s.Spaces {
-		if space.SessionID == "" {
-			continue
-		}
-		if normalizedState(space.State) == state {
-			spaces = append(spaces, space)
-		}
-	}
-	if len(spaces) == 0 {
-		return
-	}
-	ui.Text(c, stateLabel(state)).FontSize(10).TextColor(colTertiary).Padding(6, 8, 2, 8)
-	for _, space := range spaces {
-		space := space
-		b := ui.ButtonBase(c).FillWidth().Height(32).Padding(0, 7).Gap(7).
-			Radius(7).AlignItems(ui.Center).Label("Agent " + space.Name + " " + space.ID)
-		if space.ID == s.ActiveSpace {
-			b.Background(colSelected)
-		} else if b.Hovered() {
-			b.Background(colHover)
-		}
-		b.Children(func() {
-			statusLight(c, space.State)
-			agentIcon(c, space.Harness)
-			if s.renaming == space.ID {
-				field := ui.TextInput(c, &s.renameDraft).Grow(1).FontSize(11.5)
-				field.OnSubmit(func() {
-					s.CommitRename(s.renameDraft)
-					c.Invalidate()
-				})
-				if ui.Button(c, i18n.L("保存")).FontSize(9).Clicked() {
-					s.CommitRename(s.renameDraft)
-					c.Invalidate()
-				}
-				return
-			}
-			ui.Text(c, space.Name).FontSize(11.5).TextColor(colSecondary).Grow(1).SingleLine()
-			s.sessionActions(c, space, space.Name)
-		})
-		if b.Clicked() {
-			s.SetActiveSpace(space.ID)
-			if s.OnSpaceSelect != nil {
-				s.OnSpaceSelect(space.ID)
-			}
-			c.Invalidate()
-		}
-	}
 }
 
 func normalizedState(state SessionState) SessionState {
