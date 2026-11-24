@@ -16,6 +16,12 @@
 
 ## 在册
 
+**不要用每帧 offset 覆盖框架的平滑滚动**
+- 事故：2026-11-24 桌面 chat transcript 在视图里每帧把 `scroll.Y` 钉到底部，用户滚轮一离开底部就被拉回；用户反馈“滑动不灵敏、不舒适”。
+- 修复：`0a27fd4`，自动跟随只在明确的新内容/发送/首次 seed 时触发，wheel/trackpad 有回归测试。
+- 做对的样子：使用 MyGo `Scroll` 的 glide，不覆盖 `scroll.Y`；滚动改动验证离开底部不反弹。
+- Seen 1× (2026-11-24)
+
 **交付/安装必须走真实打包产物**
 - 事故：2026-11-23 本机重装（无 commit），把 `build/desktop/odela` 直接复制到 `%LOCALAPPDATA%\Programs\odela`；后果是 GUI 变 console、图标与资源丢失，用户看到黑控制台。
 - 修复：`scripts/package.mjs` 接受 `--`，用 `just package -- --platform windows/amd64` 生成 setup，再以 `/S` 安装并验证。

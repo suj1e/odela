@@ -73,6 +73,22 @@
 - 颜色、间距、字体走主题 token；交互元素要有可访问名称与键盘路径。
 - 原型 HTML 只作视觉参考，不进入产品。
 
+### 4.1 框架优先，不是口号
+
+改 UI 前必须先确认 MyGo 已有能力，并在 PR 写明用了哪个 API。禁止用 view loop 覆盖框架已经负责的行为。
+
+| 要做的事 | 先用 | 不要 |
+| --- | --- | --- |
+| 滚动、列表、表格 | `ui.Scroll` / `ui.List` / `ui.Table`，滚动条用 `ScrollbarStyle` / 主题 | 自写滚动物理、每帧改 `scroll.Y` 钉底、自己画滚动条 |
+| tabs | `ui.TabsBase` | 自写 `RoleTab` 的 roving focus / 键盘选择 |
+| 菜单、popover | `ui.Menu` / `ui.PopoverBase` | 自写 overlay、焦点回收、点击外部关闭 |
+| 长列表 | `List` / `Table` | 在 `Scroll` 里构建全部行 |
+| 主题与控件状态 | 主题 token、`SetTheme` | 每个控件一套临时颜色/尺寸 |
+
+只有 MyGo 没有对应 API 才写最小实现，并在 PR 记录缺口和替代方案。**特别注意：使用框架控件后在视图里每帧覆盖它的状态，也算违反本条。**
+
+UI 滚动必须有 wheel/trackpad 回归测试：离开底部不反弹，流式内容只在底部时跟随。
+
 ## 5. 契约与生成
 
 - 线上类型只来自 `contracts/` 或生成器；不手写第二份同构类型。

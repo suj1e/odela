@@ -6,6 +6,8 @@
 
 - [ ] `just check` 全绿，head `<sha>`
 - [ ] 关键行为手工跑过（写命令与结果）
+- [ ] UI 改动已说明使用的 MyGo API；没有自写滚动/tabs/菜单/focus 逻辑
+- [ ] 滚动改动有 wheel/trackpad 测试：离开底部不反弹，流式内容只在底部跟随
 
 ## 没验证什么
 
