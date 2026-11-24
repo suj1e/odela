@@ -19,6 +19,11 @@ const (
 	AccentGreen  = "green"
 	AccentOrange = "orange"
 
+	// WorkingEffect* are the composer's agent-working animations.
+	WorkingEffectNeon       = "neon"
+	WorkingEffectPaperPlane = "paper_plane"
+	WorkingEffectNone       = "none"
+
 	minTextScale = 0.8
 	maxTextScale = 1.6
 )
@@ -37,6 +42,8 @@ type Appearance struct {
 	Accent        string  `json:"accent"`
 	ReducedMotion bool    `json:"reduced_motion"`
 	TextScale     float64 `json:"text_scale"`
+	// WorkingEffect selects the composer animation while the agent works.
+	WorkingEffect string `json:"working_effect"`
 }
 
 // Alerts holds the desktop notification preferences.
@@ -55,14 +62,15 @@ type Settings struct {
 }
 
 // Default returns the shipped defaults: Chinese UI, system theme, blue accent,
-// platform motion, 100% text, and every alert on.
+// platform motion, 100% text, paper-plane working effect, and every alert on.
 func Default() Settings {
 	return Settings{
 		General: General{Language: LanguageZH},
 		Appearance: Appearance{
-			Theme:     ThemeSystem,
-			Accent:    AccentBlue,
-			TextScale: 1,
+			Theme:         ThemeSystem,
+			Accent:        AccentBlue,
+			TextScale:     1,
+			WorkingEffect: WorkingEffectPaperPlane,
 		},
 		Alerts: Alerts{
 			TurnComplete:      true,
@@ -96,6 +104,18 @@ func (s *Settings) Normalize() {
 	if s.Appearance.TextScale > maxTextScale {
 		s.Appearance.TextScale = maxTextScale
 	}
+	if !ValidWorkingEffect(s.Appearance.WorkingEffect) {
+		s.Appearance.WorkingEffect = WorkingEffectPaperPlane
+	}
+}
+
+// ValidWorkingEffect reports whether effect is one the view offers.
+func ValidWorkingEffect(effect string) bool {
+	switch effect {
+	case WorkingEffectNeon, WorkingEffectPaperPlane, WorkingEffectNone:
+		return true
+	}
+	return false
 }
 
 // ValidAccent reports whether accent is one the view offers.

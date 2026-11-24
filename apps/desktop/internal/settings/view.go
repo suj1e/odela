@@ -52,6 +52,7 @@ type View struct {
 	theme     int
 	accent    string
 	textScale float64
+	working   string
 
 	status    string
 	statusErr bool
@@ -120,6 +121,7 @@ func (v *View) sync() {
 	v.theme = indexOf(themeValues, v.settings.Appearance.Theme)
 	v.accent = v.settings.Appearance.Accent
 	v.textScale = v.settings.Appearance.TextScale
+	v.working = v.settings.Appearance.WorkingEffect
 }
 
 // View implements the settings pane. Navigation lives on the left so the
@@ -249,6 +251,8 @@ func (v *View) appearance(c *ui.Context) {
 			v.commit(c)
 		}
 	})
+
+	v.workingEffects(c)
 
 	ui.Text(c, i18n.L("文本缩放")).FontSize(13).Bold()
 	ui.Row(c).FillWidth().Gap(12).Children(func() {

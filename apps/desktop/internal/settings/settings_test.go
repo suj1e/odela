@@ -20,9 +20,10 @@ func TestDefault(t *testing.T) {
 	want := Settings{
 		General: General{Language: LanguageZH},
 		Appearance: Appearance{
-			Theme:     ThemeSystem,
-			Accent:    AccentBlue,
-			TextScale: 1,
+			Theme:         ThemeSystem,
+			Accent:        AccentBlue,
+			TextScale:     1,
+			WorkingEffect: WorkingEffectPaperPlane,
 		},
 		Alerts: Alerts{TurnComplete: true, ApprovalNeeded: true, BackgroundFailure: true},
 	}
@@ -35,9 +36,10 @@ func TestNormalize(t *testing.T) {
 	got := Settings{
 		General: General{Language: "fr"},
 		Appearance: Appearance{
-			Theme:     "neon",
-			Accent:    "chartreuse",
-			TextScale: 12,
+			Theme:         "neon",
+			Accent:        "chartreuse",
+			TextScale:     12,
+			WorkingEffect: "sparkles",
 		},
 		Alerts: Alerts{},
 	}
@@ -53,6 +55,9 @@ func TestNormalize(t *testing.T) {
 	}
 	if got.Appearance.TextScale != maxTextScale {
 		t.Errorf("text scale = %v", got.Appearance.TextScale)
+	}
+	if got.Appearance.WorkingEffect != WorkingEffectPaperPlane {
+		t.Errorf("working effect = %q", got.Appearance.WorkingEffect)
 	}
 	zero := Settings{}
 	zero.Normalize()
@@ -74,6 +79,7 @@ func TestStoreRoundTrip(t *testing.T) {
 			Accent:        AccentPurple,
 			ReducedMotion: true,
 			TextScale:     1.25,
+			WorkingEffect: WorkingEffectPaperPlane,
 		},
 		Alerts: Alerts{TurnComplete: true, ApprovalNeeded: false, BackgroundFailure: true},
 	}
@@ -266,5 +272,22 @@ func TestDefaultPath(t *testing.T) {
 	}
 	if !strings.HasSuffix(path, filepath.Join("odela", "settings.json")) {
 		t.Fatalf("path = %q", path)
+	}
+}
+
+func TestStoreOldDocumentDefaultsWorkingEffectToPaperPlane(t *testing.T) {
+	store := testStore(t)
+	if err := os.MkdirAll(filepath.Dir(store.Path()), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(store.Path(), []byte(`{"appearance":{"theme":"dark"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Appearance.WorkingEffect != WorkingEffectPaperPlane {
+		t.Fatalf("old working effect = %q, want paper plane", got.Appearance.WorkingEffect)
 	}
 }

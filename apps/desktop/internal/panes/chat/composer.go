@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
+	"github.com/suj1e/odela/apps/desktop/internal/settings"
 )
 
 const (
@@ -21,8 +22,9 @@ const (
 func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool) {
 	prompt := p.syncComposer()
 	slashOpen := strings.HasPrefix(strings.TrimLeft(prompt, " \t"), "/")
-	phase := p.composerBorderPhase(active)
-	ui.Column(c).FillWidth().Padding(8, 18, 0, 18).Gap(6).Children(func() {
+	phase := p.composerBorderPhase(active && !aborted)
+	effect := p.workingEffectValue()
+	ui.Column(c).FillWidth().Padding(0, 16, 0, 16).Gap(6).Children(func() {
 		if slashOpen {
 			ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
 				ui.Column(c).WidthPercent(100).MaxWidth(820).Children(func() {
@@ -34,21 +36,24 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool) {
 		p.goalCard(c)
 		p.btwCard(c)
 		ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-			ui.Column(c).WidthPercent(100).MaxWidth(820).Children(func() {
+			host := ui.Column(c).FillWidth().MaxWidth(848).Padding(14)
+			host.Draw(func(paint *ui.Painter, r ui.Rect) {
+				p.drawWorkingOrbit(c, paint, r, phase, effect)
+			})
+			host.Children(func() {
 				surface := ui.Column(c).FillWidth().Radius(16).
 					Background(colComposer)
-				switch phase.kind {
-				case composerBorderWorking:
-					surface.Shadow(0, 0, 18, 0, ui.RGB(167, 139, 250).Alpha(.16))
-				case composerBorderWaiting:
+				if phase.kind == composerBorderWaiting {
 					surface.Shadow(0, 0, 16, 0, ui.RGB(255, 173, 85).Alpha(.12))
+				} else if phase.kind == composerBorderWorking && effect == settings.WorkingEffectNeon {
+					surface.Shadow(0, 0, 18, 0, ui.RGB(167, 139, 250).Alpha(.16))
 				}
 				files := surface.DroppedFiles()
 				if len(files) > 0 {
 					p.attachPaths(files)
 				}
 				surface.Draw(func(paint *ui.Painter, r ui.Rect) {
-					p.drawComposerBorder(c, paint, r, phase, surface.FileDragOver())
+					p.drawComposerBorder(c, paint, r, phase, effect, surface.FileDragOver())
 				})
 				surface.Children(func() {
 					p.composerGrip(c)
@@ -60,7 +65,6 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool) {
 				})
 			})
 		})
-		ui.Box(c).FillWidth().Height(14)
 	})
 }
 

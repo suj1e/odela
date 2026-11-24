@@ -12,7 +12,7 @@ func (a *App) settingsView(c *ui.Context) {
 	open := a.showSettings
 	ui.Modal(c, &open, func() {
 		t := c.Theme()
-		ui.Column(c).Width(640).Height(560).Radius(12).
+		ui.Column(c).Width(640).Height(620).Radius(12).
 			Background(t.Background).Border(1, t.Border).Clip().Children(func() {
 			ui.Row(c).FillWidth().Height(40).Padding(0, 12).Gap(4).
 				AlignItems(ui.Center).BorderWidth(0, 0, 1, 0).

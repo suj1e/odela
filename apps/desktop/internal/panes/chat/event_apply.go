@@ -22,6 +22,7 @@ func (p *Pane) apply(ev protocol.Event) {
 			p.lastSeq = e.Seq
 			p.turnActive = true
 			p.abortSent = false
+			p.workingAt = time.Now()
 			p.composerFlash = composerFlashNone
 			p.composerFlashAt = time.Time{}
 		}

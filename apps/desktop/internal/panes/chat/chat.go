@@ -13,6 +13,7 @@ import (
 
 	"github.com/suj1e/odela/apps/desktop/internal/client"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
+	"github.com/suj1e/odela/apps/desktop/internal/settings"
 	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
 
@@ -41,6 +42,8 @@ type Pane struct {
 	composerTheme   *editor.Theme
 	composerBase    *ui.Theme
 	composerMeasure float32
+	workingEffect   string
+	workingAt       time.Time
 	entries         []entry
 	streamText      int
 	streamThinking  int
@@ -352,6 +355,7 @@ func New(c client.CoreClient, sessionID string) *Pane {
 		btwLive:        make(map[string]string),
 		btwOpen:        true,
 		localHeight:    38,
+		workingEffect:  settings.WorkingEffectPaperPlane,
 		scrollTo:       -1,
 		follow:         true,
 	}
@@ -387,6 +391,7 @@ func (p *Pane) SetSession(id string) {
 	p.abortSent = false
 	p.composerFlash = composerFlashNone
 	p.composerFlashAt = time.Time{}
+	p.workingAt = time.Time{}
 	p.commandRequest = ""
 	p.queueSteering = nil
 	p.queueFollowUp = nil

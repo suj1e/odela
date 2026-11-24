@@ -232,3 +232,35 @@ func TestViewWithoutStoreKeepsDefaults(t *testing.T) {
 		t.Fatalf("settings = %+v", v.Settings())
 	}
 }
+
+func TestViewWorkingEffectDefaultsToPaperPlaneAndSaves(t *testing.T) {
+	store := testStore(t)
+	v := New(store)
+	tt := ui.NewTester(v.View, 900, 700)
+	if err := tt.Click("外观"); err != nil {
+		t.Fatalf("click appearance: %v", err)
+	}
+	tt.Frame()
+	for _, want := range []string{"Agent Working Effects", "Neon Border", "Paper Plane Orbit", "None"} {
+		if !tt.HasText(want) {
+			t.Fatalf("working effects missing %q in %q", want, tt.Texts())
+		}
+	}
+	if got := v.Settings().Appearance.WorkingEffect; got != WorkingEffectPaperPlane {
+		t.Fatalf("default effect = %q", got)
+	}
+	if err := tt.Click("Working effect Neon Border"); err != nil {
+		t.Fatalf("select neon: %v", err)
+	}
+	tt.Frame()
+	got, err := store.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Appearance.WorkingEffect != WorkingEffectNeon {
+		t.Fatalf("saved effect = %q, want neon", got.Appearance.WorkingEffect)
+	}
+	if v.Settings().Appearance.WorkingEffect != WorkingEffectNeon {
+		t.Fatalf("view effect = %q", v.Settings().Appearance.WorkingEffect)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
+	"github.com/suj1e/odela/apps/desktop/internal/settings"
 )
 
 type composerFlash int
@@ -68,18 +69,23 @@ func (p *Pane) composerBorderPhase(active bool) composerBorder {
 	if !active {
 		return composerBorder{kind: composerBorderIdle}
 	}
+	start := p.workingAt
+	if start.IsZero() {
+		start = time.Now()
+		p.workingAt = start
+	}
 	for _, e := range p.entries {
 		if e.kind == entryTool && e.toolStatus == string(protocol.ToolStatusRunning) {
-			return composerBorder{kind: composerBorderWorking}
+			return composerBorder{kind: composerBorderWorking, start: start}
 		}
 	}
 	if p.streamThinking >= 0 && p.streamText < 0 {
-		return composerBorder{kind: composerBorderThinking}
+		return composerBorder{kind: composerBorderThinking, start: start}
 	}
-	return composerBorder{kind: composerBorderWorking}
+	return composerBorder{kind: composerBorderWorking, start: start}
 }
 
-func (p *Pane) drawComposerBorder(c *ui.Context, paint *ui.Painter, r ui.Rect, phase composerBorder, dragOver bool) {
+func (p *Pane) drawComposerBorder(c *ui.Context, paint *ui.Painter, r ui.Rect, phase composerBorder, effect string, dragOver bool) {
 	radius := float32(16)
 	rr := ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
 	path := roundedRectPath(rr, radius-1)
@@ -91,6 +97,10 @@ func (p *Pane) drawComposerBorder(c *ui.Context, paint *ui.Painter, r ui.Rect, p
 	}
 	switch phase.kind {
 	case composerBorderThinking:
+		if effect != settings.WorkingEffectNeon {
+			paint.StrokePath(path, 1, colComposerLine)
+			return
+		}
 		alpha := float32(.42)
 		if !reduce {
 			breath := float32(0.5 + 0.5*sinSeconds(now, 2.4))
@@ -99,10 +109,18 @@ func (p *Pane) drawComposerBorder(c *ui.Context, paint *ui.Painter, r ui.Rect, p
 		}
 		paint.StrokePath(path, 1.6, ui.RGB(167, 139, 250).Alpha(alpha))
 	case composerBorderWorking:
+		if effect != settings.WorkingEffectNeon {
+			paint.StrokePath(path, 1, colComposerLine)
+			return
+		}
 		angle := float32(0)
 		if !reduce {
 			period := 2.6
-			angle = float32(now.UnixNano()%int64(period*float64(time.Second))) / float32(period*float64(time.Second)) * 360
+			elapsed := now.Sub(phase.start).Seconds()
+			if elapsed < 0 {
+				elapsed = 0
+			}
+			angle = float32(math.Mod(elapsed, period)/period) * 360
 			paint.AnimationFrameRate(30)
 		}
 		gradient := composerWorkGradient(angle, 1)
