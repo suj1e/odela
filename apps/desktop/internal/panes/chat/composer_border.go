@@ -34,7 +34,54 @@ type composerBorder struct {
 	start time.Time
 }
 
-const composerFlashDuration = 1400 * time.Millisecond
+const (
+	composerFlashDuration = 1400 * time.Millisecond
+
+	// composerFrameRadius and composerFrameInset describe the border path
+	// both working effects paint on: one pixel inside the surface edge.
+	composerFrameRadius = float32(16)
+	composerFrameInset  = float32(1)
+)
+
+// composerFrameRect is the rounded rectangle of the composer's own border.
+func composerFrameRect(r ui.Rect) ui.Rect {
+	return ui.Rect{
+		X: r.X + composerFrameInset,
+		Y: r.Y + composerFrameInset,
+		W: r.W - 2*composerFrameInset,
+		H: r.H - 2*composerFrameInset,
+	}
+}
+
+const (
+	// composerPlaneOutside and composerPlaneInside bound the strip around
+	// the border the plane may paint in: 4 DIPs beyond the surface edge and
+	// 5 DIPs into it. The border line sits 1 DIP in, so the plane keeps 5
+	// DIPs outside it and 4 inside, clear of the prompt and toolbar.
+	composerPlaneOutside = float32(4)
+	composerPlaneInside  = float32(5)
+)
+
+// composerPlaneBand is the ring the paper plane is clipped to. Both edges
+// share the border's corner centers, so the band is an even strip at the
+// straight sides and at the corners.
+func composerPlaneBand(r ui.Rect) *ui.Path {
+	outer := ui.Rect{
+		X: r.X - composerPlaneOutside,
+		Y: r.Y - composerPlaneOutside,
+		W: r.W + 2*composerPlaneOutside,
+		H: r.H + 2*composerPlaneOutside,
+	}
+	inner := ui.Rect{
+		X: r.X + composerPlaneInside,
+		Y: r.Y + composerPlaneInside,
+		W: r.W - 2*composerPlaneInside,
+		H: r.H - 2*composerPlaneInside,
+	}
+	band := roundedRectPath(outer, composerFrameRadius+composerPlaneOutside)
+	appendRoundedRect(band, inner, composerFrameRadius-composerPlaneInside)
+	return band.FillRule(ui.EvenOdd)
+}
 
 func (p *Pane) flashComposerLocked(kind composerFlash) {
 	p.composerFlash = kind
@@ -86,9 +133,8 @@ func (p *Pane) composerBorderPhase(active bool) composerBorder {
 }
 
 func (p *Pane) drawComposerBorder(c *ui.Context, paint *ui.Painter, r ui.Rect, phase composerBorder, effect string, dragOver bool) {
-	radius := float32(16)
-	rr := ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
-	path := roundedRectPath(rr, radius-1)
+	rr := composerFrameRect(r)
+	path := roundedRectPath(rr, composerFrameRadius-composerFrameInset)
 	reduce := c.Preferences().ReduceMotion || p.reducedMotionEnabled()
 	now := c.Now()
 	if dragOver {
@@ -197,6 +243,13 @@ func sinSeconds(t time.Time, period float64) float64 {
 
 func roundedRectPath(r ui.Rect, radius float32) *ui.Path {
 	p := &ui.Path{}
+	appendRoundedRect(p, r, radius)
+	return p
+}
+
+// appendRoundedRect adds one rounded rectangle subpath, leaving the path's
+// other subpaths and fill rule alone, so a ring can share corner centers.
+func appendRoundedRect(p *ui.Path, r ui.Rect, radius float32) {
 	x, y, w, h := r.X, r.Y, r.W, r.H
 	p.MoveTo(x+radius, y)
 	p.LineTo(x+w-radius, y)
@@ -208,5 +261,4 @@ func roundedRectPath(r ui.Rect, radius float32) *ui.Path {
 	p.LineTo(x, y+radius)
 	p.QuadTo(x, y, x+radius, y)
 	p.Close()
-	return p
 }

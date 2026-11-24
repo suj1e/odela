@@ -71,3 +71,39 @@ func TestOrbitTangentsFollowAllFourSides(t *testing.T) {
 		}
 	}
 }
+
+// The paper plane rides the composer's own border, the same rounded rectangle
+// the neon border strokes, instead of an outer track around the container.
+func TestPaperPlaneRidesComposerBorder(t *testing.T) {
+	r := ui.Rect{X: 30, Y: 40, W: 420, H: 200}
+	frame := composerFrameRect(r)
+	if frame != (ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}) {
+		t.Fatalf("frame = %+v", frame)
+	}
+	radius := composerFrameRadius - composerFrameInset
+	path := newOrbitPath(frame, radius)
+	x, y, tx, ty := path.point(5)
+	if y != frame.Y || x <= frame.X+radius || x >= frame.X+frame.W-radius {
+		t.Fatalf("point on top edge = %v,%v; frame %+v", x, y, frame)
+	}
+	if tx <= .99 || math.Abs(float64(ty)) > .01 {
+		t.Fatalf("top tangent = %v,%v, want right", tx, ty)
+	}
+}
+
+// The plane's wings must stay within the band the clip allows inside the
+// border line, so shrinking or growing it cannot cover the prompt.
+func TestPaperPlaneStaysInsideBorderBand(t *testing.T) {
+	reach := orbitPlaneSize * orbitPlaneWing
+	allowance := composerPlaneInside - composerFrameInset
+	if reach >= allowance {
+		t.Fatalf("wing reach %v, band allows %v", reach, allowance)
+	}
+	frame := composerFrameRect(ui.Rect{X: 30, Y: 40, W: 420, H: 200})
+	frameCenter := frame.X + composerFrameRadius - composerFrameInset
+	innerCenter := 30 + composerPlaneInside + composerFrameRadius - composerPlaneInside
+	outerCenter := 30 - composerPlaneOutside + composerFrameRadius + composerPlaneOutside
+	if frameCenter != innerCenter || frameCenter != outerCenter {
+		t.Fatalf("corner centers differ: frame %v, inner %v, outer %v", frameCenter, innerCenter, outerCenter)
+	}
+}

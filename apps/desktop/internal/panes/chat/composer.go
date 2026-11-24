@@ -36,35 +36,34 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool) {
 		p.goalCard(c)
 		p.btwCard(c)
 		ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-			host := ui.Column(c).FillWidth().MaxWidth(848).Padding(14)
-			host.Draw(func(paint *ui.Painter, r ui.Rect) {
+			surface := ui.Column(c).FillWidth().MaxWidth(820).Radius(16).
+				Background(colComposer)
+			if phase.kind == composerBorderWaiting {
+				surface.Shadow(0, 0, 16, 0, ui.RGB(255, 173, 85).Alpha(.12))
+			} else if phase.kind == composerBorderWorking && effect == settings.WorkingEffectNeon {
+				surface.Shadow(0, 0, 18, 0, ui.RGB(167, 139, 250).Alpha(.16))
+			}
+			files := surface.DroppedFiles()
+			if len(files) > 0 {
+				p.attachPaths(files)
+			}
+			surface.Draw(func(paint *ui.Painter, r ui.Rect) {
+				p.drawComposerBorder(c, paint, r, phase, effect, surface.FileDragOver())
+			})
+			// The plane rides the border itself, above the prompt and toolbar.
+			surface.DrawOver(func(paint *ui.Painter, r ui.Rect) {
 				p.drawWorkingOrbit(c, paint, r, phase, effect)
 			})
-			host.Children(func() {
-				surface := ui.Column(c).FillWidth().Radius(16).
-					Background(colComposer)
-				if phase.kind == composerBorderWaiting {
-					surface.Shadow(0, 0, 16, 0, ui.RGB(255, 173, 85).Alpha(.12))
-				} else if phase.kind == composerBorderWorking && effect == settings.WorkingEffectNeon {
-					surface.Shadow(0, 0, 18, 0, ui.RGB(167, 139, 250).Alpha(.16))
-				}
-				files := surface.DroppedFiles()
-				if len(files) > 0 {
-					p.attachPaths(files)
-				}
-				surface.Draw(func(paint *ui.Painter, r ui.Rect) {
-					p.drawComposerBorder(c, paint, r, phase, effect, surface.FileDragOver())
+			surface.Children(func() {
+				p.composerGrip(c)
+				ui.Column(c).FillWidth().Padding(10, 14, 6, 14).Gap(6).Children(func() {
+					p.imageStrip(c)
+					p.composerInputArea(c, prompt, slashOpen)
 				})
-				surface.Children(func() {
-					p.composerGrip(c)
-					ui.Column(c).FillWidth().Padding(10, 14, 6, 14).Gap(6).Children(func() {
-						p.imageStrip(c)
-						p.composerInputArea(c, prompt, slashOpen)
-					})
-					p.composerToolbar(c, meta, active, aborted)
-				})
+				p.composerToolbar(c, meta, active, aborted)
 			})
 		})
+		ui.Box(c).FillWidth().Height(14)
 	})
 }
 

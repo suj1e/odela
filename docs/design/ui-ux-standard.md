@@ -33,9 +33,9 @@
 - 队列、审批、目标、BTW 放在 Composer 上方，形成 banner stack，不进入 surface。
 - 聊天列宽度独立于右栏；Composer 固定在聊天列底部，不随右栏变宽。
 - 输入高度随内容（含 soft wrap）自动增长，超过上限后在 editor 内滚动；手动拖动只提高下限。
-- 运行中不显示 Agent Working 文案；思考和工作阶段按所选 Working Effect 播放（Neon 为低亮度呼吸 / 流动渐变，Paper Plane 为外围轨道），等待审批仍为琥珀色，完成/错误短暂反馈后回 idle。
+- 运行中不显示 Agent Working 文案；思考和工作阶段按所选 Working Effect 播放（Neon 为低亮度呼吸 / 流动渐变，Paper Plane 沿 Composer 自身边框飞行），等待审批仍为琥珀色，完成/错误短暂反馈后回 idle。
 - Settings → 外观 → Agent Working Effects 提供 Neon Border / Paper Plane Orbit / None；默认 Paper Plane Orbit，选择立即生效并写入 `appearance.working_effect`。
-- Paper Plane Orbit 使用 Composer 外围的闭合圆角矩形轨道：飞机按切线旋转，尾部蓝→紫渐隐光轨；轨道与飞机只画在透明 host 上，不覆盖输入区或工具栏。
+- Paper Plane Orbit 沿 Composer 自身的闭合边框飞行：飞机按切线旋转，尾部蓝→紫渐隐光轨；与 Neon 共用同一条边框路径，不额外画外圈轨道。飞机与光轨被裁在边框内外各数像素的带内，不会覆盖输入区、工具栏或相邻界面。
 - 动态边框只在最外层 Composer 上绘制；`ReduceMotion` 时改为静态状态色，纸飞机停在固定位置。
 - 发送为空时禁用；执行中切换为 Stop；模型和推理分别是入口，共享当前 harness 的模型目录和 reasoning 映射。
 - 附件在输入区顶部；不增加 Voice。

@@ -125,11 +125,7 @@ func drawWorkingPreview(p *ui.Painter, r ui.Rect, effect string, t *ui.Theme) {
 		})
 	case WorkingEffectPaperPlane:
 		p.StrokePath(path, 1, t.Border)
-		orbit := ui.Rect{X: box.X + 2, Y: box.Y + 2, W: maxf(box.W-4, 1), H: maxf(box.H-4, 1)}
-		p.StrokePath(previewRoundedPath(orbit, radius), 1, ui.RGB(98, 184, 255).Alpha(.35))
-		drawPreviewPlane(p,
-			orbit.X+orbit.W*.72, orbit.Y,
-			0, 9, t.Text, ui.RGB(98, 184, 255))
+		drawPreviewPlane(p, box.X+box.W*.72, box.Y, 0, 6, t.Text, ui.RGB(98, 184, 255))
 	default:
 		p.StrokePath(path, 1, t.TextMuted.Alpha(.35))
 	}

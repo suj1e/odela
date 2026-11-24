@@ -11,7 +11,14 @@ import (
 
 const (
 	orbitDuration = 4800 * time.Millisecond
-	orbitRadius   = float32(16)
+
+	// The plane is small enough to ride the border without reaching the
+	// prompt: its wings stay inside composerPlaneInside, the band the clip
+	// allows within the border line.
+	orbitPlaneSize  = float32(6)
+	orbitPlaneTail  = float32(.9)
+	orbitPlaneWing  = float32(.62)
+	orbitPlaneNotch = float32(.25)
 )
 
 type orbitSegment struct {
@@ -95,8 +102,8 @@ func (o *orbitPath) point(distance float32) (x, y, tx, ty float32) {
 	return last.cx, last.cy, 1, 0
 }
 
-// drawWorkingOrbit paints the paper plane over the transparent orbit host,
-// outside the composer surface. It never draws inside the prompt or toolbar.
+// drawWorkingOrbit paints the paper plane along the composer's own border,
+// above its children, so it flies on the same frame as the neon border.
 func (p *Pane) drawWorkingOrbit(c *ui.Context, paint *ui.Painter, r ui.Rect, phase composerBorder, effect string) {
 	if effect != settings.WorkingEffectPaperPlane {
 		return
@@ -119,46 +126,44 @@ func (p *Pane) drawWorkingOrbit(c *ui.Context, paint *ui.Painter, r ui.Rect, pha
 		progress = float32(math.Mod(elapsed, orbitDuration.Seconds()) / orbitDuration.Seconds())
 		paint.AnimationFrameRate(60)
 	}
-	orbit := ui.Rect{X: r.X + 8, Y: r.Y + 8, W: r.W - 16, H: r.H - 16}
+	orbit := composerFrameRect(r)
 	if orbit.W <= 2 || orbit.H <= 2 {
 		return
 	}
-	path := newOrbitPath(orbit, orbitRadius)
+	path := newOrbitPath(orbit, composerFrameRadius-composerFrameInset)
 	factor := float32(1)
 	if phase.kind == composerBorderThinking {
 		factor = .72
 	}
-	breath := float32(1)
-	if !reduce {
-		breath = .9 + .1*float32(0.5+0.5*sinSeconds(now, 2.8))
-	}
-	paint.StrokePath(roundedRectPath(orbit, orbitRadius), 1,
-		ui.RGB(98, 184, 255).Alpha(.24*factor*breath))
 
-	trail := float32(math.Min(float64(path.length)*.12, 110))
-	head := progress * path.length
-	steps := 14
-	prevX, prevY, _, _ := path.point(head - trail)
-	for i := 1; i <= steps; i++ {
-		at := float32(i) / float32(steps)
-		x, y, _, _ := path.point(head - trail + trail*at)
-		color := ui.RGB(98, 184, 255).Mix(ui.RGB(167, 139, 250), at)
-		paint.StrokePolyline([][2]float32{{prevX, prevY}, {x, y}}, 2.2,
-			color.Alpha(.62*at*factor))
-		prevX, prevY = x, y
-	}
+	// Paint only in a narrow band around the border, so neither the trail
+	// nor the plane can cover the prompt or the toolbar.
+	paint.ClipPath(composerPlaneBand(r), func() {
+		trail := float32(math.Min(float64(path.length)*.12, 110))
+		head := progress * path.length
+		steps := 14
+		prevX, prevY, _, _ := path.point(head - trail)
+		for i := 1; i <= steps; i++ {
+			at := float32(i) / float32(steps)
+			x, y, _, _ := path.point(head - trail + trail*at)
+			color := ui.RGB(98, 184, 255).Mix(ui.RGB(167, 139, 250), at)
+			paint.StrokePolyline([][2]float32{{prevX, prevY}, {x, y}}, 1.6,
+				color.Alpha(.62*at*factor))
+			prevX, prevY = x, y
+		}
 
-	px, py, tx, ty := path.point(head)
-	glow := float32(15)
-	paint.FillRadialGradient(ui.Rect{X: px - glow, Y: py - glow, W: glow * 2, H: glow * 2},
-		ui.RadialGradient{
-			Stops: []ui.GradientStop{
-				{Color: ui.RGB(98, 184, 255).Alpha(.24 * factor), At: 0},
-				{Color: ui.Transparent, At: 1},
-			},
-			Radius: glow,
-		}, glow)
-	drawOrbitPlane(paint, px, py, float32(math.Atan2(float64(ty), float64(tx))), 8, factor)
+		px, py, tx, ty := path.point(head)
+		glow := float32(4)
+		paint.FillRadialGradient(ui.Rect{X: px - glow, Y: py - glow, W: glow * 2, H: glow * 2},
+			ui.RadialGradient{
+				Stops: []ui.GradientStop{
+					{Color: ui.RGB(98, 184, 255).Alpha(.20 * factor), At: 0},
+					{Color: ui.Transparent, At: 1},
+				},
+				Radius: glow,
+			}, glow)
+		drawOrbitPlane(paint, px, py, float32(math.Atan2(float64(ty), float64(tx))), orbitPlaneSize, factor)
+	})
 }
 
 func drawOrbitPlane(paint *ui.Painter, cx, cy, angle, size, alpha float32) {
@@ -167,9 +172,9 @@ func drawOrbitPlane(paint *ui.Painter, cx, cy, angle, size, alpha float32) {
 		return [2]float32{cx + x*c - y*s, cy + x*s + y*c}
 	}
 	nose := point(size, 0)
-	tailTop := point(-size*.9, -size*.62)
-	tailBottom := point(-size*.9, size*.62)
-	notch := point(-size*.25, 0)
+	tailTop := point(-size*orbitPlaneTail, -size*orbitPlaneWing)
+	tailBottom := point(-size*orbitPlaneTail, size*orbitPlaneWing)
+	notch := point(-size*orbitPlaneNotch, 0)
 
 	left := &ui.Path{}
 	left.MoveTo(nose[0], nose[1]).LineTo(tailTop[0], tailTop[1]).
