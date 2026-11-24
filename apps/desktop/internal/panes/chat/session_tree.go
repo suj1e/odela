@@ -156,57 +156,57 @@ func (p *Pane) treePopover(c *ui.Context, anchor ui.Element) {
 }
 
 func (p *Pane) treeEntryList(c *ui.Context, entries []protocol.SessionEntry, leaf, selected string) {
-	ui.Scroll(c).FillWidth().MaxHeight(250).Children(func() {
-		ui.Column(c).FillWidth().Gap(2).Children(func() {
-			for _, entry := range entries {
-				entry := entry
-				b := ui.ButtonBase(c).FillWidth().Height(34).Padding(0, 6).Radius(6).
-					AlignItems(ui.Center).Gap(7).Label("Tree entry " + entry.Id)
-				b.Children(func() {
-					color := colBorder
-					if entry.Id == leaf {
-						color = colPrime
-					}
-					ui.Box(c).Size(6, 6).Radius(999).Background(color)
-					kind := strings.TrimSpace(entry.Kind)
-					if kind == "" {
-						kind = "entry"
-					}
-					ui.Text(c, kind).Font("monospace").FontSize(9).
-						TextColor(colTertiary).Width(58).SingleLine()
-					ui.Column(c).Gap(1).Grow(1).Children(func() {
-						if entry.Label != nil && strings.TrimSpace(*entry.Label) != "" {
-							ui.Text(c, strings.TrimSpace(*entry.Label)).FontSize(10.5).
-								Bold().TextColor(colText).SingleLine().Ellipsis("…")
-							ui.Text(c, treeEntryPreview(entry)).FontSize(9.5).
-								TextColor(colTertiary).SingleLine().Ellipsis("…")
-						} else {
-							ui.Text(c, treeEntryPreview(entry)).FontSize(10.5).
-								TextColor(colSecondary).SingleLine().Ellipsis("…")
-						}
-					})
-					if entry.Id == leaf {
-						ui.Text(c, i18n.T("当前", "Active")).FontSize(8.5).
-							TextColor(colPrime)
-					}
-				})
-				switch {
-				case entry.Id == selected:
-					b.Background(colSelected)
-				case b.Hovered():
-					b.Background(colHover)
+	height := float32(len(entries)) * 36
+	if height > 250 {
+		height = 250
+	}
+	ui.List(c, &p.treeList, len(entries), func(i int) {
+		entry := entries[i]
+		b := ui.ButtonBase(c).FillWidth().Height(34).Padding(0, 6).Radius(6).
+			AlignItems(ui.Center).Gap(7).Label("Tree entry " + entry.Id)
+		b.Children(func() {
+			color := colBorder
+			if entry.Id == leaf {
+				color = colPrime
+			}
+			ui.Box(c).Size(6, 6).Radius(999).Background(color)
+			kind := strings.TrimSpace(entry.Kind)
+			if kind == "" {
+				kind = "entry"
+			}
+			ui.Text(c, kind).Font("monospace").FontSize(9).
+				TextColor(colTertiary).Width(58).SingleLine()
+			ui.Column(c).Gap(1).Grow(1).Children(func() {
+				if entry.Label != nil && strings.TrimSpace(*entry.Label) != "" {
+					ui.Text(c, strings.TrimSpace(*entry.Label)).FontSize(10.5).
+						Bold().TextColor(colText).SingleLine().Ellipsis("…")
+					ui.Text(c, treeEntryPreview(entry)).FontSize(9.5).
+						TextColor(colTertiary).SingleLine().Ellipsis("…")
+				} else {
+					ui.Text(c, treeEntryPreview(entry)).FontSize(10.5).
+						TextColor(colSecondary).SingleLine().Ellipsis("…")
 				}
-				if b.Clicked() {
-					p.mu.Lock()
-					p.treeSelected = entry.Id
-					p.treeLabelEdit = ""
-					p.treeLabelDraft = ""
-					p.mu.Unlock()
-					c.Invalidate()
-				}
+			})
+			if entry.Id == leaf {
+				ui.Text(c, i18n.T("当前", "Active")).FontSize(8.5).
+					TextColor(colPrime)
 			}
 		})
-	})
+		switch {
+		case entry.Id == selected:
+			b.Background(colSelected)
+		case b.Hovered():
+			b.Background(colHover)
+		}
+		if b.Clicked() {
+			p.mu.Lock()
+			p.treeSelected = entry.Id
+			p.treeLabelEdit = ""
+			p.treeLabelDraft = ""
+			p.mu.Unlock()
+			c.Invalidate()
+		}
+	}).FillWidth().Height(height)
 }
 
 func (p *Pane) treeFooter(c *ui.Context, entries []protocol.SessionEntry, selected, leaf, labelEdit string, branchOK, forkOK, busy bool) {

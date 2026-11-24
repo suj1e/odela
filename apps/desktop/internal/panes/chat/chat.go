@@ -119,6 +119,7 @@ type Pane struct {
 	treeEntries    []protocol.SessionEntry
 	treeLeaf       string
 	treeSelected   string
+	treeList       ui.ListState
 	treeLoading    bool
 	treeLoaded     bool
 	treeBusy       bool
