@@ -40,6 +40,7 @@ type Pane struct {
 	composerAt      int
 	composerTheme   *editor.Theme
 	composerBase    *ui.Theme
+	composerMeasure float32
 	entries         []entry
 	streamText      int
 	streamThinking  int
@@ -101,6 +102,10 @@ type Pane struct {
 
 	permissionOpen   bool
 	composerMoreOpen bool
+	reasoningOpen    bool
+	composerFlash    composerFlash
+	composerFlashAt  time.Time
+	onWorkspace      func()
 
 	goal      *protocol.Goal
 	goalState protocol.GoalState
@@ -133,7 +138,10 @@ type Pane struct {
 	chooseFile         func() (string, error)
 	modelOpen          bool
 	modelDraft         string
+	modelQuery         string
+	modelList          ui.ListState
 	modelRows          []client.ModelPickerRow
+	modelRecent        int
 	modelTotal         int
 	modelThinking      []string
 	modelLevel         string
@@ -377,6 +385,8 @@ func (p *Pane) SetSession(id string) {
 	p.streamText, p.streamThinking = -1, -1
 	p.turnActive = false
 	p.abortSent = false
+	p.composerFlash = composerFlashNone
+	p.composerFlashAt = time.Time{}
 	p.commandRequest = ""
 	p.queueSteering = nil
 	p.queueFollowUp = nil
@@ -413,6 +423,14 @@ func (p *Pane) SetSession(id string) {
 	p.mu.Unlock()
 	p.notifyActivity()
 	p.requestFrame()
+}
+
+// SetWorkspaceHandler installs the callback that opens the workspace picker.
+// It is optional: a pane embedded without a shell keeps the folder as a label.
+func (p *Pane) SetWorkspaceHandler(fn func()) {
+	p.mu.Lock()
+	p.onWorkspace = fn
+	p.mu.Unlock()
 }
 
 // SetComposerHeight binds the composer height to shell state.

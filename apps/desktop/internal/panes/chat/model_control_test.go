@@ -79,6 +79,12 @@ func TestModelPickerSelectsModelAndThinking(t *testing.T) {
 	if pane.meta.Model != "zhipu/glm-5.3" {
 		t.Fatalf("meta model = %q", pane.meta.Model)
 	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if err := tt.Click("Reasoning"); err != nil {
+		t.Fatalf("open reasoning: %v", err)
+	}
+	tt.Frame()
 	if err := tt.Click("自动选择推理等级"); err != nil {
 		t.Fatalf("toggle auto: %v", err)
 	}

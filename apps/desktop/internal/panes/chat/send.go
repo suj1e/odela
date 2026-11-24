@@ -38,6 +38,7 @@ func (p *Pane) sendText(text string) bool {
 	}
 	p.mu.Lock()
 	if err != nil {
+		p.flashComposerLocked(composerFlashError)
 		p.addEntry(entry{kind: entryError, text: fmt.Sprintf("发送失败：%v", err), at: time.Now()})
 		p.mu.Unlock()
 		p.notifyStatus(StatusIdle)

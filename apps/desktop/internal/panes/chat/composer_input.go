@@ -207,7 +207,11 @@ func (p *Pane) composerEditor(c *ui.Context, slashOpen bool) *editor.State {
 		p.composerBase = c.Theme()
 		p.mu.Unlock()
 	}
-	theme.Background = colRaised
+	// The editor fills its rectangle with this color; it must be exactly the
+	// outer surface, not the window background, or the input reads as a
+	// second box. MyGo's theme resolver treats a zero color as missing, so a
+	// literal Transparent would be replaced by the window background.
+	theme.Background = colComposer
 	theme.Text = colText
 	theme.Cursor = colPrime
 	theme.Selection = colPrime.Alpha(0.22)
@@ -226,7 +230,11 @@ func (p *Pane) composerEditor(c *ui.Context, slashOpen bool) *editor.State {
 	state.LineHeight = 1.5
 	state.SoftWrap = true
 	state.LineNumbers = editor.LineNumbersOff
-	state.NoScrollbars = true
+	state.NoScrollbars = false
+	state.Scrollbar = ui.ScrollbarStyle{
+		TrackWidth: 6, ThumbWidth: 4, Radius: 2, MinLength: 18,
+		Thumb: colBorderStrong, Hover: colTertiary, Active: colSecondary,
+	}
 	state.NoActiveLine = true
 	state.NoFolding = true
 	state.NoIndentGuides = true
@@ -235,7 +243,7 @@ func (p *Pane) composerEditor(c *ui.Context, slashOpen bool) *editor.State {
 	state.NoScrollPastEnd = true
 	state.ScrollMargin = -1
 	state.NoInputMethod = slashOpen
-	state.Placeholder = i18n.L("输入消息，Enter 发送，Shift+Enter 换行；↑↓ 历史；Tab 补全")
+	state.Placeholder = i18n.L("输入消息，开始一段新的对话…")
 	state.Label = "Message"
 	state.OnInput = p.composerInput
 	return state

@@ -27,16 +27,17 @@
 
 ![输入框与 footer](reference/claude-composer.png)
 
-- 输入框只承担 prompt：圆角 surface 内是文本编辑器，右下角是回车/发送。
-- footer 在输入框**外面**，单独一行：
-  - 左：权限模式（如 `Auto`）、附件 `+`、麦克风。
-  - 右：模型 + reasoning、运行状态。
-- footer 不塞 Tree / Goal / Compact / BTW / Todo；输入框和聊天头部都不挂常驻菜单。
-- 队列、审批、目标、BTW 放在输入框上方，形成 banner stack，不进入输入框。
-- 聊天列宽度独立于右栏；输入框固定在聊天列底部，不随右栏变宽。
-- 运行中：输入框内保持草稿；footer 右侧显示状态；发送动作切换为 stop/queue/steer。
-- 附件在输入框上方或内部顶部，不挤占 footer。
-- 保留 odela 的深色暖灰体系、MyGo 原生控件和当前字体，不照搬 Claude 的视觉 token。
+- Composer 只有一个圆角 surface：输入区与底部工具栏共享背景、边框和圆角。
+- 输入区用透明 editor，不画背景、边框、阴影或第二层圆角；输入区与工具栏之间只有一条低对比度水平分隔线。
+- 工具栏左侧：权限模式、附件、项目文件夹、Git 分支；右侧：模型、推理等级、发送/停止。项目上下文只在这里出现，不再单独放在输入框上方。
+- 队列、审批、目标、BTW 放在 Composer 上方，形成 banner stack，不进入 surface。
+- 聊天列宽度独立于右栏；Composer 固定在聊天列底部，不随右栏变宽。
+- 输入高度随内容（含 soft wrap）自动增长，超过上限后在 editor 内滚动；手动拖动只提高下限。
+- 运行中不显示 Agent Working 文案，只让最外层 Composer 边框进入状态：思考为低亮度呼吸，执行为橙→紫→蓝流动渐变，等待审批为琥珀色，完成/错误短暂反馈后回 idle。
+- 动态边框只在最外层 Composer 上绘制；`ReduceMotion` 时改为静态状态色。
+- 发送为空时禁用；执行中切换为 Stop；模型和推理分别是入口，共享当前 harness 的模型目录和 reasoning 映射。
+- 附件在输入区顶部；不增加 Voice。
+- 保留 odela 的深色暖灰体系、MyGo 原生控件和当前字体；Composer dark token 使用 `#1c1c1f`、`#222225`，边框 `#38383d`。
 
 ## odela 映射
 
@@ -44,8 +45,9 @@
 - shell 的 `panels` / `panelOf` 是本地布局状态，不进 workspace contract。
 - 首批 surface：`files`、`browser`、`terminal`、`subagents`。
 - 右栏 `+` 菜单只列当前未打开的 surface；全部打开时显示禁用说明。
-- 输入框的权限控件继续复用现有 approval popover，只改变位置和默认展示密度。
-- `Tree` / `Goal` / `Compact` / `Recap` / `BTW` / `Todo` 不作为输入框/头部常驻菜单暴露；输入框 footer 不出现 kebab。
+- 输入框的权限控件继续复用现有 approval popover；模型与推理分别复用 harness 模型目录和 thinking.set。
+- `Tree` / `Goal` / `Compact` / `Recap` / `BTW` / `Todo` 不作为输入框/头部常驻菜单暴露；输入框 toolbar 不出现 kebab。
+- Composer 的文件夹入口只负责展开 Spaces，不在 pane 内另造项目选择器；Git 分支暂为实时只读上下文。
 
 ## UX 原则
 

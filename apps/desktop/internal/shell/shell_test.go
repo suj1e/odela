@@ -331,8 +331,8 @@ func TestChatHeaderShowsContext(t *testing.T) {
 	s, _, _, _ := newTestShell()
 	tt := ui.NewTester(s.View, 1200, 800)
 	tt.Frame()
-	if !tt.HasText("odela") || !tt.HasText("main") {
-		t.Fatalf("header texts %q missing space/branch", tt.Texts())
+	if !tt.HasText("真正的会话") {
+		t.Fatalf("header texts %q missing session title", tt.Texts())
 	}
 	if tt.HasText("OMP") || tt.HasText("Pi") {
 		t.Fatalf("header leaks harness brand: %q", tt.Texts())

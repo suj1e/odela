@@ -10,6 +10,9 @@ var (
 	colRaised       = ui.Hex("#222220")
 	colCard         = ui.Hex("#1a1a19")
 	colBorder       = ui.Hex("#2b2b28")
+	colComposer     = ui.Hex("#1c1c1f")
+	colComposerLine = ui.Hex("#38383d")
+	colPopover      = ui.Hex("#222225")
 	colText         = ui.Hex("#f1f1ee")
 	colSecondary    = ui.Hex("#b3b3ad")
 	colTertiary     = ui.Hex("#969690")
@@ -46,6 +49,15 @@ func SetPalette(t *ui.Theme) {
 	colSubtle = t.Background
 	colRaised = t.Background
 	colCard = t.Surface
+	if t.Dark {
+		colComposer = ui.Hex("#1c1c1f")
+		colComposerLine = ui.Hex("#38383d")
+		colPopover = ui.Hex("#222225")
+	} else {
+		colComposer = t.Surface
+		colComposerLine = t.Border
+		colPopover = t.Surface.Mix(t.Text, 0.045)
+	}
 	colBorder = t.Border
 	colText = t.Text
 	colSecondary = t.TextMuted

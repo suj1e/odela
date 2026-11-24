@@ -7,16 +7,25 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 
 	"github.com/suj1e/odela/apps/desktop/internal/i18n"
-	"github.com/suj1e/odela/apps/desktop/internal/shell"
 )
 
-func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height float32) {
+const (
+	composerMinInput = 52
+	composerLineStep = 21
+	composerMaxInput = 220
+)
+
+// composer is one prompt surface: the editor, suggestions and the agent
+// controls share a single container instead of stacking a second, detached
+// button row underneath it.
+func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool) {
 	prompt := p.syncComposer()
 	slashOpen := strings.HasPrefix(strings.TrimLeft(prompt, " \t"), "/")
-	ui.Column(c).FillWidth().Padding(8, 16, 14, 16).Gap(6).Children(func() {
+	phase := p.composerBorderPhase(active)
+	ui.Column(c).FillWidth().Padding(8, 18, 0, 18).Gap(6).Children(func() {
 		if slashOpen {
 			ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-				ui.Column(c).WidthPercent(100).MaxWidth(760).Children(func() {
+				ui.Column(c).WidthPercent(100).MaxWidth(820).Children(func() {
 					p.slashMenu(c)
 				})
 			})
@@ -25,36 +34,114 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool, height f
 		p.goalCard(c)
 		p.btwCard(c)
 		ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-			ui.Column(c).WidthPercent(100).MaxWidth(760).Gap(4).Children(func() {
-				surface := ui.Column(c).FillWidth().Padding(8).Gap(6).Radius(14).
-					Border(1, colBorderStrong).Background(colRaised)
+			ui.Column(c).WidthPercent(100).MaxWidth(820).Children(func() {
+				surface := ui.Column(c).FillWidth().Radius(16).
+					Background(colComposer)
+				switch phase.kind {
+				case composerBorderWorking:
+					surface.Shadow(0, 0, 18, 0, ui.RGB(167, 139, 250).Alpha(.16))
+				case composerBorderWaiting:
+					surface.Shadow(0, 0, 16, 0, ui.RGB(255, 173, 85).Alpha(.12))
+				}
 				files := surface.DroppedFiles()
 				if len(files) > 0 {
 					p.attachPaths(files)
 				}
-				if surface.FileDragOver() {
-					surface.BorderColor(colPrime)
-				}
+				surface.Draw(func(paint *ui.Painter, r ui.Rect) {
+					p.drawComposerBorder(c, paint, r, phase, surface.FileDragOver())
+				})
 				surface.Children(func() {
 					p.composerGrip(c)
-					p.imageStrip(c)
-					ui.Row(c).FillWidth().Gap(5).AlignItems(ui.End).Children(func() {
-						state := p.composerEditor(c, slashOpen)
-						area := editor.View(c, state).Grow(1).Height(height)
-						if slashOpen {
-							area.Focus(ui.FocusOptions{PreventScroll: true})
-						}
-						p.showPrediction(state)
-						p.primaryAction(c, active, aborted)
+					ui.Column(c).FillWidth().Padding(10, 14, 6, 14).Gap(6).Children(func() {
+						p.imageStrip(c)
+						p.composerInputArea(c, prompt, slashOpen)
 					})
-				})
-				footer := ui.Row(c).FillWidth().Height(30).Gap(5).AlignItems(ui.Center)
-				footer.Children(func() {
-					p.composerFooter(c, meta, active, aborted)
+					ui.Box(c).FillWidth().Height(1).Background(colBorder)
+					p.composerToolbar(c, meta, active, aborted)
 				})
 			})
 		})
+		ui.Box(c).FillWidth().Height(14)
 	})
+}
+
+func (p *Pane) composerInputArea(c *ui.Context, prompt string, slashOpen bool) {
+	state := p.composerEditor(c, slashOpen)
+	p.mu.Lock()
+	measured := p.composerMeasure
+	p.mu.Unlock()
+	floor := p.composerHeight()
+	area := editor.View(c, state).Grow(1).
+		Height(composerInputHeight(prompt, floor, measured))
+	if slashOpen {
+		area.Focus(ui.FocusOptions{PreventScroll: true})
+	}
+	p.showPrediction(state)
+
+	lines := strings.Count(prompt, "\n") + 1
+	content := float32(state.LineTop(lines))
+	if content > 0 {
+		content += 2
+	}
+	if strings.TrimSpace(prompt) == "" {
+		content = 0
+	}
+	if cap := composerInputCap(floor); content > cap {
+		content = cap
+	}
+	p.mu.Lock()
+	changed := !nearlyEqual(content, p.composerMeasure)
+	if changed {
+		p.composerMeasure = content
+	}
+	p.mu.Unlock()
+	if changed {
+		p.requestFrame()
+	}
+}
+
+func nearlyEqual(a, b float32) bool {
+	if a > b {
+		return a-b < .5
+	}
+	return b-a < .5
+}
+
+func popoverWidth(c *ui.Context, max float32) float32 {
+	width, _ := c.Size()
+	if width-24 < max {
+		return maxf(240, width-24)
+	}
+	return max
+}
+
+// composerInputHeight grows with the draft and then scrolls inside the
+// editor. A manual resize acts as the floor; a measured editor height adds
+// wrapped rows that a newline count cannot see.
+func composerInputHeight(text string, floor, measured float32) float32 {
+	lines := strings.Count(text, "\n") + 1
+	height := float32(composerMinInput)
+	if lines > 1 {
+		height += float32(lines-1) * composerLineStep
+	}
+	if measured > height {
+		height = measured
+	}
+	if floor > 0 && height < floor {
+		height = floor
+	}
+	if cap := composerInputCap(floor); height > cap {
+		height = cap
+	}
+	return height
+}
+
+func composerInputCap(floor float32) float32 {
+	cap := float32(composerMaxInput)
+	if floor > cap {
+		cap = floor
+	}
+	return cap
 }
 
 // queueStrip shows pending steering and follow-up text. Actions stay disabled
@@ -68,7 +155,7 @@ func (p *Pane) queueStrip(c *ui.Context) {
 		return
 	}
 	ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
-		ui.Column(c).WidthPercent(100).MaxWidth(760).Children(func() {
+		ui.Column(c).WidthPercent(100).MaxWidth(820).Children(func() {
 			ui.Row(c).FillWidth().Gap(5).Wrap().Children(func() {
 				for _, item := range steering {
 					p.queueChip(c, i18n.T("转向", "Steer"), item)
@@ -93,9 +180,9 @@ func (p *Pane) queueChip(c *ui.Context, label, text string) {
 	})
 }
 
-// composerGrip is an invisible top edge: dragging changes the input height,
+// composerGrip is an invisible top edge: dragging changes the input floor,
 // a double click resets it, and Up/Down step it while focused. The visible
-// handle bar is gone so the input reads as one surface.
+// handle is gone so the surface reads as one input.
 func (p *Pane) composerGrip(c *ui.Context) {
 	handle := ui.ButtonBase(c).FillWidth().Height(4).
 		AlignItems(ui.Center).Justify(ui.Center).
@@ -118,44 +205,6 @@ func (p *Pane) composerGrip(c *ui.Context) {
 	})
 }
 
-func (p *Pane) attach(c *ui.Context) {
-	b := ui.ButtonBase(c).Size(22, 22).Radius(6).
-		AlignItems(ui.Center).Justify(ui.Center).Label("Attach file")
-	b.Children(func() {
-		ui.Icon(c, shell.Glyph("paperclip")).Size(12, 12).TextColor(colTertiary)
-	})
-	if b.Clicked() {
-		p.attachFile()
-	}
-}
-
-func sendButton(c *ui.Context, onClick func()) {
-	b := ui.ButtonBase(c).Size(26, 26).Radius(999).
-		AlignItems(ui.Center).Justify(ui.Center).Background(colText).Label(i18n.L("发送"))
-	b.Children(func() {
-		ui.Icon(c, shell.Glyph("arrow-up")).Size(14, 14).TextColor(colCanvas)
-	})
-	if b.Clicked() {
-		onClick()
-	}
-}
-
-// stopButton replaces send while a turn is active. It keeps the same size and
-// position so an in-flight turn can be stopped without a second control.
-func stopButton(c *ui.Context, sent bool, onClick func()) {
-	b := ui.ButtonBase(c).Size(26, 26).Radius(999).
-		AlignItems(ui.Center).Justify(ui.Center).Background(colDanger).Label(i18n.L("停止"))
-	b.Children(func() {
-		ui.Icon(c, shell.Glyph("stop")).Size(12, 12).TextColor(colCanvas)
-	})
-	if sent {
-		b.Disabled(true)
-	}
-	if b.Clicked() && !sent {
-		onClick()
-	}
-}
-
 func folderLabel(s string) string {
 	if strings.TrimSpace(s) == "" {
 		return "odela"
@@ -175,142 +224,4 @@ func modelLabel(s string) string {
 		return i18n.L("默认模型")
 	}
 	return s
-}
-
-type approvalOption struct {
-	label  string
-	detail string
-	value  string
-}
-
-// permissionControl keeps the current policy visible beside the composer.
-// It uses the same chip vocabulary as Tree, Goal, and Compact instead of a
-// bare label, so a security setting reads as a control rather than metadata.
-func (p *Pane) permissionControl(c *ui.Context, meta Meta) {
-	p.mu.Lock()
-	open := p.permissionOpen
-	p.mu.Unlock()
-	label := approvalModeLabel(meta.Harness, meta.ApprovalMode)
-	b := ui.ButtonBase(c).Height(24).Padding(0, 5).Radius(6).
-		AlignItems(ui.Center).Gap(4).Label("Permission mode")
-	if open {
-		b.Background(colHover)
-	} else if b.Hovered() {
-		b.Background(colHover)
-	}
-	b.Children(func() {
-		ui.Icon(c, shell.Glyph("shield")).Size(10, 10).
-			TextColor(approvalModeColor(meta.ApprovalMode))
-		ui.Text(c, label).FontSize(10.5).TextColor(colSecondary).SingleLine()
-	})
-	if b.Clicked() {
-		p.mu.Lock()
-		p.permissionOpen = !p.permissionOpen
-		p.mu.Unlock()
-		c.Invalidate()
-	}
-	p.permissionPopover(c, b, meta)
-}
-
-func (p *Pane) permissionPopover(c *ui.Context, anchor ui.Element, meta Meta) {
-	ui.PopoverBase(c, anchor, &p.permissionOpen, func(panel ui.Element) {
-		panel.Width(304).AttachTo(anchor, ui.AnchorTopEnd, ui.AnchorBottomEnd).
-			Margin(0, 0, 6, 0).Padding(9).Gap(2).Radius(12).
-			Background(colRaised).Border(1, colBorderStrong)
-		panel.Children(func() {
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(6).
-				Padding(2, 4, 6, 4).Children(func() {
-				ui.Icon(c, shell.Glyph("shield")).Size(12, 12).
-					TextColor(colTertiary)
-				ui.Text(c, i18n.T("权限模式", "Permission mode")).FontSize(11).
-					Bold().TextColor(colText)
-				ui.Spacer(c).Grow(1)
-				ui.Text(c, approvalModeLabel(meta.Harness, meta.ApprovalMode)).
-					FontSize(9.5).TextColor(colTertiary)
-			})
-			current := approvalModeKey(meta.Harness, meta.ApprovalMode)
-			selectedMode := current
-			changed := false
-			ui.RadioGroup(c, func() {
-				for _, option := range approvalModeOptions(meta.Harness) {
-					selected := option.value == selectedMode
-					row := ui.RadioBase(c, &selectedMode, option.value).
-						FillWidth().Padding(6, 7).Radius(7).
-						AlignItems(ui.Start).Gap(8).Label(option.label)
-					if selected {
-						row.Background(colSelected)
-					}
-					if row.Changed() {
-						changed = true
-					}
-					row.Children(func() {
-						dot := colBorderStrong
-						if selected {
-							dot = colPrime
-						}
-						ui.Box(c).Size(6, 6).Radius(999).Background(dot).
-							Margin(5, 0, 0, 0)
-						ui.Column(c).Gap(1).Children(func() {
-							ui.Text(c, option.label).FontSize(11).
-								TextColor(colText).SingleLine()
-							ui.Text(c, option.detail).FontSize(9.5).
-								TextColor(colTertiary)
-						})
-					})
-				}
-			}).Label("Permission mode")
-			if changed || selectedMode != current {
-				p.mu.Lock()
-				p.permissionOpen = false
-				p.mu.Unlock()
-				p.setApproval(selectedMode)
-				c.Invalidate()
-			}
-			ui.Text(c, i18n.T("切换权限会重启当前会话。", "Changing permission restarts this session.")).
-				FontSize(9).TextColor(colTertiary).Padding(4, 4, 2, 4)
-		})
-	})
-}
-
-// approvalModeOptions lists only policies the harness can actually honor.
-// Pi has no cached-approval primitive, so offering "记住" there would lie.
-func approvalModeOptions(harness string) []approvalOption {
-	options := []approvalOption{
-		{label: i18n.L("每次询问"), detail: i18n.L("每个工具调用都确认"), value: "always-ask"},
-		{label: i18n.L("每次询问 + 记住"), detail: i18n.L("本会话记住同类调用"), value: "always-ask-cached"},
-		{label: i18n.L("读写自动"), detail: i18n.L("编辑自动，其他调用确认"), value: "write"},
-		{label: i18n.L("完全访问"), detail: i18n.L("不再确认，谨慎使用"), value: "yolo"},
-	}
-	if harness != "pi" {
-		return options
-	}
-	return []approvalOption{options[0], options[2], options[3]}
-}
-
-func approvalModeKey(harness, mode string) string {
-	if harness == "pi" && mode == "always-ask-cached" {
-		return "always-ask"
-	}
-	return mode
-}
-
-func approvalModeLabel(harness, mode string) string {
-	mode = approvalModeKey(harness, mode)
-	for _, option := range approvalModeOptions(harness) {
-		if option.value == mode {
-			return option.label
-		}
-	}
-	return i18n.L("每次询问")
-}
-
-func approvalModeColor(mode string) ui.Color {
-	switch mode {
-	case "write":
-		return colWarning
-	case "yolo":
-		return colDanger
-	default:
-		return colTertiary
-	}
 }

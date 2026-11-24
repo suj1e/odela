@@ -231,6 +231,13 @@ func New(opts Options) (*App, error) {
 	}); ok {
 		handler.SetSessionUpdateHandler(app.chatSessionUpdate)
 	}
+	if handler, ok := app.chat.(interface{ SetWorkspaceHandler(func()) }); ok {
+		handler.SetWorkspaceHandler(func() {
+			s.Tab = "spaces"
+			s.Collapsed = false
+			app.invalidate()
+		})
+	}
 	if handler, ok := app.chat.(interface{ SetApprovalHandler(func(string)) }); ok {
 		handler.SetApprovalHandler(app.chatApproval)
 	}

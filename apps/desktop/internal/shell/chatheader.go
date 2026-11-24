@@ -4,21 +4,28 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 )
 
 func (s *Shell) chatHeader(c *ui.Context) {
-	space := s.activeSpaceName()
+	title := strings.TrimSpace(s.Session.Title)
+	if title == "" || title == s.activeSpaceName() {
+		title = i18n.L("对话")
+	}
 	ui.Row(c).FillWidth().Height(44).Padding(0, 14).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, space).FontSize(12).Bold().TextColor(colText)
-		if branch := strings.TrimSpace(s.Session.Branch); branch != "" {
-			ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, Glyph("branch")).Size(11, 11).TextColor(colTertiary)
-				ui.Text(c, branch).FontSize(10.5).TextColor(colTertiary)
-			})
-		}
+		ui.Text(c, title).FontSize(12).Bold().TextColor(colText).
+			MaxWidth(420).SingleLine().Ellipsis("…").Tooltip(title)
 		ui.Spacer(c).Grow(1)
 		s.panelToggle(c)
 	})
+}
+
+func (s *Shell) activeSpaceName() string {
+	if space, ok := s.Active(); ok && strings.TrimSpace(space.Name) != "" {
+		return space.Name
+	}
+	return "odela"
 }
 
 // panelToggle opens or closes the right panel. Tabs stay mounted while the
@@ -28,11 +35,4 @@ func (s *Shell) panelToggle(c *ui.Context) {
 		s.TogglePanel()
 		c.Invalidate()
 	})
-}
-
-func (s *Shell) activeSpaceName() string {
-	if space, ok := s.Active(); ok && strings.TrimSpace(space.Name) != "" {
-		return space.Name
-	}
-	return "odela"
 }

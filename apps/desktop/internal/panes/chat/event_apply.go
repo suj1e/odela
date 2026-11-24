@@ -22,6 +22,8 @@ func (p *Pane) apply(ev protocol.Event) {
 			p.lastSeq = e.Seq
 			p.turnActive = true
 			p.abortSent = false
+			p.composerFlash = composerFlashNone
+			p.composerFlashAt = time.Time{}
 		}
 	case string(protocol.EventTypeMessageDelta):
 		e, err := ev.AsEventMessageDelta()
@@ -103,6 +105,7 @@ func (p *Pane) apply(ev protocol.Event) {
 					text = i18n.T("命令已取消", "Command cancelled")
 				}
 			}
+			p.flashComposerLocked(composerFlashError)
 			p.addEntry(entry{kind: entryError, text: text, requestID: e.RequestId, at: time.Now()})
 		}
 	case string(protocol.EventTypeBtwRecord):
@@ -171,6 +174,15 @@ func (p *Pane) apply(ev protocol.Event) {
 			p.lastSeq = e.Seq
 			p.turnActive = false
 			p.abortSent = false
+			switch e.Status {
+			case protocol.TurnStatusCompleted:
+				p.flashComposerLocked(composerFlashDone)
+			case protocol.TurnStatusFailed:
+				p.flashComposerLocked(composerFlashError)
+			default:
+				p.composerFlash = composerFlashNone
+				p.composerFlashAt = time.Time{}
+			}
 			if e.Status == protocol.TurnStatusFailed && e.Error != nil {
 				p.addEntry(entry{kind: entryError, text: e.Error.Message, at: time.Now()})
 			}
@@ -178,6 +190,7 @@ func (p *Pane) apply(ev protocol.Event) {
 	case string(protocol.EventTypeError):
 		if e, err := ev.AsEventError(); err == nil {
 			p.lastSeq = e.Seq
+			p.flashComposerLocked(composerFlashError)
 			p.addEntry(entry{kind: entryError, text: e.Error.Message, at: time.Now()})
 		}
 	}

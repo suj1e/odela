@@ -44,7 +44,6 @@ func (p *Pane) View(c *ui.Context) {
 	p.follow = follow
 	showJump := !follow && p.scroll.MaxY > 0
 	now := c.Now()
-	height := p.composerHeight()
 
 	var ticks []userTick
 	var scrollEl ui.Element
@@ -90,7 +89,7 @@ func (p *Pane) View(c *ui.Context) {
 			scrollEl = scroll
 			p.minimap(c, ticks, scroll)
 		})
-		p.composer(c, meta, active, aborted, height)
+		p.composer(c, meta, active, aborted)
 		if showJump {
 			p.jumpButton(c, scrollEl)
 		}

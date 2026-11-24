@@ -34,9 +34,12 @@ func TestTurnStatusIsOneRunningLine(t *testing.T) {
 			Type: protocol.EventTypeTurnStarted,
 		})
 	}))
+	if got := pane.composerBorderPhase(true).kind; got != composerBorderWorking {
+		t.Fatalf("turn border = %v, want working", got)
+	}
 	tt := ui.NewTester(pane.View, 800, 600)
-	if !tt.HasText("运行中") {
-		t.Fatalf("texts %q missing running line", tt.Texts())
+	if tt.HasText("运行中") || tt.HasText("Agent Working") {
+		t.Fatalf("working text leaked into chrome: %q", tt.Texts())
 	}
 	if tt.HasText("系统") || tt.HasText("turn-1") {
 		t.Fatalf("turn debug row leaked: %q", tt.Texts())
@@ -48,6 +51,9 @@ func TestTurnStatusIsOneRunningLine(t *testing.T) {
 			Status: protocol.TurnStatusCompleted, Type: protocol.EventTypeTurnSettled,
 		})
 	}))
+	if got := pane.composerBorderPhase(false).kind; got != composerBorderDone {
+		t.Fatalf("settled border = %v, want completed flash", got)
+	}
 	tt.Frame()
 	if tt.HasText("运行中") {
 		t.Fatalf("running line stayed after settle: %q", tt.Texts())
