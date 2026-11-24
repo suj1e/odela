@@ -10,6 +10,13 @@
 - 数据：`~/Library/Application Support/odela/`
 - 包：`build/package/`（未签名）
 
+Windows 对应（`install.ps1` 不写 `PATH`，用完整路径调 CLI）：
+
+- App：`%LOCALAPPDATA%\Programs\odela\odela.exe`
+- CLI：`%LOCALAPPDATA%\Programs\odela\odela.exe`
+- 数据：`%LOCALAPPDATA%\odela\`
+- 包：`build/package/windows-amd64/odela-setup-<version>-amd64.exe`
+
 ## 1. 启动与 shell
 
 ```sh
@@ -66,7 +73,8 @@ odela files open AGENTS.md
 ## 6. Settings / Onboarding
 
 - 顶栏齿轮打开设置；常规/外观/提醒/本机/更新 可见。
-- 外观改动立即保存；禁用遥测；M1 无更新入口。
+- 外观改动立即保存；禁用遥测。
+- 更新段显示当前版本、检查更新与自动检查开关；点检查更新打开 MyGo native updater。开发 feed 尚未发布，检查结果可能为无更新。
 - 首次启动的 onboarding 可跳过/完成，完成后不再出现。
 
 ## 7. 恢复
