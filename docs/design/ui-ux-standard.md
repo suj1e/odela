@@ -79,7 +79,6 @@
 - 列表：模型选择、slash 命令、session tree、subagents 走虚拟 `ui.List`。
 - 树：文件树走 `ui.TreeBase`。
 - 单选：权限模式走 `ui.RadioGroup` / `ui.RadioBase`。
-- 头像：走 `ui.Avatar`。
 - 菜单/弹层：走 `ui.Menu` / `Popover` / `PopoverBase`；没有自写点击外部关闭或 focus return。
 - 滚动：只有动态 transcript、表单、树外层等使用 `ui.Scroll`；sidebar 分组、agents、模型、slash、session tree、subagents 已走 List；没有自写 wheel 物理。
 

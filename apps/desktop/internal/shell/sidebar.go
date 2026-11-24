@@ -213,7 +213,6 @@ func (s *Shell) folderRow(c *ui.Context, group folderGroup) {
 			c.Invalidate()
 			return
 		}
-		ui.Avatar(c, group.Name, nil)
 		name := ui.ButtonBase(c).Grow(1).Height(26).Radius(5).
 			AlignItems(ui.Center).Gap(7).Label("Space " + group.Name)
 		name.Children(func() {
