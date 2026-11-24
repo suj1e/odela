@@ -162,11 +162,9 @@ func (p *Pane) goalControl(c *ui.Context) {
 	if status != "" {
 		label += " · " + status
 	}
-	b := ui.ButtonBase(c).Height(20).Padding(0, 7).Radius(5).
-		Border(1, colBorderStrong).Background(colSubtle).
-		AlignItems(ui.Center).Gap(4).Label(label)
+	b := menuRow(c, label)
 	if open {
-		b.Border(1, colFocus)
+		b.Background(colHover)
 	}
 	b.Children(func() {
 		color := colPrime

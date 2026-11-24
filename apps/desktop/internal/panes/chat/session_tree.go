@@ -69,11 +69,9 @@ func (p *Pane) treeControl(c *ui.Context) {
 	if count > 0 {
 		label = fmt.Sprintf("%s %d", label, count)
 	}
-	b := ui.ButtonBase(c).Height(20).Padding(0, 6).Radius(5).
-		Border(1, colBorderStrong).Background(colSubtle).
-		AlignItems(ui.Center).Gap(4).Label("Session tree")
+	b := menuRow(c, "Session tree")
 	if open {
-		b.Border(1, colFocus)
+		b.Background(colHover)
 	}
 	b.Children(func() {
 		ui.Icon(c, shell.Glyph("branch")).Size(10, 10).TextColor(colTertiary)

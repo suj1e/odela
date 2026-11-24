@@ -52,6 +52,17 @@ func (p *Pane) runningStatus(c *ui.Context, aborted bool) {
 	})
 }
 
+// menuRow is the visual vocabulary inside composer More: a flat, full-width
+// menu item, never an outlined form button.
+func menuRow(c *ui.Context, label string) ui.Element {
+	row := ui.ButtonBase(c).FillWidth().Height(28).Padding(0, 6).Radius(6).
+		AlignItems(ui.Center).Justify(ui.Start).Gap(7).Label(label)
+	if row.Hovered() {
+		row.Background(colHover)
+	}
+	return row
+}
+
 // moreControl is the progressive-disclosure home for session tools that are
 // not high-frequency enough for the footer.
 func (p *Pane) moreControl(c *ui.Context, meta Meta) {

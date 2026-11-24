@@ -21,9 +21,7 @@ func (p *Pane) recapButton(c *ui.Context) {
 	busy := p.btwAsking
 	p.mu.Unlock()
 	label := i18n.T("回顾", "Recap")
-	b := ui.ButtonBase(c).Height(20).Padding(0, 7).Radius(5).
-		Border(1, colBorderStrong).Background(colSubtle).
-		AlignItems(ui.Center).Gap(4).Label(label)
+	b := menuRow(c, label)
 	b.Children(func() {
 		ui.Icon(c, shell.Glyph("bolt")).Size(10, 10).TextColor(colPrime)
 		ui.Text(c, label).FontSize(10.5).TextColor(colSecondary)
@@ -44,9 +42,7 @@ func (p *Pane) btwHistoryButton(c *ui.Context) {
 	disabled := p.capabilities != nil && !p.capabilities.Btw
 	p.mu.Unlock()
 	label := i18n.T("历史", "History")
-	b := ui.ButtonBase(c).Height(20).Padding(0, 7).Radius(5).
-		Border(1, colBorderStrong).Background(colSubtle).
-		AlignItems(ui.Center).Label(label)
+	b := menuRow(c, label)
 	b.Children(func() {
 		ui.Icon(c, shell.Glyph("list")).Size(10, 10).TextColor(colTertiary)
 		ui.Text(c, label).FontSize(10.5).TextColor(colSecondary)

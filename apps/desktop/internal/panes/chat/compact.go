@@ -39,9 +39,7 @@ func (p *Pane) compactControl(c *ui.Context) {
 	p.mu.Unlock()
 
 	label := i18n.T("压缩", "Compact")
-	b := ui.ButtonBase(c).Height(20).Padding(0, 7).Radius(5).
-		Border(1, colBorderStrong).Background(colSubtle).
-		AlignItems(ui.Center).Gap(4).Label(label)
+	b := menuRow(c, label)
 	b.Children(func() {
 		color := colPrime
 		switch {
