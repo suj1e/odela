@@ -56,7 +56,6 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool) {
 						p.imageStrip(c)
 						p.composerInputArea(c, prompt, slashOpen)
 					})
-					ui.Box(c).FillWidth().Height(1).Background(colBorder)
 					p.composerToolbar(c, meta, active, aborted)
 				})
 			})

@@ -106,9 +106,6 @@ func (p *Pane) projectFolder(c *ui.Context, meta Meta) {
 		ui.Icon(c, shell.Glyph("folder")).Size(12, 12).TextColor(colTertiary)
 		ui.Text(c, name).FontSize(10.5).TextColor(colSecondary).
 			MaxWidth(100).SingleLine().Ellipsis("…")
-		if open != nil {
-			ui.Icon(c, shell.Glyph("caret")).Size(9, 9).TextColor(colTertiary).Rotate(90)
-		}
 	})
 	if b.Clicked() && open != nil {
 		open()
