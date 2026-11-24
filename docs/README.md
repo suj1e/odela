@@ -10,7 +10,7 @@
 | 当前做到哪 | `status.md` |
 | 架构、模块边界、数据流 | `tech-design.md` |
 | 应用契约 | `subsystems/` |
-| 右栏与输入框布局标准 | `design/ui-standard.md` |
+| 桌面 UI/UX 标准 | `design/ui-ux-standard.md` |
 | harness 工具适配清单 | `subsystems/tools.md` |
 | 方向性决策 | `decisions/` |
 | 跨端协议 | `../contracts/README.md` |

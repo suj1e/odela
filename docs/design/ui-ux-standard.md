@@ -1,4 +1,4 @@
-# 桌面右栏与输入框标准
+# 桌面 UI/UX 标准
 
 来源：Claude Code on desktop 侧栏改版视频，`@ClaudeDevs`，2026-11-24。截图是内部交互参考，不复制品牌、配色或文案。
 
@@ -18,7 +18,7 @@
 - tab strip 右侧固定 `+`、`...`、最大化/还原、弹窗/停靠控件。
 - `+` 菜单按工具类型添加 surface：Changes、Browser、Files、Terminal、Side chat、Simulators。odela 首批为 Files、Browser、Terminal、Subagents。
 - 关闭 tab 只隐藏，不销毁 pane；重新打开保留内容。
-- tab 可以移动到右/左/上/下，`Fill and arrange`，或 `Open in new window`。第一版至少支持移动到下方 drawer；右侧栏仍是默认位置。
+- tab 可以移动到右/左/上/下，`Fill and arrange`，或 `Open in new window`；右侧栏是默认位置。
 - 右栏宽度可拖拽，允许明显宽于聊天列。默认约 55%，最大约 70% 工作区；最小 360 DIP。
 - 空状态列出可添加的 surface，不使用空白卡片。
 - 窄窗改为右侧 sheet；不挤压聊天列。
@@ -41,11 +41,23 @@
 ## odela 映射
 
 - `shell.Registry` 的 `Visible` 对应 tab 是否存在，`Focused` 对应 active tab。
-- `PanelOpen` / `PanelActive` 是 shell 本地状态，不进 workspace contract。
+- shell 的 `panels` / `panelOf` 是本地布局状态，不进 workspace contract。
 - 首批 surface：`files`、`browser`、`terminal`、`subagents`。
 - 右栏 `+` 菜单只列当前未打开的 surface；全部打开时显示禁用说明。
 - 输入框的权限控件继续复用现有 approval popover，只改变位置和默认展示密度。
 - `Tree` / `Goal` / `Compact` / `Recap` / `BTW` / `Todo` 不作为输入框/头部常驻菜单暴露；输入框 footer 不出现 kebab。
+
+## UX 原则
+
+- 操作必须有即时反馈：按钮 hover/pressed、tab active、菜单开合、发送/停止状态都在 100ms 内可见。
+- 不把低频工具挂到输入框上；输入框周围只保留输入、发送、附件、权限、模型这些高频动作。
+- 危险/不可逆动作要明确命名和恢复路径；关闭 tab 只隐藏，关闭弹窗恢复原 tab。
+- 空、加载、错误、禁用、权限受限都要有具体文案，不能用空白或“something went wrong”。
+- 菜单和 popover 打开后焦点可预测，Esc 关闭，关闭后焦点回到触发控件。
+- 键盘路径与鼠标路径一致：Tab/方向键/Enter/Esc 都能完成同一任务。
+- 不抢用户上下文：流式输出、自动滚动、后台 subagent 都不能覆盖用户正在读的位置或正在输入的内容。
+- 文案用用户语言，命名动作而不是内部实现；不显示 raw key、协议名或调试字段。
+- 所有面板共享同一套控件词汇、间距和状态色；不为单个面板另造按钮样式。
 
 ## 滚动
 

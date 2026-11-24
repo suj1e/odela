@@ -13,7 +13,7 @@
 ## UI 形态
 
 - shell、chat、sidebar、右栏、settings、onboarding 全部用原生 UI。
-- 右栏是四向 docking 的单面板 tabs：`Files`、`Browser`、`Terminal`、`Subagents` 以实例标题显示；`+` 添加，关闭只隐藏 pane，支持最大化、左右上下移动、宽度拖拽和 Files/Terminal/Subagents 弹窗。布局标准见 [design/ui-standard.md](../design/ui-standard.md)。
+- 右栏是四向 docking 的单面板 tabs：`Files`、`Browser`、`Terminal`、`Subagents` 以实例标题显示；`+` 添加，关闭只隐藏 pane，支持最大化、左右上下移动、宽度拖拽和 Files/Terminal/Subagents 弹窗。标准见 [design/ui-ux-standard.md](../design/ui-ux-standard.md)。
 - 布局与视觉以当前原生实现和该标准为准。
 - sidebar 管理 spaces：每个 space 绑定 folder、harness 与 session；Add space 用原生目录选择；切换 space 同步 chat session 与 files/terminal root；inline rename 持久化。
 - browser pane 用 `Window.NewWebView` 创建，`ui.WebView` 显示；每个标签页一个 WebView，只显示当前页；历史、下载记录存本地 SQLite。按标准浏览器做：多标签、地址栏、前进/后退/刷新、历史、下载、查找、缩放、真实页面交互。页面加载外部 URL 时按 `PageOptions.Untrusted` 处理，不给绑定方法、不继承应用权限。
