@@ -46,7 +46,7 @@ func (s *Shell) sidebarTabs(c *ui.Context) {
 			c.Invalidate()
 		}
 		ui.Spacer(c).Grow(1)
-		iconButton(c, "panel", "Collapse sidebar", false, false, 26, func() {
+		iconButton(c, "panel-left", "Collapse sidebar", false, false, 26, func() {
 			s.collapseSidebar()
 			c.Invalidate()
 		})
@@ -56,7 +56,7 @@ func (s *Shell) sidebarTabs(c *ui.Context) {
 func (s *Shell) rail(c *ui.Context) {
 	ui.Column(c).FillHeight().FillWidth().PaddingY(10).Gap(4).
 		AlignItems(ui.Center).Children(func() {
-		iconButton(c, "panel", "Expand sidebar", false, false, 26, func() {
+		iconButton(c, "panel-left", "Expand sidebar", false, false, 26, func() {
 			s.expandSidebar()
 			c.Invalidate()
 		})

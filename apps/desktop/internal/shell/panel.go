@@ -189,7 +189,7 @@ func panelGlyph(kind protocol.PaneKind) string {
 	case protocol.PaneKindSubagents:
 		return "bot"
 	default:
-		return "panel"
+		return "panel-right"
 	}
 }
 
@@ -270,7 +270,7 @@ func (s *Shell) panelMore(c *ui.Context, active string, maximized bool, side pan
 					if target == side {
 						continue
 					}
-					if s.panelAction(c, panelMoveLabel(target), "panel") {
+					if s.panelAction(c, panelMoveLabel(target), "panel-right") {
 						s.panelMoreOpen = false
 						s.MovePanelTab(active, target)
 						c.Invalidate()
@@ -326,7 +326,7 @@ func (s *Shell) panelAction(c *ui.Context, label, glyph string) bool {
 func (s *Shell) panelEmpty(c *ui.Context, side panelSide) {
 	candidates := s.panelCandidates()
 	ui.Column(c).Fill().Center().Gap(8).Children(func() {
-		ui.Icon(c, Glyph("panel")).Size(22, 22).TextColor(colTertiary)
+		ui.Icon(c, Glyph("panel-right")).Size(22, 22).TextColor(colTertiary)
 		ui.Text(c, i18n.L("打开一个工具")).FontSize(12).Bold().TextColor(colText)
 		ui.Text(c, i18n.L("文件、浏览器、终端和子代理会在这里成为标签页。")).
 			FontSize(10.5).TextColor(colTertiary)

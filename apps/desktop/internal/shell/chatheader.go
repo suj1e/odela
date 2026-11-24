@@ -24,7 +24,7 @@ func (s *Shell) chatHeader(c *ui.Context) {
 // panelToggle opens or closes the right panel. Tabs stay mounted while the
 // panel is closed, so reopening restores the last active surface.
 func (s *Shell) panelToggle(c *ui.Context) {
-	iconButton(c, "panel", "Panel", s.panels[panelRight].open, false, 28, func() {
+	iconButton(c, "panel-right", "Panel", s.panels[panelRight].open, false, 28, func() {
 		s.TogglePanel()
 		c.Invalidate()
 	})
