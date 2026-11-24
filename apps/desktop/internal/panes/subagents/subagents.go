@@ -112,19 +112,14 @@ func (p *Pane) Content(c *ui.Context) {
 }
 
 func (p *Pane) list(c *ui.Context, agents []activity.Subagent, selected string, grow bool) {
-	scroll := ui.Scroll(c).FillWidth()
+	list := ui.List(c, nil, len(agents), func(i int) {
+		p.agent(c, agents[i], 0, selected)
+	}).FillWidth()
 	if grow {
-		scroll.Grow(1)
+		list.Grow(1)
 	} else {
-		scroll.MaxHeight(120)
+		list.MaxHeight(120)
 	}
-	scroll.Children(func() {
-		ui.Column(c).FillWidth().Gap(3).Children(func() {
-			for _, agent := range agents {
-				p.agent(c, agent, 0, selected)
-			}
-		})
-	})
 }
 
 func (p *Pane) emptyDetail(c *ui.Context) {
