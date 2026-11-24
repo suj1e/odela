@@ -183,7 +183,7 @@ func (s *Shell) spacesHeader(c *ui.Context) {
 	})
 }
 
-func (s *Shell) folderGroup(c *ui.Context, group folderGroup) {
+func (s *Shell) folderRow(c *ui.Context, group folderGroup) {
 	if len(group.Spaces) == 0 {
 		return
 	}
@@ -226,9 +226,6 @@ func (s *Shell) folderGroup(c *ui.Context, group folderGroup) {
 		}
 		s.folderActions(c, group)
 	})
-	if open {
-		s.folderSessions(c, group)
-	}
 }
 
 func (s *Shell) setFolderOpen(group folderGroup, open bool) {
@@ -239,18 +236,6 @@ func (s *Shell) setFolderOpen(group folderGroup, open bool) {
 			s.OnSpaceToggle(space.ID, open)
 		}
 	}
-}
-
-func (s *Shell) folderSessions(c *ui.Context, group folderGroup) {
-	ui.Row(c).FillWidth().Padding(1, 0, 4, 6).Children(func() {
-		ui.Box(c).Width(6)
-		ui.Column(c).Grow(1).Gap(1).
-			BorderWidth(0, 0, 0, 1).BorderColor(colBorder).Children(func() {
-			for _, space := range group.Spaces {
-				s.sessionRow(c, space)
-			}
-		})
-	})
 }
 
 // sessionRow is one real core session under its folder. The status leads,
