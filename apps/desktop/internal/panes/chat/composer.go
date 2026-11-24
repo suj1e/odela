@@ -229,36 +229,42 @@ func (p *Pane) permissionPopover(c *ui.Context, anchor ui.Element, meta Meta) {
 					FontSize(9.5).TextColor(colTertiary)
 			})
 			current := approvalModeKey(meta.Harness, meta.ApprovalMode)
-			for _, option := range approvalModeOptions(meta.Harness) {
-				selected := option.value == current
-				row := ui.ButtonBase(c).FillWidth().Padding(6, 7).Radius(7).
-					AlignItems(ui.Start).Gap(8).Label(option.label)
-				if selected {
-					row.Background(colSelected)
-				}
-				row.Children(func() {
-					dot := colBorderStrong
+			selectedMode := current
+			changed := false
+			ui.RadioGroup(c, func() {
+				for _, option := range approvalModeOptions(meta.Harness) {
+					selected := option.value == selectedMode
+					row := ui.RadioBase(c, &selectedMode, option.value).
+						FillWidth().Padding(6, 7).Radius(7).
+						AlignItems(ui.Start).Gap(8).Label(option.label)
 					if selected {
-						dot = colPrime
+						row.Background(colSelected)
 					}
-					ui.Box(c).Size(6, 6).Radius(999).Background(dot).
-						Margin(5, 0, 0, 0)
-					ui.Column(c).Gap(1).Children(func() {
-						ui.Text(c, option.label).FontSize(11).
-							TextColor(colText).SingleLine()
-						ui.Text(c, option.detail).FontSize(9.5).
-							TextColor(colTertiary)
+					if row.Changed() {
+						changed = true
+					}
+					row.Children(func() {
+						dot := colBorderStrong
+						if selected {
+							dot = colPrime
+						}
+						ui.Box(c).Size(6, 6).Radius(999).Background(dot).
+							Margin(5, 0, 0, 0)
+						ui.Column(c).Gap(1).Children(func() {
+							ui.Text(c, option.label).FontSize(11).
+								TextColor(colText).SingleLine()
+							ui.Text(c, option.detail).FontSize(9.5).
+								TextColor(colTertiary)
+						})
 					})
-				})
-				if row.Clicked() {
-					p.mu.Lock()
-					p.permissionOpen = false
-					p.mu.Unlock()
-					if !selected {
-						p.setApproval(option.value)
-					}
-					c.Invalidate()
 				}
+			}).Label("Permission mode")
+			if changed || selectedMode != current {
+				p.mu.Lock()
+				p.permissionOpen = false
+				p.mu.Unlock()
+				p.setApproval(selectedMode)
+				c.Invalidate()
 			}
 			ui.Text(c, i18n.T("切换权限会重启当前会话。", "Changing permission restarts this session.")).
 				FontSize(9).TextColor(colTertiary).Padding(4, 4, 2, 4)

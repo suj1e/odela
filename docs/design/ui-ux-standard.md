@@ -73,6 +73,16 @@
 - Files / Terminal / Subagents 可以弹到独立窗口；Browser 仍留在主窗口，因为 WebView 生命周期绑定主窗口。
 - 未选中或关闭 tab 只隐藏 pane，不销毁资源。
 
+### UI primitive 审计
+
+- tabs：`sidebar`、`settings`、`browser`、`files`、右栏都走 `ui.TabsBase`。
+- 列表：模型选择、slash 命令、session tree、subagents 走虚拟 `ui.List`。
+- 树：文件树走 `ui.TreeBase`。
+- 单选：权限模式走 `ui.RadioGroup` / `ui.RadioBase`。
+- 头像：走 `ui.Avatar`。
+- 菜单/弹层：走 `ui.Menu` / `Popover` / `PopoverBase`；没有自写点击外部关闭或 focus return。
+- 滚动：只有动态 transcript、表单、树外层等使用 `ui.Scroll`；没有自写 wheel 物理。
+
 ## 验证
 
 - 1440×900、1024×768、800×700 三档。

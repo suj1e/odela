@@ -176,7 +176,7 @@ func (s *Shell) folderGroup(c *ui.Context, group folderGroup) {
 			c.Invalidate()
 			return
 		}
-		avatar(c, avatarLetter(group.Name), ui.Hex("#f0d9a8"), ui.Hex("#3a3326"))
+		ui.Avatar(c, group.Name, nil)
 		name := ui.ButtonBase(c).Grow(1).Height(26).Radius(5).
 			AlignItems(ui.Center).Gap(7).Label("Space " + group.Name)
 		name.Children(func() {
@@ -216,23 +216,7 @@ func (s *Shell) folderSessions(c *ui.Context, group folderGroup) {
 	})
 }
 
-func avatar(c *ui.Context, letter string, text, background ui.Color) {
-	ui.Box(c).Size(22, 22).Radius(6).Background(background).
-		AlignItems(ui.Center).Justify(ui.Center).Children(func() {
-		ui.Text(c, letter).FontSize(10.5).Bold().TextColor(text)
-	})
-}
 
-func spaceAvatar(space Space) string {
-	return avatarLetter(space.Name)
-}
-
-func avatarLetter(name string) string {
-	if name != "" {
-		return strings.ToUpper(string([]rune(name)[0]))
-	}
-	return "O"
-}
 
 // sessionRow is one real core session under its folder. The status leads,
 // the harness mark sits next to the title, and rename stays on the right.
