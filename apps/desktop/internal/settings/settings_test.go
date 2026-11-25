@@ -70,6 +70,39 @@ func TestNormalize(t *testing.T) {
 	}
 }
 
+func TestNormalizeShortcuts(t *testing.T) {
+	got := Settings{Shortcuts: map[string]string{
+		"":               "CmdOrCtrl+Q",
+		"sidebar.toggle": " CmdOrCtrl+B ",
+		"palette.open":   "",
+	}}
+	got.Normalize()
+	if _, ok := got.Shortcuts[""]; ok {
+		t.Fatalf("blank action id kept: %+v", got.Shortcuts)
+	}
+	if keys := got.Shortcuts["sidebar.toggle"]; keys != "CmdOrCtrl+B" {
+		t.Fatalf("accelerator = %q, want it trimmed", keys)
+	}
+	// An empty value clears a shortcut: normalization must keep it.
+	if keys, ok := got.Shortcuts["palette.open"]; !ok || keys != "" {
+		t.Fatalf("cleared shortcut = %q %v", keys, ok)
+	}
+}
+
+func TestStoreOmitsEmptyShortcuts(t *testing.T) {
+	store := testStore(t)
+	if err := store.Save(Default()); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	data, err := os.ReadFile(store.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "shortcuts") {
+		t.Fatalf("saved file carries an empty shortcuts map: %s", data)
+	}
+}
+
 func TestStoreRoundTrip(t *testing.T) {
 	store := testStore(t)
 	want := Settings{
