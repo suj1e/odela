@@ -2656,7 +2656,10 @@ type Tool struct {
 
 	// Input Tool arguments as reported by the harness.
 	Input *map[string]interface{} `json:"input,omitempty"`
-	Name  string                  `json:"name"`
+
+	// Intent Short harness-authored description of what this call is doing, such as OMP's tool_execution_start.intent. Clients prefer it over tool arguments when naming the running turn.
+	Intent *string `json:"intent,omitempty"`
+	Name   string  `json:"name"`
 
 	// PartialResult Accumulated streaming output while the tool is running; same shape as result.
 	PartialResult *map[string]interface{} `json:"partialResult,omitempty"`
