@@ -53,9 +53,22 @@ func (p *Process) handleFrame(frame *wireFrame) {
 		p.handleSubagentFrame(frame)
 	case "available_commands_update":
 		p.emitCommands(frame.Commands)
+	case "rpc_frame_error":
+		p.handleRPCFrameError(frame)
 	case "session_settled":
 		p.handleSessionSettled()
 	}
+}
+
+func (p *Process) handleRPCFrameError(frame *wireFrame) {
+	message := responseErrorMessage(frame.Error)
+	if message == "" {
+		message = "OMP could not encode an RPC frame"
+	}
+	if frame.OriginalType != "" {
+		message += " (original frame: " + frame.OriginalType + ")"
+	}
+	p.emitError(protocol.ErrorCodeInternal, message, false)
 }
 
 func (p *Process) handleTurnStart() {
@@ -86,6 +99,11 @@ func (p *Process) handleTurnStart() {
 }
 
 func (p *Process) handleResponse(frame *wireFrame) {
+	if frame.Command == "negotiate_protocol" {
+		// v2 is optional. A rejected negotiation means this session stays on
+		// v1; it is not a user-visible failure.
+		return
+	}
 	if p.finishTreeResponse(frame) {
 		return
 	}

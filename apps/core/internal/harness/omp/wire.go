@@ -9,16 +9,18 @@ type wireFrame struct {
 	Type string `json:"type"`
 	Id   string `json:"id"`
 
-	Command  string          `json:"command"`
-	Success  bool            `json:"success"`
-	Data     json.RawMessage `json:"data"`
-	Error    json.RawMessage `json:"error"`
-	Payload  json.RawMessage `json:"payload"`
-	Commands json.RawMessage `json:"commands"`
+	Command      string          `json:"command"`
+	Success      bool            `json:"success"`
+	Data         json.RawMessage `json:"data"`
+	Error        json.RawMessage `json:"error"`
+	OriginalType string          `json:"originalType"`
+	Payload      json.RawMessage `json:"payload"`
+	Commands     json.RawMessage `json:"commands"`
 
 	ProtocolVersion           int   `json:"protocolVersion"`
 	SupportedProtocolVersions []int `json:"supportedProtocolVersions"`
 	MaxFrameBytes             int   `json:"maxFrameBytes"`
+	MaxReassembledFrameBytes  int   `json:"maxReassembledFrameBytes"`
 
 	Message               json.RawMessage `json:"message"`
 	MessageId             string          `json:"messageId"`
@@ -231,6 +233,12 @@ type outUiResponse struct {
 type outGetState struct {
 	Type string `json:"type"`
 	Id   string `json:"id"`
+}
+
+type outNegotiateProtocol struct {
+	Type            string `json:"type"`
+	Id              string `json:"id"`
+	ProtocolVersion int    `json:"protocolVersion"`
 }
 
 type outSetAskDialog struct {

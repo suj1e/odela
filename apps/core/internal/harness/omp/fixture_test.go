@@ -68,16 +68,41 @@ func newTestProcess(t *testing.T, ready json.RawMessage) (*Process, io.Writer, <
 	outReader, outWriter := io.Pipe()
 	process := newProcess("s-test", inReader, outWriter, nil)
 
-	outbound := make(chan json.RawMessage, 64)
+	rawOutbound := make(chan json.RawMessage, 64)
 	go func() {
-		defer close(outbound)
+		defer close(rawOutbound)
 		reader := ndjson.NewReader(outReader, defaultMaxFrame)
 		for {
 			frame, err := reader.ReadFrame(context.Background())
 			if err != nil {
 				return
 			}
-			outbound <- frame
+			rawOutbound <- frame
+		}
+	}()
+
+	// The process now requires v2. Answer its negotiation before exposing the
+	// bootstrap frames, so existing tests keep seeing get_state first.
+	outbound := make(chan json.RawMessage, 64)
+	go func() {
+		defer close(outbound)
+		for raw := range rawOutbound {
+			var frame map[string]interface{}
+			if json.Unmarshal(raw, &frame) == nil && frame["type"] == "negotiate_protocol" {
+				id, _ := frame["id"].(string)
+				response, _ := json.Marshal(map[string]interface{}{
+					"type":    "response",
+					"id":      id,
+					"command": "negotiate_protocol",
+					"success": true,
+					"data":    map[string]interface{}{"protocolVersion": 2},
+				})
+				if _, err := inWriter.Write(append(response, '\n')); err != nil {
+					return
+				}
+				continue
+			}
+			outbound <- raw
 		}
 	}()
 

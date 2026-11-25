@@ -19,8 +19,9 @@ import (
 )
 
 const (
-	defaultMaxFrame = ndjson.DefaultMaxFrameSize
-	eventBuffer     = 256
+	defaultMaxFrame  = ndjson.DefaultMaxFrameSize
+	eventBuffer      = 256
+	handshakeTimeout = 10 * time.Second
 )
 
 // ErrUnsupportedCommand is returned for commands OMP cannot encode.
@@ -34,6 +35,7 @@ type Process struct {
 	in     io.ReadCloser
 	out    io.WriteCloser
 	reader *ndjson.Reader
+	frames *frameReader
 	writer *ndjson.Writer
 	cmd    *exec.Cmd
 
@@ -79,12 +81,14 @@ type Process struct {
 }
 
 func newProcess(sessionID string, in io.ReadCloser, out io.WriteCloser, cmd *exec.Cmd) *Process {
+	reader := ndjson.NewReader(in, defaultMaxFrame)
 	return &Process{
 		sessionID:          sessionID,
 		runID:              newRunID(),
 		in:                 in,
 		out:                out,
-		reader:             ndjson.NewReader(in, defaultMaxFrame),
+		reader:             reader,
+		frames:             newFrameReader(reader),
 		writer:             ndjson.NewWriter(out, defaultMaxFrame),
 		cmd:                cmd,
 		events:             make(chan protocol.Event, eventBuffer),
@@ -114,9 +118,14 @@ func newRunID() string {
 	return hex.EncodeToString(raw[:])
 }
 
-// handshake reads the ready frame, validates the negotiated protocol version
-// and sends the bootstrap commands the spike requires.
+// handshake reads ready, negotiates v2 when OMP offers it, and sends the
+// bootstrap commands. OMP's ready and command frames are always v1 JSONL; v2
+// only changes how oversized stdout frames are transported. A v1-only OMP
+// keeps working; a failed v2 negotiation is ignored.
 func (p *Process) handshake(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, handshakeTimeout)
+	defer cancel()
+
 	raw, err := p.reader.ReadFrame(ctx)
 	if err != nil {
 		return err
@@ -131,9 +140,20 @@ func (p *Process) handshake(ctx context.Context) error {
 	if ready.ProtocolVersion != 1 {
 		return fmt.Errorf("unsupported protocolVersion %d (supported %v)", ready.ProtocolVersion, ready.SupportedProtocolVersions)
 	}
-	if ready.MaxFrameBytes > 0 && ready.MaxFrameBytes < defaultMaxFrame {
-		// OMP's own limit is lower; keep frames we send inside it.
+	if ready.MaxFrameBytes > 0 {
 		p.writer = ndjson.NewWriter(p.out, ready.MaxFrameBytes)
+	}
+	if ready.MaxReassembledFrameBytes > 0 {
+		p.frames.SetMax(ready.MaxReassembledFrameBytes)
+	}
+	if supportsProtocol(ready.SupportedProtocolVersions, 2) {
+		if err := p.write(outNegotiateProtocol{
+			Type:            "negotiate_protocol",
+			Id:              p.runID + "-protocol",
+			ProtocolVersion: 2,
+		}); err != nil {
+			return err
+		}
 	}
 	if err := p.write(outGetState{Type: "get_state", Id: p.runID + "-state"}); err != nil {
 		return err
@@ -145,6 +165,15 @@ func (p *Process) handshake(ctx context.Context) error {
 		return err
 	}
 	return p.write(outGetAvailableCommands{Type: "get_available_commands", Id: p.runID + "-commands"})
+}
+
+func supportsProtocol(versions []int, want int) bool {
+	for _, version := range versions {
+		if version == want {
+			return true
+		}
+	}
+	return false
 }
 
 // start launches the frame loop. Spawn calls it after a successful handshake;
@@ -161,10 +190,21 @@ func (p *Process) run() {
 	defer p.closeEvents()
 	defer p.failPendingCompaction()
 	for {
-		raw, err := p.reader.ReadFrame(context.Background())
+		raw, err := p.frames.ReadFrame(context.Background())
 		if err != nil {
+			fatalTransport := errors.Is(err, ErrChunkInvalid) || errors.Is(err, ErrChunkInterrupted)
 			if !p.closed.Load() {
-				p.emitError(protocol.ErrorCodeHarnessCrashed, "OMP process ended unexpectedly", true)
+				switch {
+				case fatalTransport:
+					p.emitError(protocol.ErrorCodeInternal, "OMP RPC v2 stream failed: "+err.Error(), false)
+				case errors.Is(err, ndjson.ErrFrameTooLarge):
+					p.emitError(protocol.ErrorCodeInternal, "OMP frame exceeded the transport limit: "+err.Error(), false)
+				default:
+					p.emitError(protocol.ErrorCodeHarnessCrashed, "OMP process ended unexpectedly", true)
+				}
+			}
+			if fatalTransport {
+				go p.Close(context.Background())
 			}
 			return
 		}

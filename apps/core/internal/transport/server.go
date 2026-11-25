@@ -25,8 +25,9 @@ type Hub interface {
 
 // LocalMaxFrameSize caps one local IPC frame. Snapshots carry the complete
 // transcript and tool payloads, so they can legitimately exceed the 1 MiB
-// harness frame limit.
-const LocalMaxFrameSize = 64 << 20
+// harness frame limit. OMP v2 can reassemble a 64 MiB logical frame; the extra
+// headroom covers the workspace event envelope around it.
+const LocalMaxFrameSize = 72 << 20
 
 // Config configures the local server.
 type Config struct {
