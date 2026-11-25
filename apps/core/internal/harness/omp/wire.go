@@ -26,6 +26,7 @@ type wireFrame struct {
 
 	ToolCallId    string          `json:"toolCallId"`
 	ToolName      string          `json:"toolName"`
+	Intent        string          `json:"intent"`
 	Args          json.RawMessage `json:"args"`
 	PartialResult json.RawMessage `json:"partialResult"`
 	Result        json.RawMessage `json:"result"`

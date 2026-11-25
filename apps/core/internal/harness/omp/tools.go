@@ -2,6 +2,7 @@ package omp
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -87,18 +88,39 @@ func (p *Process) buildTool(frame *wireFrame, status protocol.ToolStatus) protoc
 	p.mu.Lock()
 	turnID := p.turnID
 	p.mu.Unlock()
+	input := decodeObject(frame.Args)
 	tool := protocol.Tool{
 		Id:        p.toolID(frame.ToolCallId),
 		SessionId: p.sessionID,
 		Name:      frame.ToolName,
 		Status:    status,
 		StartedAt: time.Now().UTC(),
-		Input:     decodeObject(frame.Args),
+		Input:     input,
 	}
 	if turnID != "" {
 		tool.TurnId = &turnID
 	}
+	if intent := toolIntent(frame, input); intent != "" {
+		tool.Intent = &intent
+	}
 	return tool
+}
+
+// toolIntent prefers the frame's own intent. Older harnesses only embed it in
+// the tool arguments as "i", which is where OMP keeps the model's short step
+// description ("Listing repo root").
+func toolIntent(frame *wireFrame, input *map[string]interface{}) string {
+	if intent := strings.TrimSpace(frame.Intent); intent != "" {
+		return intent
+	}
+	if input == nil {
+		return ""
+	}
+	value, ok := (*input)["i"].(string)
+	if !ok {
+		return ""
+	}
+	return strings.TrimSpace(value)
 }
 
 // ensureTool returns the stored tool card, creating one when a start frame was

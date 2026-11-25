@@ -67,15 +67,21 @@ func (p *Pane) workingViewAt(now time.Time) workingView {
 	index, running := lastRunningTool(p.entries)
 	if index >= 0 {
 		view.kind = workingTool
+		view.toolIndex = index
+		view.extra = running - 1
+		// OMP names the step itself ("Reading release check main flow");
+		// when present it is the whole line, not an add-on to a verb.
+		if intent := strings.TrimSpace(p.entries[index].toolIntent); intent != "" {
+			view.subject = truncate(intent, 72)
+			return view
+		}
 		view.verb = toolWorkingVerb(p.entries[index].toolName)
-		// The line names what the user asked for, not the file the tool
-		// happened to touch; the tool card below keeps the path.
+		// Without an intent, name what the user asked for rather than the
+		// file the tool happened to touch; the tool card keeps the path.
 		view.subject = topic
 		if view.subject == "" {
 			view.subject = workingSubject(p.entries[index])
 		}
-		view.extra = running - 1
-		view.toolIndex = index
 		return view
 	}
 	if p.streamText >= 0 && p.streamThinking < 0 {
@@ -155,7 +161,9 @@ func (p *Pane) workingRow(c *ui.Context) {
 				ui.Text(c, workingElapsed(elapsed)).Font("monospace").FontSize(11).
 					TextColor(colTertiary)
 				ui.Box(c).Width(1).Height(12).Background(colBorderStrong)
-				ui.Text(c, view.verb).FontSize(12).TextColor(verbColor)
+				if view.verb != "" {
+					ui.Text(c, view.verb).FontSize(12).TextColor(verbColor)
+				}
 				if view.subject != "" {
 					ui.Text(c, view.subject).FontSize(12).TextColor(subjectColor).
 						Grow(1).SingleLine().Ellipsis("…")

@@ -325,6 +325,10 @@ func (p *Pane) applyTool(tool protocol.Tool) {
 	if tool.Error != nil {
 		detail = tool.Error.Message
 	}
+	intent := ""
+	if tool.Intent != nil {
+		intent = strings.TrimSpace(*tool.Intent)
+	}
 	duration := time.Duration(0)
 	if tool.CompletedAt != nil && !tool.StartedAt.IsZero() {
 		duration = tool.CompletedAt.Sub(tool.StartedAt)
@@ -333,6 +337,7 @@ func (p *Pane) applyTool(tool protocol.Tool) {
 		if p.entries[i].kind == entryTool && p.entries[i].toolID == tool.Id {
 			p.entries[i].toolName = tool.Name
 			p.entries[i].toolStatus = string(tool.Status)
+			p.entries[i].toolIntent = intent
 			p.entries[i].toolInput = derefObject(tool.Input)
 			p.entries[i].toolResult = derefObject(tool.Result)
 			p.entries[i].toolPartial = derefObject(tool.PartialResult)
@@ -347,6 +352,7 @@ func (p *Pane) applyTool(tool protocol.Tool) {
 		toolID:      tool.Id,
 		toolName:    tool.Name,
 		toolStatus:  string(tool.Status),
+		toolIntent:  intent,
 		toolInput:   derefObject(tool.Input),
 		toolResult:  derefObject(tool.Result),
 		toolPartial: derefObject(tool.PartialResult),

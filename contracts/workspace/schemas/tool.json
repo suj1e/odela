@@ -37,6 +37,10 @@
       "description": "Tool arguments as reported by the harness.",
       "additionalProperties": true
     },
+    "intent": {
+      "type": "string",
+      "description": "Short harness-authored description of what this call is doing, such as OMP's tool_execution_start.intent. Clients prefer it over tool arguments when naming the running turn."
+    },
     "result": {
       "type": "object",
       "description": "Final tool result as reported by the harness.",

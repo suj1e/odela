@@ -25,7 +25,7 @@
 性能边界（官方基准，Apple M5）：1,000 个静态标签约 397 µs/帧；3,000 行 `List` 中一行变化约 0.2 ms；50 KB Markdown 约 1.3 ms/帧；流式 Markdown 每帧 16 字节约 0.8 ms。长列表必须用 `List`/`Table`，不要用会构建每一行的 `Scroll`。
 
 - chat 提供 minimap、消息 hover 操作、composer 高度拖拽、审批/停止。
-- composer 上方的 running line 只在 turn 内存在：剑标 + 本轮计时 + 当前动作（思考/回复/读取/编辑/运行/搜索/等待确认/停止）和用户这一轮提出的主题；点击跳到正在运行的工具卡。它不进 transcript、不跨轮保留，排队消息仍留在 queue strip。
+- composer 上方的 running line 只在 turn 内存在：剑标 + 本轮计时 + 当前动作。OMP 发来 `Tool.intent` 时整行就是那句 intent（“Reading release check main flow”）；没有 intent（Pi、或旧帧）时回退为动词（思考/回复/读取/编辑/运行/搜索/等待确认/停止）+ 用户这一轮提出的主题。点击跳到正在运行的工具卡。它不进 transcript、不跨轮保留，排队消息仍留在 queue strip。
 - composer 分两层：圆角 surface 只放 prompt 和输入内主操作；footer 在外部，左侧权限、附件、麦克风，右侧 model + reasoning。输入框和聊天头部都不挂 Tree / Goal / Compact / Recap / BTW / Todo 常驻菜单。
 - composer 的 model + reasoning 控件通过 `model.picker` 读取 harness 的模型目录，再用 `model.set` / `thinking.set` 发到 core；不支持模型目录的 harness 回退为手动输入 model id。
 - composer 的权限控件在 footer 中无边框；点开是带说明的 popover，当前项有选中点，切换提示会重启会话。Pi 只显示其真正支持的逐次询问、读写自动、完全访问，不显示未实现的 cached 审批。

@@ -103,6 +103,24 @@ func TestWorkingViewUsesUserTopicOverToolPath(t *testing.T) {
 	}
 }
 
+func TestWorkingViewPrefersToolIntent(t *testing.T) {
+	pane := New(&captureClient{}, "s")
+	defer pane.Close()
+	pane.turnActive = true
+	pane.entries = []entry{
+		{kind: entryUser, text: "release check 主流程走一遍"},
+		{kind: entryTool, toolName: "read", toolStatus: string(protocol.ToolStatusRunning),
+			toolIntent: "Reading release check main flow"},
+	}
+	got := pane.workingViewAt(time.Now())
+	if got.kind != workingTool {
+		t.Fatalf("kind = %d", got.kind)
+	}
+	if got.subject != "Reading release check main flow" || got.verb != "" {
+		t.Fatalf("line = %q / %q", got.verb, got.subject)
+	}
+}
+
 func TestWorkingSubjectShortensPaths(t *testing.T) {
 	got := workingSubject(entry{toolInput: map[string]interface{}{
 		"path": `D:\dev\odela\apps\desktop\internal\panes\chat\composer.go`,

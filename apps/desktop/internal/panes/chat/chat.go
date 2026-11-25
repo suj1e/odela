@@ -315,6 +315,7 @@ type entry struct {
 	toolID      string
 	toolName    string
 	toolStatus  string
+	toolIntent  string
 	toolInput   map[string]interface{}
 	toolResult  map[string]interface{}
 	toolPartial map[string]interface{}
