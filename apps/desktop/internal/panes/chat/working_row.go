@@ -137,6 +137,7 @@ func (p *Pane) workingRow(c *ui.Context) {
 	if !reduce {
 		alpha = .62 + .28*float32(.5+0.5*sinSeconds(now, 1.8))
 	}
+	shimmer, shimmerOn := workingShimmerFor(view.kind, elapsed, reduce)
 	verbColor, subjectColor := colTertiary, colSecondary
 	switch view.kind {
 	case workingWaiting:
@@ -156,13 +157,19 @@ func (p *Pane) workingRow(c *ui.Context) {
 				paint.After(tick)
 			})
 			row.Children(func() {
-				ui.Icon(c, shell.Glyph("sword")).Size(15, 15).
+				mark := ui.Icon(c, shell.Glyph("sword")).Size(15, 15).
 					TextColor(colPrime.Alpha(alpha))
+				if shimmerOn {
+					mark.Effect(shimmer)
+				}
 				ui.Text(c, workingElapsed(elapsed)).Font("monospace").FontSize(11).
 					TextColor(colTertiary)
 				ui.Box(c).Width(1).Height(12).Background(colBorderStrong)
 				if view.verb != "" {
-					ui.Text(c, view.verb).FontSize(12).TextColor(verbColor)
+					verb := ui.Text(c, view.verb).FontSize(12).TextColor(verbColor)
+					if shimmerOn {
+						verb.Effect(shimmer)
+					}
 				}
 				if view.subject != "" {
 					ui.Text(c, view.subject).FontSize(12).TextColor(subjectColor).

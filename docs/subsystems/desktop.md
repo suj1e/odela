@@ -25,10 +25,11 @@
 性能边界（官方基准，Apple M5）：1,000 个静态标签约 397 µs/帧；3,000 行 `List` 中一行变化约 0.2 ms；50 KB Markdown 约 1.3 ms/帧；流式 Markdown 每帧 16 字节约 0.8 ms。长列表必须用 `List`/`Table`，不要用会构建每一行的 `Scroll`。
 
 - chat 提供 minimap、消息 hover 操作、composer 高度拖拽、审批/停止。
-- composer 上方的 running line 只在 turn 内存在：剑标 + 本轮计时 + 当前动作。OMP 发来 `Tool.intent` 时整行就是那句 intent（“Reading release check main flow”）；没有 intent（Pi、或旧帧）时回退为动词（思考/回复/读取/编辑/运行/搜索/等待确认/停止）+ 用户这一轮提出的主题。点击跳到正在运行的工具卡。它不进 transcript、不跨轮保留，排队消息仍留在 queue strip。
-- composer 分两层：圆角 surface 只放 prompt 和输入内主操作；footer 在外部，左侧权限、附件、麦克风，右侧 model + reasoning。输入框和聊天头部都不挂 Tree / Goal / Compact / Recap / BTW / Todo 常驻菜单。
-- composer 的 model + reasoning 控件通过 `model.picker` 读取 harness 的模型目录，再用 `model.set` / `thinking.set` 发到 core；不支持模型目录的 harness 回退为手动输入 model id。
-- composer 的权限控件在 footer 中无边框；点开是带说明的 popover，当前项有选中点，切换提示会重启会话。Pi 只显示其真正支持的逐次询问、读写自动、完全访问，不显示未实现的 cached 审批。
+- composer 上方的 running line 只在 turn 内存在：剑标 + 本轮计时 + 当前动作。OMP 发来 `Tool.intent` 时整行就是那句 intent（“Reading release check main flow”）；没有 intent（Pi、或旧帧）时回退为动词（思考/回复/读取/编辑/运行/搜索/等待确认/停止）+ 用户这一轮提出的主题。剑标和动词上有一道同相位的流光掠过；系统「减少动态效果」时静止，等待确认/正在停止也不流动。点击跳到正在运行的工具卡。它不进 transcript、不跨轮保留，排队消息仍留在 queue strip。
+- composer 是单一圆角 surface：输入区与 toolbar 共享同一背景和边框，没有独立 footer；toolbar 左侧是权限、附件、项目文件夹、Git 分支，右侧是 model、reasoning、send/stop。输入框和聊天头部都不挂 Tree / Goal / Compact / Recap / BTW / Todo 常驻菜单。
+- composer 外层边框按 `Appearance.WorkingEffect` 显示 Neon Border / Paper Plane Orbit / None；默认 Paper Plane，Settings → 外观 → Agent Working Effects 切换后立即保存并应用，系统 Reduce Motion 或设置里的“减少动效”会冻结动画。
+- composer 的 model 和 reasoning 分别提供入口，通过 `model.picker` 读取 harness 的模型目录，再用 `model.set` / `thinking.set` 发到 core；不支持模型目录的 harness 回退为手动输入 model id。
+- composer 的权限控件在 toolbar 中无边框；点开是带说明的 popover，当前项有选中点，切换提示会重启会话。Pi 只显示其真正支持的逐次询问、读写自动、完全访问，不显示未实现的 cached 审批。
 - OMP 的 `ask` HTML 表单在 chat 内用原生控件渲染：文本、文本域、下拉、单选、复选、隐藏字段；提交以 `ui.response` 的 `data` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录，支持过滤、↑↓ 选择和 Tab/Enter 补全；工具卡片按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体；edit 卡可打开完整 diff 并保存 hunk 结果，todo 卡可打开全局待办 popover。
 - composer 支持拖拽、纸夹附件和粘贴（Ctrl/Cmd+V）：剪贴板图片与复制的图片文件显示为带 `#1`、`#2` 标号的缩略图，并在输入框插入对应的 `#1` 引用；发送时引用随 prompt、图片以 `images` 发给 harness。纯文本剪贴板仍由编辑器按原样粘贴，非图片附件插入本地路径。发送成功后附件和引用清空。
