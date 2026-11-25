@@ -33,6 +33,10 @@
 - OMP 的 `ask` HTML 表单在 chat 内用原生控件渲染：文本、文本域、下拉、单选、复选、隐藏字段；提交以 `ui.response` 的 `data` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录，支持过滤、↑↓ 选择和 Tab/Enter 补全；工具卡片按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体；edit 卡可打开完整 diff 并保存 hunk 结果，todo 卡可打开全局待办 popover。
 - composer 支持拖拽、纸夹附件和粘贴（Ctrl/Cmd+V）：剪贴板图片与复制的图片文件显示为带 `#1`、`#2` 标号的缩略图，并在输入框插入对应的 `#1` 引用；发送时引用随 prompt、图片以 `images` 发给 harness。纯文本剪贴板仍由编辑器按原样粘贴，非图片附件插入本地路径。发送成功后附件和引用清空。
+- 命令面板用 `Cmd/Ctrl+Shift+P` 打开，搜索动作和 spaces；动作表在 `apps/desktop/internal/actions/`，菜单、palette 和快捷键共用。
+- sidebar footer 汇总 waiting/error/working/done；`Cmd/Ctrl+J` 跳到需要你的 session，`Cmd/Ctrl+Shift+]` / `[` 切换 session。
+- Settings 跨页搜索；快捷键页支持录制和清除，绑定写入 settings。
+- files pane 的树按扩展名显示文件类型图标，图标是装饰，行文本仍提供可访问名称。
 - 文件卡可把路径送到 files pane；媒体卡把 http(s) 地址送进 browser pane，工具结果图片直接内联显示。
 
 ## CLI 控制面

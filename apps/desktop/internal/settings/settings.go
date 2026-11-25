@@ -4,6 +4,8 @@
 // preferences document.
 package settings
 
+import "strings"
+
 // Languages, themes and accents are stored as stable identifiers so the UI can
 // rename their labels without migrating files.
 const (
@@ -59,6 +61,11 @@ type Settings struct {
 	General    General    `json:"general"`
 	Appearance Appearance `json:"appearance"`
 	Alerts     Alerts     `json:"alerts"`
+	// Shortcuts overrides action accelerators by action ID, in the syntax
+	// actions uses (CmdOrCtrl+Shift+P). A missing ID keeps the action's
+	// default; an empty value clears the shortcut. The map is nil until the
+	// user changes something, and an empty one is left out of the file.
+	Shortcuts map[string]string `json:"shortcuts,omitempty"`
 }
 
 // Default returns the shipped defaults: Chinese UI, system theme, blue accent,
@@ -106,6 +113,16 @@ func (s *Settings) Normalize() {
 	}
 	if !ValidWorkingEffect(s.Appearance.WorkingEffect) {
 		s.Appearance.WorkingEffect = WorkingEffectPaperPlane
+	}
+	// Hand-edited files can carry blank IDs and stray spaces; drop the
+	// former and trim the latter. An empty value stays: it clears the
+	// shortcut rather than restoring its default.
+	for id, keys := range s.Shortcuts {
+		if strings.TrimSpace(id) == "" {
+			delete(s.Shortcuts, id)
+			continue
+		}
+		s.Shortcuts[id] = strings.TrimSpace(keys)
 	}
 }
 

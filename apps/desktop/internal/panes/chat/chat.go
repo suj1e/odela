@@ -171,6 +171,7 @@ type Status int
 const (
 	StatusWorking Status = iota
 	StatusBlocked
+	StatusError
 	StatusDone
 	StatusIdle
 )

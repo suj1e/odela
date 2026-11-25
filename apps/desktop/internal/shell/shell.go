@@ -19,6 +19,7 @@ type SessionState string
 
 const (
 	SessionBlocked SessionState = "blocked"
+	SessionError   SessionState = "error"
 	SessionWorking SessionState = "working"
 	SessionDone    SessionState = "done"
 	SessionIdle    SessionState = "idle"
@@ -424,6 +425,7 @@ func (s *Shell) sidebar(c *ui.Context) {
 		} else {
 			s.spaces(c)
 		}
+		s.sidebarFooter(c)
 	})
 }
 

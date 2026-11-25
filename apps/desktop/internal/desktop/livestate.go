@@ -53,6 +53,8 @@ func (a *App) applyLiveState() {
 		state = shell.SessionWorking
 	case chat.StatusBlocked:
 		state = shell.SessionBlocked
+	case chat.StatusError:
+		state = shell.SessionError
 	case chat.StatusDone:
 		state = shell.SessionDone
 	default:

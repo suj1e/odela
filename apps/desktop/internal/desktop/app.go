@@ -77,20 +77,24 @@ type App struct {
 
 	opts Options
 
-	win          *mygo.Window
-	popouts      map[string]*mygo.Window
-	showSettings bool
-	settingsTab  int
-	server       *control.Server
-	realCore     bool
-	winFocused   atomic.Bool
-	liveState    atomic.Int32
-	liveTitle    atomic.Pointer[titleResult]
-	liveSession  atomic.Pointer[chat.SessionUpdate]
-	titleMu      sync.Mutex
-	titlePending map[string]bool
-	syncCancel   context.CancelFunc
-	syncWG       sync.WaitGroup
+	win           *mygo.Window
+	popouts       map[string]*mygo.Window
+	showSettings  bool
+	settingsTab   int
+	paletteOpen   bool
+	paletteQuery  string
+	paletteIndex  int
+	paletteScroll ui.ScrollState
+	server        *control.Server
+	realCore      bool
+	winFocused    atomic.Bool
+	liveState     atomic.Int32
+	liveTitle     atomic.Pointer[titleResult]
+	liveSession   atomic.Pointer[chat.SessionUpdate]
+	titleMu       sync.Mutex
+	titlePending  map[string]bool
+	syncCancel    context.CancelFunc
+	syncWG        sync.WaitGroup
 
 	uiMu      sync.RWMutex
 	uiCtx     *ui.Context
@@ -304,7 +308,9 @@ func (a *App) View(c *ui.Context) {
 	}
 	ui.Column(c).Fill().Children(func() {
 		a.shell.View(c)
+		a.registerActionShortcuts(c)
 		a.settingsView(c)
+		a.paletteView(c)
 		a.addSpaceView(c)
 		a.removeView(c)
 	})

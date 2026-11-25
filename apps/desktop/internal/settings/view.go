@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -23,8 +24,19 @@ var (
 	accentLabels = []string{"蓝色", "紫色", "绿色", "橙色"}
 
 	// The order follows the desktop prototype: general, appearance, alerts,
-	// machines, updates.
-	tabLabels = []string{"常规", "外观", "提醒", "本机", "更新"}
+	// machines, updates, and then the keyboard shortcuts editor.
+	tabLabels = []string{"常规", "外观", "提醒", "本机", "更新", "快捷键"}
+)
+
+// Page indices in navigation order. Search results and the content switch
+// share them, so a new page needs one entry here and one tab label.
+const (
+	pageGeneral = iota
+	pageAppearance
+	pageAlerts
+	pageMachines
+	pageUpdates
+	pageShortcuts
 )
 
 // UpdateController is the app's updater integration. The settings package
@@ -53,6 +65,13 @@ type View struct {
 	accent    string
 	textScale float64
 	working   string
+	search    string
+
+	// recording is the action ID whose shortcut is being captured; "" when
+	// nothing is being recorded. shortcutNote feedback stays under the list.
+	recording    string
+	shortcutNote string
+	shortcutErr  bool
 
 	status    string
 	statusErr bool
@@ -116,6 +135,10 @@ func (v *View) publish() {
 // Tab reports the selected tab index.
 func (v *View) Tab() int { return v.tab }
 
+// Recording reports whether a shortcut is being captured. The window must not
+// dispatch actions from keys while the recorder needs them.
+func (v *View) Recording() bool { return v.recording != "" }
+
 func (v *View) sync() {
 	v.language = indexOf(languageValues, v.settings.General.Language)
 	v.theme = indexOf(themeValues, v.settings.Appearance.Theme)
@@ -128,13 +151,13 @@ func (v *View) sync() {
 // content column stays stable when a section's form changes.
 func (v *View) View(c *ui.Context) {
 	t := c.Theme()
-	ui.Row(c).Fill().Children(func() {
+	ui.Row(c).Fill().ObserveInput(v.observeShortcutInput).Children(func() {
 		ui.Column(c).Width(168).FillHeight().Padding(12, 10).Gap(2).
 			Background(t.Surface).BorderWidth(0, 1, 0, 0).
 			BorderColor(t.Border).Label(i18n.L("设置分栏")).Children(func() {
 			ui.Text(c, i18n.L("设置")).FontSize(18).Bold().Padding(4, 6, 14, 6)
-			for i, label := range tabLabels {
-				v.navItem(c, i, i18n.L(label))
+			for i := range tabLabels {
+				v.navItem(c, i, pageLabel(i))
 			}
 			ui.Spacer(c).Grow(1)
 			if v.onBack != nil {
@@ -153,19 +176,28 @@ func (v *View) View(c *ui.Context) {
 			}
 		})
 		ui.Column(c).Grow(1).FillHeight().Children(func() {
+			ui.Column(c).FillWidth().Padding(26, 24, 6, 24).Children(func() {
+				v.searchField(c)
+			})
 			ui.Scroll(c).Grow(1).FillWidth().Children(func() {
 				ui.Column(c).FillWidth().Padding(26, 24).Gap(14).Children(func() {
-					switch v.tab {
-					case 1:
-						v.appearance(c)
-					case 2:
-						v.alerts(c)
-					case 3:
-						v.machines(c)
-					case 4:
-						v.updates(c)
-					default:
-						v.general(c)
+					if query := strings.TrimSpace(v.search); query != "" {
+						v.searchResults(c, query)
+					} else {
+						switch v.tab {
+						case pageAppearance:
+							v.appearance(c)
+						case pageAlerts:
+							v.alerts(c)
+						case pageMachines:
+							v.machines(c)
+						case pageUpdates:
+							v.updates(c)
+						case pageShortcuts:
+							v.shortcuts(c)
+						default:
+							v.general(c)
+						}
 					}
 					ui.Column(c).Grow(1)
 					if v.status != "" {
@@ -200,6 +232,9 @@ func (v *View) navItem(c *ui.Context, index int, label string) {
 	}
 	if b.Clicked() {
 		v.tab = index
+		// Picking a section leaves search results, so the section shows.
+		v.search = ""
+		v.recording = ""
 		c.Invalidate()
 	}
 }
@@ -337,6 +372,9 @@ func (v *View) updates(c *ui.Context) {
 	}
 }
 
+// shortcuts lists every action with its effective accelerator. Clicking a
+// chip records the next key press; Esc leaves recording, and a binding
+// another action already uses is reported instead of assigned.
 func (v *View) infoRow(c *ui.Context, label, value string) {
 	t := c.Theme()
 	ui.Row(c).FillWidth().Gap(12).Children(func() {
@@ -357,14 +395,21 @@ func (v *View) alertRow(c *ui.Context, muted ui.Color, label, detail string, on 
 	})
 }
 
-// commit writes immediately. Saving from the view keeps the on-disk file in
-// step with what the user just did; a failure is visible, never silent.
+// commit writes immediately and redraws. Saving from the view keeps the
+// on-disk file in step with what the user just did; a failure is visible,
+// never silent.
 func (v *View) commit(c *ui.Context) {
+	v.save()
+	c.Invalidate()
+}
+
+// save publishes the settings snapshot and writes the file. Input handlers
+// that run outside a build, as shortcut recording, call it directly.
+func (v *View) save() {
 	v.publish()
 	if v.store == nil {
 		v.status = i18n.L("未配置设置存储，改动不会保存")
 		v.statusErr = true
-		c.Invalidate()
 		return
 	}
 	if err := v.store.Save(v.settings); err != nil {
@@ -374,7 +419,6 @@ func (v *View) commit(c *ui.Context) {
 		v.status = i18n.L("已保存")
 		v.statusErr = false
 	}
-	c.Invalidate()
 }
 
 func indexOf(values []string, value string) int {

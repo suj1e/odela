@@ -79,7 +79,7 @@ func sessionState(snapshot *protocol.SessionSnapshot) shell.SessionState {
 	case protocol.SessionStatusRunning:
 		return shell.SessionWorking
 	case protocol.SessionStatusFailed:
-		return shell.SessionBlocked
+		return shell.SessionError
 	case protocol.SessionStatusIdle:
 		return shell.SessionIdle
 	default:

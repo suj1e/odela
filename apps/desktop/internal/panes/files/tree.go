@@ -34,6 +34,7 @@ func (p *Pane) dirNode(c *ui.Context, dir string, tree ui.TreeParts) {
 			arrow = "▾"
 		}
 		ui.Text(c, arrow).Width(10).FontSize(10).TextColor(colTextTertiary)
+		ui.Icon(c, fileIcon(dir, true)).Size(12, 12).TextColor(colTextTertiary)
 		ui.Text(c, label).FontSize(11.5).TextColor(colTextSecondary)
 	})
 	if row.Clicked() {
@@ -67,7 +68,14 @@ func (p *Pane) fileNode(c *ui.Context, entry Entry, tree ui.TreeParts) {
 	hovered := row.Hovered() || row.FocusVisible()
 	previewed := false
 	row.Children(func() {
+		// The first cell stands in for a directory row's chevron so names
+		// line up across files and folders at the same depth.
 		ui.Box(c).Size(10, 10)
+		color := colTextTertiary
+		if active {
+			color = colTextSecondary
+		}
+		ui.Icon(c, fileIcon(entry.Name, false)).Size(12, 12).TextColor(color)
 		text := ui.Text(c, entry.Name).FontSize(11.5)
 		if active {
 			text.TextColor(colText)

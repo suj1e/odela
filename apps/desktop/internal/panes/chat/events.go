@@ -161,7 +161,7 @@ func (p *Pane) dispatchStatus(ev protocol.Event) {
 		case protocol.CommandCompletionStatusCompleted:
 			p.notifyStatus(StatusDone)
 		case protocol.CommandCompletionStatusError:
-			p.notifyStatus(StatusBlocked)
+			p.notifyStatus(StatusError)
 		default:
 			p.notifyStatus(StatusIdle)
 		}
@@ -174,7 +174,7 @@ func (p *Pane) dispatchStatus(ev protocol.Event) {
 		case protocol.TurnStatusCompleted:
 			p.notifyStatus(StatusDone)
 		case protocol.TurnStatusFailed:
-			p.notifyStatus(StatusBlocked)
+			p.notifyStatus(StatusError)
 		default:
 			p.notifyStatus(StatusIdle)
 		}

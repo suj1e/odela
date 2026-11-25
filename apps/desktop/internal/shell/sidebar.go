@@ -349,7 +349,7 @@ type agentRow struct {
 
 func (s *Shell) agentRows() []agentRow {
 	rows := make([]agentRow, 0, len(s.Spaces)+4)
-	for _, state := range []SessionState{SessionBlocked, SessionWorking, SessionDone, SessionIdle} {
+	for _, state := range []SessionState{SessionBlocked, SessionError, SessionWorking, SessionDone, SessionIdle} {
 		var spaces []Space
 		for _, space := range s.Spaces {
 			if space.SessionID == "" || normalizedState(space.State) != state {
@@ -418,45 +418,8 @@ func (s *Shell) sessionCount() int {
 	return count
 }
 
-func normalizedState(state SessionState) SessionState {
-	switch state {
-	case SessionBlocked, SessionWorking, SessionDone, SessionIdle:
-		return state
-	default:
-		return SessionIdle
-	}
-}
-
-func statusLight(c *ui.Context, state SessionState) {
-	ui.Box(c).Size(7, 7).Radius(999).Background(stateColor(state))
-}
-
-func stateColor(state SessionState) ui.Color {
-	switch state {
-	case SessionWorking:
-		return colWarning
-	case SessionDone:
-		return colSuccess
-	case SessionBlocked:
-		return colPrime
-	default:
-		return colTertiary
-	}
-}
-
-func stateLabel(state SessionState) string {
-	switch state {
-	case SessionWorking:
-		return "Working"
-	case SessionDone:
-		return "Done"
-	case SessionBlocked:
-		return "Blocked"
-	default:
-		return "Idle"
-	}
-}
-
+// sidebarFooter summarizes what needs attention without taking space from
+// the session list.
 // collapseSidebar remembers the expanded share before switching to the rail.
 func (s *Shell) collapseSidebar() {
 	if s.Collapsed {
