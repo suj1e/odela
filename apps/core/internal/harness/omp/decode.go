@@ -53,9 +53,22 @@ func (p *Process) handleFrame(frame *wireFrame) {
 		p.handleSubagentFrame(frame)
 	case "available_commands_update":
 		p.emitCommands(frame.Commands)
+	case "rpc_frame_error":
+		p.handleRPCFrameError(frame)
 	case "session_settled":
 		p.handleSessionSettled()
 	}
+}
+
+func (p *Process) handleRPCFrameError(frame *wireFrame) {
+	message := responseErrorMessage(frame.Error)
+	if message == "" {
+		message = "OMP could not encode an RPC frame"
+	}
+	if frame.OriginalType != "" {
+		message += " (original frame: " + frame.OriginalType + ")"
+	}
+	p.emitError(protocol.ErrorCodeInternal, message, false)
 }
 
 func (p *Process) handleTurnStart() {

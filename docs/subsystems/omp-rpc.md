@@ -11,6 +11,8 @@
 
 官方基线：OMP `19.1.1`。当前 adapter fixture：`19.0.1`。官方来源：[OMP RPC](https://omp.sh/docs/rpc)。
 
+V2 策略：强制协商 v2，不支持 v2 的 OMP 直接启动失败；v1 仍是 `ready`、协商和普通帧的 JSONL 底座，不是降级路径。设计见 [ADR-0007](../decisions/0007-omp-rpc-v2.md)。
+
 口径：命令 = 19.1.1 官方 RPC 表 + adapter 扩展；事件 = 官方 stdout 事件表 + 19.0 兼容/扩展帧；UI 方法 = 官方 extension UI 子协议 + 19.0 兼容。
 
 ## 1. 用户界面总览
@@ -72,7 +74,7 @@
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `negotiate_protocol` 协商 v2 | ○ 未接，当前固定 v1 | —（启动） |
+| `negotiate_protocol` 协商 v2 | ✅ 启动强制协商，失败不建 session | —（启动） |
 | `prompt` 发送输入 | ✅ Composer 输入、附件、图片 | Composer |
 | `steer` 运行中注入 | ◐ adapter 支持，界面没有入口 | —（无入口） |
 | `follow_up` 运行后排队 | ◐ adapter 支持，界面没有入口 | —（无入口） |
@@ -185,7 +187,7 @@
 |---|---|---|
 | `ready` | ✅ 启动握手 | —（启动） |
 | `response` | ✅ 命令成功/失败 | —（命令状态） |
-| `rpc_chunk` / `rpc_frame_error` | ○ v2 分片未接 | — |
+| `rpc_chunk` / `rpc_frame_error` | ✅ v2 大帧重组；帧错误转 workspace error | — |
 | `agent_start` | ◐ 不单独显示，`turn_start` 建 turn | Running line（不单独） |
 | `agent_end` | ○ 19.1 的 `isTerminal` 未接，**高风险** | Running line（高风险） |
 | `turn_start` | ✅ 运行行出现、Composer 工作态 | Running line / Composer |
@@ -252,11 +254,10 @@
 | 顺序 | 事项 |
 |---|---|
 | 1 | OMP 19.1.1 生命周期 + fixture |
-| 2 | v2 `negotiate_protocol` / `rpc_chunk` |
-| 3 | 队列编辑 UI |
-| 4 | Host tools / host URI |
-| 5 | 会话统计、导出、切换、handoff |
-| 6 | 自动重试/压缩、cycle、fast mode |
+| 2 | 队列编辑 UI |
+| 3 | Host tools / host URI |
+| 4 | 会话统计、导出、切换、handoff |
+| 5 | 自动重试/压缩、cycle、fast mode |
 
 ## 7. 代码落点
 
