@@ -1,4 +1,4 @@
-# 0007 OMP RPC v2 强制接入
+# 0007 OMP RPC v2 必选接入
 
 - 日期：2026-11-25
 - 状态：已采纳
@@ -16,14 +16,14 @@ OMP 19.1.1 的 RPC 有两层，不是两个互斥版本：
 
 1. **只做 v1**：实现最简单，但继续受 1 MiB 限制，长输出只能失败或丢内容。
 2. **v2 可选、失败回退 v1**：兼容旧 OMP，但运行期会因环境不同出现两种传输行为，测试和故障归因都变复杂。
-3. **强制 v2，v1 只作为帧底座**：启动必须协商 v2；普通帧仍按 v1 解析；不支持 v2 的 OMP 直接启动失败。
+3. **odela 必选 v2，v1 只作为帧底座**：启动必须协商 v2；普通帧仍按 v1 解析；不支持 v2 的 OMP 直接 Spawn 失败。
 
 ## 结论
 
 选 3。
 
 - `ready` 后要求 `supportedProtocolVersions` 包含 `2`，否则 `Spawn` 失败。
-- 强制发送 `negotiate_protocol`，校验响应 `protocolVersion: 2`；协商失败不创建 session。
+- 启动时必须发送并成功完成 `negotiate_protocol`，校验响应 `protocolVersion: 2`；协商失败则 `Spawn` 失败，已创建的 session 记录标 failed。
 - 协商响应前的启动帧先缓存，进程启动后按原顺序消费。
 - 普通帧永远走 v1 JSONL；`rpc_chunk` 在进入 `wireFrame` 前重组。
 - 重组结果必须是单个 JSON 对象，UTF-8，长度等于 `byteLength`。

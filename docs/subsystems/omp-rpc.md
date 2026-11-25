@@ -11,7 +11,7 @@
 
 官方基线：OMP `19.1.1`。当前 adapter fixture：`19.0.1`。官方来源：[OMP RPC](https://omp.sh/docs/rpc)。
 
-V2 策略：强制协商 v2，不支持 v2 的 OMP 直接启动失败；v1 仍是 `ready`、协商和普通帧的 JSONL 底座，不是降级路径。设计见 [ADR-0007](../decisions/0007-omp-rpc-v2.md)。
+V2 策略：odela 要求启动必须协商 v2，不支持或协商失败的 OMP 会 Spawn 失败，已创建的 session 记录标 failed；v1 仍是 `ready`、协商和普通帧的 JSONL 底座，不是降级路径。设计见 [ADR-0007](../decisions/0007-omp-rpc-v2.md)。
 
 口径：命令 = 19.1.1 官方 RPC 表 + adapter 扩展；事件 = 官方 stdout 事件表 + 19.0 兼容/扩展帧；UI 方法 = 官方 extension UI 子协议 + 19.0 兼容。
 
@@ -74,7 +74,7 @@ V2 策略：强制协商 v2，不支持 v2 的 OMP 直接启动失败；v1 仍�
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `negotiate_protocol` 协商 v2 | ✅ 启动强制协商，失败不建 session | —（启动） |
+| `negotiate_protocol` 协商 v2 | ✅ odela 要求启动必须协商 v2；失败时 Spawn 失败，session 记录标 failed | —（启动） |
 | `prompt` 发送输入 | ✅ Composer 输入、附件、图片 | Composer |
 | `steer` 运行中注入 | ◐ adapter 支持，界面没有入口 | —（无入口） |
 | `follow_up` 运行后排队 | ◐ adapter 支持，界面没有入口 | —（无入口） |
