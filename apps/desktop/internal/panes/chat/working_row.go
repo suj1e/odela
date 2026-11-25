@@ -31,7 +31,6 @@ type workingView struct {
 	kind      workingKind
 	started   time.Time
 	verb      string
-	subject   string
 	extra     int
 	agents    int
 	toolIndex int
@@ -51,17 +50,14 @@ func (p *Pane) workingViewAt(now time.Time) workingView {
 		view.started = now
 	}
 	view.agents = runningAgents(p.subagents)
-	topic := workingTopic(p.entries)
 	if len(p.pending) > 0 {
 		view.kind = workingWaiting
 		view.verb = i18n.T("等你确认…", "Waiting for you…")
-		view.subject = truncate(strings.TrimSpace(p.pending[0].Title), 72)
 		return view
 	}
 	if p.abortSent {
 		view.kind = workingStopping
 		view.verb = i18n.T("正在停止…", "Stopping…")
-		view.subject = topic
 		return view
 	}
 	index, running := lastRunningTool(p.entries)
@@ -72,44 +68,20 @@ func (p *Pane) workingViewAt(now time.Time) workingView {
 		// OMP names the step itself ("Reading release check main flow");
 		// when present it is the whole line, not an add-on to a verb.
 		if intent := strings.TrimSpace(p.entries[index].toolIntent); intent != "" {
-			view.subject = truncate(intent, 72)
+			view.verb = truncate(intent, 72)
 			return view
 		}
 		view.verb = toolWorkingVerb(p.entries[index].toolName)
-		// Without an intent, name what the user asked for rather than the
-		// file the tool happened to touch; the tool card keeps the path.
-		view.subject = topic
-		if view.subject == "" {
-			view.subject = workingSubject(p.entries[index])
-		}
 		return view
 	}
 	if p.streamText >= 0 && p.streamThinking < 0 {
 		view.kind = workingReplying
-		view.verb = i18n.T("回复中…", "Replying…")
-		view.subject = topic
+		view.verb = "Working"
 		return view
 	}
 	view.kind = workingThinking
-	view.verb = i18n.T("思考中…", "Thinking…")
-	view.subject = topic
+	view.verb = "Working"
 	return view
-}
-
-// workingTopic is the request this turn is serving: the newest thing the user
-// said. It keeps the line about the work instead of about a file path.
-func workingTopic(entries []entry) string {
-	for i := len(entries) - 1; i >= 0; i-- {
-		if entries[i].kind != entryUser {
-			continue
-		}
-		line := strings.TrimSpace(firstLine(entries[i].text))
-		if line == "" {
-			continue
-		}
-		return truncate(line, 48)
-	}
-	return ""
 }
 
 // workingRow is the single running line above the composer: the working mark,
@@ -138,12 +110,12 @@ func (p *Pane) workingRow(c *ui.Context) {
 		alpha = .62 + .28*float32(.5+0.5*sinSeconds(now, 1.8))
 	}
 	shimmer, shimmerOn := workingShimmerFor(view.kind, elapsed, reduce)
-	verbColor, subjectColor := colTertiary, colSecondary
+	verbColor := colTertiary
 	switch view.kind {
 	case workingWaiting:
-		verbColor, subjectColor = colWarning, colWarning
+		verbColor = colWarning
 	case workingStopping:
-		verbColor, subjectColor = colSecondary, colTertiary
+		verbColor = colSecondary
 	}
 	ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
 		ui.Column(c).WidthPercent(100).MaxWidth(820).Children(func() {
@@ -171,12 +143,7 @@ func (p *Pane) workingRow(c *ui.Context) {
 						verb.Effect(shimmer)
 					}
 				}
-				if view.subject != "" {
-					ui.Text(c, view.subject).FontSize(12).TextColor(subjectColor).
-						Grow(1).SingleLine().Ellipsis("…")
-				} else {
-					ui.Spacer(c).Grow(1)
-				}
+				ui.Spacer(c).Grow(1)
 				if view.extra > 0 {
 					ui.Text(c, fmt.Sprintf("+%d", view.extra)).FontSize(10).
 						TextColor(colTertiary)
@@ -190,7 +157,7 @@ func (p *Pane) workingRow(c *ui.Context) {
 			})
 			if view.toolIndex >= 0 {
 				row.Cursor(ui.CursorPointer).
-					Label(strings.TrimSpace(view.verb + " " + view.subject))
+					Label(strings.TrimSpace(view.verb))
 				if row.Hovered() {
 					row.Background(colHover)
 				}
@@ -231,25 +198,6 @@ func runningAgents(agents map[string]protocol.Subagent) int {
 		}
 	}
 	return count
-}
-
-// workingSubject is the tool's subject, shortened to the tail of a path so a
-// long absolute path never pushes the activity out of the line.
-func workingSubject(e entry) string {
-	subject := firstLine(strings.TrimSpace(toolSubject(e.toolInput)))
-	if subject == "" {
-		return ""
-	}
-	if strings.Contains(subject, "://") || strings.ContainsAny(subject, " \t") {
-		return truncate(subject, 72)
-	}
-	parts := strings.FieldsFunc(subject, func(r rune) bool {
-		return r == '/' || r == '\\'
-	})
-	if len(parts) > 3 {
-		return "…/" + strings.Join(parts[len(parts)-3:], "/")
-	}
-	return truncate(subject, 72)
 }
 
 // toolWorkingVerb turns a tool name into what the agent is doing, not which

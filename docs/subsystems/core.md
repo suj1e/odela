@@ -128,7 +128,7 @@ OMP 19.0.1 的真实帧基线与完整映射见 `docs/spikes/0001-harness-fixtur
 
 - `get_state` 不返回 messages/tools；snapshot 由 core 事件日志重建，resume 后用 `get_entries` 的稳定 entry id 生成 message id，不能用 OMP 进程内 `messageId`。
 - `message_end.usage` 映射到 `Message.usage`；`prompt_result` 只结束 turn，`session_settled` 才结束 session，`prompt_result.sessionSettled` 用于去重。
-- `tool_execution_start.intent` 映射到 `Tool.intent`（模型给这一步写的短描述）；客户端 running line 优先显示它，缺省才回退工具动词 + 用户这一轮的主题。Pi 没有 intent，保持回退。
+- `tool_execution_start.intent` 映射到 `Tool.intent`（模型给这一步写的短描述）；客户端 running line 优先显示它，缺省才回退工具动词；思考/回复阶段统一显示 `Working`，不拼接用户主题。Pi 没有 intent，保持回退。
 - abort 时工具是 `isError:true` + `Aborted: Cancelled`，adapter 依据 abort 状态映射 `cancelled`；`extension_ui_request.cancel` 映射 `ui.resolved(cancelled)`；`setWidget`/`notify` 等 M1 过滤。
 
 ## 代码落点

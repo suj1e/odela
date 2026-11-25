@@ -25,7 +25,7 @@
 性能边界（官方基准，Apple M5）：1,000 个静态标签约 397 µs/帧；3,000 行 `List` 中一行变化约 0.2 ms；50 KB Markdown 约 1.3 ms/帧；流式 Markdown 每帧 16 字节约 0.8 ms。长列表必须用 `List`/`Table`，不要用会构建每一行的 `Scroll`。
 
 - chat 提供 minimap、消息 hover 操作、composer 高度拖拽、审批/停止。
-- composer 上方的 running line 只在 turn 内存在：剑标 + 本轮计时 + 当前动作。OMP 发来 `Tool.intent` 时整行就是那句 intent（“Reading release check main flow”）；没有 intent（Pi、或旧帧）时回退为动词（思考/回复/读取/编辑/运行/搜索/等待确认/停止）+ 用户这一轮提出的主题。剑标和动词上有一道同相位的流光掠过；系统「减少动态效果」时静止，等待确认/正在停止也不流动。点击跳到正在运行的工具卡。它不进 transcript、不跨轮保留，排队消息仍留在 queue strip。
+- composer 上方的 running line 只在 turn 内存在：剑标 + 本轮计时 + 当前动作。思考/回复阶段显示 `Working`；OMP 发来 `Tool.intent` 时整行就是那句 intent（“Reading release check main flow”），没有 intent 时回退为工具动词（读取/编辑/运行/搜索/等待确认/停止）。不再拼接用户这一轮的主题。剑标和动作上有一道同相位的流光掠过；系统「减少动态效果」时静止，等待确认/正在停止也不流动。点击跳到正在运行的工具卡。它不进 transcript、不跨轮保留，排队消息仍留在 queue strip。
 - composer 是单一圆角 surface：输入区与 toolbar 共享同一背景和边框，没有独立 footer；toolbar 左侧是权限、附件、项目文件夹、Git 分支，右侧是 model、reasoning、send/stop。输入框和聊天头部都不挂 Tree / Goal / Compact / Recap / BTW / Todo 常驻菜单。
 - composer 外层边框按 `Appearance.WorkingEffect` 显示 Neon Border / Paper Plane Orbit / None；默认 Paper Plane，Settings → 外观 → Agent Working Effects 切换后立即保存并应用，系统 Reduce Motion 或设置里的“减少动效”会冻结动画。
 - composer 的 model 和 reasoning 分别提供入口，通过 `model.picker` 读取 harness 的模型目录，再用 `model.set` / `thinking.set` 发到 core；不支持模型目录的 harness 回退为手动输入 model id。

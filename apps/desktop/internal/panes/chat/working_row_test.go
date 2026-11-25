@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/suj1e/odela/apps/desktop/internal/i18n"
 	"github.com/suj1e/odela/apps/desktop/internal/protocol"
 )
 
@@ -24,14 +25,21 @@ func TestWorkingViewFollowsTurnLifecycle(t *testing.T) {
 	if got.kind != workingThinking {
 		t.Fatalf("thinking kind = %d", got.kind)
 	}
+	if got.verb != "Working" {
+		t.Fatalf("thinking verb = %q, want Working", got.verb)
+	}
 	if !got.started.Equal(pane.workingAt) {
 		t.Fatalf("started = %v, want %v", got.started, pane.workingAt)
 	}
 
 	pane.streamThinking = -1
 	pane.streamText = 0
-	if got := pane.workingViewAt(now); got.kind != workingReplying {
+	got = pane.workingViewAt(now)
+	if got.kind != workingReplying {
 		t.Fatalf("replying kind = %d", got.kind)
+	}
+	if got.verb != "Working" {
+		t.Fatalf("replying verb = %q, want Working", got.verb)
 	}
 }
 
@@ -49,14 +57,14 @@ func TestWorkingViewPrefersWaitingAndStopping(t *testing.T) {
 	if got.kind != workingWaiting {
 		t.Fatalf("waiting kind = %d", got.kind)
 	}
-	if got.subject != "Run just check" {
-		t.Fatalf("waiting subject = %q", got.subject)
+	if got.verb == "" {
+		t.Fatal("waiting verb is empty")
 	}
 
 	pane.pending = nil
 	pane.abortSent = true
-	if got := pane.workingViewAt(now); got.kind != workingStopping {
-		t.Fatalf("stopping kind = %d", got.kind)
+	if got := pane.workingViewAt(now); got.kind != workingStopping || got.verb == "" {
+		t.Fatalf("stopping view = %+v", got)
 	}
 }
 
@@ -77,8 +85,8 @@ func TestWorkingViewNamesNewestToolAndCountsParallel(t *testing.T) {
 	if got.kind != workingTool {
 		t.Fatalf("tool kind = %d", got.kind)
 	}
-	if got.subject != "workingRow" {
-		t.Fatalf("subject = %q", got.subject)
+	if got.verb == "" {
+		t.Fatal("tool verb is empty")
 	}
 	if got.extra != 1 {
 		t.Fatalf("extra = %d, want 1", got.extra)
@@ -88,18 +96,17 @@ func TestWorkingViewNamesNewestToolAndCountsParallel(t *testing.T) {
 	}
 }
 
-func TestWorkingViewUsesUserTopicOverToolPath(t *testing.T) {
+func TestWorkingViewDoesNotShowUserTopic(t *testing.T) {
 	pane := New(&captureClient{}, "s")
 	defer pane.Close()
 	pane.turnActive = true
 	pane.entries = []entry{
 		{kind: entryUser, text: "release check 主流程走一遍\n顺便看日志"},
-		{kind: entryTool, toolName: "read", toolStatus: string(protocol.ToolStatusRunning),
-			toolInput: map[string]interface{}{"path": "apps/desktop/internal/panes/chat/composer.go"}},
+		{kind: entryTool, toolName: "read", toolStatus: string(protocol.ToolStatusRunning)},
 	}
 	got := pane.workingViewAt(time.Now())
-	if got.subject != "release check 主流程走一遍" {
-		t.Fatalf("subject = %q", got.subject)
+	if got.verb != toolWorkingVerb("read") {
+		t.Fatalf("verb = %q, want %q", got.verb, toolWorkingVerb("read"))
 	}
 }
 
@@ -116,22 +123,8 @@ func TestWorkingViewPrefersToolIntent(t *testing.T) {
 	if got.kind != workingTool {
 		t.Fatalf("kind = %d", got.kind)
 	}
-	if got.subject != "Reading release check main flow" || got.verb != "" {
-		t.Fatalf("line = %q / %q", got.verb, got.subject)
-	}
-}
-
-func TestWorkingSubjectShortensPaths(t *testing.T) {
-	got := workingSubject(entry{toolInput: map[string]interface{}{
-		"path": `D:\dev\odela\apps\desktop\internal\panes\chat\composer.go`,
-	}})
-	if got != "…/panes/chat/composer.go" {
-		t.Fatalf("subject = %q", got)
-	}
-	if got := workingSubject(entry{toolInput: map[string]interface{}{
-		"command": "just check",
-	}}); got != "just check" {
-		t.Fatalf("command subject = %q", got)
+	if got.verb != "Reading release check main flow" {
+		t.Fatalf("verb = %q, want tool intent", got.verb)
 	}
 }
 
@@ -176,7 +169,27 @@ func TestWorkingRowRendersTimerAndActivity(t *testing.T) {
 	if !tt.HasText("2m 17s") {
 		t.Fatalf("timer missing: %v", tt.Texts())
 	}
-	if !tt.HasText("release check 主流程走一遍") {
-		t.Fatalf("topic missing: %v", tt.Texts())
+	if !tt.HasText(i18n.L("读取")) {
+		t.Fatalf("tool verb missing: %v", tt.Texts())
+	}
+	if tt.HasText("release check 主流程走一遍") {
+		t.Fatalf("user topic leaked into running line: %v", tt.Texts())
+	}
+}
+
+func TestWorkingRowThinkingIsWorking(t *testing.T) {
+	pane := New(&captureClient{}, "s")
+	defer pane.Close()
+	pane.turnActive = true
+	pane.entries = []entry{{kind: entryUser, text: "hi"}}
+	pane.streamThinking = 0
+	tt := ui.NewTesterWith(func(c *ui.Context) {
+		pane.workingRow(c)
+	}, 900, 40, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	if !tt.HasText("Working") {
+		t.Fatalf("running line missing Working: %v", tt.Texts())
+	}
+	if tt.HasText("hi") {
+		t.Fatalf("user topic leaked into thinking line: %v", tt.Texts())
 	}
 }
