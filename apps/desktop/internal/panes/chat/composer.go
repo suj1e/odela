@@ -35,6 +35,7 @@ func (p *Pane) composer(c *ui.Context, meta Meta, active, aborted bool) {
 		p.queueStrip(c)
 		p.goalCard(c)
 		p.btwCard(c)
+		p.workingRow(c)
 		ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
 			surface := ui.Column(c).FillWidth().MaxWidth(820).Radius(16).
 				Background(colComposer)

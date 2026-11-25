@@ -12,6 +12,7 @@ import (
 var icons = map[string]*ui.SVG{
 	"plus":        mustIcon(`<path d="M12 5v14M5 12h14"/>`),
 	"bolt":        mustIcon(`<path d="M13 3 5 14h6l-1 7 8-11h-6Z"/>`),
+	"sword":       mustIcon(`<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/>`),
 	"pi":          mustIcon(`<path d="M6 8h12M9 8v10M15 8v10"/>`),
 	"branch":      mustIcon(`<circle cx="7" cy="5.5" r="2.5"/><circle cx="7" cy="18.5" r="2.5"/><circle cx="17" cy="9" r="2.5"/><path d="M7 8v8M17 11.5c0 3.5-4 3.5-7 4.5"/>`),
 	"arrow-down":  mustIcon(`<path d="M12 5v14M6 13l6 6 6-6"/>`),
