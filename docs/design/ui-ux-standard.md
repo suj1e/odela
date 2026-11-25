@@ -2,6 +2,8 @@
 
 来源：Claude Code on desktop 侧栏改版视频，`@ClaudeDevs`，2026-11-24。截图是内部交互参考，不复制品牌、配色或文案。
 
+实现参考：[Kero](https://github.com/egoist/kero)，MyGo 作者的跨平台原生应用；仅作工程参考，不写入产品规则。
+
 ## 右栏
 
 ![右侧栏与输入框](reference/claude-side-panel.png)
