@@ -99,6 +99,11 @@ func (p *Process) handleTurnStart() {
 }
 
 func (p *Process) handleResponse(frame *wireFrame) {
+	if frame.Command == "negotiate_protocol" {
+		// v2 is optional. A rejected negotiation means this session stays on
+		// v1; it is not a user-visible failure.
+		return
+	}
 	if p.finishTreeResponse(frame) {
 		return
 	}

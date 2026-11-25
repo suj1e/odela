@@ -212,37 +212,6 @@ func TestFrameReaderInterruptedSequence(t *testing.T) {
 	}
 }
 
-func TestFrameReaderBufferedFrames(t *testing.T) {
-	reader := newFrameReader(ndjson.NewReader(strings.NewReader(""), defaultMaxFrame))
-	if err := reader.Buffer([]byte(`{"type":"first"}`)); err != nil {
-		t.Fatal(err)
-	}
-	if err := reader.Buffer([]byte(`{"type":"second"}`)); err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{`{"type":"first"}`, `{"type":"second"}`} {
-		got, err := reader.ReadFrame(context.Background())
-		if err != nil {
-			t.Fatal(err)
-		}
-		if string(got) != want {
-			t.Fatalf("frame = %q, want %q", got, want)
-		}
-	}
-}
-
-func TestFrameReaderBufferedLimit(t *testing.T) {
-	reader := newFrameReader(ndjson.NewReader(strings.NewReader(""), defaultMaxFrame))
-	for range maxStartupFrames {
-		if err := reader.Buffer([]byte(`{}`)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := reader.Buffer([]byte(`{}`)); err == nil {
-		t.Fatal("Buffer accepted more than maxStartupFrames")
-	}
-}
-
 func TestProcessReassemblesChunkedFrame(t *testing.T) {
 	lines := loadFixture(t, "omp-19.0.1-rpc-ui-session.jsonl")
 	process, input, _ := newTestProcess(t, lines[0].Frame)

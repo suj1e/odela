@@ -118,9 +118,10 @@ func newRunID() string {
 	return hex.EncodeToString(raw[:])
 }
 
-// handshake reads ready, requires protocol v2, negotiates it, and only then
-// sends the bootstrap commands. OMP's ready and command frames are v1 JSONL;
-// v2 only changes how oversized stdout frames are transported.
+// handshake reads ready, negotiates v2 when OMP offers it, and sends the
+// bootstrap commands. OMP's ready and command frames are always v1 JSONL; v2
+// only changes how oversized stdout frames are transported. A v1-only OMP
+// keeps working; a failed v2 negotiation is ignored.
 func (p *Process) handshake(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, handshakeTimeout)
 	defer cancel()
@@ -139,62 +140,21 @@ func (p *Process) handshake(ctx context.Context) error {
 	if ready.ProtocolVersion != 1 {
 		return fmt.Errorf("unsupported protocolVersion %d (supported %v)", ready.ProtocolVersion, ready.SupportedProtocolVersions)
 	}
-	if !supportsProtocol(ready.SupportedProtocolVersions, 2) {
-		return fmt.Errorf("OMP does not support required RPC protocol v2 (supported %v)", ready.SupportedProtocolVersions)
+	if ready.MaxFrameBytes > 0 {
+		p.writer = ndjson.NewWriter(p.out, ready.MaxFrameBytes)
 	}
-	if ready.MaxFrameBytes <= 0 {
-		return fmt.Errorf("OMP ready has invalid maxFrameBytes %d", ready.MaxFrameBytes)
+	if ready.MaxReassembledFrameBytes > 0 {
+		p.frames.SetMax(ready.MaxReassembledFrameBytes)
 	}
-	if ready.MaxReassembledFrameBytes <= 0 {
-		return fmt.Errorf("OMP ready has invalid maxReassembledFrameBytes %d", ready.MaxReassembledFrameBytes)
-	}
-	p.writer = ndjson.NewWriter(p.out, ready.MaxFrameBytes)
-	p.frames.SetMax(ready.MaxReassembledFrameBytes)
-
-	negotiateID := p.runID + "-protocol"
-	if err := p.write(outNegotiateProtocol{
-		Type:            "negotiate_protocol",
-		Id:              negotiateID,
-		ProtocolVersion: 2,
-	}); err != nil {
-		return err
-	}
-
-	for {
-		raw, err := p.reader.ReadFrame(ctx)
-		if err != nil {
-			return fmt.Errorf("wait for protocol negotiation: %w", err)
-		}
-		var frame wireFrame
-		if err := json.Unmarshal(raw, &frame); err != nil {
-			if err := p.frames.Buffer(raw); err != nil {
-				return err
-			}
-			continue
-		}
-		if frame.Type == "response" && frame.Id == negotiateID {
-			if !frame.Success {
-				return fmt.Errorf("OMP rejected RPC protocol v2: %s", responseErrorMessage(frame.Error))
-			}
-			if frame.Command != "negotiate_protocol" {
-				return fmt.Errorf("protocol response command = %q, want negotiate_protocol", frame.Command)
-			}
-			var data struct {
-				ProtocolVersion int `json:"protocolVersion"`
-			}
-			if err := json.Unmarshal(frame.Data, &data); err != nil {
-				return fmt.Errorf("decode protocol response: %w", err)
-			}
-			if data.ProtocolVersion != 2 {
-				return fmt.Errorf("OMP negotiated protocolVersion %d, want 2", data.ProtocolVersion)
-			}
-			break
-		}
-		if err := p.frames.Buffer(raw); err != nil {
+	if supportsProtocol(ready.SupportedProtocolVersions, 2) {
+		if err := p.write(outNegotiateProtocol{
+			Type:            "negotiate_protocol",
+			Id:              p.runID + "-protocol",
+			ProtocolVersion: 2,
+		}); err != nil {
 			return err
 		}
 	}
-
 	if err := p.write(outGetState{Type: "get_state", Id: p.runID + "-state"}); err != nil {
 		return err
 	}

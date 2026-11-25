@@ -15,9 +15,6 @@ import (
 const (
 	// OMP v2 reassembles oversized stdout frames up to this logical size.
 	maxLogicalFrame = 64 << 20
-	// Startup frames before the negotiation response are few; cap the buffer
-	// so a broken harness cannot grow it without bound.
-	maxStartupFrames = 16
 )
 
 var (
@@ -174,9 +171,8 @@ func (a *chunkAssembler) Accept(raw []byte) ([]byte, error) {
 // frameReader turns physical OMP stdout lines into logical frames. Normal v1
 // frames pass through unchanged; v2 rpc_chunk frames are reassembled first.
 type frameReader struct {
-	raw     *ndjson.Reader
-	chunks  chunkAssembler
-	pending [][]byte
+	raw    *ndjson.Reader
+	chunks chunkAssembler
 }
 
 func newFrameReader(raw *ndjson.Reader) *frameReader {
@@ -193,30 +189,11 @@ func (r *frameReader) SetMax(max int) {
 	r.chunks.max = max
 }
 
-// Buffer stores a startup frame until the process starts reading. The bytes are
-// copied because ndjson.Reader owns the returned slice.
-func (r *frameReader) Buffer(raw []byte) error {
-	if len(r.pending) >= maxStartupFrames {
-		return fmt.Errorf("omp: too many startup frames (%d)", maxStartupFrames)
-	}
-	r.pending = append(r.pending, append([]byte(nil), raw...))
-	return nil
-}
-
-func (r *frameReader) nextRaw(ctx context.Context) ([]byte, error) {
-	if len(r.pending) > 0 {
-		raw := r.pending[0]
-		r.pending = r.pending[1:]
-		return raw, nil
-	}
-	return r.raw.ReadFrame(ctx)
-}
-
 // ReadFrame returns one logical frame. It keeps reading until a normal v1
 // frame arrives or a v2 chunk sequence completes.
 func (r *frameReader) ReadFrame(ctx context.Context) ([]byte, error) {
 	for {
-		raw, err := r.nextRaw(ctx)
+		raw, err := r.raw.ReadFrame(ctx)
 		if err != nil {
 			return nil, err
 		}

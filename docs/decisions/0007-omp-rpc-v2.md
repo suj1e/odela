@@ -1,4 +1,4 @@
-# 0007 OMP RPC v2 必选接入
+# 0007 OMP RPC v2 协商接入
 
 - 日期：2026-11-25
 - 状态：已采纳
@@ -10,22 +10,23 @@ OMP 19.1.1 的 RPC 有两层，不是两个互斥版本：
 - `ready`、`negotiate_protocol` 请求、协商响应、普通事件和 host 命令仍是 v1 JSONL 单行帧。
 - v2 只扩展超大的 stdout 逻辑帧：拆成 `rpc_chunk`，客户端重组；超过上限时发 `rpc_frame_error`。
 
-当前 adapter 固定 v1。大 `message_end`、`agent_end`、工具输出会撞 1 MiB 上限，v1 还可能压缩 `agent_end`。如果只做 v1，长会话和长工具输出没有可靠路径。
+如果只做 v1，大 `message_end`、`agent_end`、工具输出会撞 1 MiB 上限；但 v2 是 OMP 的可选能力，不是所有版本都提供。客户端需要两者都支持。
 
 ## 选项
 
 1. **只做 v1**：实现最简单，但继续受 1 MiB 限制，长输出只能失败或丢内容。
-2. **v2 可选、失败回退 v1**：兼容旧 OMP，但运行期会因环境不同出现两种传输行为，测试和故障归因都变复杂。
-3. **odela 必选 v2，v1 只作为帧底座**：启动必须协商 v2；普通帧仍按 v1 解析；不支持 v2 的 OMP 直接 Spawn 失败。
+2. **只做 v2，禁用 v1-only**：大帧能力最强，但启动、命令和普通帧本身就是 v1，且旧 OMP 无法使用。
+3. **v1 底座 + v2 协商**：普通帧始终按 v1 处理；OMP 声明支持 v2 时发送协商，成功后启用大帧重组，失败继续 v1。
 
 ## 结论
 
 选 3。
 
-- `ready` 后要求 `supportedProtocolVersions` 包含 `2`，否则 `Spawn` 失败。
-- 启动时必须发送并成功完成 `negotiate_protocol`，校验响应 `protocolVersion: 2`；协商失败则 `Spawn` 失败，已创建的 session 记录标 failed。
-- 协商响应前的启动帧先缓存，进程启动后按原顺序消费。
-- 普通帧永远走 v1 JSONL；`rpc_chunk` 在进入 `wireFrame` 前重组。
+- v1 始终可用；`ready`、协商请求/响应、普通事件和 host 命令全部保留 v1 JSONL。
+- `ready.supportedProtocolVersions` 包含 `2` 时发送 `negotiate_protocol`。
+- 协商成功启用 `rpc_chunk` 重组；协商失败或没有 v2 时继续 v1，不阻塞 `Spawn`。
+- 协商响应不需要阻塞启动；响应作为普通 frame 处理，失败不产生用户可见错误。
+- `rpc_chunk` 在进入 `wireFrame` 前重组；普通 v1 帧原样通过。
 - 重组结果必须是单个 JSON 对象，UTF-8，长度等于 `byteLength`。
 - chunk 序列跳号、错 id、错长度、插入普通帧、非法 base64、超 64 MiB 都是传输损坏，结束当前 harness 读取，不静默跳过。
 - 本地 core → desktop 帧上限从 64 MiB 提到 72 MiB，覆盖 workspace event 外壳。
@@ -40,8 +41,8 @@ OMP 19.1.1 的 RPC 有两层，不是两个互斥版本：
 
 ## 后果
 
-- 长输出不再受 1 MiB 限制，最大逻辑帧 64 MiB。
-- 不再支持只提供 v1 的 OMP；启动失败是明确行为。
-- `apps/core/internal/harness/omp` 增加 chunk assembler、协商和启动缓冲。
+- 长输出在支持 v2 的 OMP 上不再受 1 MiB 限制，最大逻辑帧 64 MiB。
+- v1-only 的 OMP 继续可用，只是仍然受 1 MiB 限制。
+- `apps/core/internal/harness/omp` 增加 chunk assembler 和可选协商；普通帧路径不变。
 - `apps/core/internal/transport` 的本地帧上限提高；desktop 不需要分片。
-- 现有 OMP 19.0.1 fixture 声明 `[1,2]`，测试进程必须响应协商。
+- 现有 OMP 19.0.1 fixture 声明 `[1,2]`，测试进程会协商 v2；v1-only 路径也有测试。

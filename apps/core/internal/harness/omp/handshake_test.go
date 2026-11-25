@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"strings"
 	"testing"
 	"time"
 
@@ -12,160 +11,107 @@ import (
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
-func handshakePipe(t *testing.T, ready string) (*Process, io.Writer, io.ReadCloser) {
+func handshakePipe(t *testing.T, ready string) (*Process, io.Writer, <-chan json.RawMessage) {
 	t.Helper()
 	inReader, inWriter := io.Pipe()
 	outReader, outWriter := io.Pipe()
 	process := newProcess("s-test", inReader, outWriter, nil)
+	outbound := make(chan json.RawMessage, 16)
 	t.Cleanup(func() {
 		process.start()
 		_ = process.Close(context.Background())
 		_ = inWriter.Close()
 	})
 	go func() {
-		_, _ = inWriter.Write([]byte(ready + "\n"))
-	}()
-	return process, inWriter, outReader
-}
-
-func respondNegotiate(t *testing.T, out io.Reader, in io.Writer, success bool) {
-	t.Helper()
-	reader := ndjson.NewReader(out, defaultMaxFrame)
-	raw, err := reader.ReadFrame(context.Background())
-	if err != nil {
-		return
-	}
-	var frame map[string]interface{}
-	if json.Unmarshal(raw, &frame) != nil || frame["type"] != "negotiate_protocol" {
-		return
-	}
-	response := map[string]interface{}{
-		"type":    "response",
-		"id":      frame["id"],
-		"command": "negotiate_protocol",
-		"success": success,
-	}
-	if success {
-		response["data"] = map[string]interface{}{"protocolVersion": 2}
-	}
-	payload, _ := json.Marshal(response)
-	_, _ = in.Write(append(payload, '\n'))
-}
-
-func TestHandshakeRequiresV2(t *testing.T) {
-	process, _, _ := handshakePipe(t, `{"type":"ready","protocolVersion":1,"supportedProtocolVersions":[1],"maxFrameBytes":1048576,"maxReassembledFrameBytes":67108864}`)
-	err := process.handshake(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "protocol v2") {
-		t.Fatalf("handshake error = %v, want required v2", err)
-	}
-}
-
-func TestHandshakeNegotiationFailure(t *testing.T) {
-	process, input, output := handshakePipe(t, `{"type":"ready","protocolVersion":1,"supportedProtocolVersions":[1,2],"maxFrameBytes":1048576,"maxReassembledFrameBytes":67108864}`)
-	go respondNegotiate(t, output, input, false)
-	err := process.handshake(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "rejected") {
-		t.Fatalf("handshake error = %v, want rejected negotiation", err)
-	}
-}
-
-func TestHandshakeNegotiationSuccess(t *testing.T) {
-	process, input, output := handshakePipe(t, `{"type":"ready","protocolVersion":1,"supportedProtocolVersions":[1,2],"maxFrameBytes":1048576,"maxReassembledFrameBytes":67108864}`)
-	done := make(chan error, 1)
-	go func() {
-		done <- respondNegotiateBytes(output, input, true)
-	}()
-	if err := process.handshake(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Fatal(err)
-		}
-	case <-time.After(eventTimeout):
-		t.Fatal("negotiation responder did not finish")
-	}
-}
-
-func TestHandshakeBuffersStartupFrame(t *testing.T) {
-	process, input, output := handshakePipe(t, `{"type":"ready","protocolVersion":1,"supportedProtocolVersions":[1,2],"maxFrameBytes":1048576,"maxReassembledFrameBytes":67108864}`)
-	go func() {
-		reader := ndjson.NewReader(output, defaultMaxFrame)
-		raw, err := reader.ReadFrame(context.Background())
-		if err != nil {
-			return
-		}
-		var request map[string]interface{}
-		if json.Unmarshal(raw, &request) != nil {
-			return
-		}
-		// Real OMP interleaves startup events before the negotiation response.
-		_, _ = input.Write([]byte(`{"type":"available_commands_update","commands":[{"name":"interleaved"}]}` + "\n"))
-		response := map[string]interface{}{
-			"type":    "response",
-			"id":      request["id"],
-			"command": "negotiate_protocol",
-			"success": true,
-			"data":    map[string]interface{}{"protocolVersion": 2},
-		}
-		payload, _ := json.Marshal(response)
-		_, _ = input.Write(append(payload, '\n'))
-		for range 4 {
-			if _, err := reader.ReadFrame(context.Background()); err != nil {
+		defer close(outbound)
+		reader := ndjson.NewReader(outReader, defaultMaxFrame)
+		for {
+			raw, err := reader.ReadFrame(context.Background())
+			if err != nil {
 				return
 			}
+			outbound <- raw
 		}
 	}()
-	if err := process.handshake(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	process.start()
-	events := drainUntil(t, process.Events(), func(event protocol.Event) bool {
-		return eventType(t, event) == string(protocol.EventTypeCommandsUpdated)
-	})
-	got, err := events[len(events)-1].AsEventCommandsUpdated()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(got.Commands) != 1 || got.Commands[0].Name != "interleaved" {
-		t.Fatalf("commands = %+v, want interleaved", got.Commands)
+	go func() {
+		_, _ = inWriter.Write([]byte(ready + "\n"))
+	}()
+	return process, inWriter, outbound
+}
+
+func readOutputFrame(t *testing.T, outbound <-chan json.RawMessage) map[string]interface{} {
+	t.Helper()
+	select {
+	case raw, ok := <-outbound:
+		if !ok {
+			t.Fatal("outbound stream closed")
+		}
+		var frame map[string]interface{}
+		if err := json.Unmarshal(raw, &frame); err != nil {
+			t.Fatal(err)
+		}
+		return frame
+	case <-time.After(eventTimeout):
+		t.Fatal("timed out waiting for outbound frame")
+		return nil
 	}
 }
 
-func respondNegotiateBytes(out io.Reader, in io.Writer, success bool) error {
-	reader := ndjson.NewReader(out, defaultMaxFrame)
-	raw, err := reader.ReadFrame(context.Background())
-	if err != nil {
-		return err
+func TestHandshakeWithoutV2(t *testing.T) {
+	process, _, output := handshakePipe(t, `{"type":"ready","protocolVersion":1,"supportedProtocolVersions":[1],"maxFrameBytes":1048576}`)
+	if err := process.handshake(context.Background()); err != nil {
+		t.Fatal(err)
 	}
-	var frame map[string]interface{}
-	if err := json.Unmarshal(raw, &frame); err != nil {
-		return err
-	}
-	response := map[string]interface{}{
-		"type":    "response",
-		"id":      frame["id"],
-		"command": "negotiate_protocol",
-		"success": success,
-	}
-	if success {
-		response["data"] = map[string]interface{}{"protocolVersion": 2}
-	}
-	payload, err := json.Marshal(response)
-	if err != nil {
-		return err
-	}
-	if _, err := in.Write(append(payload, '\n')); err != nil {
-		return err
-	}
-	if !success {
-		return nil
-	}
-	for range 4 {
-		if _, err := reader.ReadFrame(context.Background()); err != nil {
-			return err
+	for _, want := range []string{"get_state", "set_ask_dialog", "set_subagent_subscription", "get_available_commands"} {
+		frame := readOutputFrame(t, output)
+		if frame["type"] != want {
+			t.Fatalf("frame = %v, want %s", frame["type"], want)
 		}
 	}
-	return nil
+}
+
+func TestHandshakeNegotiatesV2WhenSupported(t *testing.T) {
+	process, _, output := handshakePipe(t, `{"type":"ready","protocolVersion":1,"supportedProtocolVersions":[1,2],"maxFrameBytes":1048576,"maxReassembledFrameBytes":67108864}`)
+	if err := process.handshake(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	first := readOutputFrame(t, output)
+	if first["type"] != "negotiate_protocol" || first["protocolVersion"] != float64(2) {
+		t.Fatalf("first frame = %v, want negotiate_protocol v2", first)
+	}
+	for _, want := range []string{"get_state", "set_ask_dialog", "set_subagent_subscription", "get_available_commands"} {
+		frame := readOutputFrame(t, output)
+		if frame["type"] != want {
+			t.Fatalf("frame = %v, want %s", frame["type"], want)
+		}
+	}
+}
+
+func TestFailedV2NegotiationKeepsV1(t *testing.T) {
+	process, input, output := handshakePipe(t, `{"type":"ready","protocolVersion":1,"supportedProtocolVersions":[1,2],"maxFrameBytes":1048576,"maxReassembledFrameBytes":67108864}`)
+	if err := process.handshake(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	// Drain the bootstrap frames so the pipe does not block.
+	for range 5 {
+		readOutputFrame(t, output)
+	}
+	process.start()
+	if _, err := input.Write([]byte(`{"type":"response","id":"protocol","command":"negotiate_protocol","success":false,"error":"v2 disabled"}` + "\n")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := input.Write([]byte(`{"type":"command_output","text":"still v1"}` + "\n")); err != nil {
+		t.Fatal(err)
+	}
+	events := drainUntil(t, process.Events(), func(event protocol.Event) bool {
+		return eventType(t, event) == string(protocol.EventTypeCommandOutput)
+	})
+	if len(events) == 0 {
+		t.Fatal("no command output event")
+	}
+	for _, event := range events {
+		if eventType(t, event) == string(protocol.EventTypeError) {
+			t.Fatalf("failed optional negotiation emitted an error: %+v", event)
+		}
+	}
 }
