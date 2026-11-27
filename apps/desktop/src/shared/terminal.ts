@@ -17,3 +17,12 @@ export interface TerminalExit {
   exitCode: number
   signal?: number
 }
+
+export interface TerminalApi {
+  create: (root: string, cols: number, rows: number) => Promise<string>
+  input: (id: string, data: string) => Promise<void>
+  resize: (id: string, cols: number, rows: number) => Promise<void>
+  close: (id: string) => Promise<void>
+  onData: (listener: (event: TerminalData) => void) => () => void
+  onExit: (listener: (event: TerminalExit) => void) => () => void
+}

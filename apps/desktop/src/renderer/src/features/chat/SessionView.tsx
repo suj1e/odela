@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Loader2, Paperclip, Square, Wrench } from 'lucide-react'
 import type {
   WorkspaceEvent,
@@ -10,14 +10,6 @@ import type {
 } from '@shared/protocol'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import {
   InputGroup,
@@ -37,6 +29,7 @@ import {
   MessageScrollerViewport
 } from '@/components/ui/message-scroller'
 import { Skeleton } from '@/components/ui/skeleton'
+import { UiRequestDialog } from './UiRequestDialog'
 import {
   applyEvent,
   displayMessages,
@@ -50,6 +43,8 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
   const [loading, setLoading] = useState(true)
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
+  const [slashIndex, setSlashIndex] = useState(0)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -96,6 +91,20 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
 
   const messages = displayMessages(state)
   const request = state.uiRequests[0]
+  const slashQuery =
+    draft.startsWith('/') && !draft.includes(' ') ? draft.slice(1).toLowerCase() : null
+  const slashCommands =
+    slashQuery === null
+      ? []
+      : state.commands
+          .filter((command) => command.name.toLowerCase().includes(slashQuery))
+          .slice(0, 8)
+
+  function chooseCommand(name: string): void {
+    setDraft(`/${name} `)
+    setSlashIndex(0)
+    textareaRef.current?.focus()
+  }
 
   async function send(): Promise<void> {
     const text = draft.trim()
@@ -155,6 +164,28 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
         </div>
       ) : null}
 
+      {state.snapshot?.state ? (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-8 py-2 text-[11px] text-muted-foreground">
+          {state.snapshot.state.model ? <span>{state.snapshot.state.model}</span> : null}
+          {state.snapshot.state.thinkingLevel ? (
+            <span>thinking: {state.snapshot.state.thinkingLevel}</span>
+          ) : null}
+          {state.snapshot.state.contextUsage ? (
+            <span>
+              context: {Math.round(state.snapshot.state.contextUsage.percent)}%
+            </span>
+          ) : null}
+          {state.snapshot.state.todoPhases?.length ? (
+            <span>todos: {state.snapshot.state.todoPhases.length}</span>
+          ) : null}
+          {state.snapshot.state.queuedMessages ? (
+            <span>
+              queued: {Object.values(state.snapshot.state.queuedMessages).flat().length}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
       {loading ? (
         <div className="mx-8 mt-6 grid gap-3">
           <Skeleton className="h-4 w-40" />
@@ -191,13 +222,60 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
       )}
 
       <div className="shrink-0 px-8 pb-6">
+        {slashCommands.length ? (
+          <div className="mb-2 overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-lg">
+            {slashCommands.map((command, index) => (
+              <button
+                key={command.name}
+                type="button"
+                className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted data-[active=true]:bg-muted"
+                data-active={index === slashIndex}
+                onMouseEnter={() => setSlashIndex(index)}
+                onClick={() => chooseCommand(command.name)}
+              >
+                <span className="font-mono text-foreground">/{command.name}</span>
+                <span className="min-w-0 truncate text-muted-foreground">
+                  {command.description || command.inputHint || ''}
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : null}
         <InputGroup className="min-h-24 items-end rounded-xl bg-card p-2">
           <InputGroupTextarea
+            ref={textareaRef}
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => {
+              setDraft(event.target.value)
+              setSlashIndex(0)
+            }}
             placeholder="给 agent 发消息…"
             className="min-h-16 text-sm"
             onKeyDown={(event) => {
+              if (slashCommands.length) {
+                if (event.key === 'ArrowDown') {
+                  event.preventDefault()
+                  setSlashIndex((index) => (index + 1) % slashCommands.length)
+                  return
+                }
+                if (event.key === 'ArrowUp') {
+                  event.preventDefault()
+                  setSlashIndex(
+                    (index) => (index - 1 + slashCommands.length) % slashCommands.length
+                  )
+                  return
+                }
+                if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey) {
+                  event.preventDefault()
+                  chooseCommand(slashCommands[slashIndex]?.name ?? '')
+                  return
+                }
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  setDraft('')
+                  return
+                }
+              }
               if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault()
                 void send()
@@ -279,6 +357,9 @@ function MessageBody({
 }
 
 function ToolCard({ tool }: { tool: WorkspaceTool }): React.JSX.Element {
+  const diff = toolDiff(tool)
+  const media = toolMedia(tool)
+
   return (
     <div className="my-1 w-full max-w-2xl rounded-lg border border-border bg-card/60 p-2.5 text-xs">
       <div className="flex items-center gap-2">
@@ -294,87 +375,42 @@ function ToolCard({ tool }: { tool: WorkspaceTool }): React.JSX.Element {
           {preview(tool.input)}
         </pre>
       ) : null}
+      {diff ? (
+        <pre className="mt-2 max-h-48 overflow-auto rounded bg-muted/40 p-2 text-[11px] text-muted-foreground">
+          {diff}
+        </pre>
+      ) : null}
+      {media ? (
+        <img
+          src={media}
+          alt=""
+          className="mt-2 max-h-64 rounded border border-border object-contain"
+          referrerPolicy="no-referrer"
+        />
+      ) : null}
     </div>
   )
+}
+
+function toolDiff(tool: WorkspaceTool): string | null {
+  const result = tool.result
+  if (!result || typeof result !== 'object') return null
+  for (const key of ['diff', 'patch', 'unifiedDiff']) {
+    const value = result[key]
+    if (typeof value === 'string' && value.trim()) return value
+  }
+  return null
+}
+
+function toolMedia(tool: WorkspaceTool): string | null {
+  const result = tool.result
+  if (!result || typeof result !== 'object') return null
+  const url = result.url
+  if (typeof url === 'string' && /^https?:\/\//.test(url)) return url
+  return null
 }
 
 function preview(value: unknown): string {
   const text = JSON.stringify(value, null, 2)
   return text.length > 1200 ? `${text.slice(0, 1200)}\n…` : text
-}
-
-function UiRequestDialog({
-  request,
-  onAnswer,
-  onCancel
-}: {
-  request: WorkspaceUiRequest
-  onAnswer: (value: WorkspaceUiAnswer) => void
-  onCancel: () => void
-}): React.JSX.Element {
-  const [value, setValue] = useState(request.defaultValue ?? '')
-
-  return (
-    <Dialog open>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>{request.title}</DialogTitle>
-          {request.message ? <DialogDescription>{request.message}</DialogDescription> : null}
-        </DialogHeader>
-
-        {request.method === 'confirm' ? (
-          <DialogFooter>
-            <Button variant="outline" onClick={() => onAnswer({ confirmed: false })}>
-              拒绝
-            </Button>
-            <Button onClick={() => onAnswer({ confirmed: true })}>允许</Button>
-          </DialogFooter>
-        ) : request.method === 'select' ? (
-          <div className="grid gap-1.5">
-            {request.options?.map((option) => (
-              <Button
-                key={option.value}
-                variant="outline"
-                className="h-auto justify-start px-3 py-2 text-left"
-                onClick={() => onAnswer({ value: option.value })}
-              >
-                <span className="grid gap-0.5">
-                  <span>{option.label}</span>
-                  {option.description ? (
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {option.description}
-                    </span>
-                  ) : null}
-                </span>
-              </Button>
-            ))}
-            <Button variant="ghost" onClick={onCancel}>
-              取消
-            </Button>
-          </div>
-        ) : request.method === 'input' ? (
-          <div className="grid gap-2">
-            <Input
-              value={value}
-              type={request.secret ? 'password' : 'text'}
-              onChange={(event) => setValue(event.target.value)}
-              autoFocus
-            />
-            <DialogFooter>
-              <Button variant="outline" onClick={onCancel}>
-                取消
-              </Button>
-              <Button onClick={() => onAnswer({ value })}>提交</Button>
-            </DialogFooter>
-          </div>
-        ) : (
-          <DialogFooter>
-            <Button variant="outline" onClick={onCancel}>
-              取消
-            </Button>
-          </DialogFooter>
-        )}
-      </DialogContent>
-    </Dialog>
-  )
 }

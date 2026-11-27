@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   Command,
   Folder,
+  GitCompare,
   Globe2,
   MessageSquare,
   PanelRight,
@@ -19,8 +20,10 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { BrowserPane } from '@/features/browser/BrowserPane'
 import { SessionView } from '@/features/chat/SessionView'
 import { FilesPane } from '@/features/files/FilesPane'
+import { ChangesPane } from '@/features/files/ChangesPane'
 import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingDialog'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
+import { SpacesList } from '@/features/spaces/SpacesList'
 import { TerminalPane } from '@/features/terminal/TerminalPane'
 
 const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
@@ -37,7 +40,9 @@ export function App(): React.JSX.Element {
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [activeSession, setActiveSession] = useState<SessionSummary | null>(null)
   const [rightOpen, setRightOpen] = useState(true)
-  const [rightTab, setRightTab] = useState<'browser' | 'files' | 'terminal'>('browser')
+  const [rightTab, setRightTab] = useState<'browser' | 'files' | 'changes' | 'terminal'>(
+    'browser'
+  )
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
 
@@ -70,6 +75,22 @@ export function App(): React.JSX.Element {
       cancelled = true
     }
   }, [status.core])
+
+  useEffect(() => {
+    const offOpen = window.odela.pane.onOpen((event) => {
+      if (event.pane === 'chat') return
+      setRightOpen(true)
+      setRightTab(event.pane)
+    })
+    const offClose = window.odela.pane.onClose((event) => {
+      if (event.pane === 'chat') return
+      setRightOpen(false)
+    })
+    return () => {
+      offOpen()
+      offClose()
+    }
+  }, [])
 
   return (
     <TooltipProvider>
@@ -115,13 +136,21 @@ export function App(): React.JSX.Element {
             ))}
           </nav>
 
-          <div className="mt-5 flex items-center justify-between px-4 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+            <SpacesList
+              sessions={sessions}
+              selectedSessionId={activeSession?.id ?? null}
+              onSelectSession={(_space, session) => setActiveSession(session)}
+            />
+          </div>
+
+          <div className="mt-2 flex items-center justify-between px-4 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
             <span>Sessions</span>
             <Badge variant="outline" className="text-[10px]">
               {sessions.length}
             </Badge>
           </div>
-          <div className="mt-1 min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+          <div className="mt-1 max-h-48 overflow-y-auto px-2 pb-2">
             {sessions
               .slice()
               .reverse()
@@ -212,6 +241,7 @@ export function App(): React.JSX.Element {
               {[
                 { id: 'browser' as const, label: 'Browser', icon: Globe2 },
                 { id: 'files' as const, label: 'Files', icon: Folder },
+                { id: 'changes' as const, label: 'Changes', icon: GitCompare },
                 { id: 'terminal' as const, label: 'Terminal', icon: TerminalSquare }
               ].map(({ id, label, icon: Icon }) => (
                 <Button
@@ -235,6 +265,9 @@ export function App(): React.JSX.Element {
               </div>
               <div className={rightTab === 'files' ? 'h-full' : 'hidden'}>
                 <FilesPane root={activeSession?.cwd ?? ''} />
+              </div>
+              <div className={rightTab === 'changes' ? 'h-full' : 'hidden'}>
+                <ChangesPane root={activeSession?.cwd ?? ''} />
               </div>
               <div className={rightTab === 'terminal' ? 'h-full' : 'hidden'}>
                 <TerminalPane root={activeSession?.cwd ?? ''} active={rightTab === 'terminal'} />

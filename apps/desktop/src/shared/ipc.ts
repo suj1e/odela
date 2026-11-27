@@ -1,6 +1,8 @@
-import type { BrowserBounds, BrowserTab } from './browser'
-import type { FileContent, FileEntry } from './files'
-import type { TerminalData, TerminalExit } from './terminal'
+import type { BrowserApi } from './browser'
+import type { FilesApi } from './files'
+import type { PaneApi } from './pane'
+import type { SpacesApi } from './spaces'
+import type { TerminalApi } from './terminal'
 import type { WorkspaceEvent, WorkspaceSession, WorkspaceSnapshot, WorkspaceUiAnswer } from './protocol'
 
 export type CoreStatus = 'connecting' | 'connected' | 'unavailable'
@@ -47,29 +49,9 @@ export interface OmpApi {
     ) => Promise<void>
     onEvent: (listener: (event: CoreEvent) => void) => () => void
   }
-  browser: {
-    create: (url?: string) => Promise<BrowserTab[]>
-    close: (id: string) => Promise<BrowserTab[]>
-    select: (id: string) => Promise<BrowserTab[]>
-    setBounds: (bounds: BrowserBounds) => Promise<void>
-    setVisible: (visible: boolean) => Promise<void>
-    navigate: (id: string, url: string) => Promise<void>
-    back: (id: string) => Promise<void>
-    forward: (id: string) => Promise<void>
-    reload: (id: string) => Promise<void>
-    onUpdated: (listener: (tabs: BrowserTab[]) => void) => () => void
-  }
-  files: {
-    list: (root: string, path: string) => Promise<FileEntry[]>
-    read: (root: string, path: string) => Promise<FileContent>
-    write: (root: string, path: string, content: string) => Promise<void>
-  }
-  terminal: {
-    create: (root: string, cols: number, rows: number) => Promise<string>
-    input: (id: string, data: string) => Promise<void>
-    resize: (id: string, cols: number, rows: number) => Promise<void>
-    close: (id: string) => Promise<void>
-    onData: (listener: (event: TerminalData) => void) => () => void
-    onExit: (listener: (event: TerminalExit) => void) => () => void
-  }
+  browser: BrowserApi
+  files: FilesApi
+  terminal: TerminalApi
+  pane: PaneApi
+  spaces: SpacesApi
 }

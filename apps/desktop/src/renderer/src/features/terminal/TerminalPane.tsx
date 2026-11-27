@@ -1,7 +1,20 @@
-import { useEffect, useRef } from 'react'
-import { FitAddon } from '@xterm/addon-fit'
-import { Terminal as XTerm } from '@xterm/xterm'
-import '@xterm/xterm/css/xterm.css'
+import { useEffect, useState } from 'react'
+import { Plus, TerminalSquare, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { TerminalTab } from './TerminalTab'
+
+interface Tab {
+  key: string
+  title: string
+}
+
+let nextTab = 1
+
+function newTab(): Tab {
+  const tab = { key: crypto.randomUUID(), title: `Terminal ${nextTab}` }
+  nextTab += 1
+  return tab
+}
 
 export function TerminalPane({
   root,
@@ -10,97 +23,77 @@ export function TerminalPane({
   root: string
   active: boolean
 }): React.JSX.Element {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const termRef = useRef<XTerm | null>(null)
-  const fitRef = useRef<FitAddon | null>(null)
-  const idRef = useRef<string | null>(null)
+  const [tabs, setTabs] = useState<Tab[]>(() => [newTab()])
+  const [activeKey, setActiveKey] = useState(() => tabs[0]?.key ?? '')
 
   useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-
-    const term = new XTerm({
-      cursorBlink: true,
-      fontSize: 12,
-      fontFamily:
-        'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-      theme: {
-        background: '#0d0d0f',
-        foreground: '#f2efe8',
-        cursor: '#f2efe8',
-        selectionBackground: '#3a3a40'
-      }
-    })
-    const fit = new FitAddon()
-    term.loadAddon(fit)
-    term.open(container)
-    termRef.current = term
-    fitRef.current = fit
-
-    const dataDisposable = term.onData((data) => {
-      if (idRef.current) void window.odela.terminal.input(idRef.current, data)
-    })
-    const offData = window.odela.terminal.onData((event) => {
-      if (event.id === idRef.current) term.write(event.data)
-    })
-    const offExit = window.odela.terminal.onExit((event) => {
-      if (event.id === idRef.current) {
-        idRef.current = null
-        term.write(`\r\n[process exited ${event.exitCode}]\r\n`)
-      }
-    })
-
-    const resize = (): void => {
-      if (!container.offsetWidth || !container.offsetHeight) return
-      fit.fit()
-      if (idRef.current) {
-        void window.odela.terminal.resize(idRef.current, term.cols, term.rows)
-      }
-    }
-    const observer = new ResizeObserver(resize)
-    observer.observe(container)
-
-    void window.odela.terminal
-      .create(root, term.cols || 80, term.rows || 24)
-      .then((id) => {
-        idRef.current = id
-        resize()
-        if (active) term.focus()
-      })
-      .catch((error: unknown) => {
-        term.write(`\r\n[terminal unavailable: ${String(error)}]\r\n`)
-      })
-
-    return () => {
-      observer.disconnect()
-      dataDisposable.dispose()
-      offData()
-      offExit()
-      if (idRef.current) void window.odela.terminal.close(idRef.current)
-      idRef.current = null
-      term.dispose()
-      termRef.current = null
-      fitRef.current = null
-    }
+    const first = newTab()
+    setTabs([first])
+    setActiveKey(first.key)
   }, [root])
 
-  useEffect(() => {
-    if (!active) return
-    const container = containerRef.current
-    const term = termRef.current
-    const fit = fitRef.current
-    if (!container || !term || !fit) return
-    if (!container.offsetWidth || !container.offsetHeight) return
-    fit.fit()
-    if (idRef.current) {
-      void window.odela.terminal.resize(idRef.current, term.cols, term.rows)
-    }
-    term.focus()
-  }, [active])
+  function add(): void {
+    const tab = newTab()
+    setTabs((current) => [...current, tab])
+    setActiveKey(tab.key)
+  }
+
+  function close(key: string): void {
+    setTabs((current) => {
+      const next = current.filter((tab) => tab.key !== key)
+      if (next.length === 0) {
+        const fallback = newTab()
+        setActiveKey(fallback.key)
+        return [fallback]
+      }
+      if (activeKey === key) setActiveKey(next.at(-1)?.key ?? '')
+      return next
+    })
+  }
 
   return (
-    <div className="h-full min-h-0 bg-[#0d0d0f] p-2">
-      <div ref={containerRef} className="h-full w-full" />
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-8 shrink-0 items-center gap-1 border-b border-border px-2">
+        {tabs.map((tab) => (
+          <div
+            key={tab.key}
+            className="group flex h-6 max-w-40 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground data-[active=true]:bg-muted data-[active=true]:text-foreground"
+            data-active={tab.key === activeKey}
+          >
+            <TerminalSquare className="size-3 shrink-0" />
+            <button
+              type="button"
+              className="min-w-0 flex-1 truncate text-left"
+              onClick={() => setActiveKey(tab.key)}
+            >
+              {tab.title}
+            </button>
+            <button
+              type="button"
+              className="opacity-0 group-hover:opacity-100"
+              aria-label="关闭终端"
+              onClick={() => close(tab.key)}
+            >
+              <X className="size-3" />
+            </button>
+          </div>
+        ))}
+        <Button variant="ghost" size="icon-sm" aria-label="新建终端" onClick={add}>
+          <Plus className="size-3.5" />
+        </Button>
+      </div>
+
+      <div className="relative min-h-0 flex-1">
+        {tabs.map((tab) => (
+          <div
+            key={tab.key}
+            className={tab.key === activeKey ? 'h-full' : 'hidden'}
+            aria-hidden={tab.key !== activeKey}
+          >
+            <TerminalTab root={root} active={active && tab.key === activeKey} />
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

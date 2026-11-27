@@ -1,6 +1,25 @@
-import { readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import type { FileContent, FileEntry } from '../../shared/files'
+import {
+  lstat,
+  mkdir,
+  readFile,
+  readdir,
+  realpath,
+  rename,
+  rmdir,
+  stat,
+  unlink,
+  writeFile
+} from 'node:fs/promises'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import type {
+  FileContent,
+  FileEntry,
+  FileMetadata,
+  GitDiff,
+  GitDiffRequest,
+  GitStatus
+} from '../../shared/files'
+import { readGitDiff, readGitStatus } from './git'
 
 const MAX_READ_BYTES = 2 * 1024 * 1024
 const MAX_WRITE_BYTES = 5 * 1024 * 1024
@@ -17,7 +36,7 @@ export class FilesService {
   #roots = new Set<string>()
 
   setRoots(roots: string[]): void {
-    this.#roots = new Set(roots.map((root) => resolve(root)))
+    this.#roots = new Set(roots.filter(Boolean).map((root) => resolve(root)))
   }
 
   async list(root: string, path: string): Promise<FileEntry[]> {
@@ -25,20 +44,36 @@ export class FilesService {
     const target = await this.#safePath(base, path)
 
     const entries = await readdir(target, { withFileTypes: true })
-    return entries
-      .filter((entry) => !HIDDEN[entry.name])
-      .map((entry) => {
+    const visible = entries.filter((entry) => !HIDDEN[entry.name])
+    const mapped = await Promise.all(
+      visible.map(async (entry): Promise<FileEntry> => {
         const child = join(target, entry.name)
+        const relativePath = this.#relativePath(base, child)
+        let type: 'file' | 'directory' = entry.isDirectory() ? 'directory' : 'file'
+        let size: number | undefined
+        let modifiedAt: number | undefined
+        try {
+          const info = await stat(child)
+          type = info.isDirectory() ? 'directory' : 'file'
+          size = info.isFile() ? info.size : undefined
+          modifiedAt = info.mtimeMs
+        } catch {
+          // Broken symlinks and races: show the entry without metadata.
+        }
         return {
           name: entry.name,
-          path: relative(base, child).split(sep).join('/'),
-          type: entry.isDirectory() ? 'directory' : 'file'
-        } satisfies FileEntry
+          path: relativePath,
+          type,
+          ...(size === undefined ? {} : { size }),
+          ...(modifiedAt === undefined ? {} : { modifiedAt })
+        }
       })
-      .sort((a, b) => {
-        if (a.type !== b.type) return a.type === 'directory' ? -1 : 1
-        return a.name.localeCompare(b.name)
-      })
+    )
+
+    return mapped.sort((left, right) => {
+      if (left.type !== right.type) return left.type === 'directory' ? -1 : 1
+      return left.name.localeCompare(right.name)
+    })
   }
 
   async read(root: string, path: string): Promise<FileContent> {
@@ -61,25 +96,158 @@ export class FilesService {
     await writeFile(target, content, 'utf8')
   }
 
+  async metadata(root: string, path: string): Promise<FileMetadata> {
+    const base = await this.#allowedRoot(root)
+    const lexical = this.#resolvePath(base, path)
+    const target = lexical === base ? base : await this.#entryPath(base, path)
+    const info = await lstat(target)
+
+    return {
+      path: this.#relativePath(base, target) || '.',
+      name: basename(target) || basename(base),
+      type: info.isSymbolicLink() ? 'symlink' : info.isDirectory() ? 'directory' : 'file',
+      size: info.size,
+      modifiedAt: info.mtimeMs,
+      createdAt: info.birthtimeMs
+    }
+  }
+
+  async createFile(root: string, path: string): Promise<void> {
+    const base = await this.#allowedRoot(root)
+    const target = await this.#safePath(base, path, true)
+    await writeFile(target, '', { encoding: 'utf8', flag: 'wx' })
+  }
+
+  async createDirectory(root: string, path: string): Promise<void> {
+    const base = await this.#allowedRoot(root)
+    const target = await this.#safePath(base, path, true)
+    await mkdir(target)
+  }
+
+  async rename(root: string, from: string, to: string): Promise<void> {
+    const base = await this.#allowedRoot(root)
+    const source = await this.#entryPath(base, from)
+    const target = await this.#safePath(base, to, true)
+
+    const existing = await lstat(target).catch(() => null)
+    if (existing) throw new Error('destination already exists')
+
+    await rename(source, target)
+  }
+
+  async remove(root: string, path: string): Promise<void> {
+    const base = await this.#allowedRoot(root)
+    const target = await this.#entryPath(base, path)
+    const info = await lstat(target)
+    if (info.isDirectory()) await rmdir(target)
+    else await unlink(target)
+  }
+
+  async gitStatus(root: string): Promise<GitStatus> {
+    const base = await this.#allowedRoot(root)
+    return readGitStatus(base)
+  }
+
+  async gitDiff(root: string, request: GitDiffRequest = {}): Promise<GitDiff> {
+    const base = await this.#allowedRoot(root)
+    let path: string | undefined
+
+    if (request.path) {
+      // Untracked diffs read the file, so it must exist. Tracked diffs must
+      // accept deleted paths, but still reject symlink escapes.
+      const target = await this.#safePath(base, request.path, request.untracked !== true)
+      path = this.#relativePath(base, target) || undefined
+    }
+
+    return readGitDiff(base, { ...request, path })
+  }
+
   async #allowedRoot(root: string): Promise<string> {
     if (!this.#roots.has(resolve(root))) throw new Error('workspace is not allowed')
     return realpath(root)
   }
 
-  async #safePath(base: string, path: string, allowMissing = false): Promise<string> {
+  /** Lexical containment check. Does not follow symlinks. */
+  #resolvePath(base: string, path: string): string {
+    if (path.includes('\0')) throw new Error('invalid path')
     const target = resolve(base, path)
-    const check = allowMissing ? dirname(target) : target
+    const rel = relative(base, target)
+    if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+      throw new Error('path escapes workspace')
+    }
+    return target
+  }
 
-    let real: string
+  /** Resolve `path` inside `base`, rejecting `..` and symlink escapes. */
+  async #safePath(base: string, path: string, allowMissing = false): Promise<string> {
+    const lexical = this.#resolvePath(base, path)
+
+    let real: string | null = null
     try {
-      real = await realpath(check)
+      real = await realpath(lexical)
     } catch {
-      throw new Error('path does not exist')
+      // A dangling symlink still "exists"; writing through it could create a
+      // file outside the workspace, so only genuinely missing paths may pass.
+      const link = await lstat(lexical).catch(() => null)
+      if (link && !allowMissing) throw new Error('path does not exist')
+      if (link) throw new Error('path is not accessible')
     }
 
-    const rel = relative(base, real)
-    if (rel.startsWith('..') || isAbsolute(rel)) throw new Error('path escapes workspace')
-    if (allowMissing) return join(real, target.slice(check.length + 1))
-    return real
+    if (real !== null) {
+      if (!this.#contains(base, real)) throw new Error('path escapes workspace')
+      return real
+    }
+
+    if (!allowMissing) throw new Error('path does not exist')
+
+    // The immediate parent may also be gone (deleted directories). Verify the
+    // nearest existing ancestor instead of giving up, so symlinked parents
+    // still cannot smuggle the path outside the workspace.
+    let ancestor = dirname(lexical)
+    let ancestorReal: string | null = null
+    while (ancestorReal === null) {
+      ancestorReal = await realpath(ancestor).catch(() => null)
+      if (ancestorReal !== null) break
+      const parent = dirname(ancestor)
+      if (parent === ancestor) throw new Error('path does not exist')
+      ancestor = parent
+    }
+    if (!this.#contains(base, ancestorReal)) throw new Error('path escapes workspace')
+    return join(ancestorReal, relative(ancestor, lexical))
+  }
+
+  /**
+   * Resolve an existing entry for rename/remove. Returns the path of the entry
+   * itself (the symlink, not its target) after validating that both the entry
+   * and its parent stay inside the workspace.
+   */
+  async #entryPath(base: string, path: string): Promise<string> {
+    const lexical = this.#resolvePath(base, path)
+    if (lexical === base) throw new Error('cannot modify the workspace root')
+
+    const parent = await realpath(dirname(lexical)).catch(() => null)
+    if (!parent) throw new Error('path does not exist')
+    if (!this.#contains(base, parent)) throw new Error('path escapes workspace')
+
+    const info = await lstat(lexical).catch(() => null)
+    if (!info) throw new Error('path does not exist')
+    if (info.isSymbolicLink()) {
+      const target = await realpath(lexical).catch(() => null)
+      // A dangling link is only ever unlinked/renamed, so the parent check above
+      // is enough. A live link must also point inside the workspace.
+      if (target && !this.#contains(base, target)) throw new Error('path escapes workspace')
+    } else if (!this.#contains(base, await realpath(lexical))) {
+      throw new Error('path escapes workspace')
+    }
+
+    return join(parent, basename(lexical))
+  }
+
+  #contains(base: string, target: string): boolean {
+    return target === base || target.startsWith(`${base}${sep}`)
+  }
+
+  #relativePath(base: string, target: string): string {
+    return relative(base, target).split(sep).join('/')
   }
 }

@@ -1,95 +1,170 @@
-import { useEffect, useMemo, useState } from 'react'
-import CodeMirror from '@uiw/react-codemirror'
-import type { Extension } from '@codemirror/state'
-import { javascript } from '@codemirror/lang-javascript'
-import { json } from '@codemirror/lang-json'
-import { markdown } from '@codemirror/lang-markdown'
-import { python } from '@codemirror/lang-python'
-import { ChevronLeft, FileText, Folder, RefreshCw, Save } from 'lucide-react'
-import type { FileEntry } from '@shared/files'
-import { Button } from '@/components/ui/button'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronRight, FileText, Folder, RefreshCw, Save } from 'lucide-react'
+import type { FileMetadata, GitStatus } from '@shared/files'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { FileEditor } from './FileEditor'
+import { FileTree, type RevealTarget } from './FileTree'
 
-function languageFor(path: string): Extension | null {
-  const extension = path.split('.').pop()?.toLowerCase()
-  if (!extension) return null
-  if (['js', 'jsx', 'ts', 'tsx'].includes(extension)) {
-    return javascript({ typescript: extension.startsWith('ts'), jsx: extension.endsWith('x') })
-  }
-  if (extension === 'json') return json()
-  if (['md', 'mdx'].includes(extension)) return markdown()
-  if (['py', 'pyi'].includes(extension)) return python()
-  return null
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback
+}
+
+function directoryOf(path: string): string {
+  return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : ''
 }
 
 export function FilesPane({ root }: { root: string }): React.JSX.Element {
-  const [dir, setDir] = useState('')
-  const [entries, setEntries] = useState<FileEntry[]>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [content, setContent] = useState('')
   const [saved, setSaved] = useState('')
+  const [focusDir, setFocusDir] = useState('')
+  const [reveal, setReveal] = useState<RevealTarget | null>(null)
+  const [refreshToken, setRefreshToken] = useState(0)
+  const [status, setStatus] = useState<GitStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [opening, setOpening] = useState(false)
+  const [meta, setMeta] = useState<FileMetadata | null>(null)
+  const openRequest = useRef(0)
+  const [discardOpen, setDiscardOpen] = useState(false)
+  const pendingAction = useRef<(() => void) | null>(null)
 
-  const extensions = useMemo(() => {
-    const language = selected ? languageFor(selected) : null
-    return language ? [language] : []
-  }, [selected])
+  const dirty = content !== saved
+  const statusByPath = useMemo(
+    () =>
+      new Map((status?.isRepo ? status.files : []).map((file) => [file.path, file] as const)),
+    [status]
+  )
+  const selectedStatus = selected ? statusByPath.get(selected) : undefined
 
   useEffect(() => {
-    setDir('')
-    setEntries([])
+    openRequest.current += 1
     setSelected(null)
     setContent('')
     setSaved('')
+    setFocusDir('')
+    setReveal(null)
     setError(null)
-    if (!root) return
-    void load('')
+    setMeta(null)
+    setOpening(false)
   }, [root])
 
-  async function load(path: string): Promise<void> {
-    if (!root) return
-    setLoading(true)
-    setError(null)
-    try {
-      setEntries(await window.odela.files.list(root, path))
-      setDir(path)
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'cannot list files')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function open(entry: FileEntry): Promise<void> {
-    if (entry.type === 'directory') {
-      await load(entry.path)
+  useEffect(() => {
+    if (!root) {
+      setStatus(null)
       return
     }
+    let cancelled = false
+    window.odela.files
+      .gitStatus(root)
+      .then((next) => {
+        if (!cancelled) setStatus(next)
+      })
+      .catch(() => {
+        if (!cancelled) setStatus(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [root, refreshToken])
+
+  function guard(action: () => void): void {
+    if (content === saved) {
+      action()
+      return
+    }
+    pendingAction.current = action
+    setDiscardOpen(true)
+  }
+
+  function cancelDiscard(): void {
+    pendingAction.current = null
+    setDiscardOpen(false)
+  }
+
+  function discardAndContinue(): void {
+    const action = pendingAction.current
+    pendingAction.current = null
+    setDiscardOpen(false)
+    action?.()
+  }
+
+  async function openNow(path: string): Promise<void> {
+    const request = openRequest.current + 1
+    openRequest.current = request
+    setOpening(true)
     try {
-      const file = await window.odela.files.read(root, entry.path)
+      const file = await window.odela.files.read(root, path)
+      const info = await window.odela.files.metadata(root, file.path).catch(() => null)
+      if (request !== openRequest.current) return
       setSelected(file.path)
       setContent(file.content)
       setSaved(file.content)
+      setMeta(info)
+      setFocusDir(directoryOf(path))
       setError(null)
     } catch (openError) {
-      setError(openError instanceof Error ? openError.message : 'cannot open file')
+      if (request === openRequest.current) setError(errorMessage(openError, '无法打开文件'))
+    } finally {
+      if (request === openRequest.current) setOpening(false)
     }
   }
 
+  function open(path: string): void {
+    if (path === selected) return
+    guard(() => void openNow(path))
+  }
+
   async function save(): Promise<void> {
-    if (!selected) return
+    if (!selected || !dirty) return
     try {
       await window.odela.files.write(root, selected, content)
       setSaved(content)
       setError(null)
+      setMeta(await window.odela.files.metadata(root, selected).catch(() => null))
+      setRefreshToken((token) => token + 1)
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'cannot save file')
+      setError(errorMessage(saveError, '无法保存文件'))
     }
   }
 
-  const dirty = content !== saved
-  const parent = dir.split('/').slice(0, -1).join('/')
+  async function refreshNow(): Promise<void> {
+    setRefreshToken((token) => token + 1)
+    if (!selected) return
+    try {
+      const file = await window.odela.files.read(root, selected)
+      setContent(file.content)
+      setSaved(file.content)
+      setError(null)
+    } catch (refreshError) {
+      setSelected(null)
+      setContent('')
+      setSaved('')
+      setError(errorMessage(refreshError, '无法刷新文件'))
+    }
+  }
+
+  function requestRefresh(): void {
+    guard(() => void refreshNow())
+  }
+
+  function navigate(path: string): void {
+    setFocusDir(path)
+    setReveal((current) => ({ path, token: (current?.token ?? 0) + 1 }))
+  }
+
+  const breadcrumbPath = selected ?? focusDir
+  const segments = breadcrumbPath ? breadcrumbPath.split('/') : []
+  const rootName = root.split('/').filter(Boolean).pop() ?? root
+  const rootBadge = status?.isRepo ? status.files.length : 0
 
   if (!root) {
     return (
@@ -100,24 +175,65 @@ export function FilesPane({ root }: { root: string }): React.JSX.Element {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div
+      className="flex h-full min-h-0 flex-col"
+      onKeyDown={(event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+          event.preventDefault()
+          void save()
+        }
+      }}
+    >
       <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border px-2">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="上级目录"
-          disabled={!dir}
-          onClick={() => void load(parent)}
-        >
-          <ChevronLeft className="size-3.5" />
-        </Button>
-        <Button variant="ghost" size="icon-sm" aria-label="刷新" onClick={() => void load(dir)}>
+        <nav className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto text-xs text-muted-foreground">
+          <button
+            type="button"
+            className="flex shrink-0 items-center gap-1 rounded px-1 py-0.5 hover:bg-muted hover:text-foreground"
+            onClick={() => navigate('')}
+          >
+            <Folder className="size-3.5" />
+            <span className="max-w-32 truncate">{rootName}</span>
+          </button>
+          {segments.map((segment, index) => {
+            const path = segments.slice(0, index + 1).join('/')
+            const last = index === segments.length - 1
+            if (last && selected) {
+              return (
+                <span key={path} className="flex shrink-0 items-center gap-0.5">
+                  <ChevronRight className="size-3 shrink-0" />
+                  <FileText className="size-3.5 shrink-0" />
+                  <span className="max-w-48 truncate text-foreground">{segment}</span>
+                </span>
+              )
+            }
+            return (
+              <span key={path} className="flex shrink-0 items-center gap-0.5">
+                <ChevronRight className="size-3 shrink-0" />
+                <button
+                  type="button"
+                  className="max-w-48 truncate rounded px-1 py-0.5 hover:bg-muted hover:text-foreground"
+                  onClick={() => navigate(path)}
+                >
+                  {segment}
+                </button>
+              </span>
+            )
+          })}
+        </nav>
+        {rootBadge > 0 ? (
+          <Badge variant="secondary" className="shrink-0 text-[10px]">
+            {rootBadge} 变更
+          </Badge>
+        ) : null}
+        <Button variant="ghost" size="icon-sm" aria-label="刷新" onClick={requestRefresh}>
           <RefreshCw className="size-3.5" />
         </Button>
-        <span className="min-w-0 flex-1 truncate px-1 text-xs text-muted-foreground">
-          {dir || root}
-        </span>
-        <Button size="sm" className="h-7 gap-1.5 px-2 text-xs" disabled={!dirty} onClick={() => void save()}>
+        <Button
+          size="sm"
+          className="h-7 gap-1.5 px-2 text-xs"
+          disabled={!dirty}
+          onClick={() => void save()}
+        >
           <Save className="size-3.5" />
           保存
         </Button>
@@ -129,58 +245,56 @@ export function FilesPane({ root }: { root: string }): React.JSX.Element {
         </div>
       ) : null}
 
-      <div className="max-h-44 shrink-0 overflow-y-auto border-b border-border p-1">
-        {entries.map((entry) => (
-          <button
-            key={entry.path}
-            type="button"
-            className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-            onClick={() => void open(entry)}
-          >
-            {entry.type === 'directory' ? (
-              <Folder className="size-3.5 shrink-0" />
-            ) : (
-              <FileText className="size-3.5 shrink-0" />
-            )}
-            <span className="truncate">{entry.name}</span>
-          </button>
-        ))}
-        {entries.length === 0 && !loading ? (
-          <p className="px-2 py-2 text-xs text-muted-foreground">空目录</p>
-        ) : null}
+      <div className="flex min-h-0 flex-1">
+        <div className="w-60 shrink-0 overflow-y-auto border-r border-border">
+          <FileTree
+            root={root}
+            selected={selected}
+            statusByPath={statusByPath}
+            refreshToken={refreshToken}
+            reveal={reveal}
+            onOpen={open}
+            onDirectory={setFocusDir}
+            onError={setError}
+          />
+        </div>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <FileEditor
+            path={selected}
+            content={content}
+            dirty={dirty}
+            meta={meta}
+            changeKind={selectedStatus?.kind ?? null}
+            opening={opening}
+            onChange={setContent}
+          />
+        </div>
       </div>
 
-      {selected ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border px-3">
-            <FileText className="size-3.5 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate text-xs">{selected}</span>
-            {dirty ? (
-              <Badge variant="secondary" className="text-[10px]">
-                unsaved
-              </Badge>
-            ) : null}
-          </div>
-          <div className="min-h-0 flex-1 overflow-hidden [&_.cm-editor]:h-full [&_.cm-scroller]:overflow-auto">
-            <CodeMirror
-              value={content}
-              height="100%"
-              theme="dark"
-              extensions={extensions}
-              onChange={setContent}
-              basicSetup={{
-                lineNumbers: true,
-                foldGutter: true,
-                highlightActiveLine: true
-              }}
-            />
-          </div>
-        </div>
-      ) : (
-        <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-center text-xs text-muted-foreground">
-          选择文件打开预览；保存会写回 workspace。
-        </div>
-      )}
+      <Dialog
+        open={discardOpen}
+        onOpenChange={(open) => {
+          if (!open) cancelDiscard()
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>放弃未保存的修改？</DialogTitle>
+            <DialogDescription>
+              {selected ?? '当前文件'} 有未保存的修改，继续后会丢失这些修改。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={cancelDiscard}>
+              取消
+            </Button>
+            <Button variant="destructive" onClick={discardAndContinue}>
+              放弃修改
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

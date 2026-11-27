@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { BROWSER_IPC } from '../shared/browser'
 import type { AppStatus } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
+import { PANE_IPC, type PaneTarget } from '../shared/pane'
 import { TERMINAL_IPC } from '../shared/terminal'
 import { BrowserHost } from './browser/host'
 import { registerBrowserIpc } from './browser/ipc'
@@ -14,6 +15,7 @@ import { startControlServer, type ControlServer } from './control/server'
 import { registerFilesIpc } from './files/ipc'
 import { FilesService } from './files/service'
 import { registerAppIpc, registerCoreIpc } from './ipc'
+import { createSpacesStore, registerSpacesIpc } from './spaces'
 import { TerminalHost } from './terminal/host'
 import { registerTerminalIpc } from './terminal/ipc'
 
@@ -63,6 +65,18 @@ function broadcastTerminalExit(id: string, exitCode: number, signal?: number): v
   }
 }
 
+function openPane(pane: PaneTarget, path?: string): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    window.webContents.send(PANE_IPC.open, { pane, path })
+  }
+}
+
+function closePane(pane: PaneTarget): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    window.webContents.send(PANE_IPC.close, { pane })
+  }
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -105,6 +119,7 @@ app.whenReady().then(() => {
     (sessions) => filesService.setRoots(sessions.map((session) => session.cwd))
   )
   registerFilesIpc(filesService)
+  registerSpacesIpc(createSpacesStore())
   registerBrowserIpc(() => browserHost)
   registerTerminalIpc(() => terminalHost)
   createWindow()
@@ -129,7 +144,16 @@ app.whenReady().then(() => {
     }
   })()
 
-  void startControlServer(resolveControlPaths(), new DesktopControl())
+  void startControlServer(
+    resolveControlPaths(),
+    new DesktopControl({
+      getBrowser: () => browserHost,
+      getCore: () => coreService,
+      files: filesService,
+      openPane,
+      closePane
+    })
+  )
     .then((server) => {
       controlServer = server
     })

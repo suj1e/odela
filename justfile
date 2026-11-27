@@ -82,14 +82,18 @@ dev-desktop:
 smoke-desktop: build-desktop
     pnpm --dir apps/desktop exec node scripts/smoke.mjs
 
+# Electron + CLI control socket 冒烟（需要本机 GUI）
+e2e-desktop: build
+    pnpm --dir apps/desktop exec node scripts/e2e-control.mjs
+
 # 三平台未签名安装包 + SHA256SUMS；不发布
 # 例：just package -- --platform windows/amd64
 package *args:
     node scripts/package.mjs {{args}}
 
 # 校验版本、产物、校验值；不发布
-release-check:
-    node scripts/release-check.mjs
+release-check *args:
+    node scripts/release-check.mjs {{args}}
 
 # core + fake harness 的脚本化端到端
 e2e: build

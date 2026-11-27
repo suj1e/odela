@@ -1,6 +1,7 @@
 import type {
   WorkspaceEvent,
   WorkspaceMessage,
+  WorkspaceSlashCommand,
   WorkspaceSnapshot,
   WorkspaceTool,
   WorkspaceUiRequest
@@ -18,6 +19,7 @@ export interface ChatState {
   tools: Record<string, WorkspaceTool>
   streaming: Record<string, StreamingMessage>
   uiRequests: WorkspaceUiRequest[]
+  commands: WorkspaceSlashCommand[]
   running: boolean
   activeTurnId?: string
   error?: string
@@ -29,6 +31,7 @@ export const emptyChatState: ChatState = {
   tools: {},
   streaming: {},
   uiRequests: [],
+  commands: [],
   running: false
 }
 
@@ -42,6 +45,7 @@ export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
     tools,
     streaming: {},
     uiRequests: snapshot.uiRequests ?? [],
+    commands: snapshot.commands ?? [],
     running: Boolean(snapshot.activeTurnId),
     activeTurnId: snapshot.activeTurnId,
     error: undefined
@@ -127,6 +131,9 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
         ...state,
         uiRequests: state.uiRequests.filter((request) => request.id !== event.requestId)
       }
+
+    case 'commands.updated':
+      return { ...state, commands: event.commands }
 
     case 'error':
       return { ...state, error: event.error.message }
