@@ -1,52 +1,54 @@
 import { useEffect, useState } from 'react'
 import {
   Bot,
-  Command,
   Folder,
   GitCompare,
   Globe2,
-  MessageSquare,
+  MoreHorizontal,
   PanelRight,
-  Plus,
-  Search,
   Settings2,
   Sparkles,
-  TerminalSquare
+  TerminalSquare,
+  X
 } from 'lucide-react'
 import type { AppStatus, SessionSummary } from '@shared/ipc'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Kbd } from '@/components/ui/kbd'
+import type { WorkspaceSnapshot } from '@shared/protocol'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { Button } from '@/components/ui/button'
 import { BrowserPane } from '@/features/browser/BrowserPane'
 import { SessionView } from '@/features/chat/SessionView'
 import { FilesPane } from '@/features/files/FilesPane'
 import { ChangesPane } from '@/features/files/ChangesPane'
 import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingDialog'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
-import { SpacesList } from '@/features/spaces/SpacesList'
+import { Sidebar } from '@/features/sidebar/Sidebar'
 import { SubagentsPane } from '@/features/subagents/SubagentsPane'
 import { TerminalPane } from '@/features/terminal/TerminalPane'
 
 const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
+type ContextUsage = NonNullable<WorkspaceSnapshot['state']>['contextUsage']
+type RightTab = 'changes' | 'browser' | 'files' | 'terminal' | 'subagents'
 
-const navigation = [
-  { label: '聊天', icon: MessageSquare, active: true },
-  { label: '文件', icon: Folder },
-  { label: '浏览器', icon: Globe2 },
-  { label: '终端', icon: TerminalSquare }
+const RIGHT_TABS: Array<{
+  id: RightTab
+  label: string
+  icon: typeof GitCompare
+  shortcut: string
+}> = [
+  { id: 'changes', label: 'Changes', icon: GitCompare, shortcut: '⌘⇧D' },
+  { id: 'browser', label: 'Browser', icon: Globe2, shortcut: '⌘⇧B' },
+  { id: 'files', label: 'Files', icon: Folder, shortcut: '⌘⇧F' },
+  { id: 'terminal', label: 'Terminal', icon: TerminalSquare, shortcut: '⌘J' },
+  { id: 'subagents', label: 'Agents', icon: Bot, shortcut: '⌘⇧A' }
 ]
 
 export function App(): React.JSX.Element {
   const [status, setStatus] = useState<AppStatus>(initialStatus)
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [activeSession, setActiveSession] = useState<SessionSummary | null>(null)
+  const [contextUsage, setContextUsage] = useState<ContextUsage>(undefined)
   const [rightOpen, setRightOpen] = useState(true)
-  const [rightTab, setRightTab] = useState<
-    'browser' | 'files' | 'changes' | 'terminal' | 'subagents'
-  >(
-    'browser'
-  )
+  const [rightTab, setRightTab] = useState<RightTab>('files')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
 
@@ -96,201 +98,184 @@ export function App(): React.JSX.Element {
     }
   }, [])
 
+  useEffect(() => {
+    const handler = (event: KeyboardEvent): void => {
+      if (!(event.metaKey || event.ctrlKey)) return
+      const key = event.key.toLowerCase()
+      if (key === '\\') {
+        event.preventDefault()
+        setRightOpen((open) => !open)
+        return
+      }
+      if (key === 'j') {
+        event.preventDefault()
+        setRightOpen(true)
+        setRightTab('terminal')
+        return
+      }
+      if (!event.shiftKey) return
+      const next = RIGHT_TABS.find((tab) => tab.shortcut.endsWith(key.toUpperCase()))
+      if (next) {
+        event.preventDefault()
+        setRightOpen(true)
+        setRightTab(next.id)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [])
+
+  useEffect(() => {
+    setContextUsage(undefined)
+  }, [activeSession?.id])
+
+  const statusTone =
+    activeSession?.status === 'running'
+      ? 'bg-emerald-600'
+      : activeSession?.status === 'failed'
+        ? 'bg-red-500'
+        : activeSession?.status === 'disconnected'
+          ? 'bg-amber-500'
+          : 'bg-stone-400'
+
   return (
     <TooltipProvider>
-      <main
-        className={`grid h-full ${
-          rightOpen
-            ? 'grid-cols-[232px_minmax(0,1fr)_420px]'
-            : 'grid-cols-[232px_minmax(0,1fr)]'
-        } bg-background text-foreground`}
-      >
-        <aside className="flex min-h-0 flex-col border-r border-border bg-sidebar">
-          <div className="flex items-center gap-2 px-4 pt-4 pb-3 text-sm font-semibold tracking-tight">
-            <span className="size-2 rounded-full bg-emerald-400" />
-            odela
-            <Badge variant="secondary" className="ml-auto text-[10px]">
-              local
-            </Badge>
-          </div>
+      <div className="flex h-full flex-col overflow-hidden bg-[#e9e7df] text-[#25231e]">
+        <div className="h-9 shrink-0 [-webkit-app-region:drag]" />
+        <main
+          className={`grid min-h-0 flex-1 gap-2 px-2 pb-2 ${
+            rightOpen
+              ? 'grid-cols-[300px_minmax(0,1fr)_400px]'
+              : 'grid-cols-[300px_minmax(0,1fr)]'
+          }`}
+        >
+          <Sidebar
+            sessions={sessions}
+            activeSessionId={activeSession?.id ?? null}
+            onSelectSession={setActiveSession}
+            onSettings={() => setSettingsOpen(true)}
+          />
 
-          <div className="px-3">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 w-full justify-start gap-2 text-muted-foreground"
-            >
-              <Search className="size-3.5" />
-              搜索
-              <Kbd className="ml-auto">⌘K</Kbd>
-            </Button>
-          </div>
-
-          <nav className="mt-3 grid gap-0.5 px-2" aria-label="主导航">
-            {navigation.map(({ label, icon: Icon, active }) => (
-              <Button
-                key={label}
-                variant={active ? 'secondary' : 'ghost'}
-                size="sm"
-                className="h-8 justify-start gap-2 px-2 text-sm"
-              >
-                <Icon className="size-3.5" />
-                {label}
-              </Button>
-            ))}
-          </nav>
-
-          <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-            <SpacesList
-              sessions={sessions}
-              selectedSessionId={activeSession?.id ?? null}
-              onSelectSession={(_space, session) => setActiveSession(session)}
-            />
-          </div>
-
-          <div className="mt-2 flex items-center justify-between px-4 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-            <span>Sessions</span>
-            <Badge variant="outline" className="text-[10px]">
-              {sessions.length}
-            </Badge>
-          </div>
-          <div className="mt-1 max-h-48 overflow-y-auto px-2 pb-2">
-            {sessions
-              .slice()
-              .reverse()
-              .map((session) => (
-                <Button
-                  key={session.id}
-                  variant={activeSession?.id === session.id ? 'secondary' : 'ghost'}
-                  size="sm"
-                  className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-left"
-                  onClick={() => setActiveSession(session)}
-                >
-                  <MessageSquare className="size-3.5 shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs">
-                      {session.title || session.cwd}
-                    </span>
-                    <span className="block truncate text-[10px] font-normal text-muted-foreground">
-                      {session.harnessId} · {session.status}
-                    </span>
-                  </span>
-                </Button>
-              ))}
-            {sessions.length === 0 ? (
-              <p className="px-2 py-3 text-xs text-muted-foreground">No sessions yet.</p>
-            ) : null}
-          </div>
-
-          <div className="border-t border-border p-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-full justify-start gap-2 px-2"
-              onClick={() => setSettingsOpen(true)}
-            >
-              <Settings2 className="size-3.5" />
-              设置
-            </Button>
-          </div>
-        </aside>
-
-        <section className="flex min-h-0 min-w-0 flex-col">
-          <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-6">
-            <div className="min-w-0">
-              <p className="text-[10px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                {activeSession?.harnessId ?? 'Local workspace'}
-              </p>
-              <h1 className="truncate text-sm font-semibold tracking-tight">
-                {activeSession?.title || activeSession?.cwd || 'odela'}
-              </h1>
-            </div>
-            <Badge
-              variant={status.core === 'connected' ? 'default' : 'secondary'}
-              className="ml-auto"
-            >
-              core: {status.core}
-            </Badge>
-            <Button
-              variant={rightOpen ? 'secondary' : 'ghost'}
-              size="icon-sm"
-              aria-label="切换右栏"
-              onClick={() => setRightOpen((open) => !open)}
-            >
-              <PanelRight className="size-4" />
-            </Button>
-            <Button variant="ghost" size="icon-sm" aria-label="命令面板">
-              <Command className="size-4" />
-            </Button>
-          </header>
-
-          {activeSession ? (
-            <SessionView key={activeSession.id} session={activeSession} />
-          ) : (
-            <div className="flex min-h-0 flex-1 items-center justify-center">
-              <div className="max-w-sm text-center">
-                <Sparkles className="mx-auto mb-3 size-5 text-muted-foreground" />
-                <p className="text-sm font-medium">选择一个会话</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  左侧会显示 core 持有的会话；没有会话时先启动一次 agent。
+          <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-[#dedbd0] bg-[#fbfaf6] shadow-[0_1px_2px_rgba(40,37,30,0.04)]">
+            <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[#e6e2d7] px-5">
+              <span className={`size-1.5 shrink-0 rounded-full ${statusTone}`} />
+              <div className="min-w-0">
+                <h1 className="truncate text-[14px] leading-5 font-semibold tracking-[-0.01em]">
+                  {activeSession?.title || activeSession?.cwd || 'odela'}
+                </h1>
+                <p className="truncate text-[10px] text-[#9b978d]">
+                  {activeSession
+                    ? `${projectName(activeSession.cwd)} / ${activeSession.harnessId} · ${activeSession.model ?? activeSession.status}`
+                    : 'local workspace'}
                 </p>
               </div>
-            </div>
-          )}
-        </section>
-
-        {rightOpen ? (
-          <aside className="flex min-h-0 min-w-0 flex-col border-l border-border bg-background">
-            <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border px-2">
-              {[
-                { id: 'browser' as const, label: 'Browser', icon: Globe2 },
-                { id: 'files' as const, label: 'Files', icon: Folder },
-                { id: 'changes' as const, label: 'Changes', icon: GitCompare },
-                { id: 'terminal' as const, label: 'Terminal', icon: TerminalSquare },
-                { id: 'subagents' as const, label: 'Agents', icon: Bot }
-              ].map(({ id, label, icon: Icon }) => (
+              <div className="ml-auto flex items-center gap-1.5">
+                {contextUsage ? (
+                  <div className="hidden items-center gap-2 rounded-full border border-[#e3dfd4] px-2.5 py-1 text-[10px] text-[#8a867c] md:flex">
+                    <span>上下文 {Math.round(contextUsage.percent)}%</span>
+                    <span className="h-1 w-8 overflow-hidden rounded-full bg-[#e6e2d7]">
+                      <span
+                        className="block h-full rounded-full bg-[#8f8a7f]"
+                        style={{ width: `${Math.min(100, contextUsage.percent)}%` }}
+                      />
+                    </span>
+                  </div>
+                ) : null}
                 <Button
-                  key={id}
-                  variant={rightTab === id ? 'secondary' : 'ghost'}
-                  size="sm"
-                  className="h-7 gap-1.5 px-2 text-xs"
-                  onClick={() => setRightTab(id)}
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="切换右栏"
+                  onClick={() => setRightOpen((open) => !open)}
                 >
-                  <Icon className="size-3.5" />
-                  {label}
+                  <PanelRight className="size-4" />
                 </Button>
-              ))}
-              <Button variant="ghost" size="icon-sm" className="ml-auto" aria-label="新标签">
-                <Plus className="size-3.5" />
-              </Button>
-            </div>
-            <div className="relative min-h-0 flex-1">
-              <div className={rightTab === 'browser' ? 'h-full' : 'hidden'}>
-                <BrowserPane active={rightTab === 'browser'} />
+                <Button variant="ghost" size="icon-sm" aria-label="更多">
+                  <MoreHorizontal className="size-4" />
+                </Button>
               </div>
-              <div className={rightTab === 'files' ? 'h-full' : 'hidden'}>
-                <FilesPane root={activeSession?.cwd ?? ''} />
-              </div>
-              <div className={rightTab === 'changes' ? 'h-full' : 'hidden'}>
-                <ChangesPane root={activeSession?.cwd ?? ''} />
-              </div>
-              <div className={rightTab === 'terminal' ? 'h-full' : 'hidden'}>
-                <TerminalPane root={activeSession?.cwd ?? ''} active={rightTab === 'terminal'} />
-              </div>
-              <div className={rightTab === 'subagents' ? 'h-full' : 'hidden'}>
-                <SubagentsPane sessionId={activeSession?.id ?? ''} />
-              </div>
-            </div>
-          </aside>
-        ) : null}
-      </main>
+            </header>
 
-      <SettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        version={status.version}
-      />
-      {onboardingOpen ? <OnboardingDialog onDone={() => setOnboardingOpen(false)} /> : null}
+            {activeSession ? (
+              <SessionView
+                key={activeSession.id}
+                session={activeSession}
+                onContext={setContextUsage}
+              />
+            ) : (
+              <div className="flex min-h-0 flex-1 items-center justify-center">
+                <div className="max-w-sm text-center">
+                  <Sparkles className="mx-auto mb-3 size-5 text-[#a39e93]" />
+                  <p className="text-sm font-medium">选择一个 session</p>
+                  <p className="mt-1 text-xs text-[#918d83]">
+                    左侧按项目或 agent 分组；右侧面板可用快捷键切换。
+                  </p>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {rightOpen ? (
+            <aside className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-[#dedbd0] bg-[#faf9f4] shadow-[0_1px_2px_rgba(40,37,30,0.04)]">
+              <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-[#e6e2d7] px-1.5">
+                {RIGHT_TABS.map(({ id, label, icon: Icon, shortcut }) => (
+                  <Button
+                    key={id}
+                    variant={rightTab === id ? 'secondary' : 'ghost'}
+                    size="sm"
+                    className="h-7 gap-1.5 px-1.5 text-[10px] text-[#6d685e] data-[active=true]:bg-[#eceae2]"
+                    data-active={rightTab === id}
+                    title={`${label} (${shortcut})`}
+                    onClick={() => setRightTab(id)}
+                  >
+                    <Icon className="size-3.5" />
+                    {rightTab === id ? label : null}
+                  </Button>
+                ))}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="ml-auto text-[#8a867c]"
+                  aria-label="关闭右栏"
+                  onClick={() => setRightOpen(false)}
+                >
+                  <X className="size-3.5" />
+                </Button>
+              </div>
+              <div className="relative min-h-0 flex-1">
+                <div className={rightTab === 'browser' ? 'h-full' : 'hidden'}>
+                  <BrowserPane
+                    active={rightTab === 'browser'}
+                    suspended={settingsOpen || onboardingOpen}
+                  />
+                </div>
+                <div className={rightTab === 'files' ? 'h-full' : 'hidden'}>
+                  <FilesPane root={activeSession?.cwd ?? ''} />
+                </div>
+                <div className={rightTab === 'changes' ? 'h-full' : 'hidden'}>
+                  <ChangesPane root={activeSession?.cwd ?? ''} />
+                </div>
+                <div className={rightTab === 'terminal' ? 'h-full' : 'hidden'}>
+                  <TerminalPane root={activeSession?.cwd ?? ''} active={rightTab === 'terminal'} />
+                </div>
+                <div className={rightTab === 'subagents' ? 'h-full' : 'hidden'}>
+                  <SubagentsPane sessionId={activeSession?.id ?? ''} />
+                </div>
+              </div>
+            </aside>
+          ) : null}
+        </main>
+
+        <SettingsDialog
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+          version={status.version}
+        />
+        {onboardingOpen ? <OnboardingDialog onDone={() => setOnboardingOpen(false)} /> : null}
+      </div>
     </TooltipProvider>
   )
+}
+
+function projectName(cwd: string): string {
+  return cwd.split('/').filter(Boolean).pop() ?? cwd
 }

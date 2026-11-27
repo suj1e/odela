@@ -4,67 +4,63 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: light;
+  --radius: 0.75rem;
+  --background: #e9e7df;
+  --foreground: #25231e;
+  --card: #fbfaf6;
+  --card-foreground: #25231e;
+  --popover: #fbfaf6;
+  --popover-foreground: #25231e;
+  --primary: #25231e;
+  --primary-foreground: #fbfaf6;
+  --secondary: #eceae2;
+  --secondary-foreground: #25231e;
+  --muted: #f0eee6;
+  --muted-foreground: #8a867c;
+  --accent: #eceae2;
+  --accent-foreground: #25231e;
+  --destructive: #c2413b;
+  --border: #dedbd0;
+  --input: #d8d4c8;
+  --ring: #8a867c;
+  --chart-1: #6b5bd2;
+  --chart-2: #2f7d67;
+  --chart-3: #c68a3d;
+  --chart-4: #9b7bd4;
+  --chart-5: #c25b54;
+  --sidebar: #faf9f4;
+  --sidebar-foreground: #25231e;
+  --sidebar-primary: #25231e;
+  --sidebar-primary-foreground: #fbfaf6;
+  --sidebar-accent: #efede4;
+  --sidebar-accent-foreground: #25231e;
+  --sidebar-border: #dedbd0;
+  --sidebar-ring: #8a867c;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #0d0d0f;
+  --foreground: #f2efe8;
+  --card: #161618;
+  --card-foreground: #f2efe8;
+  --popover: #1b1b1e;
+  --popover-foreground: #f2efe8;
+  --primary: #f2efe8;
+  --primary-foreground: #161618;
+  --secondary: #27272b;
+  --secondary-foreground: #f2efe8;
+  --muted: #27272b;
+  --muted-foreground: #a7a29a;
+  --accent: #27272b;
+  --accent-foreground: #f2efe8;
+  --destructive: #ef9a9a;
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 15%);
+  --ring: #8a867c;
+  --sidebar: #121215;
+  --sidebar-foreground: #f2efe8;
+  --sidebar-border: rgb(255 255 255 / 10%);
 }
 
 @theme inline {
@@ -128,8 +124,18 @@ body {
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 button {
   font: inherit;
+}
+
+::selection {
+  background: rgb(47 107 86 / 20%);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cfcbc0 transparent;
 }

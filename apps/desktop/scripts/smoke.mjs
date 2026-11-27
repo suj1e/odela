@@ -9,10 +9,22 @@ const app = await electron.launch({
 try {
   const page = await app.firstWindow()
   await page.waitForSelector('main')
-  await page.waitForTimeout(1500)
+  await page.waitForTimeout(1200)
+
+  for (let i = 0; i < 3; i += 1) {
+    const start = page.getByRole('button', { name: '开始使用' })
+    if (await start.count()) {
+      await start.click()
+      break
+    }
+    const next = page.getByRole('button', { name: '下一步' })
+    if (await next.count()) await next.click()
+    await page.waitForTimeout(100)
+  }
+  await page.waitForTimeout(400)
 
   const header = await page.locator('header').innerText()
-  if (!header.includes('core:')) throw new Error(`unexpected header: ${header}`)
+  if (!header.trim()) throw new Error('empty header')
   console.log(header.replaceAll('\n', ' | '))
 
   await page.screenshot({ path: '/tmp/odela-electron-smoke.png' })

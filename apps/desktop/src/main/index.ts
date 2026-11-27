@@ -94,8 +94,17 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 640,
     show: false,
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    backgroundColor: '#0d0d0f',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
+    ...(process.platform === 'darwin'
+      ? {}
+      : {
+          titleBarOverlay: {
+            color: '#e9e7df',
+            symbolColor: '#3f3b33',
+            height: 36
+          }
+        }),
+    backgroundColor: '#e9e7df',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

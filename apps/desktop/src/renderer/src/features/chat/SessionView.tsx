@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Loader2, Paperclip, Square, X } from 'lucide-react'
+import { ArrowUp, Loader2, Plus, Square, X } from 'lucide-react'
 import type {
   PromptImage,
   WorkspaceEvent,
   WorkspaceMessage,
   WorkspaceSession,
+  WorkspaceSnapshot,
   WorkspaceTool,
   WorkspaceUiAnswer,
   WorkspaceUiRequest
@@ -17,7 +18,6 @@ import {
   InputGroupButton,
   InputGroupTextarea
 } from '@/components/ui/input-group'
-import { Kbd } from '@/components/ui/kbd'
 import { Bubble, BubbleContent } from '@/components/ui/bubble'
 import { Message, MessageContent } from '@/components/ui/message'
 import {
@@ -33,6 +33,9 @@ import { UiRequestDialog } from './UiRequestDialog'
 import { ModelPicker } from './ModelPicker'
 import { QueueBar } from './QueueBar'
 import { ToolCard } from './ToolCard'
+import { ThinkingBlock } from './ThinkingBlock'
+import { TodoCard } from './TodoCard'
+import { WorkingRow } from './WorkingRow'
 import {
   applyEvent,
   displayMessages,
@@ -41,7 +44,15 @@ import {
   type ChatState
 } from './session-state'
 
-export function SessionView({ session }: { session: WorkspaceSession }): React.JSX.Element {
+type ContextUsage = NonNullable<WorkspaceSnapshot['state']>['contextUsage']
+
+export function SessionView({
+  session,
+  onContext
+}: {
+  session: WorkspaceSession
+  onContext?: (usage: ContextUsage) => void
+}): React.JSX.Element {
   const [state, setState] = useState<ChatState>(emptyChatState)
   const [loading, setLoading] = useState(true)
   const [draft, setDraft] = useState('')
@@ -94,10 +105,19 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
     }
   }, [session.id])
 
+  useEffect(() => {
+    onContext?.(state.snapshot?.state?.contextUsage)
+  }, [state.snapshot?.state?.contextUsage, onContext])
+
   const messages = displayMessages(state)
   const request = state.uiRequests[0]
   const currentModel = state.snapshot?.state?.model ?? state.snapshot?.session.model
   const currentThinking = state.snapshot?.state?.thinkingLevel
+  const runningTool = Object.values(state.tools).find((tool) => tool.status === 'running')
+  const contextPercent = state.snapshot?.state?.contextUsage?.percent ?? 0
+  const workingLabel = runningTool
+    ? `${runningTool.name}${runningTool.intent ? ` · ${runningTool.intent}` : ''}`
+    : '正在思考…'
   const slashQuery =
     draft.startsWith('/') && !draft.includes(' ') ? draft.slice(1).toLowerCase() : null
   const slashCommands =
@@ -210,35 +230,6 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
         </div>
       ) : null}
 
-      {state.snapshot?.state ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-8 py-2 text-[11px] text-muted-foreground">
-          {state.snapshot.state.model ? <span>{state.snapshot.state.model}</span> : null}
-          {state.snapshot.state.thinkingLevel ? (
-            <span>thinking: {state.snapshot.state.thinkingLevel}</span>
-          ) : null}
-          {state.snapshot.state.contextUsage ? (
-            <span>
-              context: {Math.round(state.snapshot.state.contextUsage.percent)}%
-            </span>
-          ) : null}
-          {state.snapshot.state.todoPhases?.length ? (
-            <span>todos: {state.snapshot.state.todoPhases.length}</span>
-          ) : null}
-          {state.snapshot.state.queuedMessages ? (
-            <span>
-              queued: {Object.values(state.snapshot.state.queuedMessages).flat().length}
-            </span>
-          ) : null}
-          <QueueBar
-            steering={state.queue.steering}
-            followUp={state.queue.followUp}
-            onRemove={(queue, message) => void queueAction('remove', queue, message)}
-            onPromote={(message) => void queueAction('promote', undefined, message)}
-            onClear={() => void queueAction('clear')}
-          />
-        </div>
-      ) : null}
-
       {loading ? (
         <div className="mx-8 mt-6 grid gap-3">
           <Skeleton className="h-4 w-40" />
@@ -256,10 +247,10 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
                   <MessageScrollerItem key={message.id} messageId={message.id}>
                     <Message align={message.role === 'user' ? 'end' : 'start'}>
                       <MessageContent>
-                        {message.role !== 'user' ? (
-                          <div className="mb-1 flex items-center gap-2 px-3 text-xs font-medium text-muted-foreground">
-                            <span>odela</span>
-                            {streaming ? <Loader2 className="size-3 animate-spin" /> : null}
+                        {streaming ? (
+                          <div className="mb-1 flex items-center gap-1.5 px-3 text-[11px] text-muted-foreground">
+                            <Loader2 className="size-3 animate-spin" />
+                            streaming
                           </div>
                         ) : null}
                         <MessageBody message={message} tools={state.tools} />
@@ -267,6 +258,9 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
                     </Message>
                   </MessageScrollerItem>
                 ))}
+                {state.snapshot?.state?.todoPhases?.length ? (
+                  <TodoCard phases={state.snapshot.state.todoPhases} />
+                ) : null}
               </MessageScrollerContent>
             </MessageScrollerViewport>
             <MessageScrollerButton />
@@ -274,7 +268,20 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
         </MessageScrollerProvider>
       )}
 
-      <div className="shrink-0 px-8 pb-6">
+      {state.running ? <WorkingRow label={workingLabel} percent={contextPercent} /> : null}
+      {state.queue.steering.length + state.queue.followUp.length > 0 ? (
+        <div className="flex shrink-0 px-5 pb-1">
+          <QueueBar
+            steering={state.queue.steering}
+            followUp={state.queue.followUp}
+            onRemove={(queue, message) => void queueAction('remove', queue, message)}
+            onPromote={(message) => void queueAction('promote', undefined, message)}
+            onClear={() => void queueAction('clear')}
+          />
+        </div>
+      ) : null}
+
+      <div className="shrink-0 px-5 pb-4">
         {slashCommands.length ? (
           <div className="mb-2 overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-lg">
             {slashCommands.map((command, index) => (
@@ -329,7 +336,7 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
             event.target.value = ''
           }}
         />
-        <InputGroup className="min-h-24 items-end rounded-xl bg-card p-2">
+        <InputGroup className="min-h-0 items-end rounded-2xl border-[#dcd8cc] bg-[#fbfaf6] p-2 shadow-sm">
           <InputGroupTextarea
             ref={textareaRef}
             value={draft}
@@ -343,8 +350,8 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
                 void addImages(event.clipboardData.files)
               }
             }}
-            placeholder="给 agent 发消息…"
-            className="min-h-16 text-sm"
+            placeholder="继续输入，或用 / 呼出命令"
+            className="min-h-14 px-2 text-sm"
             onKeyDown={(event) => {
               if (slashCommands.length) {
                 if (event.key === 'ArrowDown') {
@@ -376,34 +383,44 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
               }
             }}
           />
-          <InputGroupAddon align="block-end" className="gap-1">
+          <InputGroupAddon align="block-end" className="gap-1.5">
             <InputGroupButton
               size="icon-sm"
-              aria-label="附件"
+              variant="outline"
+              className="rounded-full"
+              aria-label="添加附件"
               onClick={() => fileInputRef.current?.click()}
             >
-              <Paperclip className="size-4" />
+              <Plus className="size-4" />
             </InputGroupButton>
-            <ModelPicker
-              sessionId={session.id}
-              model={currentModel}
-              thinking={currentThinking}
-            />
-            <Kbd>⌘↵</Kbd>
-            {state.running ? (
-              <InputGroupButton size="icon-sm" aria-label="停止" onClick={() => void stop()}>
-                <Square className="size-3.5 fill-current" />
-              </InputGroupButton>
-            ) : (
-              <InputGroupButton
-                size="icon-sm"
-                aria-label="发送"
-                disabled={(!draft.trim() && images.length === 0) || sending || loading}
-                onClick={() => void send()}
-              >
-                <ArrowUp className="size-4" />
-              </InputGroupButton>
-            )}
+            <div className="ml-auto flex items-center gap-1">
+              <ModelPicker
+                sessionId={session.id}
+                model={currentModel}
+                thinking={currentThinking}
+              />
+              {state.running ? (
+                <InputGroupButton
+                  size="icon-sm"
+                  aria-label="停止"
+                  className="rounded-full bg-[#25231e] text-white hover:bg-[#3a372f]"
+                  onClick={() => void stop()}
+                >
+                  <Square className="size-3.5 fill-current" />
+                </InputGroupButton>
+              ) : (
+                <InputGroupButton
+                  size="icon-sm"
+                  variant="default"
+                  aria-label="发送"
+                  className="rounded-full bg-[#25231e] text-white hover:bg-[#3a372f]"
+                  disabled={(!draft.trim() && images.length === 0) || sending || loading}
+                  onClick={() => void send()}
+                >
+                  <ArrowUp className="size-4" />
+                </InputGroupButton>
+              )}
+            </div>
           </InputGroupAddon>
         </InputGroup>
       </div>
@@ -437,14 +454,7 @@ function MessageBody({
           return tool ? <ToolCard key={part.id} tool={tool} /> : null
         }
         if (part.type === 'thinking') {
-          return (
-            <div
-              key={part.id}
-              className="mb-2 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground italic"
-            >
-              {part.text}
-            </div>
-          )
+          return <ThinkingBlock key={part.id} text={part.text ?? ''} />
         }
         return (
           <Bubble key={part.id} variant={user ? 'muted' : 'ghost'} align={user ? 'end' : 'start'}>

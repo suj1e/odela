@@ -34,7 +34,13 @@ import { DownloadsPopover, FindBar, HistoryPopover } from './BrowserOverlays'
 
 const ZOOM_PRESETS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as const
 
-export function BrowserPane({ active }: { active: boolean }): React.JSX.Element {
+export function BrowserPane({
+  active,
+  suspended = false
+}: {
+  active: boolean
+  suspended?: boolean
+}): React.JSX.Element {
   const [tabs, setTabs] = useState<BrowserTab[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [address, setAddress] = useState('')
@@ -123,8 +129,8 @@ export function BrowserPane({ active }: { active: boolean }): React.JSX.Element 
   }, [activeId])
 
   useEffect(() => {
-    void window.odela.browser.setVisible(active && !overlayOpen)
-  }, [active, activeId, overlayOpen])
+    void window.odela.browser.setVisible(active && !suspended && !overlayOpen)
+  }, [active, activeId, overlayOpen, suspended])
 
   useEffect(
     () => () => {
