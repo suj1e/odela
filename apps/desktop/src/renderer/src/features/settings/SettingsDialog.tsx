@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, Monitor, RotateCcw, Settings2 } from 'lucide-react'
+import type { UpdaterState } from '@shared/updater'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -52,10 +53,29 @@ export function SettingsDialog({
   version: string
 }): React.JSX.Element {
   const [settings, setSettings] = useState<DesktopSettings>(loadSettings)
+  const [updater, setUpdater] = useState<UpdaterState>({
+    status: 'idle',
+    version
+  })
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
   }, [settings])
+
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    void window.odela.updater.getStatus().then((state) => {
+      if (active) setUpdater(state)
+    })
+    const off = window.odela.updater.onStatus((state) => {
+      if (active) setUpdater(state)
+    })
+    return () => {
+      active = false
+      off()
+    }
+  }, [open])
 
   function set<K extends keyof DesktopSettings>(key: K, value: DesktopSettings[K]): void {
     setSettings((current) => ({ ...current, [key]: value }))
@@ -151,10 +171,31 @@ export function SettingsDialog({
               <Badge variant="outline">{version}</Badge>
             </Row>
             <Separator />
-            <Row title="检查更新" description="更新通道和签名校验在打包阶段接入。">
-              <Button variant="outline" size="sm" disabled>
-                检查更新
-              </Button>
+            <Row title="检查更新" description={updaterDescription(updater)}>
+              <div className="flex gap-1.5">
+                {updater.status === 'available' ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void window.odela.updater.download()}
+                  >
+                    下载更新
+                  </Button>
+                ) : null}
+                {updater.status === 'downloaded' ? (
+                  <Button size="sm" onClick={() => void window.odela.updater.install()}>
+                    安装并重启
+                  </Button>
+                ) : null}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={updater.status === 'checking' || updater.status === 'downloading'}
+                  onClick={() => void window.odela.updater.check()}
+                >
+                  {updater.status === 'checking' ? '检查中…' : '检查更新'}
+                </Button>
+              </div>
             </Row>
           </TabsContent>
         </Tabs>
@@ -196,4 +237,23 @@ function Row({
       {children}
     </div>
   )
+}
+
+function updaterDescription(state: UpdaterState): string {
+  switch (state.status) {
+    case 'checking':
+      return '正在检查更新…'
+    case 'available':
+      return `发现 ${state.availableVersion ?? '新版本'}，可以下载。`
+    case 'not-available':
+      return '当前已是最新版本。'
+    case 'downloading':
+      return `下载中 ${Math.round(state.percent ?? 0)}%。`
+    case 'downloaded':
+      return '更新已下载，安装会重启应用。'
+    case 'error':
+      return state.error ?? '更新失败。'
+    default:
+      return '更新包必须签名；当前 macOS 包未签名。'
+  }
 }

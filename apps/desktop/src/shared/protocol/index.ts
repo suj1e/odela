@@ -11,6 +11,7 @@ export type WorkspaceTool = WorkspaceComponents['schemas']['tool']
 export type WorkspaceUiRequest = WorkspaceComponents['schemas']['ui-request']
 export type WorkspaceUiAnswer = WorkspaceComponents['schemas']['ui-answer']
 export type WorkspaceSlashCommand = WorkspaceComponents['schemas']['slash-command']
+export type PromptImage = WorkspaceComponents['schemas']['prompt-image']
 
 export type ControlCommandName = ControlComponents['schemas']['control-command-name']
 export type ControlRequest = ControlComponents['schemas']['control-request']

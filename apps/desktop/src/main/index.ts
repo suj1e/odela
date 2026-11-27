@@ -5,6 +5,7 @@ import type { AppStatus } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
 import { PANE_IPC, type PaneTarget } from '../shared/pane'
 import { TERMINAL_IPC } from '../shared/terminal'
+import { UPDATER_IPC, type UpdaterState } from '../shared/updater'
 import { BrowserHost } from './browser/host'
 import { registerBrowserIpc } from './browser/ipc'
 import type { CoreEventFrame } from './core/client'
@@ -18,6 +19,8 @@ import { registerAppIpc, registerCoreIpc } from './ipc'
 import { createSpacesStore, registerSpacesIpc } from './spaces'
 import { TerminalHost } from './terminal/host'
 import { registerTerminalIpc } from './terminal/ipc'
+import { registerUpdaterIpc } from './updater/ipc'
+import { UpdaterService } from './updater/service'
 
 app.setName('odela')
 
@@ -26,6 +29,7 @@ let browserHost: BrowserHost | null = null
 let terminalHost: TerminalHost | null = null
 let coreService: CoreService | null = null
 let controlServer: ControlServer | null = null
+let updaterService: UpdaterService | null = null
 let appStatus: AppStatus = { core: 'connecting', version: app.getVersion() }
 const filesService = new FilesService()
 
@@ -62,6 +66,12 @@ function broadcastTerminalData(id: string, data: string): void {
 function broadcastTerminalExit(id: string, exitCode: number, signal?: number): void {
   for (const window of BrowserWindow.getAllWindows()) {
     window.webContents.send(TERMINAL_IPC.exit, { id, exitCode, signal })
+  }
+}
+
+function broadcastUpdaterStatus(state: UpdaterState): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    window.webContents.send(UPDATER_IPC.status, state)
   }
 }
 
@@ -122,6 +132,8 @@ app.whenReady().then(() => {
   registerSpacesIpc(createSpacesStore())
   registerBrowserIpc(() => browserHost)
   registerTerminalIpc(() => terminalHost)
+  updaterService = new UpdaterService(broadcastUpdaterStatus)
+  registerUpdaterIpc(() => updaterService)
   createWindow()
 
   void (async () => {

@@ -20,6 +20,7 @@ export interface ChatState {
   streaming: Record<string, StreamingMessage>
   uiRequests: WorkspaceUiRequest[]
   commands: WorkspaceSlashCommand[]
+  queue: { steering: string[]; followUp: string[] }
   running: boolean
   activeTurnId?: string
   error?: string
@@ -32,6 +33,7 @@ export const emptyChatState: ChatState = {
   streaming: {},
   uiRequests: [],
   commands: [],
+  queue: { steering: [], followUp: [] },
   running: false
 }
 
@@ -46,6 +48,7 @@ export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
     streaming: {},
     uiRequests: snapshot.uiRequests ?? [],
     commands: snapshot.commands ?? [],
+    queue: { steering: [], followUp: [] },
     running: Boolean(snapshot.activeTurnId),
     activeTurnId: snapshot.activeTurnId,
     error: undefined
@@ -134,6 +137,25 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
 
     case 'commands.updated':
       return { ...state, commands: event.commands }
+
+    case 'queue.updated':
+      return { ...state, queue: { steering: event.steering, followUp: event.followUp } }
+
+    case 'session.updated':
+      if (!state.snapshot) return state
+      return {
+        ...state,
+        snapshot: {
+          ...state.snapshot,
+          session: {
+            ...state.snapshot.session,
+            ...(event.model ? { model: event.model } : {})
+          },
+          state: event.thinkingLevel
+            ? { ...(state.snapshot.state ?? {}), thinkingLevel: event.thinkingLevel }
+            : state.snapshot.state
+        }
+      }
 
     case 'error':
       return { ...state, error: event.error.message }

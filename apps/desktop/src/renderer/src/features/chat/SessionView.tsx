@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Loader2, Paperclip, Square, Wrench } from 'lucide-react'
+import { ArrowUp, Loader2, Paperclip, Square, X } from 'lucide-react'
 import type {
+  PromptImage,
   WorkspaceEvent,
   WorkspaceMessage,
   WorkspaceSession,
@@ -8,7 +9,6 @@ import type {
   WorkspaceUiAnswer,
   WorkspaceUiRequest
 } from '@shared/protocol'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -30,6 +30,9 @@ import {
 } from '@/components/ui/message-scroller'
 import { Skeleton } from '@/components/ui/skeleton'
 import { UiRequestDialog } from './UiRequestDialog'
+import { ModelPicker } from './ModelPicker'
+import { QueueBar } from './QueueBar'
+import { ToolCard } from './ToolCard'
 import {
   applyEvent,
   displayMessages,
@@ -44,7 +47,9 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [slashIndex, setSlashIndex] = useState(0)
+  const [images, setImages] = useState<PromptImage[]>([])
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -91,6 +96,8 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
 
   const messages = displayMessages(state)
   const request = state.uiRequests[0]
+  const currentModel = state.snapshot?.state?.model ?? state.snapshot?.session.model
+  const currentThinking = state.snapshot?.state?.thinkingLevel
   const slashQuery =
     draft.startsWith('/') && !draft.includes(' ') ? draft.slice(1).toLowerCase() : null
   const slashCommands =
@@ -106,13 +113,39 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
     textareaRef.current?.focus()
   }
 
+  async function addImages(files: FileList | File[]): Promise<void> {
+    const selected = [...files].filter((file) => file.type.startsWith('image/')).slice(0, 4)
+    const next = await Promise.all(
+      selected.map(async (file) => {
+        const { promise, resolve, reject } = Promise.withResolvers<string>()
+        const reader = new FileReader()
+        reader.onload = () => {
+          const result = String(reader.result)
+          resolve(result.slice(result.indexOf(',') + 1))
+        }
+        reader.onerror = () => reject(reader.error ?? new Error('read image failed'))
+        reader.readAsDataURL(file)
+        const data = await promise
+        return {
+          type: 'image' as const,
+          data,
+          mimeType: file.type,
+          detail: 'auto' as const
+        }
+      })
+    )
+    setImages((current) => [...current, ...next].slice(0, 4))
+  }
+
   async function send(): Promise<void> {
     const text = draft.trim()
-    if (!text || sending || loading) return
+    if ((!text && images.length === 0) || sending || loading) return
     setSending(true)
     setDraft('')
+    const outgoing = images
+    setImages([])
     try {
-      await window.odela.core.prompt(session.id, text)
+      await window.odela.core.prompt(session.id, text, outgoing.length ? outgoing : undefined)
     } catch (error) {
       setState((current) => ({
         ...current,
@@ -156,6 +189,19 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
     }
   }
 
+  async function queueAction(action: 'remove' | 'promote' | 'clear', queue?: 'steering' | 'followUp', message?: string): Promise<void> {
+    try {
+      if (action === 'clear') await window.odela.core.queueClear(session.id)
+      else if (action === 'promote' && message) await window.odela.core.queuePromote(session.id, message)
+      else if (queue && message) await window.odela.core.queueRemove(session.id, queue, message)
+    } catch (error) {
+      setState((current) => ({
+        ...current,
+        error: error instanceof Error ? error.message : 'queue update failed'
+      }))
+    }
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {state.error ? (
@@ -183,6 +229,13 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
               queued: {Object.values(state.snapshot.state.queuedMessages).flat().length}
             </span>
           ) : null}
+          <QueueBar
+            steering={state.queue.steering}
+            followUp={state.queue.followUp}
+            onRemove={(queue, message) => void queueAction('remove', queue, message)}
+            onPromote={(message) => void queueAction('promote', undefined, message)}
+            onClear={() => void queueAction('clear')}
+          />
         </div>
       ) : null}
 
@@ -241,6 +294,41 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
             ))}
           </div>
         ) : null}
+        {images.length ? (
+          <div className="mb-2 flex flex-wrap gap-2">
+            {images.map((image, index) => (
+              <div
+                key={`${image.mimeType}-${index}`}
+                className="group relative size-16 overflow-hidden rounded-lg border border-border"
+              >
+                <img
+                  src={`data:${image.mimeType};base64,${image.data}`}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+                <button
+                  type="button"
+                  className="absolute top-1 right-1 rounded-full bg-background/80 p-0.5 opacity-0 group-hover:opacity-100"
+                  aria-label="移除图片"
+                  onClick={() => setImages((current) => current.filter((_, i) => i !== index))}
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={(event) => {
+            if (event.target.files) void addImages(event.target.files)
+            event.target.value = ''
+          }}
+        />
         <InputGroup className="min-h-24 items-end rounded-xl bg-card p-2">
           <InputGroupTextarea
             ref={textareaRef}
@@ -248,6 +336,12 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
             onChange={(event) => {
               setDraft(event.target.value)
               setSlashIndex(0)
+            }}
+            onPaste={(event) => {
+              if (event.clipboardData.files.length > 0) {
+                event.preventDefault()
+                void addImages(event.clipboardData.files)
+              }
             }}
             placeholder="给 agent 发消息…"
             className="min-h-16 text-sm"
@@ -283,13 +377,19 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
             }}
           />
           <InputGroupAddon align="block-end" className="gap-1">
-            <InputGroupButton size="icon-sm" aria-label="附件">
+            <InputGroupButton
+              size="icon-sm"
+              aria-label="附件"
+              onClick={() => fileInputRef.current?.click()}
+            >
               <Paperclip className="size-4" />
             </InputGroupButton>
-            <InputGroupButton size="sm" className="ml-auto gap-1.5">
-              <span className="text-xs text-muted-foreground">OMP</span>
-              <Kbd>⌘↵</Kbd>
-            </InputGroupButton>
+            <ModelPicker
+              sessionId={session.id}
+              model={currentModel}
+              thinking={currentThinking}
+            />
+            <Kbd>⌘↵</Kbd>
             {state.running ? (
               <InputGroupButton size="icon-sm" aria-label="停止" onClick={() => void stop()}>
                 <Square className="size-3.5 fill-current" />
@@ -298,7 +398,7 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
               <InputGroupButton
                 size="icon-sm"
                 aria-label="发送"
-                disabled={!draft.trim() || sending || loading}
+                disabled={(!draft.trim() && images.length === 0) || sending || loading}
                 onClick={() => void send()}
               >
                 <ArrowUp className="size-4" />
@@ -354,63 +454,4 @@ function MessageBody({
       })}
     </>
   )
-}
-
-function ToolCard({ tool }: { tool: WorkspaceTool }): React.JSX.Element {
-  const diff = toolDiff(tool)
-  const media = toolMedia(tool)
-
-  return (
-    <div className="my-1 w-full max-w-2xl rounded-lg border border-border bg-card/60 p-2.5 text-xs">
-      <div className="flex items-center gap-2">
-        <Wrench className="size-3.5 text-muted-foreground" />
-        <span className="font-medium">{tool.name}</span>
-        <Badge variant={tool.status === 'failed' ? 'destructive' : 'secondary'} className="ml-auto">
-          {tool.status}
-        </Badge>
-      </div>
-      {tool.intent ? <p className="mt-1 text-muted-foreground">{tool.intent}</p> : null}
-      {tool.input ? (
-        <pre className="mt-2 max-h-32 overflow-auto rounded bg-muted/40 p-2 text-[11px] text-muted-foreground">
-          {preview(tool.input)}
-        </pre>
-      ) : null}
-      {diff ? (
-        <pre className="mt-2 max-h-48 overflow-auto rounded bg-muted/40 p-2 text-[11px] text-muted-foreground">
-          {diff}
-        </pre>
-      ) : null}
-      {media ? (
-        <img
-          src={media}
-          alt=""
-          className="mt-2 max-h-64 rounded border border-border object-contain"
-          referrerPolicy="no-referrer"
-        />
-      ) : null}
-    </div>
-  )
-}
-
-function toolDiff(tool: WorkspaceTool): string | null {
-  const result = tool.result
-  if (!result || typeof result !== 'object') return null
-  for (const key of ['diff', 'patch', 'unifiedDiff']) {
-    const value = result[key]
-    if (typeof value === 'string' && value.trim()) return value
-  }
-  return null
-}
-
-function toolMedia(tool: WorkspaceTool): string | null {
-  const result = tool.result
-  if (!result || typeof result !== 'object') return null
-  const url = result.url
-  if (typeof url === 'string' && /^https?:\/\//.test(url)) return url
-  return null
-}
-
-function preview(value: unknown): string {
-  const text = JSON.stringify(value, null, 2)
-  return text.length > 1200 ? `${text.slice(0, 1200)}\n…` : text
 }

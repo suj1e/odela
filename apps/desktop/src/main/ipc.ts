@@ -2,6 +2,8 @@ import { ipcMain } from 'electron'
 import type { AppStatus, SessionSummary } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
 import type { WorkspaceSnapshot, WorkspaceUiAnswer } from '../shared/protocol'
+import type { PromptImage } from '../shared/protocol'
+import type { ModelPickerResult } from '../shared/chat'
 import type { CoreService } from './core/service'
 
 export function registerAppIpc(getStatus: () => AppStatus): void {
@@ -32,11 +34,36 @@ export function registerCoreIpc(
   ipcMain.handle(IPC.coreSnapshot, (_event, sessionId: string): Promise<WorkspaceSnapshot> =>
     service().snapshot(sessionId)
   )
-  ipcMain.handle(IPC.corePrompt, (_event, sessionId: string, text: string): Promise<void> =>
-    service().prompt(sessionId, text)
+  ipcMain.handle(
+    IPC.corePrompt,
+    (_event, sessionId: string, text: string, images?: PromptImage[]): Promise<void> =>
+      service().prompt(sessionId, text, images)
   )
   ipcMain.handle(IPC.coreAbort, (_event, sessionId: string, turnId?: string): Promise<void> =>
     service().abort(sessionId, turnId)
+  )
+  ipcMain.handle(
+    IPC.coreModelPicker,
+    (_event, sessionId: string, query?: string): Promise<ModelPickerResult> =>
+      service().modelPicker(sessionId, query)
+  )
+  ipcMain.handle(IPC.coreSetModel, (_event, sessionId: string, model: string): Promise<void> =>
+    service().setModel(sessionId, model)
+  )
+  ipcMain.handle(
+    IPC.coreSetThinking,
+    (_event, sessionId: string, level: string): Promise<void> =>
+      service().setThinking(sessionId, level)
+  )
+  ipcMain.handle(
+    IPC.coreQueue,
+    (
+      _event,
+      action: 'remove' | 'promote' | 'clear',
+      sessionId: string,
+      queue?: 'steering' | 'followUp',
+      message?: string
+    ): Promise<void> => service().queue(action, sessionId, queue, message)
   )
   ipcMain.handle(
     IPC.coreUiResponse,

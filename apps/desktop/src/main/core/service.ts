@@ -1,5 +1,11 @@
 import { EventEmitter } from 'node:events'
-import type { WorkspaceSession, WorkspaceSnapshot, WorkspaceUiAnswer } from '../../shared/protocol'
+import type { ModelPickerResult } from '../../shared/chat'
+import type {
+  PromptImage,
+  WorkspaceSession,
+  WorkspaceSnapshot,
+  WorkspaceUiAnswer
+} from '../../shared/protocol'
 import { type CoreClient, type CoreEventFrame } from './client'
 import { connectCore } from './connect'
 
@@ -85,12 +91,47 @@ export class CoreService {
     return opened.snapshot
   }
 
-  async prompt(sessionId: string, text: string): Promise<void> {
-    await this.request({ type: 'prompt', sessionId, text })
+  async prompt(sessionId: string, text: string, images?: PromptImage[]): Promise<void> {
+    await this.request({ type: 'prompt', sessionId, text, ...(images?.length ? { images } : {}) })
   }
 
   async abort(sessionId: string, turnId?: string): Promise<void> {
     await this.request({ type: 'abort', sessionId, ...(turnId ? { turnId } : {}) })
+  }
+
+  async modelPicker(sessionId: string, query?: string): Promise<ModelPickerResult> {
+    return this.request<ModelPickerResult>({
+      type: 'model.picker',
+      sessionId,
+      ...(query ? { query } : {})
+    })
+  }
+
+  async setModel(sessionId: string, model: string): Promise<void> {
+    await this.request({ type: 'model.set', sessionId, model })
+  }
+
+  async setThinking(sessionId: string, level: string): Promise<void> {
+    await this.request({ type: 'thinking.set', sessionId, level })
+  }
+
+  async queue(
+    action: 'remove' | 'promote' | 'clear',
+    sessionId: string,
+    queue?: 'steering' | 'followUp',
+    message?: string
+  ): Promise<void> {
+    if (action === 'clear') {
+      await this.request({ type: 'queue.clear', sessionId })
+      return
+    }
+    if (!message) throw new Error('queue message is required')
+    if (action === 'promote') {
+      await this.request({ type: 'queue.promote', sessionId, message })
+      return
+    }
+    if (!queue) throw new Error('queue name is required')
+    await this.request({ type: 'queue.remove', sessionId, queue, message })
   }
 
   async respondUi(
