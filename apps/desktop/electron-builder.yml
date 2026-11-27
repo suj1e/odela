@@ -17,6 +17,8 @@ extraResources:
     to: bin
 
 asar: true
+asarUnpack:
+  - node_modules/node-pty/**
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 
 mac:

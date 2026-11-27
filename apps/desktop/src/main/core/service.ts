@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import type { WorkspaceSession, WorkspaceSnapshot } from '../../shared/protocol'
+import type { WorkspaceSession, WorkspaceSnapshot, WorkspaceUiAnswer } from '../../shared/protocol'
 import { type CoreClient, type CoreEventFrame } from './client'
 import { connectCore } from './connect'
 
@@ -63,6 +63,51 @@ export class CoreService {
       ...(cwd ? { cwd } : {})
     })
     return result.sessions
+  }
+
+  async openSession(session: WorkspaceSession): Promise<WorkspaceSnapshot> {
+    const current = await this.snapshot(session.id)
+    if (current.session.status !== 'disconnected' && current.session.status !== 'failed') {
+      return current
+    }
+    if (!session.nativeSessionFile) return current
+
+    const opened = await this.request<{ snapshot: WorkspaceSnapshot }>(
+      {
+        type: 'session.open',
+        harnessId: session.harnessId,
+        cwd: session.cwd,
+        sessionFile: session.nativeSessionFile,
+        ...(session.model ? { model: session.model } : {})
+      },
+      60_000
+    )
+    return opened.snapshot
+  }
+
+  async prompt(sessionId: string, text: string): Promise<void> {
+    await this.request({ type: 'prompt', sessionId, text })
+  }
+
+  async abort(sessionId: string, turnId?: string): Promise<void> {
+    await this.request({ type: 'abort', sessionId, ...(turnId ? { turnId } : {}) })
+  }
+
+  async respondUi(
+    sessionId: string,
+    requestId: string,
+    action: 'submit' | 'cancel',
+    answer?: WorkspaceUiAnswer,
+    value?: Record<string, unknown>
+  ): Promise<void> {
+    await this.request({
+      type: 'ui.response',
+      sessionId,
+      requestId,
+      action,
+      ...(answer !== undefined ? { answer } : {}),
+      ...(value !== undefined ? { value } : {})
+    })
   }
 
   onEvent(listener: (event: CoreEventFrame) => void): () => void {

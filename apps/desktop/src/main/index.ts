@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { BROWSER_IPC } from '../shared/browser'
 import type { AppStatus } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
+import { TERMINAL_IPC } from '../shared/terminal'
 import { BrowserHost } from './browser/host'
 import { registerBrowserIpc } from './browser/ipc'
 import type { CoreEventFrame } from './core/client'
@@ -10,15 +11,21 @@ import { CoreService } from './core/service'
 import { DesktopControl } from './control/dispatch'
 import { resolveControlPaths } from './control/paths'
 import { startControlServer, type ControlServer } from './control/server'
+import { registerFilesIpc } from './files/ipc'
+import { FilesService } from './files/service'
 import { registerAppIpc, registerCoreIpc } from './ipc'
+import { TerminalHost } from './terminal/host'
+import { registerTerminalIpc } from './terminal/ipc'
 
 app.setName('odela')
 
 let mainWindow: BrowserWindow | null = null
 let browserHost: BrowserHost | null = null
+let terminalHost: TerminalHost | null = null
 let coreService: CoreService | null = null
 let controlServer: ControlServer | null = null
 let appStatus: AppStatus = { core: 'connecting', version: app.getVersion() }
+const filesService = new FilesService()
 
 function broadcastStatus(): void {
   for (const window of BrowserWindow.getAllWindows()) {
@@ -44,6 +51,18 @@ function broadcastBrowserTabs(): void {
   }
 }
 
+function broadcastTerminalData(id: string, data: string): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    window.webContents.send(TERMINAL_IPC.data, { id, data })
+  }
+}
+
+function broadcastTerminalExit(id: string, exitCode: number, signal?: number): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    window.webContents.send(TERMINAL_IPC.exit, { id, exitCode, signal })
+  }
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -64,10 +83,13 @@ function createWindow(): void {
   mainWindow.once('ready-to-show', () => mainWindow?.show())
   mainWindow.on('closed', () => {
     browserHost?.destroy()
+    terminalHost?.destroy()
     browserHost = null
+    terminalHost = null
     mainWindow = null
   })
   browserHost = new BrowserHost(mainWindow, broadcastBrowserTabs)
+  terminalHost = new TerminalHost(broadcastTerminalData, broadcastTerminalExit)
 
   if (process.env.ELECTRON_RENDERER_URL) {
     void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
@@ -78,8 +100,13 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   registerAppIpc(() => appStatus)
-  registerCoreIpc(() => coreService)
+  registerCoreIpc(
+    () => coreService,
+    (sessions) => filesService.setRoots(sessions.map((session) => session.cwd))
+  )
+  registerFilesIpc(filesService)
   registerBrowserIpc(() => browserHost)
+  registerTerminalIpc(() => terminalHost)
   createWindow()
 
   void (async () => {
@@ -117,6 +144,7 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   coreService?.close()
+  terminalHost?.destroy()
   void controlServer?.close()
   controlServer = null
 })

@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import {
-  ArrowUp,
   Command,
   Folder,
   Globe2,
   MessageSquare,
-  Paperclip,
   PanelRight,
   Plus,
   Search,
@@ -16,25 +14,13 @@ import {
 import type { AppStatus, SessionSummary } from '@shared/ipc'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { BrowserPane } from '@/features/browser/BrowserPane'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea
-} from '@/components/ui/input-group'
 import { Kbd } from '@/components/ui/kbd'
-import { Bubble, BubbleContent } from '@/components/ui/bubble'
-import { Message, MessageContent } from '@/components/ui/message'
-import {
-  MessageScroller,
-  MessageScrollerButton,
-  MessageScrollerContent,
-  MessageScrollerItem,
-  MessageScrollerProvider,
-  MessageScrollerViewport
-} from '@/components/ui/message-scroller'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { BrowserPane } from '@/features/browser/BrowserPane'
+import { SessionView } from '@/features/chat/SessionView'
+import { FilesPane } from '@/features/files/FilesPane'
+import { SettingsDialog } from '@/features/settings/SettingsDialog'
+import { TerminalPane } from '@/features/terminal/TerminalPane'
 
 const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
 
@@ -48,9 +34,10 @@ const navigation = [
 export function App(): React.JSX.Element {
   const [status, setStatus] = useState<AppStatus>(initialStatus)
   const [sessions, setSessions] = useState<SessionSummary[]>([])
-  const [draft, setDraft] = useState('')
+  const [activeSession, setActiveSession] = useState<SessionSummary | null>(null)
   const [rightOpen, setRightOpen] = useState(true)
   const [rightTab, setRightTab] = useState<'browser' | 'files' | 'terminal'>('browser')
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   useEffect(() => {
     void window.odela.app.getStatus().then(setStatus)
@@ -63,7 +50,16 @@ export function App(): React.JSX.Element {
     void window.odela.core
       .listSessions()
       .then((next) => {
-        if (!cancelled) setSessions(next)
+        if (cancelled) return
+        setSessions(next)
+        setActiveSession((current) => {
+          if (current) return current
+          let best: SessionSummary | null = null
+          for (const session of next) {
+            if (!best || session.lastSeq > best.lastSeq) best = session
+          }
+          return best ?? next.at(-1) ?? null
+        })
       })
       .catch((error: unknown) => {
         console.error('list sessions failed', error)
@@ -118,27 +114,46 @@ export function App(): React.JSX.Element {
           </nav>
 
           <div className="mt-5 flex items-center justify-between px-4 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-            <span>Projects</span>
-            <Button variant="ghost" size="icon-sm" aria-label="添加项目">
-              <Plus className="size-3.5" />
-            </Button>
+            <span>Sessions</span>
+            <Badge variant="outline" className="text-[10px]">
+              {sessions.length}
+            </Badge>
           </div>
-          <div className="mt-1 grid gap-0.5 px-2">
-            {['odela', 'website', 'releases'].map((project) => (
-              <Button
-                key={project}
-                variant="ghost"
-                size="sm"
-                className="h-8 justify-start gap-2 px-2 font-normal text-muted-foreground"
-              >
-                <Folder className="size-3.5" />
-                {project}
-              </Button>
-            ))}
+          <div className="mt-1 min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+            {sessions
+              .slice()
+              .reverse()
+              .map((session) => (
+                <Button
+                  key={session.id}
+                  variant={activeSession?.id === session.id ? 'secondary' : 'ghost'}
+                  size="sm"
+                  className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-left"
+                  onClick={() => setActiveSession(session)}
+                >
+                  <MessageSquare className="size-3.5 shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs">
+                      {session.title || session.cwd}
+                    </span>
+                    <span className="block truncate text-[10px] font-normal text-muted-foreground">
+                      {session.harnessId} · {session.status}
+                    </span>
+                  </span>
+                </Button>
+              ))}
+            {sessions.length === 0 ? (
+              <p className="px-2 py-3 text-xs text-muted-foreground">No sessions yet.</p>
+            ) : null}
           </div>
 
-          <div className="mt-auto border-t border-border p-2">
-            <Button variant="ghost" size="sm" className="h-8 w-full justify-start gap-2 px-2">
+          <div className="border-t border-border p-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-full justify-start gap-2 px-2"
+              onClick={() => setSettingsOpen(true)}
+            >
               <Settings2 className="size-3.5" />
               设置
             </Button>
@@ -149,9 +164,11 @@ export function App(): React.JSX.Element {
           <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-6">
             <div className="min-w-0">
               <p className="text-[10px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                Local workspace
+                {activeSession?.harnessId ?? 'Local workspace'}
               </p>
-              <h1 className="truncate text-sm font-semibold tracking-tight">odela</h1>
+              <h1 className="truncate text-sm font-semibold tracking-tight">
+                {activeSession?.title || activeSession?.cwd || 'odela'}
+              </h1>
             </div>
             <Badge
               variant={status.core === 'connected' ? 'default' : 'secondary'}
@@ -159,7 +176,6 @@ export function App(): React.JSX.Element {
             >
               core: {status.core}
             </Badge>
-            <Badge variant="outline">{sessions.length} sessions</Badge>
             <Button
               variant={rightOpen ? 'secondary' : 'ghost'}
               size="icon-sm"
@@ -173,71 +189,19 @@ export function App(): React.JSX.Element {
             </Button>
           </header>
 
-          <div className="flex min-h-0 flex-1 flex-col">
-            <MessageScrollerProvider autoScroll>
-              <MessageScroller>
-                <MessageScrollerViewport>
-                  <MessageScrollerContent className="px-8 py-8">
-                    <MessageScrollerItem messageId="welcome">
-                      <Message align="start">
-                        <MessageContent>
-                          <div className="mb-1 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                            <Sparkles className="size-3.5" />
-                            odela
-                          </div>
-                          <Bubble variant="ghost">
-                            <BubbleContent>
-                              <p className="max-w-2xl">
-                                Electron 主进程已经接上 core。下一步是会话事件、工具卡和审批。
-                              </p>
-                              <p className="mt-2 text-xs text-muted-foreground">
-                                Status: {status.core}
-                                {status.error ? ` · ${status.error}` : ''}
-                              </p>
-                            </BubbleContent>
-                          </Bubble>
-                        </MessageContent>
-                      </Message>
-                    </MessageScrollerItem>
-
-                    <MessageScrollerItem messageId="user-example" scrollAnchor>
-                      <Message align="end">
-                        <MessageContent>
-                          <Bubble variant="muted" align="end">
-                            <BubbleContent>把当前 workspace 接上 Electron。</BubbleContent>
-                          </Bubble>
-                        </MessageContent>
-                      </Message>
-                    </MessageScrollerItem>
-                  </MessageScrollerContent>
-                </MessageScrollerViewport>
-                <MessageScrollerButton />
-              </MessageScroller>
-            </MessageScrollerProvider>
-
-            <div className="shrink-0 px-8 pb-6">
-              <InputGroup className="min-h-24 items-end rounded-xl bg-card p-2">
-                <InputGroupTextarea
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  placeholder="给 agent 发消息…"
-                  className="min-h-16 text-sm"
-                />
-                <InputGroupAddon align="block-end" className="gap-1">
-                  <InputGroupButton size="icon-sm" aria-label="附件">
-                    <Paperclip className="size-4" />
-                  </InputGroupButton>
-                  <InputGroupButton size="sm" className="ml-auto gap-1.5">
-                    <span className="text-xs text-muted-foreground">OMP</span>
-                    <Kbd>⌘↵</Kbd>
-                  </InputGroupButton>
-                  <InputGroupButton size="icon-sm" aria-label="发送" disabled={!draft.trim()}>
-                    <ArrowUp className="size-4" />
-                  </InputGroupButton>
-                </InputGroupAddon>
-              </InputGroup>
+          {activeSession ? (
+            <SessionView key={activeSession.id} session={activeSession} />
+          ) : (
+            <div className="flex min-h-0 flex-1 items-center justify-center">
+              <div className="max-w-sm text-center">
+                <Sparkles className="mx-auto mb-3 size-5 text-muted-foreground" />
+                <p className="text-sm font-medium">选择一个会话</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  左侧会显示 core 持有的会话；没有会话时先启动一次 agent。
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
         {rightOpen ? (
@@ -259,20 +223,30 @@ export function App(): React.JSX.Element {
                   {label}
                 </Button>
               ))}
+              <Button variant="ghost" size="icon-sm" className="ml-auto" aria-label="新标签">
+                <Plus className="size-3.5" />
+              </Button>
             </div>
             <div className="relative min-h-0 flex-1">
               <div className={rightTab === 'browser' ? 'h-full' : 'hidden'}>
                 <BrowserPane active={rightTab === 'browser'} />
               </div>
-              {rightTab !== 'browser' ? (
-                <div className="p-4 text-sm text-muted-foreground">
-                  {rightTab === 'files' ? 'Files pane comes next.' : 'Terminal pane comes next.'}
-                </div>
-              ) : null}
+              <div className={rightTab === 'files' ? 'h-full' : 'hidden'}>
+                <FilesPane root={activeSession?.cwd ?? ''} />
+              </div>
+              <div className={rightTab === 'terminal' ? 'h-full' : 'hidden'}>
+                <TerminalPane root={activeSession?.cwd ?? ''} active={rightTab === 'terminal'} />
+              </div>
             </div>
           </aside>
         ) : null}
       </main>
+
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        version={status.version}
+      />
     </TooltipProvider>
   )
 }

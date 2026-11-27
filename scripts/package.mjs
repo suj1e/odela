@@ -263,6 +263,7 @@ try {
   console.log(`package: core → ${path.relative(root, coreTarget)}`);
   console.log(`package: cli  → ${path.relative(root, cliTarget)}`);
 
+  run("pnpm", ["--dir", desktopDir, "rebuild"], { cwd: root });
   run("pnpm", ["--dir", desktopDir, "build"], { cwd: root });
 
   const platformFlag = { darwin: "--mac", windows: "--win", linux: "--linux" }[goos];
