@@ -19,6 +19,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { BrowserPane } from '@/features/browser/BrowserPane'
 import { SessionView } from '@/features/chat/SessionView'
 import { FilesPane } from '@/features/files/FilesPane'
+import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingDialog'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { TerminalPane } from '@/features/terminal/TerminalPane'
 
@@ -38,6 +39,7 @@ export function App(): React.JSX.Element {
   const [rightOpen, setRightOpen] = useState(true)
   const [rightTab, setRightTab] = useState<'browser' | 'files' | 'terminal'>('browser')
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
 
   useEffect(() => {
     void window.odela.app.getStatus().then(setStatus)
@@ -247,6 +249,7 @@ export function App(): React.JSX.Element {
         onOpenChange={setSettingsOpen}
         version={status.version}
       />
+      {onboardingOpen ? <OnboardingDialog onDone={() => setOnboardingOpen(false)} /> : null}
     </TooltipProvider>
   )
 }
