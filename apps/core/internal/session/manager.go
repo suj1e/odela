@@ -32,6 +32,12 @@ type Manager struct {
 	done      chan struct{}
 	closeOnce sync.Once
 	closing   atomic.Bool
+
+	// pumpMu serializes pump registration with shutdown; pumps lets Close wait
+	// for in-flight transcript writes instead of returning while a pump still
+	// owns the state dir.
+	pumpMu sync.Mutex
+	pumps  sync.WaitGroup
 }
 
 // NewManager loads persisted records and returns a ready manager.
@@ -293,10 +299,15 @@ func (m *Manager) live(sessionID string) (*liveSession, error) {
 	return live, nil
 }
 
-// Close stops all harness processes and persists the final records.
+// Close stops all harness processes and persists the final records. It waits
+// for event pumps to drain so no transcript write lands after it returns.
 func (m *Manager) Close() error {
+	m.pumpMu.Lock()
 	m.closing.Store(true)
 	m.closeOnce.Do(func() { close(m.done) })
+	m.pumpMu.Unlock()
+	m.pumps.Wait()
+
 	m.mu.Lock()
 	sessions := make([]*liveSession, 0, len(m.sessions))
 	for _, live := range m.sessions {
