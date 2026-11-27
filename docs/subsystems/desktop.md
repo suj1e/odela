@@ -52,7 +52,8 @@
 
 ## Terminal pane
 
-- utility process + `node-pty`；主进程只转发数据与 resize，不在 renderer 里开 PTY。
+- 当前实现：Electron main 持有 `node-pty`，renderer 用 xterm.js；main 转发数据、resize 与 exit。
+- 后续隔离：把 pty 移到 utility process，main 只做监督；接口保持不变。
 - 关闭 pane 时结束进程；异常退出给出退出码与原因。
 - 终端 I/O 不进 core 的 workspace transcript；需要给 agent 看的内容由 harness 工具产生。
 
