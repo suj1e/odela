@@ -1,5 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronRight, FileText, Folder, RefreshCw, Save } from 'lucide-react'
+import {
+  ChevronRight,
+  FilePlus2,
+  FileText,
+  Folder,
+  FolderPlus,
+  MoreHorizontal,
+  Pencil,
+  RefreshCw,
+  Save,
+  Trash2
+} from 'lucide-react'
 import type { FileMetadata, GitStatus } from '@shared/files'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,6 +22,14 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { FileActionDialog, type FileAction } from './FileActionDialog'
 import { FileEditor } from './FileEditor'
 import { FileTree, type RevealTarget } from './FileTree'
 
@@ -35,6 +54,7 @@ export function FilesPane({ root }: { root: string }): React.JSX.Element {
   const [meta, setMeta] = useState<FileMetadata | null>(null)
   const openRequest = useRef(0)
   const [discardOpen, setDiscardOpen] = useState(false)
+  const [fileAction, setFileAction] = useState<{ kind: FileAction; path: string } | null>(null)
   const pendingAction = useRef<(() => void) | null>(null)
 
   const dirty = content !== saved
@@ -156,6 +176,29 @@ export function FilesPane({ root }: { root: string }): React.JSX.Element {
     guard(() => void refreshNow())
   }
 
+  function fileActionDone(target?: string): void {
+    const action = fileAction
+    setFileAction(null)
+    setRefreshToken((token) => token + 1)
+    if (!action) return
+    if (action.kind === 'delete') {
+      if (selected === action.path) {
+        setSelected(null)
+        setContent('')
+        setSaved('')
+      }
+      setFocusDir(directoryOf(action.path))
+      return
+    }
+    if (!target) return
+    if (action.kind === 'create-directory') {
+      setFocusDir(target)
+      setReveal((current) => ({ path: target, token: (current?.token ?? 0) + 1 }))
+      return
+    }
+    void openNow(target)
+  }
+
   function navigate(path: string): void {
     setFocusDir(path)
     setReveal((current) => ({ path, token: (current?.token ?? 0) + 1 }))
@@ -225,6 +268,40 @@ export function FilesPane({ root }: { root: string }): React.JSX.Element {
             {rootBadge} 变更
           </Badge>
         ) : null}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label="新建">
+              <FilePlus2 className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setFileAction({ kind: 'create-file', path: focusDir })}>
+              <FilePlus2 className="size-3.5" />
+              新建文件
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => setFileAction({ kind: 'create-directory', path: focusDir })}
+            >
+              <FolderPlus className="size-3.5" />
+              新建文件夹
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              disabled={!selected}
+              onSelect={() => selected && setFileAction({ kind: 'rename', path: selected })}
+            >
+              <Pencil className="size-3.5" />
+              重命名
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!selected}
+              onSelect={() => selected && setFileAction({ kind: 'delete', path: selected })}
+            >
+              <Trash2 className="size-3.5" />
+              删除
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button variant="ghost" size="icon-sm" aria-label="刷新" onClick={requestRefresh}>
           <RefreshCw className="size-3.5" />
         </Button>
@@ -271,6 +348,16 @@ export function FilesPane({ root }: { root: string }): React.JSX.Element {
           />
         </div>
       </div>
+
+      {fileAction ? (
+        <FileActionDialog
+          root={root}
+          action={fileAction.kind}
+          path={fileAction.path}
+          onClose={() => setFileAction(null)}
+          onDone={fileActionDone}
+        />
+      ) : null}
 
       <Dialog
         open={discardOpen}
