@@ -2,7 +2,7 @@
 
 来源：Claude Code on desktop 侧栏改版视频，`@ClaudeDevs`，2026-11-24。截图是内部交互参考，不复制品牌、配色或文案。
 
-实现参考：[Kero](https://github.com/egoist/kero)，MyGo 作者的跨平台原生应用；仅作工程参考，不写入产品规则。
+实现口径：Electron + React + Tailwind CSS 4 + shadcn/ui（new-york，Radix）+ Motion。UI 用现有组件组合，不手搓 primitive。
 
 ## 右栏
 
@@ -38,20 +38,23 @@
 - 运行中不显示 Agent Working 文案；思考和工作阶段按所选 Working Effect 播放（Neon 为低亮度呼吸 / 流动渐变，Paper Plane 沿 Composer 自身边框飞行），等待审批仍为琥珀色，完成/错误短暂反馈后回 idle。
 - Settings → 外观 → Agent Working Effects 提供 Neon Border / Paper Plane Orbit / None；默认 Paper Plane Orbit，选择立即生效并写入 `appearance.working_effect`。
 - Paper Plane Orbit 沿 Composer 自身的闭合边框飞行：飞机按切线旋转，尾部蓝→紫渐隐光轨；与 Neon 共用同一条边框路径，不额外画外圈轨道。飞机与光轨被裁在边框内外各数像素的带内，不会覆盖输入区、工具栏或相邻界面。
-- 动态边框只在最外层 Composer 上绘制；`ReduceMotion` 时改为静态状态色，纸飞机停在固定位置。
+- 动态边框只在最外层 Composer 上绘制；`prefers-reduced-motion` 或设置里「减少动效」时改为静态状态色，纸飞机停在固定位置。
 - 发送为空时禁用；执行中切换为 Stop；模型和推理分别是入口，共享当前 harness 的模型目录和 reasoning 映射。
 - 附件在输入区顶部；不增加 Voice。
-- 保留 odela 的深色暖灰体系、MyGo 原生控件和当前字体；Composer dark token 使用 `#1c1c1f`、`#222225`，边框 `#38383d`。
+- 保留 odela 的深色暖灰体系、shadcn/ui token 和当前字体；Composer dark token 使用 `#1c1c1f`、`#222225`，边框 `#38383d`。
 
 ## odela 映射
 
-- `shell.Registry` 的 `Visible` 对应 tab 是否存在，`Focused` 对应 active tab。
-- shell 的 `panels` / `panelOf` 是本地布局状态，不进 workspace contract。
+- shell 的 panel 列表对应 tab 是否存在，focused panel 对应 active tab。
+- shell 的 `panels` / `panelOf` 是 renderer 的本地布局状态，不进 workspace contract。
 - 首批 surface：`files`、`browser`、`terminal`、`subagents`。
 - 右栏 `+` 菜单只列当前未打开的 surface；全部打开时显示禁用说明。
-- 输入框的权限控件继续复用现有 approval popover；模型与推理分别复用 harness 模型目录和 thinking.set。
+- 输入框的权限控件继续复用现有审批 popover；模型与推理分别复用 harness 模型目录和 thinking.set。
 - `Tree` / `Goal` / `Compact` / `Recap` / `BTW` / `Todo` 不作为输入框/头部常驻菜单暴露；输入框 toolbar 不出现 kebab。
 - Composer 的文件夹入口只负责展开 Spaces，不在 pane 内另造项目选择器；Git 分支暂为实时只读上下文。
+- Browser surface 用 Electron `WebContentsView` 渲染，是主窗口里的原生子视图；它的边界与可见性由 Electron main 管理，renderer 只发「显示/隐藏/移动/加载」的意图。
+- 原生视图位于 DOM 之上：全局模态、命令面板或弹出层打开时，main 必须先隐藏或挂起 browser 视图；不能靠 CSS `z-index` 覆盖。
+- Files / Terminal / Subagents 可以弹到独立窗口；Browser 在 M1 留在主窗口，因为原生视图生命周期绑定主窗口。
 
 ## UX 原则
 
@@ -68,26 +71,27 @@
 
 ## 滚动
 
-- 所有可滚动表面用 MyGo `Scroll` / `List` / `Table` 的 glide，不手写滚动物理。
-- 不得在每帧把 offset 钉到底部。自动跟随只在明确的新内容/发送/首次 seed 时触发；用户滚轮一离开底部就交还控制权。
+- 所有可滚动表面用浏览器原生滚动（含滚动锚点 / 惯性），不手写滚动物理。
+- 不得在每个 frame 或 effect 里把 `scrollTop` 钉到底部。自动跟随只在明确的新内容/发送/首次 seed 时触发；用户滚轮一离开底部就交还控制权。
 - 滚动条统一为细 overlay：track 8 DIP、thumb 4 DIP、最短 30 DIP；不显示 12 DIP 以上的常驻粗条。
-- 不让嵌套 `Scroll` 抢滚轮；确实需要嵌套时，内层到边界后把滚轮交给外层。
+- 不让嵌套滚动容器抢滚轮；确实需要嵌套时，内层到边界后把滚轮交给外层。
 - 必须验证：滚轮/触控板离开底部后不反弹、不跳回；流式新内容只在底部时跟随；拖动/键盘滚动不抖动。
 
 ## 当前实现状态
 
-- 四个方向都已接：右、左、上、下；右栏是默认位置，宽/高按边独立记忆。
-- Files / Terminal / Subagents 可以弹到独立窗口；Browser 仍留在主窗口，因为 WebView 生命周期绑定主窗口。
+- 桌面端正在从旧实现迁移到 Electron + React；布局、视觉与交互以本页为准，迁移中的差异不反过来改标准。
+- Files / Terminal / Subagents 计划支持独立窗口；Browser 在 M1 留在主窗口。
 - 未选中或关闭 tab 只隐藏 pane，不销毁资源。
 
-### UI primitive 审计
+### UI 组件审计
 
-- tabs：`sidebar`、`settings`、`browser`、`files`、右栏都走 `ui.TabsBase`。
-- 列表：模型选择、slash 命令、session tree、subagents 走虚拟 `ui.List`。
-- 树：文件树走 `ui.TreeBase`。
-- 单选：权限模式走 `ui.RadioGroup` / `ui.RadioBase`。
-- 菜单/弹层：走 `ui.Menu` / `Popover` / `PopoverBase`；没有自写点击外部关闭或 focus return。
-- 滚动：只有动态 transcript、表单、树外层等使用 `ui.Scroll`；sidebar 分组、agents、模型、slash、session tree、subagents 已走 List；没有自写 wheel 物理。
+- tabs：shadcn `Tabs` / Radix Tabs。
+- 列表：shadcn `Command` / `Table` 或 Radix 原语组合；长列表按需虚拟滚动。
+- 树：文件树用可访问的树形组件组合，不自写 roving focus。
+- 单选：Radix `RadioGroup`。
+- 菜单/弹层：shadcn `DropdownMenu` / `Popover` / `Dialog`；没有自写点击外部关闭或 focus return。
+- 滚动：原生滚动 + 细 overlay 样式；没有自写 wheel 物理。
+- 动效：Motion；不对 `WebContentsView` 的 bounds 做动画。
 
 ## 验证
 
@@ -95,4 +99,5 @@
 - tab 打开、切换、关闭、溢出、空状态、最大化、移动到下方。
 - 输入框空闲、聚焦、长文本、附件、运行中、审批中、队列。
 - 键盘 Tab / Arrow / Enter / Escape / focus return。
+- 打开全局模态时 browser 原生视图被隐藏或挂起，关闭后恢复。
 - `just check`。

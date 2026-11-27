@@ -4,53 +4,67 @@
 
 ## 1. 不手搓
 
-「不手搓」只约束**框架和工具已经提供的基础能力**，不是不写业务代码。MyGo 本身覆盖了窗口、原生 UI 控件、对话框、通知、密钥、文件监视、终端、浏览器视图、绑定与代码生成；先确认它有没有，再决定写不写。
+「不手搓」只约束**框架和工具已经提供的基础能力**，不是不写业务代码。桌面端先看 Electron / React 生态的官方能力，Go 服务先看标准库。
 
-顺序：MyGo API / 插件 → 官方客户端 / 生成器 → 标准库 → 最小本地实现 → 新依赖（写理由）。
+顺序：shadcn/ui + Radix + AI Elements → Electron / React 官方 API → 标准库 → 最小本地实现 → 新依赖（写理由）。
 
 评审看到下表任一情况直接打回。
 
 | 要做的事 | 先用 | 不要 |
 | --- | --- | --- |
-| 窗口、菜单、托盘、主题、电源、网络 | `mygo` 包 | 直接调系统 API 或自造抽象 |
-| 系统对话框、通知、剪贴板、密钥、文件监视、全局快捷键 | `mygo.Dialog`、`Notification`、`Clipboard`、`Secrets`、`WatchFiles`、`GlobalShortcut` | 手写平台 API 或再包一层第三方库 |
-| 终端 | `plugins/terminal` | 自己接 PTY 和终端模拟器 |
-| 长列表、表格、树 | `ui.List`、`ui.Table`、`ui.Tree` | `Scroll` 里堆全部行 |
-| Markdown、代码编辑器、diff | `ui` 的 Markdown 与 `ui/editor` | 自写解析器、编辑器、diff |
-| 浏览器 pane | `ui.WebView` | 自己嵌一个浏览器内核 |
+| 窗口、菜单、托盘、通知、全局快捷键、剪贴板、系统对话框 | Electron 主进程 API（`BrowserWindow`、`Menu`、`Tray`、`Notification`、`globalShortcut`、`clipboard`、`dialog`） | 直接调系统 API 或自造抽象 |
+| 按钮、输入、tabs、菜单、popover、对话框、表格 | shadcn/ui + Radix（`Dialog`、`Popover`、`Tabs`、`Select`、`Command` 等） | 自写 primitive、focus trap、点击外部关闭 |
+| 聊天、消息、工具卡等 AI 界面 | AI Elements 模式 + shadcn/ui 组合 | 每个功能自造一套消息/输入组件 |
+| 过渡与动效 | Motion 14 | 手写 rAF 动画、堆叠的 CSS keyframes |
+| 浏览器 pane | Electron `WebContentsView` | iframe 或自嵌浏览器内核 |
+| 终端 | utility process + `node-pty` | 主进程直接开 PTY、手写终端模拟器 |
+| 系统凭据 | Electron `safeStorage` 或系统凭据存储 | 明文令牌、自己加密 |
+| 文件监视 | `fs.watch` / `chokidar`（若已有） | 轮询整个工作区 |
 | OMP / Pi 协议 | 官方 RPC 客户端或生成的 wire 类型 | 手写 JSONL 解析、帧关联、分片重组 |
-| HTTP、JSON、日志 | `net/http`、`encoding/json`、`log/slog` | 自写框架 |
+| HTTP、JSON、日志（Go） | `net/http`、`encoding/json`、`log/slog` | 自写框架 |
 | 重试、退避、并发限制 | 标准库 + 仓库内已有工具 | 复制一套新实现 |
-| 配置与令牌 | 配置文件 + `mygo.Secrets` | 明文令牌、自己加密 |
 
 补充规则：
 
 - 业务逻辑（session 编排、路由、权限策略、UI 状态）必须自己写；不要为了「不手搓」把业务塞进框架或引一个大依赖。
 - 框架没有的能力，写最小实现；只覆盖产品需要，不做通用框架。
 - 新增依赖必须在 PR 写清：标准库或现有依赖为什么不够。能标准库不引三方，能一个包不引框架。
-- 不 fork MyGo。缺能力先写最小 adapter 或原生模块，并在 PR 说明上游为什么不能满足。
 - 生成代码不改。接口变了改 schema / 生成器，再重新生成；手改生成文件视为错误。
 - 同一基础能力只保留一套实现；确实要替换，先删旧的。
 
 ## 2. 文件与职责
 
-- 一个文件一个主类型或一个明确关注点。文件名说明它是什么：`session_manager.go`、`omp_adapter.go`，不要 `core.go`、`misc.go`。
-- 一个包一个职责。禁止 `utils/`、`common/`、`helpers/`、`misc/` 垃圾场；`shared` 只放跨模块类型，不放逻辑。
-- 多 module：每个 app 自己 `go.mod`；`contracts/` 只有 OpenAPI + JSON Schema + examples；生成代码放各 app 的 `internal/protocol/`，不共享 Go 包。
+- 一个文件一个主类型或一个明确关注点。文件名说明它是什么：`session-manager.ts`、`omp-adapter.go`，不要 `index.ts` 里堆全部逻辑，也不要 `misc.ts`。
+- 一个包一个职责。禁止 `utils/`、`common/`、`helpers/`、`misc/` 垃圾场；`shared` 只放跨进程类型与生成的协议类型，不放逻辑。
+- desktop 分层：`src/main` 只做窗口、IPC、core 客户端、控制 socket、browser 宿主；`src/preload` 只做窄 `contextBridge`；`src/renderer` 只做 React UI；`src/utility` 只放隔离 Node 进程；`src/shared` 只放类型与常量。
+- renderer 不 import Node 内置模块、Electron 模块或 main 的源码；main 不写 React 组件；preload 不写业务逻辑。
+- Go 多 module：`apps/core`、`apps/cli` 各自 `go.mod`；`contracts/` 只有 OpenAPI + JSON Schema + examples；生成代码放各 module 的 `internal/protocol/`，不共享 Go 包。
 - 禁止 god file。同一文件不能同时做 transport、协议编解码、领域逻辑、持久化、UI。例如：
-  - `core.go` 里同时放 session 管理、OMP 协议、HTTP 路由 → 拆成 `session_manager.go`、`harness/omp/adapter.go`、`transport/http.go`。
-  - `desktop.go` 里同时放视图、状态、IPC → 拆成 `state/`、`view/`、`client/`。
+  - `src/main/index.ts` 里同时放窗口、core 客户端、控制 server、browser 宿主 → 拆成 `window.ts`、`core-client.ts`、`control-server.ts`、`browser-host.ts`。
+  - `App.tsx` 里同时放 workspace 状态、IPC 调用和展示 → 拆成 `state/`、`ipc/`、`components/`。
   - OMP / Pi 各一个 adapter 包；`harness/adapter.go` 只放接口、能力与注册表，不 import `omp` / `pi`；公共帧处理放 `harness/ndjson`，禁止在 adapter 里写 `switch harness == "omp"`。
-- 依赖方向固定：`apps` → `internal`；adapter 不 import UI；transport 不 import UI；UI 不解析协议；`contracts` 不 import 实现。
-- 预算：文件超过 300 行要在 PR 说明为什么不能拆；超过 500 行 `just check` 直接失败。函数超过 60 行评审触发，超过 100 行必须拆。嵌套超过 3 层拆；参数超过 5 个改用 struct。
-- 导出 API 写 Go doc。注释写「为什么」，不写代码已经说清的「是什么」。
-- 测试与代码同包或同目录；fake 放 `internal/.../fake`；生产代码里不放 test-only 分支。
+- 依赖方向固定：renderer → shared；preload → shared；main / utility → shared；shared 不 import 任何进程代码。Go 侧 `apps` → `internal`；adapter 不 import UI；transport 不 import UI；UI 不解析协议；`contracts` 不 import 实现。
+- 预算：文件超过 300 行要在 PR 说明为什么不能拆；超过 500 行 `just check` 直接失败。函数超过 60 行评审触发，超过 100 行必须拆。嵌套超过 3 层拆；参数超过 5 个改用 struct / options 对象。
+- 导出 API 写注释说明「为什么」，不写代码已经说清的「是什么」。
+- 测试与代码同包或同目录；fake 放各自目录下的 `fake`；生产代码里不放 test-only 分支。
 - 不留注释掉的代码、死代码、无 issue 的 TODO。
 
-## 3. Go
+## 3. TypeScript 与 React
+
+- `strict` 全开；导出的 API 不出现 `any`；协议类型只用生成的 `src/shared/protocol`。
+- renderer 是纯 UI：没有 `fs`、`path`、`child_process`、`ipcRenderer` 直接引用；需要主进程能力走 preload 暴露的窄接口。
+- IPC 面保持最小：一个方法一个意图，传可序列化对象；不在 preload 暴露任意 `invoke(channel, ...)`。
+- 组件优先用 shadcn/ui 生成到仓库里的源码 + Radix 行为；需要新 primitive 时先加 shadcn 组件，不手写。
+- 样式用 Tailwind token 与主题变量；颜色、间距、圆角不写一次性魔法值。
+- 动效用 Motion，只做过渡与状态反馈；不对 `WebContentsView` 的 bounds 做动画，不给原生视图做 DOM 遮罩。
+- 尊重 `prefers-reduced-motion`；动画不能阻塞输入或改变滚动位置。
+- 状态分层：workspace / server 状态与本地 UI 状态分开；不为方便引入可变全局单例。
+- browser pane：`contextIsolation` 开启、`nodeIntegration` 关闭、独立 session 分区；不加载应用 preload，不把令牌或文件系统能力暴露给页面。
+- 错误要可展示：IPC 失败、core 断线、权限拒绝都转成用户可读文案，不吞异常。
+
+## 4. Go（core / cli）
 
 - `gofmt` 无 diff；`go vet ./...` 通过。
-- 桌面端不引入 cgo；需要系统能力走 MyGo API 或原生模块。手机端的 cgo 只用于平台链接。
 - `context.Context` 作为第一个参数；取消与超时向上传递；不把 context 存进 struct。
 - 错误用 `%w` 包装；对外错误码只来自 `contracts/`；不靠错误字符串做判断。
 - goroutine 必须有退出路径；禁止启动后不管生命周期的裸 `go func()`。
@@ -58,61 +72,65 @@
 - 不引入可变全局状态；依赖显式传入。接口定义在消费方，保持小。
 - 一个实现先写具体类型，不为「以后可能」提前抽接口。
 - 日志用 `log/slog`；库代码不 `fmt.Println`。
+- CLI 只做参数解析、控制 socket 请求与人类/JSON 输出；业务判断留在 core 或 Electron main。
 
-## 4. UI（原生）
+## 5. UI（桌面）
 
-- 主界面只用 MyGo 原生 UI（Go + `ui`）；不引入 HTML/CSS/JS 前端、Bun、Vite 或生成的 TS 客户端。
-- shell、chat、sidebar、dock、settings、onboarding 全部原生。
 - desktop 按 shell + 内置 panes 组织：shell 管布局/命令/状态/生命周期；chat、browser、files、terminal 是内置 pane，shell 不写具体 pane 业务。
 - pane 之间不互相 import，不直接改别的 pane 状态；通过 shell 的命令总线和 capability 交互。
 - 主题、布局、快捷键、pane 顺序/可见性是普通应用设置。
-- browser pane 是唯一 `ui.WebView`，默认 `PageOptions.Untrusted`：不绑定应用服务、不继承权限、不读应用秘密。
-- 长集合用 `List` / `Table`；流式文本用 Markdown 控件，不每帧重建整棵树。
-- 所有滚动必须 smooth：用 MyGo `Scroll` / `List` / `Table` 的 glide，不手写滚动物理；禁止每帧把 offset 钉到底部，自动跟随只由明确的新内容/发送/首次 seed 触发。滚动条统一细 overlay（track ≤8 DIP、thumb ≤4 DIP、最短 ≥30 DIP），细节见 `design/ui-ux-standard.md` 的「滚动」。
-- 视图只做展示与交互；状态、IPC、协议放在 client/state 层。
-- 颜色、间距、字体走主题 token；交互元素要有可访问名称与键盘路径。
+- browser pane 是唯一远程内容面，按 untrusted 处理；页面不能拿到应用服务、权限或秘密。
+- 原生视图在 DOM 之上：任何全局弹层、菜单或模态必须先隐藏或挂起 `WebContentsView`；不要写「用 z-index 盖住它」的代码。
+- 滚动用浏览器原生滚动与滚动锚点；不手写滚动物理，不每帧把 `scrollTop` 钉到底部。自动跟随只由明确的新内容/发送/首次 seed 触发。
+- 滚动条统一细 overlay 样式；不显示系统默认粗条。
+- 视图只做展示与交互；workspace 状态、IPC、协议放在 state / ipc 层。
+- 交互元素要有可访问名称与键盘路径；焦点顺序可预测，Esc 关闭并回到触发控件。
 - 原型 HTML 只作视觉参考，不进入产品。
 
-### 4.1 框架优先，不是口号
+### 5.1 框架优先，不是口号
 
-改 UI 前必须先确认 MyGo 已有能力，并在 PR 写明用了哪个 API。禁止用 view loop 覆盖框架已经负责的行为。
+改 UI 前必须先确认现有组件能力，并在 PR 写明用了哪个 shadcn/Radix 组件。禁止用每帧脚本覆盖框架已经负责的行为。
 
 | 要做的事 | 先用 | 不要 |
 | --- | --- | --- |
-| 滚动、列表、表格 | `ui.Scroll` / `ui.List` / `ui.Table`，滚动条用 `ScrollbarStyle` / 主题 | 自写滚动物理、每帧改 `scroll.Y` 钉底、自己画滚动条 |
-| tabs | `ui.TabsBase` | 自写 `RoleTab` 的 roving focus / 键盘选择 |
-| 菜单、popover | `ui.Menu` / `ui.PopoverBase` | 自写 overlay、焦点回收、点击外部关闭 |
-| 长列表 | `List` / `Table` | 在 `Scroll` 里构建全部行 |
-| 主题与控件状态 | 主题 token、`SetTheme` | 每个控件一套临时颜色/尺寸 |
+| tabs | shadcn `Tabs` / Radix Tabs | 自写 roving focus / 键盘选择 |
+| 菜单、popover | shadcn `DropdownMenu` / `Popover` / Radix | 自写 overlay、焦点回收、点击外部关闭 |
+| 对话框 | shadcn `Dialog` / `AlertDialog` | 自写遮罩与焦点管理 |
+| 列表、表格 | shadcn `Table` + 虚拟滚动（按需） | 手写滚动容器与行复用 |
+| 主题与控件状态 | Tailwind token、shadcn CSS 变量 | 每个控件一套临时颜色/尺寸 |
 
-只有 MyGo 没有对应 API 才写最小实现，并在 PR 记录缺口和替代方案。**特别注意：使用框架控件后在视图里每帧覆盖它的状态，也算违反本条。**
+只有现有组件没有对应能力才写最小实现，并在 PR 记录缺口和替代方案。**特别注意：使用组件后在 effect 里每帧覆盖它的状态，也算违反本条。**
 
 UI 滚动必须有 wheel/trackpad 回归测试：离开底部不反弹，流式内容只在底部时跟随。
 
-## 5. 契约与生成
+## 6. 契约与生成
 
 - 线上类型只来自 `contracts/` 或生成器；不手写第二份同构类型。
+- `just contracts` 生成 TS 到 `apps/desktop/src/shared/protocol`，生成 Go 到 `apps/core/internal/protocol`、`apps/cli/internal/protocol`。
 - 优先做加法；破坏性变更升版本并写迁移说明。
 - 改接口、事件、错误码，必须同 PR 改消费方与 `docs/subsystems/`。
 - schema、生成代码、文档三者不一致时，先修 schema，再重新生成。
 
-## 6. 评审触发
+## 7. 评审触发
 
 出现任一条，评审必须停下来处理，不能「先合后补」：
 
 | 触发 | 处理 |
 | --- | --- |
-| 重复实现 MyGo / 官方客户端 / 生成器 / 标准库已有的基础能力 | 删掉，改用现成的 |
+| 重复实现 Electron / React / shadcn / 生成器 / 标准库已有的基础能力 | 删掉，改用现成的 |
+| 自写 UI primitive、focus trap、点击外部关闭 | 删掉，改用 shadcn/Radix |
 | 新增依赖没有理由 | 补理由，或去掉 |
+| renderer 直接碰 Node / Electron / main 源码 | 移到 main 或 preload 的窄接口 |
 | 文件混合 transport / 协议 / 领域 / 持久化 / UI | 拆 |
 | 文件 >300 行、函数 >60 行、嵌套 >3 层 | 拆，或写清为什么不能拆 |
 | 出现 `utils` / `common` / `helpers` / `misc` | 按职责重新归位 |
 | 生成文件被手改 | 改 schema / 生成器，重新生成 |
 | 手写协议、帧解析、重试框架 | 用官方客户端或仓库内已有实现 |
+| 假设 DOM 能覆盖 `WebContentsView` | 改为隐藏或挂起原生视图 |
 | 注释掉的代码、无 issue 的 TODO | 删除或补 issue |
 
-## 7. 执行
+## 8. 执行
 
-- `just check` 跑 `check-docs`、`check-layout`，有 Go 代码时再跑 `go vet` / `go test`。
+- `just check` 跑 `check-docs`、`check-layout`、`check-doc-state`、契约 drift、Go vet/test、desktop typecheck/test 与退役名称扫描。
 - `check-layout` 机检文件行数上限、垃圾场目录、`package main` 位置；其余靠评审。
-- 规范不是建议：评审按第 6 节打回。例外必须在 PR 写理由和后续拆分 issue，不能长期豁免。
+- 规范不是建议：评审按第 7 节打回。例外必须在 PR 写理由和后续拆分 issue，不能长期豁免。

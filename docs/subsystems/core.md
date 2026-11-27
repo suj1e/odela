@@ -10,8 +10,8 @@
 
 ## 宿主形态
 
-- 默认是独立的 headless Go 服务：不渲染 UI，不依赖 MyGo，窗口关闭与它无关。
-- 后续可选打包成 MyGo 托盘应用；窗口全关时用 `mygo.Power.KeepRunning` 阻止 macOS App Nap，托盘图标本身也算可见窗口。M1 不做托盘。
+- 默认是独立的 headless Go 服务：不渲染 UI、不依赖桌面框架，窗口关闭与它无关。
+- 后续可选做托盘控制面（放在 Electron main，而不是 core）；M1 不做托盘。
 - 不要把 core 塞进 desktop 进程：desktop 退出会连带 session，违背「窗口关了东西还在」。
 - M1 是独立 headless daemon：desktop 首次启动拉起，已运行则 attach；托盘、开机自启、崩溃自动重启不在 M1。见 [ADR-0006](../decisions/0006-core-host-and-ipc.md)。
 - core 崩溃/重启不影响 relay 自身；desktop 重连后按 `session.snapshot` 恢复。

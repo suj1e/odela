@@ -38,16 +38,17 @@ contracts/
 生成器不能直接吃跨文件 `oneOf`；必须先 bundle：
 
 1. `redocly bundle` 每个边界到 `build/contracts/<boundary>.bundle.yaml`。
-2. `oapi-codegen -generate types` 从 bundle 生成。
-3. 写到 `apps/core/internal/protocol/`、`apps/desktop/internal/protocol/`；生成物标 `DO NOT EDIT`。
-4. `just check` 重新生成到临时目录并 diff。
+2. `oapi-codegen -generate types` 从 bundle 生成 Go：`workspace` → `apps/core/internal/protocol/workspace.types.gen.go`，`control` → `apps/cli/internal/protocol/control.types.gen.go`。
+3. `openapi-typescript@7.13.0` 从同一个 bundle 生成 TypeScript：`apps/desktop/src/shared/protocol/workspace.ts` 与 `control.ts`，文件头标 auto-generated / `DO NOT EDIT`。
+4. `check-contracts` 重新生成到临时目录并 diff 上面的全部 Go/TS 生成物。
 
 `scripts/contracts.mjs` 负责整条链；`build/contracts/*.bundle.yaml` 不提交。
 
-- `node scripts/contracts.mjs`：bundle 后写到各 app 的 `internal/protocol/<boundary>.types.gen.go`，两个边界可以同包共存。
-- `node scripts/contracts.mjs --out <dir>`：写到 `<dir>/<boundary>/<boundary>.types.gen.go`，用于临时校验。
+- `node scripts/contracts.mjs`：bundle 后写到各 app 的目标：Go 进 `apps/core` / `apps/cli` 的 `internal/protocol/`，TS 进 `apps/desktop/src/shared/protocol/`。
+- `node scripts/contracts.mjs --out <dir>`：写到 `<dir>/<boundary>/<boundary>.types.gen.go` 与 `<dir>/<boundary>/<boundary>.ts`，用于临时校验。
 - `node scripts/contracts.mjs --check-examples`：用 ajv（draft 2020-12）逐个校验 examples。
-- 生成器加 `skip-prune`：`Event` / `Command` 是 components 里的 union，不被 path 直接引用，默认会被裁掉。
+- Go 生成器加 `skip-prune`：`Event` / `Command` 是 components 里的 union，不被 path 直接引用，默认会被裁掉。
+- TS 生成器固定版本并只用 `--output`，输出纯类型声明，不引入运行时依赖。
 - lint 用 `--config contracts/redocly.yaml`；`$schema` / `$id` 是独立 JSON Schema 的必需关键字，OpenAPI 3.0 的 `struct` 规则会误报，故关闭。
 
 ## 规则

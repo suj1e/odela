@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Bundle each contract boundary with Redocly, then generate Go types with
-// oapi-codegen. No go.work and no shared Go module: each app keeps its own.
+// oapi-codegen and TypeScript types with openapi-typescript. No go.work and no
+// shared Go module: each app keeps its own.
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
@@ -8,27 +9,31 @@ import path from "node:path";
 const root = process.cwd();
 const buildDir = path.join(root, "build", "contracts");
 const codegenVersion = "v2.8.2";
+const tsCodegenVersion = "7.13.0";
 const boundaries = [
   {
     name: "workspace",
     spec: "contracts/workspace/v1.openapi.yaml",
-    targets: ["apps/core/internal/protocol", "apps/desktop/internal/protocol"],
+    goTarget: "apps/core/internal/protocol",
+    tsTarget: "apps/desktop/src/shared/protocol",
   },
   {
     name: "control",
     spec: "contracts/control/v1.openapi.yaml",
-    targets: ["apps/desktop/internal/protocol"],
+    goTarget: "apps/cli/internal/protocol",
+    tsTarget: "apps/desktop/src/shared/protocol",
   },
 ];
 
 const usage = `usage: node scripts/contracts.mjs [options]
 
-  --out <dir>        write <dir>/<boundary>/<boundary>.types.gen.go (verification run)
+  --out <dir>        write Go and TS types to <dir>/<boundary>/ (verification run)
   --boundary <name>  only workspace or control (repeatable)
   --check-examples   validate examples/*.json against schemas/*.json
   --help             show this help
 
-Without --out, generated types go to the app protocol packages.
+Without --out, Go types go to the owning app's internal/protocol package and
+TypeScript types go to apps/desktop/src/shared/protocol.
 `;
 
 function parseArgs(argv) {
@@ -116,6 +121,19 @@ function generate(boundary, bundlePath, configPath, outDir) {
   });
 }
 
+async function generateTS(boundary, bundlePath, outDir) {
+  const packageDir = path.resolve(root, outDir);
+  await mkdir(packageDir, { recursive: true });
+  const output = path.join(packageDir, `${boundary.name}.ts`);
+  npx([
+    `openapi-typescript@${tsCodegenVersion}`,
+    bundlePath,
+    "--output",
+    output,
+  ]);
+  return output;
+}
+
 function schemaName(schemaNames, exampleBase) {
   let name = exampleBase;
   while (name) {
@@ -179,11 +197,18 @@ async function main() {
   const results = [];
   for (const boundary of selected) {
     const bundlePath = await bundle(boundary);
-    const targets = options.out
+    const goTargets = options.out
       ? [path.join(options.out, boundary.name)]
-      : boundary.targets;
-    for (const target of targets) {
+      : [boundary.goTarget];
+    for (const target of goTargets) {
       const file = await generate(boundary, bundlePath, configPath, target);
+      results.push(`${boundary.name} -> ${path.relative(root, file)}`);
+    }
+    const tsTargets = options.out
+      ? [path.join(options.out, boundary.name)]
+      : [boundary.tsTarget];
+    for (const target of tsTargets) {
+      const file = await generateTS(boundary, bundlePath, target);
       results.push(`${boundary.name} -> ${path.relative(root, file)}`);
     }
     if (options.checkExamples) {

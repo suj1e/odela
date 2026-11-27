@@ -1,8 +1,8 @@
 # mobile
 
-MyGo mobile 应用，覆盖 iOS 与 Android：配对与远程访问桌面端。
+手机端应用，覆盖 iOS 与 Android：M2 交付配对、会话、审批与远程使用。
 
-- MyGo 手机文档：https://mygo.run/zh/docs/mobile
-- 依赖：Go 1.27+；iOS 需要 Xcode 与 cgo，Android 需要 SDK/NDK 与 cgo
-- 契约：`docs/subsystems/` 尚未建立，首个协议在 M2 前写 ADR
+- 技术栈：M2 启动前写 ADR 决定；不复制 desktop 的 Electron UI，也不直接接 harness
+- 接入：经 `apps/relay` 连到 core；不走 desktop 的本地控制 socket
+- 契约：跨端协议只在 `contracts/`；mobile 只消费 workspace 子集
 - 状态：未开始

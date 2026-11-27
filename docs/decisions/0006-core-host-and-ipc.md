@@ -10,7 +10,7 @@ core 持有 session 与 harness 子进程，desktop 关窗后仍要运行；M1 �
 ## 选项
 
 1. 独立 headless daemon：不依赖 GUI，desktop 首次启动拉起，已运行则 attach；代价是进程生命周期与 token 要自己管。
-2. MyGo 托盘应用：可用 `mygo.Power.KeepRunning`，但与 desktop 同属 GUI 进程，启动和发布更重；托盘只是可选控制面。
+2. GUI 托盘应用：可与 desktop 打包在同一 GUI 进程，启动和发布更重；托盘只是可选控制面。
 3. 嵌入 desktop 进程：实现最简单，但 desktop 退出会带走 session，违背核心需求「窗口关闭后继续」。
 
 ## 结论

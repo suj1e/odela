@@ -19,8 +19,18 @@ const required = [
   "contracts/README.md",
   "apps/README.md",
   "apps/desktop/README.md",
-  "apps/desktop/mygo.json",
+  "apps/desktop/package.json",
+  "apps/desktop/pnpm-lock.yaml",
+  "apps/desktop/pnpm-workspace.yaml",
+  "apps/desktop/electron-builder.yml",
+  "apps/desktop/electron.vite.config.ts",
   "apps/desktop/resources/icon.png",
+  "apps/desktop/src/main/index.ts",
+  "apps/desktop/src/preload/index.ts",
+  "apps/desktop/src/renderer/index.html",
+  "apps/desktop/src/shared/protocol/index.ts",
+  "apps/cli/go.mod",
+  "apps/core/go.mod",
   "apps/mobile/README.md",
   "apps/relay/README.md",
   "apps/core/README.md",
@@ -47,6 +57,13 @@ const required = [
 
 for (const file of required) {
   if (!existsSync(path.join(root, file))) errors.push(`缺少 ${file}`);
+}
+
+// The retired desktop tree was a Go module. Its return means an incomplete
+// cutover, not a documentation problem.
+const forbidden = ["apps/desktop/go.mod", "apps/desktop/go.sum", "apps/desktop/cmd", "apps/desktop/internal"];
+for (const entry of forbidden) {
+  if (existsSync(path.join(root, entry))) errors.push(`旧 desktop 结构仍在：${entry}`);
 }
 
 const agents = await readFile(path.join(root, "AGENTS.md"), "utf8");

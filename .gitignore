@@ -1,6 +1,7 @@
 .prototypes/
 .dev/
-.mygo/
+apps/desktop/out/
+apps/desktop/dist/
 apps/desktop/resources/*/bin/
 .DS_Store
 Thumbs.db
@@ -10,3 +11,4 @@ build/
 *.log
 .env
 .env.*
+*.tsbuildinfo

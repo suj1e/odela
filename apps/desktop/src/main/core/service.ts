@@ -1,0 +1,104 @@
+import { EventEmitter } from 'node:events'
+import type { WorkspaceSession, WorkspaceSnapshot } from '../../shared/protocol'
+import { type CoreClient, type CoreEventFrame } from './client'
+import { connectCore } from './connect'
+
+export type CoreServiceStatus = 'connecting' | 'connected' | 'unavailable'
+
+export class CoreService {
+  readonly #events = new EventEmitter()
+  #client: CoreClient | null = null
+  #status: CoreServiceStatus = 'unavailable'
+  #closed = false
+  #reconnectAttempted = false
+
+  get status(): CoreServiceStatus {
+    return this.#status
+  }
+
+  get client(): CoreClient | null {
+    return this.#client
+  }
+
+  async start(): Promise<void> {
+    if (this.#client) return
+    this.#setStatus('connecting')
+
+    try {
+      const client = await connectCore()
+      if (this.#closed) {
+        client.close()
+        return
+      }
+
+      this.#client = client
+      this.#setStatus('connected')
+      this.#reconnectAttempted = false
+
+      client.onEvent((event) => this.#events.emit('event', event))
+      client.onClose((error) => this.#handleClose(error))
+    } catch (error) {
+      this.#setStatus('unavailable')
+      throw error
+    }
+  }
+
+  async request<T = unknown>(command: Parameters<CoreClient['request']>[0], timeoutMs?: number): Promise<T> {
+    const client = this.#client
+    if (!client) throw new Error('core is not connected')
+    return client.request<T>(command, timeoutMs)
+  }
+
+  async snapshot(sessionId: string): Promise<WorkspaceSnapshot> {
+    const result = await this.request<{ snapshot: WorkspaceSnapshot }>({
+      type: 'session.get',
+      sessionId
+    })
+    return result.snapshot
+  }
+
+  async listSessions(cwd?: string): Promise<WorkspaceSession[]> {
+    const result = await this.request<{ sessions: WorkspaceSession[] }>({
+      type: 'session.list',
+      ...(cwd ? { cwd } : {})
+    })
+    return result.sessions
+  }
+
+  onEvent(listener: (event: CoreEventFrame) => void): () => void {
+    this.#events.on('event', listener)
+    return () => this.#events.off('event', listener)
+  }
+
+  onStatus(listener: (status: CoreServiceStatus) => void): () => void {
+    this.#events.on('status', listener)
+    return () => this.#events.off('status', listener)
+  }
+
+  close(): void {
+    this.#closed = true
+    this.#client?.close()
+    this.#client = null
+    this.#setStatus('unavailable')
+  }
+
+  #handleClose(error: Error): void {
+    if (this.#closed) return
+    this.#client = null
+    this.#setStatus('unavailable')
+
+    if (this.#reconnectAttempted) return
+    this.#reconnectAttempted = true
+    setTimeout(() => {
+      void this.start().catch((reconnectError: unknown) => {
+        console.error('[core] reconnect failed', reconnectError, error)
+      })
+    }, 1_000)
+  }
+
+  #setStatus(status: CoreServiceStatus): void {
+    if (this.#status === status) return
+    this.#status = status
+    this.#events.emit('status', status)
+  }
+}

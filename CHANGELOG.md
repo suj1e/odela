@@ -2,5 +2,5 @@
 
 ## [0.1.0] - 2026-11-23
 
-- First M1 build: native OMP/Pi workspace, pane shell, browser, files, terminal, CLI control, recovery.
-- Added MyGo-signed update checks and installation.
+- First M1 build: Electron desktop shell with the OMP/Pi workspace, panes, browser, files, terminal, CLI control, and recovery.
+- Added update checks in the Electron main process.

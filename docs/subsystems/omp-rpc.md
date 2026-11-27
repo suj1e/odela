@@ -19,56 +19,56 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 
 ### 组件来源口径
 
+桌面端是 Electron + React + shadcn/ui（Radix）。除 Browser 页面内容外，主界面都是 renderer 的 DOM；Browser 是 main 管理的 `WebContentsView`。
+
 | 标签 | 含义 |
 |---|---|
-| MyGo 控件 | `mygo/ui`、`ui/editor`、`ui/markdown` 自带的原生控件 |
-| odela 自绘 | 基于 MyGo 原语组合的复合组件，不是 HTML/CSS/JS |
-| MyGo 插件 | `mygo/plugins/*`，例如终端 |
-| MyGo API | `mygo.Dialog`、`mygo.Notification`、`mygo.Clipboard` |
-| WebView | `ui.WebView`；壳是 MyGo 原生，里面是网页 |
+| shadcn/ui + Radix | 仓库内的组件源码与可访问行为 |
+| AI Elements 模式 | 聊天、消息、工具卡等 AI 界面组合方式 |
+| Electron main | 窗口、系统对话框、通知、剪贴板、原生视图 |
+| 原生视图 | Browser pane 的 `WebContentsView` |
+| utility process | 终端 `node-pty` 等隔离 Node 进程 |
 
-除 Browser 的页面内容外，主界面全部是 MyGo 原生渲染。
-
-| 界面 | UI 组件（来源） | 它负责什么 |
+| 界面 | 实现 | 它负责什么 |
 |---|---|---|
-| Shell / Sidebar | `ui.TabsBase` + `ui.List` + `ui.TextInput` + `ui.ButtonBase` + `ui.Menu`（MyGo 控件） | 窗口布局、Spaces、会话列表、右栏 dock |
-| Header | `ui.Row` + `ui.Button` + `ui.PopoverBase`（MyGo 控件；入口自绘） | 标题、Session tree、Goal、Compact、Recap 入口 |
-| Composer | `ui/editor.View` + `ui.ButtonBase` + `ui.PopoverBase` + `ui.TextInput`（MyGo 控件；外框自绘） | 输入、附件、图片、模型/推理/权限、发送/停止 |
-| Running line | `ui.Text` + `ui.Icon` + `ui.Painter`（odela 自绘） | 剑标、计时、当前动作、Working 流光 |
-| Transcript | `ui.Scroll` + `ui/markdown.View` + `ui.ButtonBase` + `ui.Image`（MyGo 控件；卡片自绘） | 用户消息、Markdown、thinking、工具卡、错误、完成 |
-| 请求卡 | `ui.Button` + `ui.TextInput` + `ui.TextArea` + `ui.Select` + `ui.Radio` + `ui.Checkbox`（MyGo 控件） | 审批、确认、选择、输入、OMP 表单 |
-| Queue strip | `ui.Row` + `ui.Text`（odela 自绘） | steer/follow-up chips |
-| Session tools | `ui.Popover` + `ui.List` + `ui.ButtonBase` + `ui.TextInput` + `ui.Checkbox`（MyGo 控件；卡片自绘） | 会话树、Goal、Compact、BTW、Todo |
-| Subagents pane | `ui.List` + `ui.Scroll` + `ui.ButtonBase`（MyGo 控件；行自绘） | 子代理活动与 transcript |
-| Files pane | `ui.TreeBase` + `ui/editor.View` + `ui/editor.DiffView` + `ui.DialogBase`（MyGo 控件） | 文件树、编辑、diff、预览 |
-| Browser pane | `ui.TabsBase` + `ui.TextInput` + `ui.Button` + `ui.WebView`（MyGo 控件；页面内容 WebView） | 标签、地址栏、导航、页面内容 |
-| Terminal pane | `mygo/plugins/terminal` + `ui.Button`（MyGo 插件 + 控件） | libghostty-vt 终端 |
-| Settings | `ui.TabsBase` + `ui.Select` + `ui.Switch` + `ui.Slider` + `ui.Button`（MyGo 控件；效果卡自绘） | 外观、减少动效、Working Effects、Accounts |
-| 系统交互 | `mygo.Dialog` + `mygo.Notification` + `mygo.Clipboard`（MyGo API） | 选目录、系统通知、粘贴图片/文件 |
+| Shell / Sidebar | shadcn `Tabs` / `Command` / `Button` + Radix | 窗口布局、Spaces、会话列表、右栏 dock |
+| Header | shadcn `Button` / `DropdownMenu` / `Popover` | 标题、Session tree、Goal、Compact、Recap 入口 |
+| Composer | 编辑器 + shadcn `Button` / `Popover` | 输入、附件、图片、模型/推理/权限、发送/停止 |
+| Running line | renderer 组件 + Motion | 剑标、计时、当前动作、Working 流光 |
+| Transcript | 原生滚动容器 + Markdown 渲染 + shadcn 卡片 | 用户消息、Markdown、thinking、工具卡、错误、完成 |
+| 请求卡 | shadcn `Dialog` / 表单控件 + Radix | 审批、确认、选择、输入、OMP 表单 |
+| Queue strip | DOM 列表 + shadcn `Badge` | steer/follow-up chips |
+| Session tools | shadcn `Popover` / `Command` / `Checkbox` | 会话树、Goal、Compact、BTW、Todo |
+| Subagents pane | 列表 + 原生滚动 | 子代理活动与 transcript |
+| Files pane | 文件树 + 编辑器 + diff 视图 | 文件树、编辑、diff、预览 |
+| Browser pane | main `WebContentsView` + renderer 标签/地址栏 | 标签、地址栏、导航、页面内容 |
+| Terminal pane | utility process + `node-pty` + renderer 终端组件 | 终端 |
+| Settings | shadcn `Tabs` / `Select` / `Switch` / `Slider` | 外观、减少动效、Working Effects、Accounts |
+| 系统交互 | Electron `dialog` / `Notification` / `clipboard` | 选目录、系统通知、粘贴图片/文件 |
 
 ## 2. UI/UX 是怎么接进来的
 
-| 用户操作 | UI 组件（来源） | 背后发生什么 |
+| 用户操作 | 实现 | 背后发生什么 |
 |---|---|---|
-| 输入后发送 | `ui/editor.View` + `ui.Button`（MyGo 控件） | desktop 发 workspace `prompt` → core → OMP `prompt`；成功后清空草稿并进入工作态 |
-| 运行中停止 | `ui.Button`（MyGo 控件） | workspace `abort` → OMP `abort`；运行行和 Composer 动效停止 |
-| 附件/图片 | `mygo.Dialog` + `mygo.Clipboard` + `ui.Image`（MyGo API/控件） | 原生选择或粘贴 → workspace `prompt.images` → OMP `prompt.images` |
-| 审批/选择/输入 | `ui.Button` + `ui.TextInput` + `ui.TextArea` + `ui.Select` + `ui.Radio` + `ui.Checkbox`（MyGo 控件） | OMP `extension_ui_request` → `ui.requested` → 聊天末尾卡片 → 回答回 OMP |
-| 模型切换 | `ui.PopoverBase` + `ui.TextInput` + `ui.List`（MyGo 控件） | OMP `get_model_picker` 读列表，`set_model` 切换；界面更新 model chip |
-| 推理切换 | `ui.PopoverBase` + `ui.Switch` + `ui.ButtonBase`（MyGo 控件） | OMP `set_thinking_level`；界面更新 reasoning chip |
-| 权限切换 | `ui.PopoverBase` + `ui.RadioGroup`（MyGo 控件） | 改 OMP 启动参数 `--approval-mode`，重启 session |
-| slash 命令 | `ui.List` + `ui.ButtonBase`（MyGo 控件） | OMP 命令目录 → slash 菜单；输出和完成状态进聊天 |
-| 工具调用 | `ui.ButtonBase` + `ui.Image` + `ui/editor.DiffView`（MyGo 控件） | OMP `tool_execution_*` → 工具卡；可能打开 diff、Files、Browser |
-| 完成/失败 | `mygo.Notification`（MyGo API） | `prompt_result` / `session_settled` → 结束运行行、Composer 反馈、系统通知 |
-| 会话树 | `ui.Popover` + `ui.List` + `ui.TextInput` + `ui.Checkbox`（MyGo 控件） | OMP entries/tree/branch/fork/navigate/label → HeaderActions 的 Session tree |
-| Goal / BTW / Compact | `ui.PopoverBase` + `ui.Button` + `ui.TextInput` + `ui/markdown.View`（MyGo 控件） | OMP goal/BTW/compact → HeaderActions 的对应卡片 |
-| 子代理 | `ui.List` + `ui.Scroll`（MyGo 控件） | OMP subagent 事件和子 transcript → Subagents pane |
-| 登录 | `ui.Scroll` + `ui.Button`（MyGo 控件） | OMP auth → Settings → Accounts |
-| Working Effect | `ui.Painter` + `ui.Path` + `ui.ConicGradient`（odela 自绘） | 本地设置，不属于 OMP；只改变 Composer 外轮廓动画 |
+| 输入后发送 | Composer 编辑器 + shadcn `Button` | renderer 经 main 发 workspace `prompt` → core → OMP `prompt`；成功后清空草稿并进入工作态 |
+| 运行中停止 | Composer `Button` | workspace `abort` → OMP `abort`；运行行和 Composer 动效停止 |
+| 附件/图片 | Electron `dialog` / `clipboard` + renderer 缩略图 | 选择或粘贴 → workspace `prompt.images` → OMP `prompt.images` |
+| 审批/选择/输入 | shadcn 表单控件 + Radix | OMP `extension_ui_request` → `ui.requested` → 聊天末尾卡片 → 回答回 OMP |
+| 模型切换 | shadcn `Popover` + `Command` | OMP `get_model_picker` 读列表，`set_model` 切换；界面更新 model chip |
+| 推理切换 | shadcn `Popover` / `Switch` | OMP `set_thinking_level`；界面更新 reasoning chip |
+| 权限切换 | shadcn `Popover` / `RadioGroup` | 改 OMP 启动参数 `--approval-mode`，重启 session |
+| slash 命令 | shadcn `Command` | OMP 命令目录 → slash 菜单；输出和完成状态进聊天 |
+| 工具调用 | 工具卡 + diff 视图 | OMP `tool_execution_*` → 工具卡；可能打开 diff、Files、Browser |
+| 完成/失败 | Electron `Notification` | `prompt_result` / `session_settled` → 结束运行行、Composer 反馈、系统通知 |
+| 会话树 | shadcn `Popover` / `Command` / `Checkbox` | OMP entries/tree/branch/fork/navigate/label → Session tree |
+| Goal / BTW / Compact | shadcn `Popover` / `Button` + Markdown | OMP goal/BTW/compact → 对应卡片 |
+| 子代理 | 列表 + 原生滚动 | OMP subagent 事件和子 transcript → Subagents pane |
+| 登录 | shadcn `Button` / 表单 | OMP auth → Settings → Accounts |
+| Working Effect | renderer + Motion | 本地设置，不属于 OMP；只改变 Composer 外轮廓动画 |
 
 ## 3. OMP 命令（官方 + adapter 扩展）
 
-> `UI 组件` 使用第 1 节的组件名；`—` 表示没有界面入口。来源（MyGo 控件 / odela 自绘）见第 1 节。
+> `UI 组件` 使用第 1 节的界面名；`—` 表示没有界面入口。
 
 ### 3.1 连接和对话
 
@@ -264,14 +264,14 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | 层 | 文件 |
 |---|---|
 | core 适配 | `apps/core/internal/harness/omp/` |
-| Composer | `apps/desktop/internal/panes/chat/composer*.go` |
-| 运行行 | `working_row.go`、`working_shimmer.go` |
-| 聊天记录 | `view.go`、`transcript.go`、`tool_view.go` |
-| 审批/表单 | `requests.go`、`form.go` |
-| 会话工具 | `session_tree.go`、`goal.go`、`btw_view.go`、`compact.go` |
-| 子代理 | `apps/desktop/internal/panes/subagents/` |
-| 设置 | `apps/desktop/internal/settings/` |
+| Composer | `apps/desktop/src/renderer/src/features/chat/composer/` |
+| 运行行 | `apps/desktop/src/renderer/src/features/chat/working-line/` |
+| 聊天记录 | `apps/desktop/src/renderer/src/features/chat/transcript/` |
+| 审批/表单 | `apps/desktop/src/renderer/src/features/chat/requests/` |
+| 会话工具 | `apps/desktop/src/renderer/src/features/chat/session-tools/` |
+| 子代理 | `apps/desktop/src/renderer/src/features/panes/subagents/` |
+| 设置 | `apps/desktop/src/renderer/src/features/settings/` |
 
 ## 8. 一句话
 
-**OMP 主路径已经接好；完整 RPC 客户端还差 19.1 生命周期、v2 分片、host tools 和一批会话管理命令。**
+**core 侧的 OMP 主路径已经接好；桌面端随 Electron 迁移重建。完整 RPC 客户端还差 19.1 生命周期、v2 分片、host tools 和一批会话管理命令。**

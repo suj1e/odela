@@ -1,15 +1,16 @@
 # odela
 
-围绕 [MyGo](https://mygo.run/zh/docs) 构建的跨端产品。桌面端是纯原生 MyGo 应用：Go 写界面，不使用网页窗口或前端构建；唯一 WebView 是 browser pane。
+跨端 agent 工作台：Electron 桌面端为入口，Go `core` 托管多个 agent harness，`odela` CLI 通过桌面端的本地控制 socket 操作界面，手机在 M2 经 relay 接入。
 
 ## 应用
 
 | 目录 | 是什么 | 技术栈 | 状态 |
 | --- | --- | --- | --- |
-| `apps/desktop` | 桌面客户端 | MyGo（Go 1.27+，原生 UI；browser pane 用 `ui.WebView`） | M1 已实现 |
-| `apps/mobile` | 手机端 | MyGo mobile（Go + Swift/Kotlin 插件） | 未开始 |
+| `apps/desktop` | 桌面客户端 | Electron 45 + React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui (Radix) + Motion | M1 开发中 |
+| `apps/cli` | `odela` CLI | Go；连 desktop 的本地控制 socket | M1 开发中 |
+| `apps/mobile` | 手机端 | 技术栈在 M2 启动前用 ADR 决定 | 未开始 |
 | `apps/relay` | 手机端跨网络中继 | Go | 未开始 |
-| `apps/core` | 网关、会话宿主与 harness 适配 | Go | M1 已实现 |
+| `apps/core` | 网关、会话宿主与 harness 适配 | Go（headless daemon） | M1 已实现 |
 
 ## 文档
 
@@ -25,7 +26,7 @@
 
 ## 状态
 
-M1 本地桌面核心已实现，0.1.0 安装包与网站内容已准备；发布状态见 `docs/status.md`、`docs/roadmap.md`。
+桌面端正在从旧实现切换到 Electron；core 核心能力已可用，CLI 接线随桌面端迁移。发布状态见 `docs/status.md`、`docs/roadmap.md`。
 
 ## 许可
 

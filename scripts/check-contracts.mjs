@@ -9,9 +9,10 @@ import path from "node:path";
 
 const root = process.cwd();
 const targets = [
-  ["workspace", "apps/core/internal/protocol/workspace.types.gen.go"],
-  ["workspace", "apps/desktop/internal/protocol/workspace.types.gen.go"],
-  ["control", "apps/desktop/internal/protocol/control.types.gen.go"],
+  ["workspace", "go", "apps/core/internal/protocol/workspace.types.gen.go"],
+  ["workspace", "ts", "apps/desktop/src/shared/protocol/workspace.ts"],
+  ["control", "go", "apps/cli/internal/protocol/control.types.gen.go"],
+  ["control", "ts", "apps/desktop/src/shared/protocol/control.ts"],
 ];
 
 const temp = await mkdtemp(path.join(tmpdir(), "odela-contracts-"));
@@ -28,8 +29,9 @@ try {
   );
 
   let failed = false;
-  for (const [boundary, target] of targets) {
-    const generated = path.join(temp, boundary, `${boundary}.types.gen.go`);
+  for (const [boundary, kind, target] of targets) {
+    const name = kind === "go" ? `${boundary}.types.gen.go` : `${boundary}.ts`;
+    const generated = path.join(temp, boundary, name);
     const committed = path.join(root, target);
     if (!existsSync(committed)) {
       console.error(`check-contracts: 缺少 ${target}；先运行 just contracts`);
