@@ -13,31 +13,24 @@ func (p *Pane) consume() {
 		return
 	}
 	events := p.client.Events()
-	// Apply already queued events before the first frame, as the fake client
-	// queues its first turn before the window exists.
+	// Drain events already queued before the pane had a window, as the fake
+	// client queues its first turn before the window exists. Every applied
+	// event requests a frame; invalidate is nil until then, so early requests
+	// are no-ops.
+	draining := true
 	for {
-		select {
-		case ev, ok := <-events:
-			if !ok {
-				return
+		if draining {
+			select {
+			case ev, ok := <-events:
+				if !ok {
+					return
+				}
+				p.consumeEvent(ev)
+			default:
+				draining = false
 			}
-			if !p.eventForSession(ev) {
-				continue
-			}
-			p.mu.Lock()
-			p.apply(ev)
-			p.mu.Unlock()
-			p.dispatchAutoApprove(ev)
-			p.dispatchAlert(ev)
-			p.dispatchStatus(ev)
-			p.dispatchSessionUpdate(ev)
-			p.dispatchActivity(ev)
-		default:
-			goto running
+			continue
 		}
-	}
-running:
-	for {
 		select {
 		case <-p.stop:
 			return
@@ -45,20 +38,26 @@ running:
 			if !ok {
 				return
 			}
-			if !p.eventForSession(ev) {
-				continue
-			}
-			p.mu.Lock()
-			p.apply(ev)
-			p.mu.Unlock()
-			p.dispatchAutoApprove(ev)
-			p.dispatchAlert(ev)
-			p.dispatchStatus(ev)
-			p.dispatchSessionUpdate(ev)
-			p.dispatchActivity(ev)
-			p.requestFrame()
+			p.consumeEvent(ev)
 		}
 	}
+}
+
+// consumeEvent applies one event and asks for a frame. Both the initial drain
+// and the blocking loop share it so a fast client cannot skip invalidation.
+func (p *Pane) consumeEvent(ev protocol.Event) {
+	if !p.eventForSession(ev) {
+		return
+	}
+	p.mu.Lock()
+	p.apply(ev)
+	p.mu.Unlock()
+	p.dispatchAutoApprove(ev)
+	p.dispatchAlert(ev)
+	p.dispatchStatus(ev)
+	p.dispatchSessionUpdate(ev)
+	p.dispatchActivity(ev)
+	p.requestFrame()
 }
 
 // dispatchAlert maps settled turns and approval requests to notification

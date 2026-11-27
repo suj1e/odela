@@ -4,12 +4,16 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
+
+// ErrClosed is returned when work starts after the manager began shutting down.
+var ErrClosed = errors.New("session: manager closed")
 
 // newRecord reserves a session id, native file path and record.
 func (m *Manager) newRecord(adapter harness.Adapter, cmd protocol.CommandSessionOpen) (protocol.Session, error) {
@@ -79,8 +83,28 @@ func (m *Manager) spawn(ctx context.Context, live *liveSession, approvalMode str
 	}
 	live.attach(process, history)
 	live.refreshState(process)
-	go m.pump(live, process)
+	if !m.startPump(live, process) {
+		_ = process.Close(context.Background())
+		return ErrClosed
+	}
 	return nil
+}
+
+// startPump registers the pump before launching it. Add and Close's Wait are
+// serialized by pumpMu, so no pump can start after Close has drained the group.
+func (m *Manager) startPump(live *liveSession, process harness.Process) bool {
+	m.pumpMu.Lock()
+	if m.closing.Load() {
+		m.pumpMu.Unlock()
+		return false
+	}
+	m.pumps.Add(1)
+	m.pumpMu.Unlock()
+	go func() {
+		defer m.pumps.Done()
+		m.pump(live, process)
+	}()
+	return true
 }
 
 func (m *Manager) pump(live *liveSession, process harness.Process) {
