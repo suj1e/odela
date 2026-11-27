@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  Bot,
   Command,
   Folder,
   GitCompare,
@@ -24,6 +25,7 @@ import { ChangesPane } from '@/features/files/ChangesPane'
 import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingDialog'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { SpacesList } from '@/features/spaces/SpacesList'
+import { SubagentsPane } from '@/features/subagents/SubagentsPane'
 import { TerminalPane } from '@/features/terminal/TerminalPane'
 
 const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
@@ -40,7 +42,9 @@ export function App(): React.JSX.Element {
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [activeSession, setActiveSession] = useState<SessionSummary | null>(null)
   const [rightOpen, setRightOpen] = useState(true)
-  const [rightTab, setRightTab] = useState<'browser' | 'files' | 'changes' | 'terminal'>(
+  const [rightTab, setRightTab] = useState<
+    'browser' | 'files' | 'changes' | 'terminal' | 'subagents'
+  >(
     'browser'
   )
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -242,7 +246,8 @@ export function App(): React.JSX.Element {
                 { id: 'browser' as const, label: 'Browser', icon: Globe2 },
                 { id: 'files' as const, label: 'Files', icon: Folder },
                 { id: 'changes' as const, label: 'Changes', icon: GitCompare },
-                { id: 'terminal' as const, label: 'Terminal', icon: TerminalSquare }
+                { id: 'terminal' as const, label: 'Terminal', icon: TerminalSquare },
+                { id: 'subagents' as const, label: 'Agents', icon: Bot }
               ].map(({ id, label, icon: Icon }) => (
                 <Button
                   key={id}
@@ -271,6 +276,9 @@ export function App(): React.JSX.Element {
               </div>
               <div className={rightTab === 'terminal' ? 'h-full' : 'hidden'}>
                 <TerminalPane root={activeSession?.cwd ?? ''} active={rightTab === 'terminal'} />
+              </div>
+              <div className={rightTab === 'subagents' ? 'h-full' : 'hidden'}>
+                <SubagentsPane sessionId={activeSession?.id ?? ''} />
               </div>
             </div>
           </aside>

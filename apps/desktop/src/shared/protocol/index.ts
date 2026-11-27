@@ -8,6 +8,7 @@ export type WorkspaceSnapshot = WorkspaceComponents['schemas']['session-snapshot
 export type WorkspaceSession = WorkspaceComponents['schemas']['session']
 export type WorkspaceMessage = WorkspaceComponents['schemas']['message']
 export type WorkspaceTool = WorkspaceComponents['schemas']['tool']
+export type WorkspaceSubagent = WorkspaceComponents['schemas']['subagent']
 export type WorkspaceUiRequest = WorkspaceComponents['schemas']['ui-request']
 export type WorkspaceUiAnswer = WorkspaceComponents['schemas']['ui-answer']
 export type WorkspaceSlashCommand = WorkspaceComponents['schemas']['slash-command']

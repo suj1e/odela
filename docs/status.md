@@ -11,7 +11,7 @@
 | 工具链 | Go 1.27.4（mise）+ Node 22.12+ + pnpm 11；Electron 45 自带 Node 24 |
 | 应用代码 | core 的 OMP/Pi adapter、session、transport 已实现；desktop 已接 core 的 session/事件、prompt、abort、UI answer |
 | 契约 v1 | workspace/control 生成 + examples 通过；control 28 个命令；TS 生成到 `apps/desktop/src/shared/protocol` |
-| 桌面 UI | shadcn/ui + Radix shell；真实 session transcript、slash 菜单、tool diff/media、model/thinking picker、附件、queue、审批/选择/输入/form、files/changes 编辑与 diff、terminal tabs、settings、onboarding、local spaces 已可用 |
+| 桌面 UI | shadcn/ui + Radix shell；真实 session transcript、slash 菜单、tool diff/media、model/thinking picker、附件、queue、审批/选择/输入/form、files 树/编辑/新建/重命名/删除/changes diff、terminal tabs、subagents、settings、onboarding、local spaces 已可用 |
 | Browser | `WebContentsView`：标签、地址栏、前进/后退/刷新、导航、history、downloads、find、zoom、screenshot、click/fill/type/press/snapshot/eval/content 已可用 |
 | Terminal | 当前 main + `node-pty` + xterm，多 tab；utility process 隔离待做 |
 | 打包 | electron-builder 本机 darwin/arm64 已通过；Windows/Linux 走 `.github/workflows/release.yml` 对应 runner |
