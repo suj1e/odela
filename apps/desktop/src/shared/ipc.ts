@@ -60,7 +60,12 @@ export interface OmpApi {
     listSessions: () => Promise<SessionSummary[]>
     openSession: (session: SessionSummary) => Promise<WorkspaceSnapshot>
     snapshot: (sessionId: string) => Promise<WorkspaceSnapshot>
-    prompt: (sessionId: string, text: string, images?: PromptImage[]) => Promise<void>
+    prompt: (
+      sessionId: string,
+      text: string,
+      images?: PromptImage[],
+      streamingBehavior?: 'steer' | 'followUp'
+    ) => Promise<void>
     abort: (sessionId: string, turnId?: string) => Promise<void>
     modelPicker: (sessionId: string, query?: string) => Promise<ModelPickerResult>
     setModel: (sessionId: string, model: string) => Promise<void>

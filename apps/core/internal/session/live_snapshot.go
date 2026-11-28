@@ -51,6 +51,11 @@ func workspaceCapabilities(c harness.Capabilities) protocol.HarnessCapabilities 
 		Commands:       c.Commands,
 		CommandOutput:  c.CommandOutput,
 		Queue:          c.Queue,
+		Steer:          boolPointer(c.Steer),
+		FollowUp:       boolPointer(c.FollowUp),
+		QueueRemove:    boolPointer(c.QueueRemove),
+		QueuePromote:   boolPointer(c.QueuePromote),
+		QueueClear:     boolPointer(c.QueueClear),
 		SessionTree:    c.SessionTree,
 		Branch:         c.Branch,
 		Fork:           c.Fork,
@@ -70,3 +75,7 @@ func workspaceCapabilities(c harness.Capabilities) protocol.HarnessCapabilities 
 
 // subscribe replays events after fromSeq, then streams live events. The
 // returned cancel function must be called to release the subscription.
+
+func boolPointer(value bool) *bool {
+	return &value
+}

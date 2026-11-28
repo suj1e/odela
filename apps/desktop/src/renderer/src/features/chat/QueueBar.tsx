@@ -14,12 +14,18 @@ import {
 export function QueueBar({
   steering,
   followUp,
+  canRemove,
+  canPromote,
+  canClear,
   onRemove,
   onPromote,
   onClear
 }: {
   steering: string[]
   followUp: string[]
+  canRemove: boolean
+  canPromote: boolean
+  canClear: boolean
   onRemove: (queue: 'steering' | 'followUp', message: string) => void
   onPromote: (message: string) => void
   onClear: () => void
@@ -48,7 +54,7 @@ export function QueueBar({
                   <TraceTitle>
                     <span className="text-muted-foreground">{queue}</span> {message}
                   </TraceTitle>
-                  {queue === 'followUp' ? (
+                  {queue === 'followUp' && canPromote ? (
                     <Button
                       variant="ghost"
                       size="icon-xs"
@@ -58,22 +64,26 @@ export function QueueBar({
                       <ArrowUp />
                     </Button>
                   ) : null}
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label="移除"
-                    onClick={() => onRemove(queue, message)}
-                  >
-                    <X />
-                  </Button>
+                  {canRemove ? (
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="移除"
+                      onClick={() => onRemove(queue, message)}
+                    >
+                      <X />
+                    </Button>
+                  ) : null}
                 </TraceLine>
               ))
             })}
           </Trace>
-          <Button variant="ghost" size="xs" className="mt-1 gap-1" onClick={onClear}>
-            <Trash2 />
-            Clear
-          </Button>
+          {canClear ? (
+            <Button variant="ghost" size="xs" className="mt-1 gap-1" onClick={onClear}>
+              <Trash2 />
+              Clear
+            </Button>
+          ) : null}
         </TraceCollapsibleContent>
       </TraceCollapsible>
     </Trace>

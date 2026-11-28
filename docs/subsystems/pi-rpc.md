@@ -73,10 +73,10 @@
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | `prompt` 发送输入 | ✅ Composer 输入、附件、图片 | Composer |
-| `steer` 运行中注入 | ◐ adapter 用 `prompt.streamingBehavior` 支持，界面没有入口 | —（无入口） |
-| `follow_up` 运行后排队 | ◐ adapter 支持，界面没有入口 | —（无入口） |
+| `steer` 运行中注入 | ✅ Composer 队列模式 | Composer |
+| `follow_up` 运行后排队 | ✅ Composer 队列模式 | Composer |
 | `abort` 停止 | ✅ Stop 按钮、双击 Esc | Composer Stop |
-| `clear_queue` 清空队列 | ◐ adapter 已接，UI 没有按钮 | Queue strip（无按钮） |
+| `clear_queue` 清空队列 | ✅ QueueBar（按 capability） | Queue strip |
 | `new_session` 新会话 | ○ 未接，新会话由 core/Spaces 负责 | — |
 
 ### 3.2 State
@@ -227,7 +227,7 @@
 | 缺口 | 影响 |
 |---|---|
 | 运行中改写的 steer/follow-up | 只能等当前 turn |
-| 队列 chip 编辑 | 能看到但不能删/提升 |
+| 队列 chip 编辑 | Pi 只支持 clear；remove/promote 按 capability 隐藏 |
 | 自动重试/压缩 | 没有开关，只看到错误/状态 |
 | Pi shell | 终端 pane 与 Pi 上下文分离 |
 | 会话统计/导出/切换/handoff | 只能用 core 的恢复和 Spaces |

@@ -274,9 +274,11 @@ Queue 映射到 OMP 的 `todo` 工具，而不是把消息队列混成 todo 队�
 
 ### Prompt Input
 
-Prompt Input 按 pattern 使用 form 语义：
+Prompt Input 按 pattern 使用 form 语义。运行中额外显示队列模式：
 
 - `form onSubmit` 负责发送，Enter / Shift+Enter 由 textarea 处理；slash command 菜单打开时 Enter 优先选命令。
+- 运行时 composer 显示“插入当前 / 下一轮”队列模式，分别发送 `streamingBehavior=steer/followUp`；Stop 单独保留。
+- QueueBar 的 remove/promote/clear 由 `capabilities.queueRemove/queuePromote/queueClear` 控制；Pi 只显示 clear。
 - 附件放在 `InputGroupAddon align="block-start"` 内，不再挂在 InputGroup 外面。
 - 当前附件只支持图片，因为 core 的 prompt 只接受 `PromptImage`；不把任意文件伪装成可发送附件。
 - `+` 直接打开文件选择器；不复制 demo 的静态 model/effort 数据，模型和推理选择仍走 `ModelPicker` 的真实 core 数据。

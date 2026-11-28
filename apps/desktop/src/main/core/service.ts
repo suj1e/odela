@@ -93,8 +93,19 @@ export class CoreService {
     return opened.snapshot
   }
 
-  async prompt(sessionId: string, text: string, images?: PromptImage[]): Promise<void> {
-    await this.request({ type: 'prompt', sessionId, text, ...(images?.length ? { images } : {}) })
+  async prompt(
+    sessionId: string,
+    text: string,
+    images?: PromptImage[],
+    streamingBehavior?: 'steer' | 'followUp'
+  ): Promise<void> {
+    await this.request({
+      type: 'prompt',
+      sessionId,
+      text,
+      ...(images?.length ? { images } : {}),
+      ...(streamingBehavior ? { streamingBehavior } : {})
+    })
   }
 
   async abort(sessionId: string, turnId?: string): Promise<void> {

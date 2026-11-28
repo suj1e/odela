@@ -63,8 +63,13 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 		CommandOutput: false,
 		// Queue is true for the supported subset only: steer/follow-up
 		// prompts, queue_update and clear_queue. remove/promote stay rejected.
-		Queue:       true,
-		ModelPicker: true,
+		Queue:        true,
+		Steer:        true,
+		FollowUp:     true,
+		QueueRemove:  false,
+		QueuePromote: false,
+		QueueClear:   true,
+		ModelPicker:  true,
 		// Pi 1.6.0 exposes get_entries/get_tree and fork/clone, but no RPC
 		// branch navigation or label mutation, so only these read/derive
 		// operations are advertised.

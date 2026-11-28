@@ -353,4 +353,7 @@ func TestSessionTreeCapabilities(t *testing.T) {
 	if !capabilities.SessionTree || !capabilities.Branch || !capabilities.Fork {
 		t.Fatalf("session tree capabilities = %+v", capabilities)
 	}
+	if !capabilities.Steer || !capabilities.FollowUp || !capabilities.QueueRemove || !capabilities.QueuePromote || !capabilities.QueueClear {
+		t.Fatalf("queue capabilities = %+v", capabilities)
+	}
 }

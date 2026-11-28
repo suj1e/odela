@@ -31,8 +31,19 @@ const api: OmpApi = {
       ipcRenderer.invoke(IPC.coreOpenSession, session) as Promise<WorkspaceSnapshot>,
     snapshot: (sessionId: string) =>
       ipcRenderer.invoke(IPC.coreSnapshot, sessionId) as Promise<WorkspaceSnapshot>,
-    prompt: (sessionId: string, text: string, images?: PromptImage[]) =>
-      ipcRenderer.invoke(IPC.corePrompt, sessionId, text, images) as Promise<void>,
+    prompt: (
+      sessionId: string,
+      text: string,
+      images?: PromptImage[],
+      streamingBehavior?: 'steer' | 'followUp'
+    ) =>
+      ipcRenderer.invoke(
+        IPC.corePrompt,
+        sessionId,
+        text,
+        images,
+        streamingBehavior
+      ) as Promise<void>,
     abort: (sessionId: string, turnId?: string) =>
       ipcRenderer.invoke(IPC.coreAbort, sessionId, turnId) as Promise<void>,
     modelPicker: (sessionId: string, query?: string) =>

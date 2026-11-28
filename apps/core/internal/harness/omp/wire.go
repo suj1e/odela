@@ -23,7 +23,9 @@ type wireFrame struct {
 	MaxReassembledFrameBytes  int   `json:"maxReassembledFrameBytes"`
 
 	Message               json.RawMessage `json:"message"`
+	Messages              json.RawMessage `json:"messages"`
 	MessageId             string          `json:"messageId"`
+	IsTerminal            *bool           `json:"isTerminal"`
 	AssistantMessageEvent json.RawMessage `json:"assistantMessageEvent"`
 
 	ToolCallId    string          `json:"toolCallId"`

@@ -26,6 +26,10 @@ func (p *Process) handleFrame(frame *wireFrame) {
 		p.handleQueueUpdate(frame)
 	case "turn_start":
 		p.handleTurnStart()
+	case "turn_end":
+		p.handleTurnEnd(frame)
+	case "agent_end":
+		p.handleAgentEnd(frame)
 	case "message_start":
 		// Allocate the stable workspace id before deltas reference it.
 		p.messageID(frame.MessageId)

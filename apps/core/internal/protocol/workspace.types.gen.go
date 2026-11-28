@@ -2442,6 +2442,9 @@ type HarnessCapabilities struct {
 	// Dictation Harness exposes draft-only speech-to-text.
 	Dictation bool `json:"dictation"`
 
+	// FollowUp Harness accepts follow-up prompts for after the running turn.
+	FollowUp *bool `json:"followUp,omitempty"`
+
 	// Fork Harness can fork a session.
 	Fork bool `json:"fork"`
 
@@ -2460,11 +2463,23 @@ type HarnessCapabilities struct {
 	// Queue Harness supports steering, follow-up and queue editing.
 	Queue bool `json:"queue"`
 
+	// QueueClear Harness can clear the whole prompt queue.
+	QueueClear *bool `json:"queueClear,omitempty"`
+
+	// QueuePromote Harness can promote one follow-up message into the steering queue.
+	QueuePromote *bool `json:"queuePromote,omitempty"`
+
+	// QueueRemove Harness can remove one queued steering or follow-up message.
+	QueueRemove *bool `json:"queueRemove,omitempty"`
+
 	// Resume Harness can resume a native session file.
 	Resume bool `json:"resume"`
 
 	// SessionTree Harness exposes entries, branch, fork and tree navigation.
 	SessionTree bool `json:"sessionTree"`
+
+	// Steer Harness accepts steering prompts while a turn is running.
+	Steer *bool `json:"steer,omitempty"`
 
 	// Subagents Harness exposes child-agent state and transcripts.
 	Subagents bool `json:"subagents"`

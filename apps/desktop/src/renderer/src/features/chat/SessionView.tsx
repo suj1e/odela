@@ -142,6 +142,7 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
       label: `/${command.name}`
     }))
   const contextUsage = state.snapshot?.state?.contextUsage
+  const capabilities = state.snapshot?.capabilities
   const hasTodoQueue = Object.values(state.tools).some((tool) =>
     Boolean(todoPhasesFromTool(tool)?.length)
   )
@@ -151,10 +152,19 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
   const workingLabel = runningTool
     ? `${runningTool.name}${runningTool.intent ? ` · ${runningTool.intent}` : ''}`
     : '正在思考…'
-  async function send(text: string, images: PromptImage[]): Promise<void> {
+  async function send(
+    text: string,
+    images: PromptImage[],
+    streamingBehavior?: 'steer' | 'followUp'
+  ): Promise<void> {
     if (!text && images.length === 0) return
     try {
-      await window.odela.core.prompt(session.id, text, images.length ? images : undefined)
+      await window.odela.core.prompt(
+        session.id,
+        text,
+        images.length ? images : undefined,
+        streamingBehavior
+      )
     } catch (error) {
       setState((current) => ({
         ...current,
@@ -294,6 +304,9 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
           <QueueBar
             steering={state.queue.steering}
             followUp={state.queue.followUp}
+            canRemove={capabilities?.queueRemove ?? true}
+            canPromote={capabilities?.queuePromote ?? true}
+            canClear={capabilities?.queueClear ?? true}
             onRemove={(queue, message) => void queueAction('remove', queue, message)}
             onPromote={(message) => void queueAction('promote', undefined, message)}
             onClear={() => void queueAction('clear')}
@@ -311,6 +324,8 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
         breakdown={latestUsage}
         model={currentModel}
         thinking={currentThinking}
+        canSteer={capabilities?.steer ?? true}
+        canFollowUp={capabilities?.followUp ?? true}
         editRequest={editRequest}
         onSend={send}
         onStop={stop}

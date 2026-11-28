@@ -272,4 +272,10 @@ func TestCapabilitiesAdvertiseSessionTreeAndForkOnly(t *testing.T) {
 	if capabilities.Branch {
 		t.Fatal("Pi has no branch RPC and must not advertise Branch")
 	}
+	if !capabilities.Steer || !capabilities.FollowUp || !capabilities.QueueClear {
+		t.Fatalf("queue capabilities = %+v", capabilities)
+	}
+	if capabilities.QueueRemove || capabilities.QueuePromote {
+		t.Fatal("Pi must not advertise per-message queue editing")
+	}
 }

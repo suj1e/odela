@@ -61,6 +61,8 @@ type Process struct {
 	turnCount          int
 	turnStarted        bool
 	turnSettled        bool
+	lastTurnStopReason string
+	lastTurnError      string
 	aborting           bool
 	settleEmitted      bool
 	lastStatus         string

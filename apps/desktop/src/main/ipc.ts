@@ -36,8 +36,13 @@ export function registerCoreIpc(
   )
   ipcMain.handle(
     IPC.corePrompt,
-    (_event, sessionId: string, text: string, images?: PromptImage[]): Promise<void> =>
-      service().prompt(sessionId, text, images)
+    (
+      _event,
+      sessionId: string,
+      text: string,
+      images?: PromptImage[],
+      streamingBehavior?: 'steer' | 'followUp'
+    ): Promise<void> => service().prompt(sessionId, text, images, streamingBehavior)
   )
   ipcMain.handle(IPC.coreAbort, (_event, sessionId: string, turnId?: string): Promise<void> =>
     service().abort(sessionId, turnId)

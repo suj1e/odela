@@ -942,6 +942,16 @@ export interface components {
             liveVoice: boolean;
             /** @description Harness exposes draft-only speech-to-text. */
             dictation: boolean;
+            /** @description Harness accepts steering prompts while a turn is running. */
+            steer?: boolean;
+            /** @description Harness accepts follow-up prompts for after the running turn. */
+            followUp?: boolean;
+            /** @description Harness can remove one queued steering or follow-up message. */
+            queueRemove?: boolean;
+            /** @description Harness can promote one follow-up message into the steering queue. */
+            queuePromote?: boolean;
+            /** @description Harness can clear the whole prompt queue. */
+            queueClear?: boolean;
         };
         /**
          * Subagent

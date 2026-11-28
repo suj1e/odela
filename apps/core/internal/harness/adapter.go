@@ -24,6 +24,11 @@ type Capabilities struct {
 	Commands       bool
 	CommandOutput  bool
 	Queue          bool
+	Steer          bool
+	FollowUp       bool
+	QueueRemove    bool
+	QueuePromote   bool
+	QueueClear     bool
 	SessionTree    bool
 	Branch         bool
 	Fork           bool

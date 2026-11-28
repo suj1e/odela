@@ -76,8 +76,8 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 |---|---|---|
 | `negotiate_protocol` 协商 v2 | ✅ OMP 支持时协商；失败继续 v1 | —（启动） |
 | `prompt` 发送输入 | ✅ Composer 输入、附件、图片 | Composer |
-| `steer` 运行中注入 | ◐ adapter 支持，界面没有入口 | —（无入口） |
-| `follow_up` 运行后排队 | ◐ adapter 支持，界面没有入口 | —（无入口） |
+| `steer` 运行中注入 | ✅ Composer 队列模式 | Composer |
+| `follow_up` 运行后排队 | ✅ Composer 队列模式 | Composer |
 | `abort` 停止 | ✅ Stop 按钮、双击 Esc | Composer Stop |
 | `abort_and_prompt` 停止并替换 | ○ 未接 | — |
 | `new_session` 新会话 | ○ 未接，新会话由 core/Spaces 负责 | — |
@@ -116,8 +116,8 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `remove_queued_message` 删队列消息 | ◐ adapter 已接，UI 无入口 | Queue strip（无入口） |
-| `promote_queued_message` 提升 follow-up | ◐ adapter 已接，UI 无入口 | Queue strip（无入口） |
+| `remove_queued_message` 删队列消息 | ✅ QueueBar | Queue strip |
+| `promote_queued_message` 提升 follow-up | ✅ QueueBar | Queue strip |
 | `set_steering_mode` steering 策略 | ○ 未接 | — |
 | `set_follow_up_mode` follow-up 策略 | ○ 未接 | — |
 | `set_interrupt_mode` interrupt 策略 | ○ 未接 | — |
@@ -189,11 +189,11 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | `response` | ✅ 命令成功/失败 | —（命令状态） |
 | `rpc_chunk` / `rpc_frame_error` | ✅ v2 大帧重组；帧错误转 workspace error | — |
 | `agent_start` | ◐ 不单独显示，`turn_start` 建 turn | Running line（不单独） |
-| `agent_end` | ○ 19.1 的 `isTerminal` 未接，**高风险** | Running line（高风险） |
+| `agent_end` | ✅ `isTerminal` 终态收尾；兼容 19.0 | Running line |
 | `turn_start` | ✅ 运行行出现、Composer 工作态 | Running line / Composer |
-| `turn_end` | ○ 靠 prompt/session settle 推导 | Running line |
+| `turn_end` | ✅ 记录最终 stopReason 供 agent_end 判定 | Running line |
 | `prompt_result` | ✅ 处理；19.1 官方仍保留，主要用于本地命令完成 | Running line |
-| `session_settled` | ◐ 19.0 兼容；19.1 官方表不再列 | Running line |
+| `session_settled` | ✅ 19.0 兼容；与 agent_end 去重 | Running line |
 
 ### 4.2 消息、工具、UI
 

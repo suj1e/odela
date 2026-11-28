@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Plus, Square, X } from 'lucide-react'
+import { ArrowUp, ChevronDown, Plus, Square, X } from 'lucide-react'
 import type { PromptImage, WorkspaceSlashCommand } from '@shared/protocol'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import {
   Attachment,
   AttachmentAction,
@@ -22,8 +28,14 @@ interface ChatComposerProps {
   breakdown?: ContextBreakdown
   model?: string
   thinking?: string
+  canSteer?: boolean
+  canFollowUp?: boolean
   editRequest?: { text: string; token: number } | null
-  onSend: (text: string, images: PromptImage[]) => Promise<void>
+  onSend: (
+    text: string,
+    images: PromptImage[],
+    streamingBehavior?: 'steer' | 'followUp'
+  ) => Promise<void>
   onStop: () => Promise<void>
 }
 
@@ -37,6 +49,8 @@ export function ChatComposer({
   breakdown,
   model,
   thinking,
+  canSteer = true,
+  canFollowUp = true,
   editRequest,
   onSend,
   onStop
@@ -45,6 +59,7 @@ export function ChatComposer({
   const [images, setImages] = useState<PromptImage[]>([])
   const [sending, setSending] = useState(false)
   const [slashIndex, setSlashIndex] = useState(0)
+  const [queueMode, setQueueMode] = useState<'steer' | 'followUp'>('followUp')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -64,7 +79,14 @@ export function ChatComposer({
           .filter((command) => command.name.toLowerCase().includes(slashQuery))
           .slice(0, 8)
   const contextPercent = contextUsage?.percent ?? 0
-  const canSend = (draft.trim().length > 0 || images.length > 0) && !sending && !loading
+  const canQueue = running && (canSteer || canFollowUp)
+  const effectiveQueueMode: 'steer' | 'followUp' = !canSteer
+    ? 'followUp'
+    : !canFollowUp
+      ? 'steer'
+      : queueMode
+  const canSend =
+    (draft.trim().length > 0 || images.length > 0) && !sending && !loading && (!running || canQueue)
 
   function chooseCommand(name: string): void {
     setDraft(`/${name} `)
@@ -96,15 +118,15 @@ export function ChatComposer({
     setImages((current) => [...current, ...next].slice(0, 4))
   }
 
-  async function send(): Promise<void> {
+  async function send(behavior?: 'steer' | 'followUp'): Promise<void> {
     const text = draft.trim()
-    if (!text && images.length === 0) return
+    if ((!text && images.length === 0) || (running && !canQueue)) return
     setSending(true)
     setDraft('')
     const outgoing = images
     setImages([])
     try {
-      await onSend(text, outgoing)
+      await onSend(text, outgoing, running ? effectiveQueueMode : behavior)
     } finally {
       setSending(false)
     }
@@ -247,6 +269,47 @@ export function ChatComposer({
               />
             ) : null}
             <ModelPicker sessionId={sessionId} model={model} thinking={thinking} />
+            {running && canQueue ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <InputGroupButton
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="gap-1 rounded-full px-2 text-[10px]"
+                    aria-label={`排队方式：${effectiveQueueMode === 'steer' ? '插入当前' : '下一轮'}`}
+                  >
+                    {effectiveQueueMode === 'steer' ? '插入' : '下一轮'}
+                    <ChevronDown className="size-3" />
+                  </InputGroupButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" side="top" className="w-52">
+                  {canSteer ? (
+                    <DropdownMenuItem onSelect={() => setQueueMode('steer')}>
+                      插入当前 turn
+                    </DropdownMenuItem>
+                  ) : null}
+                  {canFollowUp ? (
+                    <DropdownMenuItem onSelect={() => setQueueMode('followUp')}>
+                      下一轮发送
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+            {!running || canQueue ? (
+              <InputGroupButton
+                type={running ? 'button' : 'submit'}
+                size="icon-sm"
+                variant="default"
+                aria-label={running ? '排队发送' : '发送'}
+                className="rounded-full bg-[#25231e] text-white hover:bg-[#3a372f]"
+                disabled={!canSend}
+                {...(running ? { onClick: () => void send() } : {})}
+              >
+                <ArrowUp className="size-4" />
+              </InputGroupButton>
+            ) : null}
             {running ? (
               <InputGroupButton
                 type="button"
@@ -257,18 +320,7 @@ export function ChatComposer({
               >
                 <Square className="size-3.5 fill-current" />
               </InputGroupButton>
-            ) : (
-              <InputGroupButton
-                type="submit"
-                size="icon-sm"
-                variant="default"
-                aria-label="发送"
-                className="rounded-full bg-[#25231e] text-white hover:bg-[#3a372f]"
-                disabled={!canSend}
-              >
-                <ArrowUp className="size-4" />
-              </InputGroupButton>
-            )}
+            ) : null}
           </div>
         </InputGroupAddon>
       </InputGroup>
