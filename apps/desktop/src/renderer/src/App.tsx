@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/empty'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { SessionInspectDialog } from '@/features/session/SessionInspectDialog'
+import { NewSessionDialog } from '@/features/session/NewSessionDialog'
 import { RenameSessionDialog } from '@/features/session/RenameSessionDialog'
 import { RemoveSessionDialog } from '@/features/session/RemoveSessionDialog'
 import { RemoveProjectDialog } from '@/features/sidebar/RemoveProjectDialog'
@@ -45,6 +46,8 @@ export function App(): React.JSX.Element {
   const [removeOpen, setRemoveOpen] = useState(false)
   const [removeProject, setRemoveProject] = useState<string | null>(null)
   const [removeProjectOpen, setRemoveProjectOpen] = useState(false)
+  const [newSessionOpen, setNewSessionOpen] = useState(false)
+  const [newSessionCwd, setNewSessionCwd] = useState('')
   const [capabilities, setCapabilities] = useState<WorkspaceSnapshot['capabilities'] | null>(null)
   const [runtime, setRuntime] = useState<WorkspaceSnapshot['state'] | null>(null)
 
@@ -309,6 +312,10 @@ export function App(): React.JSX.Element {
                       setRemoveProject(cwd)
                       setRemoveProjectOpen(true)
                     }}
+                    onNewSession={(cwd) => {
+                      setNewSessionCwd(cwd)
+                      setNewSessionOpen(true)
+                    }}
                     onSettings={() => setSettingsOpen(true)}
                   />
                 </ResizablePanel>
@@ -424,6 +431,18 @@ export function App(): React.JSX.Element {
         session={removeTarget}
         onOpenChange={setRemoveOpen}
         onRemove={() => void removeSession()}
+      />
+      <NewSessionDialog
+        key={newSessionCwd}
+        open={newSessionOpen}
+        onOpenChange={setNewSessionOpen}
+        defaultCwd={newSessionCwd}
+        defaultHarness={activeSession?.harnessId ?? 'omp'}
+        onCreated={(session) => {
+          setSessions((current) => [...current, session])
+          setActiveSession(session)
+          void refreshSessions()
+        }}
       />
       <RemoveProjectDialog
         open={removeProjectOpen}
