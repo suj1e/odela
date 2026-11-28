@@ -92,4 +92,28 @@ describe('session state', () => {
     }))
     expect(resolved.uiRequests).toHaveLength(0)
   })
+  it('records thinking duration when the answer starts', () => {
+    const thinking = applyEvent(fromSnapshot(snapshot), event({
+      type: 'message.delta',
+      turnId: 't1',
+      messageId: 'm-duration',
+      part: 'thinking',
+      delta: 'reasoning'
+    }))
+    expect(thinking.thinkingStartedAt['m-duration']).toBeTypeOf('number')
+
+    const answered = applyEvent(thinking, event({
+      type: 'message.delta',
+      turnId: 't1',
+      messageId: 'm-duration',
+      part: 'text',
+      delta: 'answer'
+    }))
+
+    expect(answered.thinkingDurations['m-duration']).toBeGreaterThanOrEqual(1)
+    expect(displayMessages(answered)[0]?.thinkingDuration).toBe(
+      answered.thinkingDurations['m-duration']
+    )
+  })
+
 })
