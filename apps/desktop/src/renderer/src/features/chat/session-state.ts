@@ -28,6 +28,8 @@ export interface ChatState {
   subagents: WorkspaceSubagent[]
   commandOutputs: CommandOutputState[]
   streaming: Record<string, StreamingMessage>
+  thinkingStartedAt: Record<string, number>
+  thinkingDurations: Record<string, number>
   uiRequests: WorkspaceUiRequest[]
   commands: WorkspaceSlashCommand[]
   queue: { steering: string[]; followUp: string[] }
@@ -43,6 +45,8 @@ export const emptyChatState: ChatState = {
   subagents: [],
   commandOutputs: [],
   streaming: {},
+  thinkingStartedAt: {},
+  thinkingDurations: {},
   uiRequests: [],
   commands: [],
   queue: { steering: [], followUp: [] },
@@ -60,6 +64,8 @@ export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
     subagents: snapshot.subagents ?? [],
     commandOutputs: [],
     streaming: {},
+    thinkingStartedAt: {},
+    thinkingDurations: {},
     uiRequests: snapshot.uiRequests ?? [],
     commands: snapshot.commands ?? [],
     queue: { steering: [], followUp: [] },
@@ -104,8 +110,24 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
         thinking: '',
         turnId: event.turnId
       }
+      let thinkingStartedAt = state.thinkingStartedAt
+      let thinkingDurations = state.thinkingDurations
+      if (event.part === 'thinking' && thinkingStartedAt[event.messageId] === undefined) {
+        thinkingStartedAt = { ...thinkingStartedAt, [event.messageId]: Date.now() }
+      }
+      if (event.part === 'text' && thinkingStartedAt[event.messageId] !== undefined) {
+        const started = thinkingStartedAt[event.messageId]
+        thinkingDurations = {
+          ...thinkingDurations,
+          [event.messageId]: Math.max(1, Math.round((Date.now() - started) / 1000))
+        }
+        thinkingStartedAt = { ...thinkingStartedAt }
+        delete thinkingStartedAt[event.messageId]
+      }
       return {
         ...state,
+        thinkingStartedAt,
+        thinkingDurations,
         streaming: {
           ...state.streaming,
           [event.messageId]: {
@@ -122,12 +144,23 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
     case 'message.completed': {
       const streaming = { ...state.streaming }
       delete streaming[event.message.id]
+      let thinkingStartedAt = state.thinkingStartedAt
+      let thinkingDurations = state.thinkingDurations
+      const started = thinkingStartedAt[event.message.id]
+      if (started !== undefined) {
+        thinkingDurations = {
+          ...thinkingDurations,
+          [event.message.id]: Math.max(1, Math.round((Date.now() - started) / 1000))
+        }
+        thinkingStartedAt = { ...thinkingStartedAt }
+        delete thinkingStartedAt[event.message.id]
+      }
       const index = state.messages.findIndex((message) => message.id === event.message.id)
       const messages =
         index === -1
           ? [...state.messages, event.message]
           : state.messages.map((message, i) => (i === index ? event.message : message))
-      return { ...state, messages, streaming }
+      return { ...state, messages, streaming, thinkingStartedAt, thinkingDurations }
     }
 
     case 'tool.started':
@@ -211,6 +244,7 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
 export interface DisplayMessage {
   message: WorkspaceMessage
   streaming: boolean
+  thinkingDuration?: number
 }
 
 export function displayMessages(state: ChatState): DisplayMessage[] {
@@ -219,6 +253,7 @@ export function displayMessages(state: ChatState): DisplayMessage[] {
     .filter(([id]) => !known.has(id))
     .map(([id, stream]) => ({
       streaming: true,
+      thinkingDuration: state.thinkingDurations[id],
       message: {
         id,
         sessionId: state.snapshot?.session.id ?? '',
@@ -237,7 +272,11 @@ export function displayMessages(state: ChatState): DisplayMessage[] {
   return [
     ...state.messages
       .filter((message) => message.role !== 'tool')
-      .map((message) => ({ message, streaming: false })),
+      .map((message) => ({
+        message,
+        streaming: false,
+        thinkingDuration: state.thinkingDurations[message.id]
+      })),
     ...pending
   ]
 }

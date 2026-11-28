@@ -1,5 +1,7 @@
 import { cjk } from '@streamdown/cjk'
 import { code } from '@streamdown/code'
+import { math } from '@streamdown/math'
+import { mermaid } from '@streamdown/mermaid'
 import { Streamdown } from 'streamdown'
 import type { WorkspaceMessage, WorkspaceSubagent, WorkspaceTool } from '@shared/protocol'
 import { Bubble, BubbleContent, BubbleGroup } from '@/components/ui/bubble'
@@ -16,6 +18,7 @@ export function MessageBody({
   tools,
   subagents,
   running,
+  thinkingDuration,
   sessionId,
   onEdit
 }: {
@@ -23,6 +26,7 @@ export function MessageBody({
   tools: Record<string, WorkspaceTool>
   subagents: WorkspaceSubagent[]
   running: boolean
+  thinkingDuration?: number
   sessionId: string
   onEdit?: (text: string) => void
 }): React.JSX.Element {
@@ -62,6 +66,7 @@ export function MessageBody({
             key={part.id}
             text={part.text ?? ''}
             running={running && !answering}
+            duration={thinkingDuration}
           />
         ))}
       {linkedSubagents.map(({ subagent }) => (
@@ -88,7 +93,7 @@ export function MessageBody({
                 {user ? (
                   part.text
                 ) : (
-                  <Streamdown plugins={{ cjk, code }}>{part.text ?? ''}</Streamdown>
+                  <Streamdown plugins={{ cjk, code, math, mermaid }}>{part.text ?? ''}</Streamdown>
                 )}
                 {!user && index === textParts.length - 1 && sources.length > 0 ? (
                   <InlineCitations sources={sources} />

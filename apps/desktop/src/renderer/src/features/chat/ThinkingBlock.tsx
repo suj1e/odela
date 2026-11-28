@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Brain, Lightbulb } from 'lucide-react'
 import {
   Trace,
@@ -12,30 +12,15 @@ import {
 
 export function ThinkingBlock({
   text,
-  running = false
+  running = false,
+  duration
 }: {
   text: string
   running?: boolean
+  duration?: number
 }): React.JSX.Element {
   const [open, setOpen] = useState<boolean>()
-  const startedAt = useRef<number | null>(null)
-  const [elapsed, setElapsed] = useState<number | null>(null)
-
-  useEffect(() => {
-    if (running) {
-      startedAt.current ??= Date.now()
-      return
-    }
-    if (startedAt.current === null) return
-    setElapsed(Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)))
-    startedAt.current = null
-  }, [running])
-
-  const title = running
-    ? 'Thinking'
-    : elapsed !== null
-      ? `Thought for ${elapsed}s`
-      : 'Thought'
+  const title = running ? 'Thinking' : duration !== undefined ? `Thought for ${duration}s` : 'Thought'
 
   const line = (
     <TraceLine status={running ? 'running' : undefined}>

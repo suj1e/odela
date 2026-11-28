@@ -230,7 +230,7 @@ export function SessionView({
                     scrollAnchor={group.role === 'user'}
                   >
                     <MessageGroup className="w-full">
-                      {group.items.map(({ message, streaming }) => (
+                      {group.items.map(({ message, streaming, thinkingDuration }) => (
                         <Message
                           key={message.id}
                           align={message.role === 'user' ? 'end' : 'start'}
@@ -242,6 +242,7 @@ export function SessionView({
                               tools={state.tools}
                               subagents={state.subagents}
                               running={state.running && streaming}
+                              thinkingDuration={thinkingDuration}
                               sessionId={session.id}
                               onEdit={(text) => setEditRequest({ text, token: Date.now() })}
                             />
