@@ -38,7 +38,11 @@ export function CommandOutputs({ outputs }: { outputs: CommandOutputState[] }): 
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
             <CodeBlock size="sm">
-              <CodeBlockContent wrap className="max-h-64">
+              <CodeBlockContent
+                wrap
+                aria-label="Command output"
+                className="max-h-48 overflow-y-auto overscroll-contain"
+              >
                 {output.error || output.text}
               </CodeBlockContent>
             </CodeBlock>
