@@ -54,19 +54,20 @@ type SessionGroup = {
 
 const STATUS: Record<
   SessionSummary['status'],
-  { group: 'Blocked' | 'Working' | 'Idle'; label: string; dot: string }
+  { group: 'Working' | 'Idle' | 'Failed' | 'Disconnected'; label: string; dot: string }
 > = {
   running: { group: 'Working', label: 'working', dot: 'bg-chart-3 animate-pulse' },
   idle: { group: 'Idle', label: 'idle', dot: 'bg-chart-2' },
-  failed: { group: 'Blocked', label: 'error', dot: 'bg-destructive' },
-  disconnected: { group: 'Blocked', label: 'disconnected', dot: 'bg-destructive' }
+  failed: { group: 'Failed', label: 'failed', dot: 'bg-destructive' },
+  disconnected: { group: 'Disconnected', label: 'disconnected', dot: 'bg-destructive' }
 }
 
-const AGENT_GROUP_ORDER = ['Blocked', 'Working', 'Idle'] as const
+const AGENT_GROUP_ORDER = ['Working', 'Idle', 'Failed', 'Disconnected'] as const
 const GROUP_DOT: Record<(typeof AGENT_GROUP_ORDER)[number], string> = {
-  Blocked: 'bg-destructive',
   Working: 'bg-chart-3 animate-pulse',
-  Idle: 'bg-muted-foreground/40'
+  Idle: 'bg-muted-foreground/40',
+  Failed: 'bg-destructive',
+  Disconnected: 'bg-destructive'
 }
 
 export function Sidebar({
