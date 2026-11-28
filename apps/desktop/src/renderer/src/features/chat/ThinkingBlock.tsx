@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { Brain } from 'lucide-react'
 import {
   Trace,
   TraceCollapsible,
   TraceCollapsibleContent,
   TraceCollapsibleTrigger,
+  TraceIcon,
   TraceLine,
   TraceTitle
 } from '@/components/ui/trace'
@@ -19,6 +21,9 @@ export function ThinkingBlock({
 
   const line = (
     <TraceLine status={running ? 'running' : undefined}>
+      <TraceIcon>
+        <Brain />
+      </TraceIcon>
       <TraceTitle>{running ? 'Thinking' : 'Thought'}</TraceTitle>
     </TraceLine>
   )
