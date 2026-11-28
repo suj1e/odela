@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Archive,
+  ChevronRight,
   Folder,
   MoreVertical,
   Pencil,
@@ -38,6 +39,7 @@ import {
   SidebarProvider
 } from '@/components/ui/sidebar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { HarnessMark } from './HarnessMark'
 
@@ -91,6 +93,7 @@ export function Sidebar({
 }): React.JSX.Element {
   const [tab, setTab] = useState<SidebarTab>('agents')
   const [query, setQuery] = useState('')
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase()
@@ -184,9 +187,31 @@ export function Sidebar({
           <SidebarContent className="min-h-0 w-full min-w-0 max-w-full overflow-hidden px-2 pb-2">
             <div className="h-full w-full min-w-0 overflow-x-hidden overflow-y-auto">
               <div className="flex w-full max-w-full min-w-0 flex-col gap-1 overflow-x-hidden pb-2">
-                {groups.map((group) => (
+                {groups.map((group) => {
+                  const collapsed = tab === 'projects' && Boolean(collapsedGroups[group.key])
+                  return (
                   <SidebarGroup key={group.key} className="w-full min-w-0 gap-0 p-0">
+                    <Collapsible
+                      open={!collapsed}
+                      onOpenChange={(open) => {
+                        if (tab === 'projects') {
+                          setCollapsedGroups((current) => ({ ...current, [group.key]: !open }))
+                        }
+                      }}
+                    >
                     <SidebarGroupLabel className="h-8 gap-2 px-2 text-[11px] font-semibold tracking-[0.01em] text-muted-foreground">
+                      {tab === 'projects' ? (
+                        <CollapsibleTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            className="-ml-1 h-5 w-5 text-muted-foreground"
+                            aria-label={collapsed ? `展开 ${group.label}` : `收起 ${group.label}`}
+                          >
+                            <ChevronRight className={cn('transition-transform', !collapsed && 'rotate-90')} />
+                          </Button>
+                        </CollapsibleTrigger>
+                      ) : null}
                       {tab === 'agents' ? (
                         <span
                           className={cn('size-1.5 shrink-0 rounded-full', group.dot ?? 'bg-muted-foreground/40')}
@@ -232,23 +257,27 @@ export function Sidebar({
                         </DropdownMenu>
                       ) : null}
                     </SidebarGroupLabel>
-                    <SidebarGroupContent className="min-w-0">
-                      <SidebarMenu className="w-full min-w-0 gap-0.5">
-                        {group.sessions.map((session) => (
-                          <SessionRow
-                            key={session.id}
-                            session={session}
-                            active={session.id === activeSessionId}
-                            onSelect={() => onSelectSession(session)}
-                            onRename={() => onRenameSession(session)}
-                            onArchive={() => onArchiveSession(session)}
-                            onRemove={() => onRemoveSession(session)}
-                          />
-                        ))}
-                      </SidebarMenu>
-                    </SidebarGroupContent>
+                    <CollapsibleContent>
+                      <SidebarGroupContent className="min-w-0">
+                        <SidebarMenu className="w-full min-w-0 gap-0.5">
+                          {group.sessions.map((session) => (
+                            <SessionRow
+                              key={session.id}
+                              session={session}
+                              active={session.id === activeSessionId}
+                              onSelect={() => onSelectSession(session)}
+                              onRename={() => onRenameSession(session)}
+                              onArchive={() => onArchiveSession(session)}
+                              onRemove={() => onRemoveSession(session)}
+                            />
+                          ))}
+                        </SidebarMenu>
+                      </SidebarGroupContent>
+                    </CollapsibleContent>
+                    </Collapsible>
                   </SidebarGroup>
-                ))}
+                  )
+                })}
 
                 {groups.length === 0 ? (
                   <Empty className="border-0 p-4 md:p-4">
