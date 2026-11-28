@@ -4,6 +4,7 @@ import type {
   PromptImage,
   WorkspaceEvent,
   WorkspaceSession,
+  WorkspaceSnapshot,
   WorkspaceUiAnswer,
   WorkspaceUiRequest
 } from '@shared/protocol'
@@ -47,11 +48,13 @@ export type SessionAction = 'info' | 'history' | 'compact' | 'goal' | 'recap'
 export function SessionView({
   session,
   onApproval,
-  onSessionAction
+  onSessionAction,
+  onSnapshot
 }: {
   session: WorkspaceSession
   onApproval?: (mode: string) => void
   onSessionAction?: (action: SessionAction) => void
+  onSnapshot?: (snapshot: WorkspaceSnapshot) => void
 }): React.JSX.Element {
   const [state, setState] = useState<ChatState>(emptyChatState)
   const [editRequest, setEditRequest] = useState<{ text: string; token: number } | null>(null)
@@ -79,6 +82,7 @@ export function SessionView({
       .openSession(session)
       .then((snapshot) => {
         if (cancelled) return
+        onSnapshot?.(snapshot)
         let next = fromSnapshot(snapshot)
         for (const event of buffered) {
           if (event.seq > snapshot.seq) next = applyEvent(next, event)

@@ -67,17 +67,18 @@
 - 宽度 280px；宽窗 300px（`min-[1180px]`）。
 - 可收起/展开；收起状态由 Chat 顶栏的 left toggle 控制。
 - 顶部 `Agents` / `Projects` 使用 shadcn `Tabs` composition（`TabsList` / `TabsTrigger`）。
-- `Agents` 按状态分组：`Blocked` → `Working` → `Done` → `Idle`。
-  - `running` → Working
-  - `failed` / `disconnected` → Blocked
-  - 当前没有独立 done 状态时，`idle` → Done
+- `Agents` 按 OSC 7501 状态分组：`Working` → `Blocked` → `Done` → `Idle` → `Error`。
+  - 状态值直接使用协议值：`working` / `blocked` / `done` / `idle` / `error`。
+  - `done` 表示结果已完成但用户尚未查看；桌面打开该会话后发 `session.seen` 转为 `idle`。
+  - `blocked` 由审批/问题触发；`connected=false` 时表示 harness 进程已断，需要重新打开。
+  - 分组圆点与行内圆点使用同一个 `STATUS[status].dot`，不维护第二套颜色。
 - `Projects` 按 workspace 目录分组；同名目录用短路径消歧。
 - 每个 session 行：
   - 左侧状态小圆点
   - 官方 harness mark（OMP 渐变方块；Pi 彩色几何 mark）
   - 标题、时间、model/status 次行
   - hover 出现 session menu
-- 底部只保留 projects/running 摘要和 Settings；不放身份行。
+- 底部只保留 projects/working 摘要和 Settings；不放身份行。
 
 ## 4. 右侧 dock
 

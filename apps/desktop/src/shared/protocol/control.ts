@@ -771,7 +771,7 @@ export interface components {
                 harnessId?: string;
                 title?: string;
                 /** @enum {string} */
-                status: "running" | "idle" | "failed" | "disconnected";
+                status: "idle" | "working" | "done" | "blocked" | "error";
             }[];
         };
     };

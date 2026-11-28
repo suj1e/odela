@@ -26,6 +26,7 @@ func (m *Manager) newRecord(adapter harness.Adapter, cmd protocol.CommandSession
 		HarnessId: cmd.HarnessId,
 		Cwd:       cmd.Cwd,
 		Status:    protocol.SessionStatusIdle,
+		Connected: false,
 		CreatedAt: time.Now().UTC(),
 	}
 	if cmd.Model != nil {

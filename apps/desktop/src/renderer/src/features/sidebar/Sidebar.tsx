@@ -54,21 +54,16 @@ type SessionGroup = {
 
 const STATUS: Record<
   SessionSummary['status'],
-  { group: 'Working' | 'Idle' | 'Blocked' | 'Error'; label: string; dot: string }
+  { group: 'Working' | 'Blocked' | 'Done' | 'Idle' | 'Error'; label: string; dot: string }
 > = {
-  running: { group: 'Working', label: 'working', dot: 'bg-chart-3 animate-pulse' },
-  idle: { group: 'Idle', label: 'idle', dot: 'bg-chart-2' },
-  failed: { group: 'Error', label: 'error', dot: 'bg-destructive' },
-  disconnected: { group: 'Blocked', label: 'blocked', dot: 'bg-destructive' }
+  working: { group: 'Working', label: 'working', dot: 'bg-chart-3 animate-pulse' },
+  blocked: { group: 'Blocked', label: 'blocked', dot: 'bg-chart-4' },
+  done: { group: 'Done', label: 'done', dot: 'bg-chart-2' },
+  idle: { group: 'Idle', label: 'idle', dot: 'bg-muted-foreground/40' },
+  error: { group: 'Error', label: 'error', dot: 'bg-destructive' }
 }
 
-const AGENT_GROUP_ORDER = ['Working', 'Idle', 'Blocked', 'Error'] as const
-const GROUP_DOT: Record<(typeof AGENT_GROUP_ORDER)[number], string> = {
-  Working: 'bg-chart-3 animate-pulse',
-  Idle: 'bg-muted-foreground/40',
-  Blocked: 'bg-destructive',
-  Error: 'bg-destructive'
-}
+const AGENT_GROUP_ORDER = ['Working', 'Blocked', 'Done', 'Idle', 'Error'] as const
 
 export function Sidebar({
   sessions,
@@ -107,7 +102,7 @@ export function Sidebar({
 
   const groups = useMemo(() => groupSessions(visible, tab), [visible, tab])
   const projects = new Set(sessions.map((session) => session.cwd)).size
-  const running = sessions.filter((session) => session.status === 'running').length
+  const working = sessions.filter((session) => session.status === 'working').length
   const newSessionCwd =
     sessions.find((session) => session.id === activeSessionId)?.cwd ?? sessions[0]?.cwd ?? ''
 
@@ -296,7 +291,7 @@ export function Sidebar({
           <SidebarFooter className="gap-1 border-t border-sidebar-border px-4 py-3">
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
               <span className="size-1.5 rounded-full bg-chart-2" />
-              {projects} projects · {running} running
+              {projects} projects · {working} working
             </p>
             <SidebarMenu>
               <SidebarMenuItem>
@@ -414,7 +409,7 @@ function groupSessions(sessions: SessionSummary[], tab: SidebarTab): SessionGrou
       const group = groups.get(status.group) ?? {
         key: status.group.toLowerCase(),
         label: status.group,
-        dot: GROUP_DOT[status.group],
+        dot: status.dot,
         sessions: []
       }
       group.sessions.push(session)

@@ -177,22 +177,25 @@ func (e ControlProtocolVersion) Valid() bool {
 
 // Defines values for ControlStatusSessionsStatus.
 const (
-	ControlStatusSessionStatusDisconnected ControlStatusSessionsStatus = "disconnected"
-	ControlStatusSessionStatusFailed       ControlStatusSessionsStatus = "failed"
-	ControlStatusSessionStatusIdle         ControlStatusSessionsStatus = "idle"
-	ControlStatusSessionStatusRunning      ControlStatusSessionsStatus = "running"
+	ControlStatusSessionStatusBlocked ControlStatusSessionsStatus = "blocked"
+	ControlStatusSessionStatusDone    ControlStatusSessionsStatus = "done"
+	ControlStatusSessionStatusError   ControlStatusSessionsStatus = "error"
+	ControlStatusSessionStatusIdle    ControlStatusSessionsStatus = "idle"
+	ControlStatusSessionStatusWorking ControlStatusSessionsStatus = "working"
 )
 
 // Valid indicates whether the value is a known member of the ControlStatusSessionsStatus enum.
 func (e ControlStatusSessionsStatus) Valid() bool {
 	switch e {
-	case ControlStatusSessionStatusDisconnected:
+	case ControlStatusSessionStatusBlocked:
 		return true
-	case ControlStatusSessionStatusFailed:
+	case ControlStatusSessionStatusDone:
+		return true
+	case ControlStatusSessionStatusError:
 		return true
 	case ControlStatusSessionStatusIdle:
 		return true
-	case ControlStatusSessionStatusRunning:
+	case ControlStatusSessionStatusWorking:
 		return true
 	default:
 		return false

@@ -695,6 +695,21 @@ func (e CommandSessionRenameType) Valid() bool {
 	}
 }
 
+// Defines values for CommandSessionSeenType.
+const (
+	CommandTypeSessionSeen CommandSessionSeenType = "session.seen"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionSeenType enum.
+func (e CommandSessionSeenType) Valid() bool {
+	switch e {
+	case CommandTypeSessionSeen:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandSessionShellOp.
 const (
 	SessionShellAbort CommandSessionShellOp = "abort"
@@ -1676,24 +1691,48 @@ func (e ProtocolVersion) Valid() bool {
 	}
 }
 
+// Defines values for SessionBlockedKind.
+const (
+	SessionBlockedKindAuth       SessionBlockedKind = "auth"
+	SessionBlockedKindPermission SessionBlockedKind = "permission"
+	SessionBlockedKindQuestion   SessionBlockedKind = "question"
+)
+
+// Valid indicates whether the value is a known member of the SessionBlockedKind enum.
+func (e SessionBlockedKind) Valid() bool {
+	switch e {
+	case SessionBlockedKindAuth:
+		return true
+	case SessionBlockedKindPermission:
+		return true
+	case SessionBlockedKindQuestion:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SessionStatus.
 const (
-	SessionStatusDisconnected SessionStatus = "disconnected"
-	SessionStatusFailed       SessionStatus = "failed"
-	SessionStatusIdle         SessionStatus = "idle"
-	SessionStatusRunning      SessionStatus = "running"
+	SessionStatusBlocked SessionStatus = "blocked"
+	SessionStatusDone    SessionStatus = "done"
+	SessionStatusError   SessionStatus = "error"
+	SessionStatusIdle    SessionStatus = "idle"
+	SessionStatusWorking SessionStatus = "working"
 )
 
 // Valid indicates whether the value is a known member of the SessionStatus enum.
 func (e SessionStatus) Valid() bool {
 	switch e {
-	case SessionStatusDisconnected:
+	case SessionStatusBlocked:
 		return true
-	case SessionStatusFailed:
+	case SessionStatusDone:
+		return true
+	case SessionStatusError:
 		return true
 	case SessionStatusIdle:
 		return true
-	case SessionStatusRunning:
+	case SessionStatusWorking:
 		return true
 	default:
 		return false
@@ -2447,6 +2486,19 @@ type CommandSessionRename struct {
 // CommandSessionRenameType defines model for CommandSessionRename.Type.
 type CommandSessionRenameType string
 
+// CommandSessionSeen Acknowledge a finished result. A session in done becomes idle; other states are unchanged.
+type CommandSessionSeen struct {
+	Id string `json:"id"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion        `json:"protocolVersion"`
+	SessionId       string                 `json:"sessionId"`
+	Type            CommandSessionSeenType `json:"type"`
+}
+
+// CommandSessionSeenType defines model for CommandSessionSeen.Type.
+type CommandSessionSeenType string
+
 // CommandSessionShell Run one command in the harness-owned shell, or abort the current run.
 type CommandSessionShell struct {
 	Command *string               `json:"command,omitempty"`
@@ -2837,15 +2889,20 @@ type EventSessionSnapshotType string
 
 // EventSessionUpdated A live harness changed session metadata or model configuration.
 type EventSessionUpdated struct {
-	Model *string `json:"model,omitempty"`
+	// Blocked Why a session is blocked, following the optional kind and message fields from OSC 7501.
+	Blocked *SessionBlocked `json:"blocked,omitempty"`
+	Model   *string         `json:"model,omitempty"`
 
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
-	ProtocolVersion ProtocolVersion         `json:"protocolVersion"`
-	Seq             int                     `json:"seq"`
-	SessionId       string                  `json:"sessionId"`
-	ThinkingLevel   *string                 `json:"thinkingLevel,omitempty"`
-	Title           *string                 `json:"title,omitempty"`
-	Type            EventSessionUpdatedType `json:"type"`
+	ProtocolVersion ProtocolVersion `json:"protocolVersion"`
+	Seq             int             `json:"seq"`
+	SessionId       string          `json:"sessionId"`
+
+	// Status Session state using the OSC 7501 Program Status Protocol vocabulary.
+	Status        *SessionStatus          `json:"status,omitempty"`
+	ThinkingLevel *string                 `json:"thinkingLevel,omitempty"`
+	Title         *string                 `json:"title,omitempty"`
+	Type          EventSessionUpdatedType `json:"type"`
 }
 
 // EventSessionUpdatedType defines model for EventSessionUpdated.Type.
@@ -3215,7 +3272,13 @@ type Session struct {
 	ApprovalMode *string `json:"approvalMode,omitempty"`
 
 	// Archived Archived sessions stay stored but are hidden from the normal session list.
-	Archived  *bool     `json:"archived,omitempty"`
+	Archived *bool `json:"archived,omitempty"`
+
+	// Blocked Why a session is blocked, following the optional kind and message fields from OSC 7501.
+	Blocked *SessionBlocked `json:"blocked,omitempty"`
+
+	// Connected Whether core currently has a live harness process for this session.
+	Connected bool      `json:"connected"`
 	CreatedAt time.Time `json:"createdAt"`
 	Cwd       string    `json:"cwd"`
 
@@ -3226,13 +3289,23 @@ type Session struct {
 	Model     *string   `json:"model,omitempty"`
 
 	// NativeSessionFile Harness-native session file used for resume. Null when the harness keeps no file.
-	NativeSessionFile *string       `json:"nativeSessionFile,omitempty"`
-	Status            SessionStatus `json:"status"`
-	Title             *string       `json:"title,omitempty"`
+	NativeSessionFile *string `json:"nativeSessionFile,omitempty"`
+
+	// Status Session state using the OSC 7501 Program Status Protocol vocabulary.
+	Status SessionStatus `json:"status"`
+	Title  *string       `json:"title,omitempty"`
 }
 
-// SessionStatus defines model for Session.Status.
-type SessionStatus string
+// SessionBlocked Why a session is blocked, following the optional kind and message fields from OSC 7501.
+type SessionBlocked struct {
+	Kind SessionBlockedKind `json:"kind"`
+
+	// Message Single human-readable line explaining the block.
+	Message *string `json:"message,omitempty"`
+}
+
+// SessionBlockedKind defines model for SessionBlocked.Kind.
+type SessionBlockedKind string
 
 // SessionEntry One node in a harness session tree.
 type SessionEntry struct {
@@ -3324,6 +3397,9 @@ type SessionState struct {
 	ThinkingLevel *string   `json:"thinkingLevel,omitempty"`
 	TodoPhases    *[]string `json:"todoPhases,omitempty"`
 }
+
+// SessionStatus Session state using the OSC 7501 Program Status Protocol vocabulary.
+type SessionStatus string
 
 // SessionTree The session's entry tree and active leaf.
 type SessionTree struct {
@@ -3679,6 +3755,40 @@ func (t *Command) MergeCommandSessionGet(v CommandSessionGet) error {
 		return err
 	}
 	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.get"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCommandSessionSeen returns the union data inside the Command as a CommandSessionSeen
+func (t Command) AsCommandSessionSeen() (CommandSessionSeen, error) {
+	var body CommandSessionSeen
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSessionSeen overwrites any union data inside the Command as the provided CommandSessionSeen
+func (t *Command) FromCommandSessionSeen(v CommandSessionSeen) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.seen"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSessionSeen performs a merge with any union data inside the Command, using the provided CommandSessionSeen
+func (t *Command) MergeCommandSessionSeen(v CommandSessionSeen) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.seen"}`))
 	if err != nil {
 		return err
 	}
@@ -5026,6 +5136,8 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandSessionQuery()
 	case "session.rename":
 		return t.AsCommandSessionRename()
+	case "session.seen":
+		return t.AsCommandSessionSeen()
 	case "session.shell":
 		return t.AsCommandSessionShell()
 	case "session.todos":

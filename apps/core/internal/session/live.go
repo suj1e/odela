@@ -21,15 +21,16 @@ type liveSession struct {
 	adapter harness.Adapter
 	process harness.Process
 
-	seq        int
-	events     []protocol.Event
-	messages   []protocol.Message
-	tools      []protocol.Tool
-	subagents  []protocol.Subagent
-	commands   []protocol.SlashCommand
-	uiRequests []protocol.UiRequest
-	activeTurn string
-	state      *protocol.SessionState
+	seq            int
+	events         []protocol.Event
+	messages       []protocol.Message
+	tools          []protocol.Tool
+	subagents      []protocol.Subagent
+	commands       []protocol.SlashCommand
+	uiRequests     []protocol.UiRequest
+	activeTurn     string
+	lastTurnStatus protocol.EventTurnSettledStatus
+	state          *protocol.SessionState
 
 	subscribers map[uint64]chan protocol.Event
 	nextSub     uint64
@@ -62,10 +63,41 @@ func (s *liveSession) currentRecord() protocol.Session {
 // markFailed records a failed spawn.
 func (s *liveSession) markFailed() {
 	s.mu.Lock()
-	s.record.Status = protocol.SessionStatusFailed
+	s.record.Status = protocol.SessionStatusError
+	s.record.Connected = false
+	s.record.Blocked = nil
 	record := s.record
 	s.mu.Unlock()
 	s.save(record)
+}
+
+// markSeen acknowledges a completed result. It is a no-op unless the
+// session is done, so clicking an already-idle session cannot clobber a turn.
+func (s *liveSession) markSeen() error {
+	s.mu.Lock()
+	if s.record.Status != protocol.SessionStatusDone {
+		s.mu.Unlock()
+		return nil
+	}
+	s.mu.Unlock()
+	return s.notifyStatus(protocol.SessionStatusIdle)
+}
+
+// notifyStatus publishes a session record status change without involving a
+// harness frame. The event is durable so reconnecting clients see the same
+// state as session.list.
+func (s *liveSession) notifyStatus(status protocol.SessionStatus) error {
+	var event protocol.Event
+	if err := event.FromEventSessionUpdated(protocol.EventSessionUpdated{
+		ProtocolVersion: protocol.V1,
+		SessionId:       s.record.Id,
+		Status:          &status,
+		Type:            protocol.EventTypeSessionUpdated,
+	}); err != nil {
+		return err
+	}
+	s.consume(event)
+	return nil
 }
 
 // setNativeSessionFile records the path reported by the harness after spawn.
@@ -148,7 +180,10 @@ func (s *liveSession) attach(process harness.Process, history []protocol.Message
 	s.cancelPendingUI()
 	s.mu.Lock()
 	s.process = process
+	s.record.Connected = true
 	s.record.Status = protocol.SessionStatusIdle
+	s.record.Blocked = nil
+	s.lastTurnStatus = ""
 	if history != nil {
 		s.messages = append([]protocol.Message(nil), history...)
 	}
@@ -174,13 +209,20 @@ func (s *liveSession) detachProcess(process harness.Process) {
 		return
 	}
 	s.process = nil
-	s.record.Status = protocol.SessionStatusDisconnected
+	s.record.Connected = false
+	if s.record.Status != protocol.SessionStatusDone {
+		s.record.Status = protocol.SessionStatusBlocked
+	}
+	s.record.Blocked = nil
 	record := s.record
 	deleted := s.deleted
 	s.mu.Unlock()
 	if !deleted {
 		s.save(record)
 		s.cancelPendingUI()
+		if record.Status == protocol.SessionStatusBlocked {
+			_ = s.notifyStatus(protocol.SessionStatusBlocked)
+		}
 	}
 }
 
@@ -228,9 +270,10 @@ func (s *liveSession) send(ctx context.Context, cmd protocol.Command) error {
 	}
 	if disc == string(protocol.CommandTypePrompt) {
 		s.mu.Lock()
-		if s.record.Status != protocol.SessionStatusRunning {
-			s.record.Status = protocol.SessionStatusRunning
+		if s.record.Status != protocol.SessionStatusWorking {
+			s.record.Status = protocol.SessionStatusWorking
 		}
+		s.record.Blocked = nil
 		s.mu.Unlock()
 	}
 	return nil

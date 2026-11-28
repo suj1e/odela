@@ -114,3 +114,59 @@ func drainUntilSettled(t *testing.T, manager *session.Manager, sessionID string,
 		}
 	}
 }
+
+func TestDoneBecomesIdleAfterSeen(t *testing.T) {
+	manager := newManager(t, t.TempDir())
+	record := openFake(t, manager, t.TempDir())
+
+	events, cancel, err := manager.Subscribe(record.Id, 0)
+	if err != nil {
+		t.Fatalf("subscribe: %v", err)
+	}
+	defer cancel()
+
+	prompt(t, manager, record.Id, "prompt-seen")
+	drainTurn(t, manager, record.Id, events)
+	assertStatus(t, manager, record.Id, protocol.SessionStatusDone)
+
+	if err := manager.MarkSeen(record.Id); err != nil {
+		t.Fatalf("mark seen: %v", err)
+	}
+	assertStatus(t, manager, record.Id, protocol.SessionStatusIdle)
+	if err := manager.MarkSeen(record.Id); err != nil {
+		t.Fatalf("second mark seen: %v", err)
+	}
+	assertStatus(t, manager, record.Id, protocol.SessionStatusIdle)
+}
+
+func TestUiRequestBlocksSessionUntilAnswered(t *testing.T) {
+	manager := newManager(t, t.TempDir())
+	record := openFake(t, manager, t.TempDir())
+
+	events, cancel, err := manager.Subscribe(record.Id, 0)
+	if err != nil {
+		t.Fatalf("subscribe: %v", err)
+	}
+	defer cancel()
+
+	prompt(t, manager, record.Id, "prompt-blocked")
+	for {
+		select {
+		case event := <-events:
+			if eventType(t, event) != string(protocol.EventTypeUiRequested) {
+				continue
+			}
+			requested, err := event.AsEventUiRequested()
+			if err != nil {
+				t.Fatalf("decode ui.requested: %v", err)
+			}
+			assertStatus(t, manager, record.Id, protocol.SessionStatusBlocked)
+			respond(t, manager, record.Id, requested.Request.Id, "ok")
+			drainUntilSettled(t, manager, record.Id, events)
+			assertStatus(t, manager, record.Id, protocol.SessionStatusDone)
+			return
+		case <-time.After(waitTimeout):
+			t.Fatal("timed out waiting for ui.requested")
+		}
+	}
+}

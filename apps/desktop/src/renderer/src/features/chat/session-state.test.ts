@@ -9,6 +9,7 @@ const snapshot: WorkspaceSnapshot = {
     harnessId: 'omp',
     cwd: '/tmp',
     status: 'idle',
+    connected: true,
     createdAt: '2026-01-01T00:00:00Z',
     lastSeq: 1
   },

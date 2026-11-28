@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-session-seen.json",
+  "title": "CommandSessionSeen",
+  "description": "Acknowledge a finished result. A session in done becomes idle; other states are unchanged.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["session.seen"],
+      "x-enum-varnames": ["CommandTypeSessionSeen"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

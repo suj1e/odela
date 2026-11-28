@@ -5,12 +5,21 @@
   "description": "A live harness changed session metadata or model configuration.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["type", "protocolVersion", "seq", "sessionId"],
+  "required": [
+    "type",
+    "protocolVersion",
+    "seq",
+    "sessionId"
+  ],
   "properties": {
     "type": {
       "type": "string",
-      "enum": ["session.updated"],
-      "x-enum-varnames": ["EventTypeSessionUpdated"]
+      "enum": [
+        "session.updated"
+      ],
+      "x-enum-varnames": [
+        "EventTypeSessionUpdated"
+      ]
     },
     "protocolVersion": {
       "$ref": "protocol-version.json"
@@ -31,6 +40,12 @@
     },
     "thinkingLevel": {
       "type": "string"
+    },
+    "status": {
+      "$ref": "session-status.json"
+    },
+    "blocked": {
+      "$ref": "session-blocked.json"
     }
   }
 }

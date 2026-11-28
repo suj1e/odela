@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/session-blocked.json",
+  "title": "SessionBlocked",
+  "description": "Why a session is blocked, following the optional kind and message fields from OSC 7501.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind"],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": ["permission", "question", "auth"],
+      "x-enum-varnames": [
+        "SessionBlockedKindPermission",
+        "SessionBlockedKindQuestion",
+        "SessionBlockedKindAuth"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "description": "Single human-readable line explaining the block."
+    }
+  }
+}

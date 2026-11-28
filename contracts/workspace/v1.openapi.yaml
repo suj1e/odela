@@ -63,6 +63,7 @@ components:
         - $ref: ./schemas/command-session-open.json
         - $ref: ./schemas/command-session-list.json
         - $ref: ./schemas/command-session-get.json
+        - $ref: ./schemas/command-session-seen.json
         - $ref: ./schemas/command-session-rename.json
         - $ref: ./schemas/command-session-approval.json
         - $ref: ./schemas/command-session-delete.json
@@ -106,6 +107,7 @@ components:
           session.open: ./schemas/command-session-open.json
           session.list: ./schemas/command-session-list.json
           session.get: ./schemas/command-session-get.json
+          session.seen: ./schemas/command-session-seen.json
           session.rename: ./schemas/command-session-rename.json
           session.approval: ./schemas/command-session-approval.json
           session.delete: ./schemas/command-session-delete.json
