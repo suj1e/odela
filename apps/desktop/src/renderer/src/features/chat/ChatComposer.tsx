@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Check, ChevronDown, Plus, ShieldCheck, Square, X } from 'lucide-react'
+import { ArrowUp, Check, ChevronDown, MoreHorizontal, Plus, ShieldCheck, Square, X } from 'lucide-react'
 import type { PromptImage, WorkspaceSlashCommand } from '@shared/protocol'
 import { cn } from 'cn'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group'
@@ -9,6 +9,8 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import {
@@ -19,6 +21,8 @@ import {
 } from '@/components/ui/attachment'
 import { ContextMeter, type ContextBreakdown } from './ContextMeter'
 import { ModelPicker } from './ModelPicker'
+import { ComposerOverflowMenu } from './ComposerOverflowMenu'
+import { APPROVAL_LABELS, APPROVAL_MODES } from './composer-options'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
 import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
 
@@ -29,19 +33,6 @@ const LOCAL_COMMANDS: WorkspaceSlashCommand[] = [
   { name: 'goal', description: '打开 Goal', source: 'odela' },
   { name: 'recap', description: '打开 Recap', source: 'odela' }
 ]
-
-const APPROVAL_LABELS: Record<string, string> = {
-  'always-ask': '每次询问',
-  write: '自动接受编辑',
-  yolo: '完全访问',
-  auto: '自动'
-}
-
-const APPROVAL_MODES = [
-  ['always-ask', '每次询问'],
-  ['write', '自动接受编辑'],
-  ['yolo', '完全访问']
-] as const
 
 type SessionAction = 'info' | 'history' | 'compact' | 'goal' | 'recap'
 
@@ -95,8 +86,20 @@ export function ChatComposer({
   const [slashDismissed, setSlashDismissed] = useState(false)
   const [queueMode, setQueueMode] = useState<'steer' | 'followUp'>('followUp')
   const [prediction, setPrediction] = useState('')
+  const [compact, setCompact] = useState(false)
+  const composerRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const element = composerRef.current
+    if (!element) return
+    const update = (): void => setCompact(element.clientWidth < 640)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     if (!editRequest) return
@@ -236,7 +239,7 @@ export function ChatComposer({
   }
 
   return (
-    <div className="shrink-0 px-5 pb-4">
+    <div ref={composerRef} className="shrink-0 px-5 pb-4">
       {slashContext ? (
         <SlashCommandMenu
           heading={slashContext.mode === 'subcommand' ? `/${slashContext.command.name}` : '命令'}
@@ -356,7 +359,7 @@ export function ChatComposer({
             接受预测：{prediction}
           </div>
         ) : null}
-        <InputGroupAddon align="block-end" className="flex-wrap gap-1.5">
+        <InputGroupAddon align="block-end" className="flex-nowrap gap-1.5 overflow-hidden">
           <InputGroupButton
             type="button"
             size="icon-sm"
@@ -367,7 +370,7 @@ export function ChatComposer({
           >
             <Plus />
           </InputGroupButton>
-          {contextUsage ? (
+          {!compact && contextUsage ? (
             <ContextMeter
               percent={contextPercent}
               used={contextUsage.tokens}
@@ -375,34 +378,48 @@ export function ChatComposer({
               breakdown={breakdown}
             />
           ) : null}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <InputGroupButton
-                type="button"
-                size="sm"
-                variant="outline"
-                className="gap-1 rounded-full px-2 text-[10px]"
-                aria-label="审批模式"
-              >
-                <ShieldCheck data-icon="inline-start" />
-                {APPROVAL_LABELS[approvalMode ?? 'always-ask'] ?? '审批'}
-                <ChevronDown data-icon="inline-end" />
-              </InputGroupButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" side="top" className="w-48">
-              <DropdownMenuGroup>
-                {APPROVAL_MODES.map(([mode, label]) => (
-                  <DropdownMenuItem key={mode} onSelect={() => onApproval?.(mode)}>
-                    <Check className={cn('opacity-0', approvalMode === mode && 'opacity-100')} />
-                    {label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <ModelPicker sessionId={sessionId} model={model} thinking={thinking} />
+          {!compact ? (
+            <>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <InputGroupButton
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="gap-1 rounded-full px-2 text-[10px]"
+                    aria-label="审批模式"
+                  >
+                    <ShieldCheck data-icon="inline-start" />
+                    {APPROVAL_LABELS[approvalMode ?? 'always-ask'] ?? '审批'}
+                    <ChevronDown data-icon="inline-end" />
+                  </InputGroupButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" side="top" className="w-48">
+                  <DropdownMenuGroup>
+                    {APPROVAL_MODES.map(([mode, label]) => (
+                      <DropdownMenuItem key={mode} onSelect={() => onApproval?.(mode)}>
+                        <Check className={cn('opacity-0', approvalMode === mode && 'opacity-100')} />
+                        {label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <ModelPicker sessionId={sessionId} model={model} thinking={thinking} />
+            </>
+          ) : (
+            <ComposerOverflowMenu
+              approvalMode={approvalMode}
+              running={running}
+              canQueue={canQueue}
+              canSteer={canSteer}
+              canFollowUp={canFollowUp}
+              onApproval={onApproval}
+              onQueueMode={setQueueMode}
+            />
+          )}
           <div className="ml-auto flex items-center gap-1">
-            {running && canQueue ? (
+            {!compact && running && canQueue ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <InputGroupButton
@@ -432,7 +449,7 @@ export function ChatComposer({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}
-            {!running || canQueue ? (
+            {!running || canSend ? (
               <InputGroupButton
                 type={running ? 'button' : 'submit'}
                 size="icon-sm"

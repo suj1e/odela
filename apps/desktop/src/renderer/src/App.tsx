@@ -13,6 +13,7 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { SessionInspectDialog } from '@/features/session/SessionInspectDialog'
 import { RenameSessionDialog } from '@/features/session/RenameSessionDialog'
 import { RemoveSessionDialog } from '@/features/session/RemoveSessionDialog'
@@ -31,10 +32,9 @@ export function App(): React.JSX.Element {
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [activeSession, setActiveSession] = useState<SessionSummary | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 1180)
+  const [rightOpen, setRightOpen] = useState(true)
   const [rightTabs, setRightTabs] = useState<RightTab[]>(['files'])
   const [rightTab, setRightTab] = useState<RightTab | null>('files')
-  const [sheet, setSheet] = useState(() => window.innerWidth < 1180)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const [sessionRevision, setSessionRevision] = useState(0)
@@ -219,12 +219,6 @@ export function App(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    const onResize = (): void => setSheet(window.innerWidth < 1180)
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-
-  useEffect(() => {
     if (status.core !== 'connected') return
     let cancelled = false
     void window.odela.core
@@ -294,140 +288,129 @@ export function App(): React.JSX.Element {
       <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
         <div className="h-9 shrink-0 [-webkit-app-region:drag]" />
         <main className="flex min-h-0 flex-1 overflow-hidden border-t border-border bg-card">
-          {sidebarOpen ? (
-            <Sidebar
-              sessions={sessions}
-              activeSessionId={activeSession?.id ?? null}
-              onSelectSession={setActiveSession}
-              onRenameSession={(session) => {
-                setActiveSession(session)
-                setRenameValue(session.title ?? '')
-                setRenameOpen(true)
-              }}
-              onRemoveSession={(session) => {
-                setRemoveTarget(session)
-                setRemoveOpen(true)
-              }}
-              onRemoveProject={(cwd) => {
-                setRemoveProject(cwd)
-                setRemoveProjectOpen(true)
-              }}
-              onSettings={() => setSettingsOpen(true)}
-            />
-          ) : null}
+          <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
+            {sidebarOpen ? (
+              <>
+                <ResizablePanel id="sidebar" defaultSize={280} minSize={220} maxSize={360}>
+                  <Sidebar
+                    sessions={sessions}
+                    activeSessionId={activeSession?.id ?? null}
+                    onSelectSession={setActiveSession}
+                    onRenameSession={(session) => {
+                      setActiveSession(session)
+                      setRenameValue(session.title ?? '')
+                      setRenameOpen(true)
+                    }}
+                    onRemoveSession={(session) => {
+                      setRemoveTarget(session)
+                      setRemoveOpen(true)
+                    }}
+                    onRemoveProject={(cwd) => {
+                      setRemoveProject(cwd)
+                      setRemoveProjectOpen(true)
+                    }}
+                    onSettings={() => setSettingsOpen(true)}
+                  />
+                </ResizablePanel>
+                <ResizableHandle />
+              </>
+            ) : null}
 
-          <div className="flex min-h-0 min-w-0 flex-1">
-                  <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-card">
-                    <header className="relative flex h-12 shrink-0 items-center border-b border-border px-3">
-                      <div className="flex min-w-0 items-center">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={sidebarOpen ? '收起左侧栏' : '展开左侧栏'}
-                          aria-pressed={sidebarOpen}
-                          title={sidebarOpen ? '收起左侧栏' : '展开左侧栏'}
-                          onClick={() => setSidebarOpen((open) => !open)}
-                        >
-                          <PanelLeft />
-                        </Button>
-                      </div>
-
-                      <div className="pointer-events-none absolute top-1/2 left-1/2 flex w-[min(60%,34rem)] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center">
-                        <h1 className="max-w-full truncate text-[14px] leading-5 font-semibold tracking-[-0.01em]">
-                          {activeSession?.title || activeSession?.cwd || 'odela'}
-                        </h1>
-                        <p className="max-w-full truncate text-[10px] text-muted-foreground">
-                          {activeSession
-                            ? `${projectName(activeSession.cwd)} / ${activeSession.harnessId} · ${activeSession.model ?? activeSession.status}`
-                            : 'local workspace'}
-                        </p>
-                      </div>
-
-                      <div className="ml-auto flex items-center gap-0.5">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="切换右栏"
-                          aria-pressed={rightOpen}
-                          onClick={toggleRightPanel}
-                        >
-                          <PanelRight />
-                        </Button>
-                      </div>
-                    </header>
-
-                    {activeSession ? (
-                      <SessionView
-                        key={`${activeSession.id}-${sessionRevision}`}
-                        session={activeSession}
-                        onApproval={(mode) => void setApprovalMode(mode)}
-                        onSessionAction={(action) => {
-                          if (action === 'info') setInspectOpen(true)
-                          else if (action === 'history' || action === 'goal' || action === 'recap') {
-                            openRightTab(action)
-                          } else if (action === 'compact') void compactSession()
-                        }}
-                      />
-                    ) : (
-                      <Empty className="border-0">
-                        <EmptyHeader>
-                          <EmptyMedia variant="icon">
-                            <Sparkles />
-                          </EmptyMedia>
-                          <EmptyTitle>选择一个 session</EmptyTitle>
-                          <EmptyDescription>
-                            左侧按项目或 agent 分组；右侧面板可用快捷键切换。
-                          </EmptyDescription>
-                        </EmptyHeader>
-                      </Empty>
-                    )}
-                  </section>
-                {rightOpen && !sheet ? (
-                  <div className="w-[400px] shrink-0 border-l border-border">
-                      <SidePanel
-                        open={rightOpen}
-                        sheet={false}
-                        tabs={rightTabs}
-                        activeTab={rightTab}
-                        maximized={false}
-                        browserSuspended={settingsOpen || onboardingOpen}
-                        cwd={activeSession?.cwd ?? ''}
-                        sessionId={activeSession?.id ?? ''}
-                        onOpenTab={openRightTab}
-                        onSelectTab={setRightTab}
-                        onCloseTab={closeRightTab}
-                        onCloseOtherTabs={closeOtherTabs}
-                        onCloseAllTabs={closeAllTabs}
-                        onHide={hideRightPanel}
-                                  onReorderTabs={setRightTabs}
-                        onSessionChanged={() => void refreshSessions()}
-                        allowedTabs={allowedTabs}
-                      />
+            <ResizablePanel id="chat" minSize={360}>
+              <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-card">
+                <header className="relative flex h-12 shrink-0 items-center border-b border-border px-3">
+                  <div className="flex min-w-0 items-center">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={sidebarOpen ? '收起左侧栏' : '展开左侧栏'}
+                      aria-pressed={sidebarOpen}
+                      title={sidebarOpen ? '收起左侧栏' : '展开左侧栏'}
+                      onClick={() => setSidebarOpen((open) => !open)}
+                    >
+                      <PanelLeft />
+                    </Button>
                   </div>
-                ) : null}
-              </div>
 
-              {rightOpen && sheet ? (
-                <SidePanel
-                  open={rightOpen}
-                  sheet
-                  tabs={rightTabs}
-                  activeTab={rightTab}
-                  maximized={false}
-                  browserSuspended={settingsOpen || onboardingOpen}
-                  cwd={activeSession?.cwd ?? ''}
-                  sessionId={activeSession?.id ?? ''}
-                  onOpenTab={openRightTab}
-                  onSelectTab={setRightTab}
-                  onCloseTab={closeRightTab}
-                  onCloseOtherTabs={closeOtherTabs}
-                  onCloseAllTabs={closeAllTabs}
-                  onHide={hideRightPanel}
-                      onReorderTabs={setRightTabs}
-                  onSessionChanged={() => void refreshSessions()}
-                  allowedTabs={allowedTabs}
-                />
-              ) : null}
+                  <div className="pointer-events-none absolute top-1/2 left-1/2 flex w-[min(60%,34rem)] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center">
+                    <h1 className="max-w-full truncate text-[14px] leading-5 font-semibold tracking-[-0.01em]">
+                      {activeSession?.title || activeSession?.cwd || 'odela'}
+                    </h1>
+                    <p className="max-w-full truncate text-[10px] text-muted-foreground">
+                      {activeSession
+                        ? `${projectName(activeSession.cwd)} / ${activeSession.harnessId} · ${activeSession.model ?? activeSession.status}`
+                        : 'local workspace'}
+                    </p>
+                  </div>
+
+                  <div className="ml-auto flex items-center gap-0.5">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="切换右栏"
+                      aria-pressed={rightOpen}
+                      onClick={toggleRightPanel}
+                    >
+                      <PanelRight />
+                    </Button>
+                  </div>
+                </header>
+
+                {activeSession ? (
+                  <SessionView
+                    key={`${activeSession.id}-${sessionRevision}`}
+                    session={activeSession}
+                    onApproval={(mode) => void setApprovalMode(mode)}
+                    onSessionAction={(action) => {
+                      if (action === 'info') setInspectOpen(true)
+                      else if (action === 'history' || action === 'goal' || action === 'recap') {
+                        openRightTab(action)
+                      } else if (action === 'compact') void compactSession()
+                    }}
+                  />
+                ) : (
+                  <Empty className="border-0">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <Sparkles />
+                      </EmptyMedia>
+                      <EmptyTitle>选择一个 session</EmptyTitle>
+                      <EmptyDescription>
+                        左侧按项目或 agent 分组；右侧面板可用快捷键切换。
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                )}
+              </section>
+            </ResizablePanel>
+
+            {rightOpen ? (
+              <>
+                <ResizableHandle />
+                <ResizablePanel id="right" defaultSize={400} minSize={320} maxSize={560}>
+                  <SidePanel
+                    open={rightOpen}
+                    sheet={false}
+                    tabs={rightTabs}
+                    activeTab={rightTab}
+                    maximized={false}
+                    browserSuspended={settingsOpen || onboardingOpen}
+                    cwd={activeSession?.cwd ?? ''}
+                    sessionId={activeSession?.id ?? ''}
+                    onOpenTab={openRightTab}
+                    onSelectTab={setRightTab}
+                    onCloseTab={closeRightTab}
+                    onCloseOtherTabs={closeOtherTabs}
+                    onCloseAllTabs={closeAllTabs}
+                    onHide={hideRightPanel}
+                    onReorderTabs={setRightTabs}
+                    onSessionChanged={() => void refreshSessions()}
+                    allowedTabs={allowedTabs}
+                  />
+                </ResizablePanel>
+              </>
+            ) : null}
+          </ResizablePanelGroup>
         </main>
 
         <SessionInspectDialog
