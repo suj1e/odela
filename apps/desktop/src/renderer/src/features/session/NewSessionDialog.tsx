@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FolderOpen, Loader2 } from 'lucide-react'
 import type { SessionSummary } from '@shared/ipc'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 export function NewSessionDialog({
@@ -31,7 +33,21 @@ export function NewSessionDialog({
   const [cwd, setCwd] = useState(defaultCwd)
   const [model, setModel] = useState('')
   const [busy, setBusy] = useState(false)
+  const [picking, setPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  async function chooseFolder(): Promise<void> {
+    setPicking(true)
+    setError(null)
+    try {
+      const picked = await window.odela.spaces.pickFolder()
+      if (picked) setCwd(picked)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '无法打开文件夹选择器')
+    } finally {
+      setPicking(false)
+    }
+  }
 
   async function create(): Promise<void> {
     if (!cwd.trim()) return
@@ -75,13 +91,28 @@ export function NewSessionDialog({
             </ToggleGroup>
           </Field>
           <Field>
-            <FieldLabel htmlFor="session-cwd">工作目录</FieldLabel>
-            <Input
-              id="session-cwd"
-              value={cwd}
-              onChange={(event) => setCwd(event.target.value)}
-              placeholder="/path/to/project"
-            />
+            <FieldLabel htmlFor="session-cwd">文件夹</FieldLabel>
+            <InputGroup>
+              <InputGroupInput
+                id="session-cwd"
+                value={cwd}
+                readOnly
+                placeholder="通过系统选择器选择文件夹"
+                title={cwd}
+                className="font-mono text-xs"
+              />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  variant="outline"
+                  size="sm"
+                  disabled={picking || busy}
+                  onClick={() => void chooseFolder()}
+                >
+                  {picking ? <Loader2 className="animate-spin" /> : <FolderOpen data-icon="inline-start" />}
+                  选择
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
           </Field>
           <Field>
             <FieldLabel htmlFor="session-model">模型（可选）</FieldLabel>
@@ -100,7 +131,7 @@ export function NewSessionDialog({
         </FieldGroup>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
-          <Button disabled={busy || !cwd.trim()} onClick={() => void create()}>
+          <Button disabled={busy || picking || !cwd.trim()} onClick={() => void create()}>
             {busy ? '创建中…' : '创建会话'}
           </Button>
         </DialogFooter>
