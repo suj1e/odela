@@ -74,6 +74,7 @@ export function Sidebar({
   onSelectSession,
   onRenameSession,
   onRemoveSession,
+  onRemoveProject,
   onSettings
 }: {
   sessions: SessionSummary[]
@@ -81,6 +82,7 @@ export function Sidebar({
   onSelectSession: (session: SessionSummary) => void
   onRenameSession: (session: SessionSummary) => void
   onRemoveSession: (session: SessionSummary) => void
+  onRemoveProject: (cwd: string) => void
   onSettings: () => void
 }): React.JSX.Element {
   const [tab, setTab] = useState<SidebarTab>('agents')
@@ -229,6 +231,31 @@ export function Sidebar({
                       >
                         {group.sessions.length}
                       </Badge>
+                      {tab === 'projects' ? (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label={`${group.label} 操作`}
+                              className="text-muted-foreground"
+                            >
+                              <MoreVertical />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" side="right">
+                            <DropdownMenuGroup>
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onSelect={() => onRemoveProject(group.key)}
+                              >
+                                <Trash2 />
+                                移除文件夹
+                              </DropdownMenuItem>
+                            </DropdownMenuGroup>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : null}
                     </SidebarGroupLabel>
                     <SidebarGroupContent className="min-w-0">
                       <SidebarMenu className="w-full min-w-0 gap-0.5">

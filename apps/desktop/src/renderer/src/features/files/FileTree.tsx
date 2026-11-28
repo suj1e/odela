@@ -85,7 +85,7 @@ function TreeNode({
         size="sm"
         aria-current={selected === entry.path ? 'true' : undefined}
         className={cn(
-          'h-7 w-full justify-start gap-1.5 px-2 text-xs font-normal text-muted-foreground hover:bg-muted hover:text-foreground',
+          'h-7 w-full justify-start gap-1.5 px-2 text-left text-xs font-normal text-muted-foreground hover:bg-muted hover:text-foreground',
           selected === entry.path && 'bg-accent text-accent-foreground'
         )}
         onClick={() => onOpen(entry.path)}
@@ -119,7 +119,7 @@ function TreeNode({
           variant="ghost"
           size="sm"
           className={cn(
-            'h-7 w-full justify-start gap-1.5 px-2 text-xs font-normal text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted',
+            'h-7 w-full justify-start gap-1.5 px-2 text-left text-xs font-normal text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted',
             activeDirectory && 'text-foreground'
           )}
         >
@@ -195,7 +195,7 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
   }, [root, refreshToken, onError])
 
   return (
-    <div className="p-1">
+    <div className="w-full text-left p-1">
       {entries?.map((entry) => (
         <TreeNode key={entry.path} {...props} entry={entry} />
       ))}

@@ -16,7 +16,7 @@ import {
 import { SessionInspectDialog } from '@/features/session/SessionInspectDialog'
 import { RenameSessionDialog } from '@/features/session/RenameSessionDialog'
 import { RemoveSessionDialog } from '@/features/session/RemoveSessionDialog'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import { RemoveProjectDialog } from '@/features/sidebar/RemoveProjectDialog'
 import { SessionView } from '@/features/chat/SessionView'
 import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingDialog'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
@@ -34,8 +34,7 @@ export function App(): React.JSX.Element {
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 1180)
   const [rightTabs, setRightTabs] = useState<RightTab[]>(['files'])
   const [rightTab, setRightTab] = useState<RightTab | null>('files')
-  const [maximized, setMaximized] = useState(false)
-  const [sheet, setSheet] = useState(() => window.innerWidth < 960)
+  const [sheet, setSheet] = useState(() => window.innerWidth < 1180)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const [sessionRevision, setSessionRevision] = useState(0)
@@ -44,6 +43,8 @@ export function App(): React.JSX.Element {
   const [renameValue, setRenameValue] = useState('')
   const [removeTarget, setRemoveTarget] = useState<SessionSummary | null>(null)
   const [removeOpen, setRemoveOpen] = useState(false)
+  const [removeProject, setRemoveProject] = useState<string | null>(null)
+  const [removeProjectOpen, setRemoveProjectOpen] = useState(false)
   const [capabilities, setCapabilities] = useState<WorkspaceSnapshot['capabilities'] | null>(null)
   const [runtime, setRuntime] = useState<WorkspaceSnapshot['state'] | null>(null)
 
@@ -71,6 +72,20 @@ export function App(): React.JSX.Element {
       await refreshSessions()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '移除失败')
+    }
+  }
+
+  async function removeProjectFolder(): Promise<void> {
+    if (!removeProject) return
+    const targets = sessions.filter((session) => session.cwd === removeProject)
+    try {
+      await Promise.all(targets.map((session) => window.odela.core.deleteSession(session.id)))
+      if (activeSession && activeSession.cwd === removeProject) setActiveSession(null)
+      setRemoveProjectOpen(false)
+      setRemoveProject(null)
+      await refreshSessions()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '移除文件夹失败')
     }
   }
 
@@ -171,10 +186,7 @@ export function App(): React.JSX.Element {
 
   const hideRightPanel = useCallback(() => {
     setRightOpen(false)
-    setMaximized(false)
   }, [])
-
-  const toggleMaximize = useCallback(() => setMaximized((value) => !value), [])
 
   const toggleRightPanel = useCallback(() => {
     if (rightOpen) {
@@ -207,18 +219,10 @@ export function App(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    if (!rightOpen) setMaximized(false)
-  }, [rightOpen])
-
-  useEffect(() => {
-    const onResize = (): void => setSheet(window.innerWidth < 960)
+    const onResize = (): void => setSheet(window.innerWidth < 1180)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-
-  useEffect(() => {
-    if (sheet) setMaximized(false)
-  }, [sheet])
 
   useEffect(() => {
     if (status.core !== 'connected') return
@@ -290,7 +294,7 @@ export function App(): React.JSX.Element {
       <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
         <div className="h-9 shrink-0 [-webkit-app-region:drag]" />
         <main className="flex min-h-0 flex-1 overflow-hidden border-t border-border bg-card">
-          <div className={!maximized && sidebarOpen ? 'contents' : 'hidden'}>
+          {sidebarOpen ? (
             <Sidebar
               sessions={sessions}
               activeSessionId={activeSession?.id ?? null}
@@ -304,38 +308,15 @@ export function App(): React.JSX.Element {
                 setRemoveTarget(session)
                 setRemoveOpen(true)
               }}
+              onRemoveProject={(cwd) => {
+                setRemoveProject(cwd)
+                setRemoveProjectOpen(true)
+              }}
               onSettings={() => setSettingsOpen(true)}
             />
-          </div>
+          ) : null}
 
-          {maximized ? (
-            <SidePanel
-              open={rightOpen}
-              sheet={false}
-              tabs={rightTabs}
-              activeTab={rightTab}
-              maximized
-              browserSuspended={settingsOpen || onboardingOpen}
-              cwd={activeSession?.cwd ?? ''}
-              sessionId={activeSession?.id ?? ''}
-              onOpenTab={openRightTab}
-              onSelectTab={setRightTab}
-              onCloseTab={closeRightTab}
-              onCloseOtherTabs={closeOtherTabs}
-              onCloseAllTabs={closeAllTabs}
-              onHide={hideRightPanel}
-              onToggleMaximize={toggleMaximize}
-              onReorderTabs={setRightTabs}
-              onSessionChanged={() => void refreshSessions()}
-              allowedTabs={allowedTabs}
-            />
-          ) : (
-            <>
-              <ResizablePanelGroup
-                orientation="horizontal"
-                className="min-h-0 min-w-0 flex-1"
-              >
-                <ResizablePanel id="chat" minSize={320}>
+          <div className="flex min-h-0 min-w-0 flex-1">
                   <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-card">
                     <header className="relative flex h-12 shrink-0 items-center border-b border-border px-3">
                       <div className="flex min-w-0 items-center">
@@ -401,17 +382,8 @@ export function App(): React.JSX.Element {
                       </Empty>
                     )}
                   </section>
-                </ResizablePanel>
-
                 {rightOpen && !sheet ? (
-                  <>
-                    <ResizableHandle />
-                    <ResizablePanel
-                      id="right"
-                      defaultSize="55"
-                      minSize={360}
-                      maxSize="70"
-                    >
+                  <div className="w-[400px] shrink-0 border-l border-border">
                       <SidePanel
                         open={rightOpen}
                         sheet={false}
@@ -427,15 +399,13 @@ export function App(): React.JSX.Element {
                         onCloseOtherTabs={closeOtherTabs}
                         onCloseAllTabs={closeAllTabs}
                         onHide={hideRightPanel}
-                        onToggleMaximize={toggleMaximize}
-                        onReorderTabs={setRightTabs}
+                                  onReorderTabs={setRightTabs}
                         onSessionChanged={() => void refreshSessions()}
                         allowedTabs={allowedTabs}
                       />
-                    </ResizablePanel>
-                  </>
+                  </div>
                 ) : null}
-              </ResizablePanelGroup>
+              </div>
 
               {rightOpen && sheet ? (
                 <SidePanel
@@ -453,14 +423,11 @@ export function App(): React.JSX.Element {
                   onCloseOtherTabs={closeOtherTabs}
                   onCloseAllTabs={closeAllTabs}
                   onHide={hideRightPanel}
-                  onToggleMaximize={toggleMaximize}
-                  onReorderTabs={setRightTabs}
+                      onReorderTabs={setRightTabs}
                   onSessionChanged={() => void refreshSessions()}
                   allowedTabs={allowedTabs}
                 />
               ) : null}
-            </>
-          )}
         </main>
 
         <SessionInspectDialog
@@ -474,6 +441,13 @@ export function App(): React.JSX.Element {
         session={removeTarget}
         onOpenChange={setRemoveOpen}
         onRemove={() => void removeSession()}
+      />
+      <RemoveProjectDialog
+        open={removeProjectOpen}
+        name={removeProject?.split('/').filter(Boolean).pop() ?? '项目'}
+        count={sessions.filter((session) => session.cwd === removeProject).length}
+        onOpenChange={setRemoveProjectOpen}
+        onRemove={() => void removeProjectFolder()}
       />
       <RenameSessionDialog
           open={renameOpen}

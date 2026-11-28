@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2, MessageCircleDashed } from 'lucide-react'
+import { MessageCircleDashed } from 'lucide-react'
 import type {
   PromptImage,
   WorkspaceEvent,
@@ -9,7 +9,6 @@ import type {
 } from '@shared/protocol'
 import { Message, MessageContent, MessageGroup } from '@/components/ui/message'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Marker, MarkerContent, MarkerIcon } from '@/components/ui/marker'
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -33,7 +32,6 @@ import { MessageBody } from './MessageBody'
 import { QueueBar } from './QueueBar'
 import { TodoCard } from './TodoCard'
 import { todoPhasesFromTool } from './TodoQueue'
-import { WorkingRow } from './WorkingRow'
 import { ChatComposer } from './ChatComposer'
 import {
   applyEvent,
@@ -112,15 +110,6 @@ export function SessionView({
   const dialogRequest = state.uiRequests.find((item) => item.kind !== 'approval') ?? null
   const currentModel = state.snapshot?.state?.model ?? state.snapshot?.session.model
   const currentThinking = state.snapshot?.state?.thinkingLevel
-  const linkedSubagentToolIds = new Set(
-    state.subagents
-      .map((agent) => agent.parentToolId ?? agent.parentToolCallId)
-      .filter((id): id is string => Boolean(id))
-  )
-  const activeSubagent = state.subagents.some((agent) => agent.status === 'running')
-  const runningTool = Object.values(state.tools).find(
-    (tool) => tool.status === 'running' && !linkedSubagentToolIds.has(tool.id)
-  )
   const contextUsage = state.snapshot?.state?.contextUsage
   const capabilities = state.snapshot?.capabilities
   const hasTodoQueue = Object.values(state.tools).some((tool) =>
@@ -129,9 +118,6 @@ export function SessionView({
   const latestUsage = [...state.messages]
     .reverse()
     .find((message) => message.role === 'assistant' && message.usage)?.usage
-  const workingLabel = runningTool
-    ? `${runningTool.name}${runningTool.intent ? ` · ${runningTool.intent}` : ''}`
-    : '正在思考…'
   async function send(
     text: string,
     images: PromptImage[],
@@ -245,14 +231,6 @@ export function SessionView({
                       {group.items.map(({ message, streaming }) => (
                         <Message key={message.id} align={message.role === 'user' ? 'end' : 'start'}>
                           <MessageContent>
-                            {streaming ? (
-                              <Marker variant="border" className="mb-1 px-3 text-[11px]">
-                                <MarkerIcon>
-                                  <Loader2 className="animate-spin" />
-                                </MarkerIcon>
-                                <MarkerContent>streaming</MarkerContent>
-                              </Marker>
-                            ) : null}
                             <MessageBody
                               message={message}
                               tools={state.tools}
@@ -290,9 +268,6 @@ export function SessionView({
         </MessageScrollerProvider>
       )}
 
-      {state.running && !runningTool && !activeSubagent ? (
-        <WorkingRow label={workingLabel} />
-      ) : null}
       {state.queue.steering.length + state.queue.followUp.length > 0 ? (
         <div className="flex shrink-0 px-5 pb-1">
           <QueueBar
