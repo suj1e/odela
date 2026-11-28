@@ -181,3 +181,26 @@ button {
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 20%, transparent);
   }
 }
+
+/* Markdown images must stay inside the chat column. */
+[data-streamdown="image-wrapper"] {
+  max-width: 100%;
+}
+
+[data-streamdown="image"] {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: min(70vh, 32rem);
+  height: auto;
+  border-radius: var(--radius);
+  object-fit: contain;
+}
+
+[data-streamdown="image-placeholder"],
+[data-streamdown="image-fallback"] {
+  width: min(12rem, 100%);
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
