@@ -107,8 +107,8 @@ export function Sidebar({
   return (
     <>
       <SidebarProvider
-        style={{ '--sidebar-width': '280px' } as CSSProperties}
-        className="h-full min-h-0 w-(--sidebar-width) shrink-0 min-[1180px]:w-[300px]"
+        style={{ '--sidebar-width': '100%' } as CSSProperties}
+        className="h-full min-h-0 w-full shrink-0"
       >
         <SidebarRoot
           collapsible="none"
