@@ -48,6 +48,10 @@ func (p *Process) handleNotice(frame *wireFrame) {
 	if err := json.Unmarshal(frame.raw, &notice); err != nil || notice.Message == "" {
 		return
 	}
+	// Tool registration is session bootstrap, not user-visible output.
+	if strings.HasPrefix(strings.TrimSpace(notice.Message), "toolCommands:") {
+		return
+	}
 	if notice.Level == "error" {
 		message := "OMP notice"
 		if notice.Source != "" {
