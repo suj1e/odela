@@ -1,18 +1,6 @@
 import { useEffect, useState } from 'react'
-import {
-  ChevronRight,
-  File as FileIcon,
-  FileArchive,
-  FileCode2,
-  FileImage,
-  FileJson,
-  FileLock,
-  FileText,
-  Folder,
-  FolderOpen,
-  Loader2,
-  type LucideIcon
-} from 'lucide-react'
+import { ChevronRight, Loader2 } from 'lucide-react'
+import { FileIcon, FolderIcon } from '@react-symbols/icons/utils'
 import { cn } from 'cn'
 import type { FileEntry, GitFileStatus } from '@shared/files'
 import { Button } from '@/components/ui/button'
@@ -24,54 +12,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger
 } from '@/components/ui/collapsible'
-
-const FILE_ICONS: Record<string, LucideIcon> = {
-  archive: FileArchive,
-  bash: FileCode2,
-  c: FileCode2,
-  cc: FileCode2,
-  cpp: FileCode2,
-  css: FileCode2,
-  go: FileCode2,
-  h: FileCode2,
-  html: FileCode2,
-  java: FileCode2,
-  js: FileCode2,
-  json: FileJson,
-  jsonc: FileJson,
-  jsx: FileCode2,
-  lock: FileLock,
-  md: FileText,
-  mdx: FileText,
-  py: FileCode2,
-  rb: FileCode2,
-  rs: FileCode2,
-  scss: FileCode2,
-  sh: FileCode2,
-  svelte: FileCode2,
-  toml: FileCode2,
-  ts: FileCode2,
-  tsx: FileCode2,
-  txt: FileText,
-  vue: FileCode2,
-  yaml: FileCode2,
-  yml: FileCode2,
-  zip: FileArchive,
-  gz: FileArchive,
-  png: FileImage,
-  jpg: FileImage,
-  jpeg: FileImage,
-  gif: FileImage,
-  svg: FileImage,
-  webp: FileImage
-}
-
-function fileIcon(name: string): LucideIcon {
-  const lower = name.toLowerCase()
-  if (lower === 'dockerfile' || lower === 'makefile') return FileCode2
-  if (lower === '.gitignore' || lower === '.gitattributes') return FileLock
-  return FILE_ICONS[lower.slice(lower.lastIndexOf('.') + 1)] ?? FileIcon
-}
 
 export interface RevealTarget {
   path: string
@@ -137,7 +77,6 @@ function TreeNode({
   const status = statusByPath.get(entry.path)
   const badge = status ? gitBadge(status.kind) : null
   const activeDirectory = isDirectory && reveal?.path === entry.path
-  const Icon = fileIcon(entry.name)
 
   if (!isDirectory) {
     return (
@@ -152,7 +91,9 @@ function TreeNode({
         )}
         onClick={() => onOpen(entry.path)}
       >
-        <Icon data-icon="inline-start" className="size-3.5 shrink-0" />
+        <span data-icon="inline-start" className="flex size-3.5 shrink-0 items-center justify-center">
+          <FileIcon fileName={entry.name} autoAssign width={14} height={14} className="size-3.5" />
+        </span>
         <span className="min-w-0 flex-1 truncate">{entry.name}</span>
         {badge ? (
           <span
@@ -189,7 +130,9 @@ function TreeNode({
             data-icon="inline-start"
             className="size-3.5 shrink-0 transition-transform group-data-[state=open]/folder:rotate-90"
           />
-          {open ? <FolderOpen className="size-3.5 shrink-0" /> : <Folder className="size-3.5 shrink-0" />}
+          <span className="flex size-3.5 shrink-0 items-center justify-center">
+            <FolderIcon folderName={entry.name} width={14} height={14} className="size-3.5" />
+          </span>
           <span className="min-w-0 flex-1 truncate">{entry.name}</span>
           {loading ? <Loader2 className="size-3.5 shrink-0 animate-spin" /> : null}
           {badge ? (
