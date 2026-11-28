@@ -56,7 +56,7 @@ const STATUS: Record<
   SessionSummary['status'],
   { group: 'Blocked' | 'Working' | 'Done' | 'Idle'; label: string; dot: string }
 > = {
-  running: { group: 'Working', label: 'working', dot: 'bg-chart-3' },
+  running: { group: 'Working', label: 'working', dot: 'bg-chart-3 animate-pulse' },
   idle: { group: 'Done', label: 'idle', dot: 'bg-chart-2' },
   failed: { group: 'Blocked', label: 'error', dot: 'bg-destructive' },
   disconnected: { group: 'Blocked', label: 'disconnected', dot: 'bg-destructive' }
@@ -65,7 +65,7 @@ const STATUS: Record<
 const AGENT_GROUP_ORDER = ['Blocked', 'Working', 'Done', 'Idle'] as const
 const GROUP_DOT: Record<(typeof AGENT_GROUP_ORDER)[number], string> = {
   Blocked: 'bg-destructive',
-  Working: 'bg-chart-3',
+  Working: 'bg-chart-3 animate-pulse',
   Done: 'bg-chart-2',
   Idle: 'bg-muted-foreground/40'
 }

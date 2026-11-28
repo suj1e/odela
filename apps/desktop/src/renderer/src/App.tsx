@@ -207,15 +207,21 @@ export function App(): React.JSX.Element {
 
   useEffect(() => {
     const off = window.odela.core.onEvent((event) => {
-      if (event.type !== 'session.updated' || !event.title) return
-      const title = event.title
+      const patch: Partial<SessionSummary> = {}
+      if (event.type === 'turn.started') patch.status = 'running'
+      else if (event.type === 'session.settled') patch.status = 'idle'
+      if (event.type === 'session.updated') {
+        if (event.title) patch.title = event.title
+        if (event.model) patch.model = event.model
+      }
+      if (Object.keys(patch).length === 0) return
       setSessions((current) =>
         current.map((session) =>
-          session.id === event.sessionId ? { ...session, title } : session
+          session.id === event.sessionId ? { ...session, ...patch } : session
         )
       )
       setActiveSession((current) =>
-        current?.id === event.sessionId ? { ...current, title } : current
+        current?.id === event.sessionId ? { ...current, ...patch } : current
       )
     })
     return off
