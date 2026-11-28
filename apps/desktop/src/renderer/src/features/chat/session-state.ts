@@ -192,6 +192,7 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
     }
 
     case 'command.output': {
+      if (/^\s*toolCommands\s*:/i.test(event.text.trimStart())) return state
       const id = event.requestId ?? `command-output-${event.seq}`
       const index = state.commandOutputs.findIndex((item) => item.id === id)
       const commandOutputs = [...state.commandOutputs]

@@ -11,11 +11,16 @@ import {
 } from '@/components/ui/trace'
 import type { CommandOutputState } from './session-state'
 
+function isBootstrapOutput(output: CommandOutputState): boolean {
+  return /^\s*toolCommands\s*:/i.test(output.text.trimStart())
+}
+
 export function CommandOutputs({ outputs }: { outputs: CommandOutputState[] }): React.JSX.Element | null {
-  if (outputs.length === 0) return null
+  const visible = outputs.filter((output) => !isBootstrapOutput(output))
+  if (visible.length === 0) return null
   return (
     <Trace className="mx-8 my-2">
-      {outputs.map((output) => (
+      {visible.map((output) => (
         <TraceCollapsible key={output.id} defaultOpen={output.status === 'error'}>
           <TraceCollapsibleTrigger>
             <TraceLine status={output.status === 'error' ? 'error' : undefined}>
