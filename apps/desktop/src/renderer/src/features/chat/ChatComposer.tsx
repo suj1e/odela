@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, ChevronDown, Plus, Square, X } from 'lucide-react'
+import { ArrowUp, Check, ChevronDown, Plus, ShieldCheck, Square, X } from 'lucide-react'
 import type { PromptImage, WorkspaceSlashCommand } from '@shared/protocol'
+import { cn } from 'cn'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group'
 import { Kbd } from '@/components/ui/kbd'
 import {
@@ -21,6 +22,29 @@ import { ModelPicker } from './ModelPicker'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
 import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
 
+const LOCAL_COMMANDS: WorkspaceSlashCommand[] = [
+  { name: 'info', description: '打开会话信息', source: 'odela' },
+  { name: 'history', description: '打开会话历史', source: 'odela' },
+  { name: 'compact', description: '压缩当前上下文', source: 'odela' },
+  { name: 'goal', description: '打开 Goal', source: 'odela' },
+  { name: 'recap', description: '打开 Recap', source: 'odela' }
+]
+
+const APPROVAL_LABELS: Record<string, string> = {
+  'always-ask': '每次询问',
+  write: '自动接受编辑',
+  yolo: '完全访问',
+  auto: '自动'
+}
+
+const APPROVAL_MODES = [
+  ['always-ask', '每次询问'],
+  ['write', '自动接受编辑'],
+  ['yolo', '完全访问']
+] as const
+
+type SessionAction = 'info' | 'history' | 'compact' | 'goal' | 'recap'
+
 interface ChatComposerProps {
   sessionId: string
   running: boolean
@@ -33,6 +57,9 @@ interface ChatComposerProps {
   canSteer?: boolean
   canFollowUp?: boolean
   canPredict?: boolean
+  approvalMode?: string
+  onApproval?: (mode: string) => void
+  onSessionAction?: (action: SessionAction) => void
   editRequest?: { text: string; token: number } | null
   onSend: (
     text: string,
@@ -54,6 +81,9 @@ export function ChatComposer({
   canSteer = true,
   canFollowUp = true,
   canPredict = false,
+  approvalMode,
+  onApproval,
+  onSessionAction,
   editRequest,
   onSend,
   onStop
@@ -97,10 +127,11 @@ export function ChatComposer({
     }
   }, [canPredict, draft, running, sessionId])
 
-  const slashContext = slashDismissed ? null : parseSlashContext(draft, commands)
+  const allCommands = [...LOCAL_COMMANDS, ...commands]
+  const slashContext = slashDismissed ? null : parseSlashContext(draft, allCommands)
   const slashItems: SlashMenuItem[] = []
   if (slashContext?.mode === 'command') {
-    for (const command of filterSlashCommands(commands, slashContext.query).slice(0, 8)) {
+    for (const command of filterSlashCommands(allCommands, slashContext.query).slice(0, 8)) {
       const subcommands = command.subcommands?.length ?? 0
       slashItems.push({
         key: `command-${command.name}`,
@@ -181,6 +212,15 @@ export function ChatComposer({
 
   async function send(behavior?: 'steer' | 'followUp'): Promise<void> {
     const text = draft.trim()
+    const local = /^\/(info|history|compact|goal|recap)\s*$/.exec(text)?.[1] as
+      | SessionAction
+      | undefined
+    if (local && !images.length) {
+      onSessionAction?.(local)
+      setDraft('')
+      setSlashDismissed(false)
+      return
+    }
     if ((!text && images.length === 0) || (running && !canQueue)) return
     setSending(true)
     setDraft('')
@@ -335,6 +375,31 @@ export function ChatComposer({
               breakdown={breakdown}
             />
           ) : null}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <InputGroupButton
+                type="button"
+                size="sm"
+                variant="outline"
+                className="gap-1 rounded-full px-2 text-[10px]"
+                aria-label="审批模式"
+              >
+                <ShieldCheck data-icon="inline-start" />
+                {APPROVAL_LABELS[approvalMode ?? 'always-ask'] ?? '审批'}
+                <ChevronDown data-icon="inline-end" />
+              </InputGroupButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" side="top" className="w-48">
+              <DropdownMenuGroup>
+                {APPROVAL_MODES.map(([mode, label]) => (
+                  <DropdownMenuItem key={mode} onSelect={() => onApproval?.(mode)}>
+                    <Check className={cn('opacity-0', approvalMode === mode && 'opacity-100')} />
+                    {label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <ModelPicker sessionId={sessionId} model={model} thinking={thinking} />
           <div className="ml-auto flex items-center gap-1">
             {running && canQueue ? (

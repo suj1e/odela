@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
-  Check,
-  Copy,
   Folder,
-  MoreHorizontal,
+  MoreVertical,
+  Pencil,
   Plus,
   Search,
   Settings2,
+  Trash2,
   X
 } from 'lucide-react'
 import type { SessionSummary } from '@shared/ipc'
@@ -22,7 +22,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Sidebar as SidebarRoot,
   SidebarContent,
@@ -73,11 +72,15 @@ export function Sidebar({
   sessions,
   activeSessionId,
   onSelectSession,
+  onRenameSession,
+  onRemoveSession,
   onSettings
 }: {
   sessions: SessionSummary[]
   activeSessionId: string | null
   onSelectSession: (session: SessionSummary) => void
+  onRenameSession: (session: SessionSummary) => void
+  onRemoveSession: (session: SessionSummary) => void
   onSettings: () => void
 }): React.JSX.Element {
   const [tab, setTab] = useState<SidebarTab>('agents')
@@ -206,11 +209,11 @@ export function Sidebar({
             ) : null}
           </SidebarHeader>
 
-          <SidebarContent className="min-h-0 overflow-hidden px-2 pb-2">
-            <ScrollArea className="h-full">
-              <div className="flex flex-col gap-1 pb-2">
+          <SidebarContent className="min-h-0 w-full min-w-0 max-w-full overflow-hidden px-2 pb-2">
+            <div className="h-full w-full min-w-0 overflow-x-hidden overflow-y-auto">
+              <div className="flex w-full max-w-full min-w-0 flex-col gap-1 overflow-x-hidden pb-2">
                 {groups.map((group) => (
-                  <SidebarGroup key={group.key} className="gap-0 p-0">
+                  <SidebarGroup key={group.key} className="w-full min-w-0 gap-0 p-0">
                     <SidebarGroupLabel className="h-8 gap-2 px-2 text-[11px] font-semibold tracking-[0.01em] text-muted-foreground">
                       {tab === 'agents' ? (
                         <span
@@ -227,14 +230,16 @@ export function Sidebar({
                         {group.sessions.length}
                       </Badge>
                     </SidebarGroupLabel>
-                    <SidebarGroupContent>
-                      <SidebarMenu className="gap-0.5">
+                    <SidebarGroupContent className="min-w-0">
+                      <SidebarMenu className="w-full min-w-0 gap-0.5">
                         {group.sessions.map((session) => (
                           <SessionRow
                             key={session.id}
                             session={session}
                             active={session.id === activeSessionId}
                             onSelect={() => onSelectSession(session)}
+                            onRename={() => onRenameSession(session)}
+                            onRemove={() => onRemoveSession(session)}
                           />
                         ))}
                       </SidebarMenu>
@@ -253,7 +258,7 @@ export function Sidebar({
                   </Empty>
                 ) : null}
               </div>
-            </ScrollArea>
+            </div>
           </SidebarContent>
 
           <SidebarFooter className="gap-1 border-t border-sidebar-border px-4 py-3">
@@ -284,32 +289,29 @@ export function Sidebar({
 function SessionRow({
   session,
   active,
-  onSelect
+  onSelect,
+  onRename,
+  onRemove
 }: {
   session: SessionSummary
   active: boolean
   onSelect: () => void
+  onRename: () => void
+  onRemove: () => void
 }): React.JSX.Element {
   const status = STATUS[session.status]
-  const [copied, setCopied] = useState(false)
   const rowRef = useRef<HTMLLIElement>(null)
 
   useEffect(() => {
     if (active) rowRef.current?.scrollIntoView({ block: 'nearest' })
   }, [active])
 
-  async function copyPath(): Promise<void> {
-    await navigator.clipboard.writeText(session.cwd)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1200)
-  }
-
   return (
-    <SidebarMenuItem ref={rowRef}>
+    <SidebarMenuItem ref={rowRef} className="min-w-0">
       <SidebarMenuButton
         isActive={active}
         onClick={onSelect}
-        className="h-auto items-start gap-2 rounded-xl px-2 py-2"
+        className="h-auto w-full min-w-0 items-start gap-2 rounded-xl px-2 py-2"
       >
         <span className={cn('mt-2 size-1.5 shrink-0 rounded-full', status.dot)} />
         <HarnessBadge harness={session.harnessId} />
@@ -332,16 +334,19 @@ function SessionRow({
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <SidebarMenuAction showOnHover aria-label="session 操作">
-            <MoreHorizontal />
+          <SidebarMenuAction aria-label="session 操作">
+            <MoreVertical />
           </SidebarMenuAction>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" side="right">
           <DropdownMenuGroup>
-            <DropdownMenuItem onSelect={onSelect}>Open</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void copyPath()}>
-              {copied ? <Check /> : <Copy />}
-              {copied ? 'Copied' : 'Copy path'}
+            <DropdownMenuItem onSelect={onRename}>
+              <Pencil />
+              重命名
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={onRemove}>
+              <Trash2 />
+              移除
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>

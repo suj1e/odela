@@ -13,16 +13,16 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty'
-import { NewSessionDialog } from '@/features/session/NewSessionDialog'
 import { SessionInspectDialog } from '@/features/session/SessionInspectDialog'
-import { SessionMenu } from '@/features/session/SessionMenu'
 import { RenameSessionDialog } from '@/features/session/RenameSessionDialog'
+import { RemoveSessionDialog } from '@/features/session/RemoveSessionDialog'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { SessionView } from '@/features/chat/SessionView'
 import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingDialog'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { SidePanel, RIGHT_TABS, type RightTab } from '@/features/side-panel/SidePanel'
 import { Sidebar } from '@/features/sidebar/Sidebar'
+import { projectName } from '@/lib/project-name'
 
 const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
 
@@ -42,9 +42,10 @@ export function App(): React.JSX.Element {
   const [renameOpen, setRenameOpen] = useState(false)
   const [inspectOpen, setInspectOpen] = useState(false)
   const [renameValue, setRenameValue] = useState('')
+  const [removeTarget, setRemoveTarget] = useState<SessionSummary | null>(null)
+  const [removeOpen, setRemoveOpen] = useState(false)
   const [capabilities, setCapabilities] = useState<WorkspaceSnapshot['capabilities'] | null>(null)
   const [runtime, setRuntime] = useState<WorkspaceSnapshot['state'] | null>(null)
-  const [newSessionOpen, setNewSessionOpen] = useState(false)
 
   async function renameSession(): Promise<void> {
     if (!activeSession || !renameValue.trim()) return
@@ -54,6 +55,22 @@ export function App(): React.JSX.Element {
       await refreshSessions()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '重命名失败')
+    }
+  }
+
+  async function removeSession(): Promise<void> {
+    if (!removeTarget) return
+    try {
+      const removedId = removeTarget.id
+      const remaining = sessions.filter((session) => session.id !== removedId)
+      await window.odela.core.deleteSession(removedId)
+      setRemoveOpen(false)
+      setRemoveTarget(null)
+      if (activeSession?.id === removedId) setActiveSession(remaining[0] ?? null)
+      setSessions(remaining)
+      await refreshSessions()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '移除失败')
     }
   }
 
@@ -278,6 +295,15 @@ export function App(): React.JSX.Element {
               sessions={sessions}
               activeSessionId={activeSession?.id ?? null}
               onSelectSession={setActiveSession}
+              onRenameSession={(session) => {
+                setActiveSession(session)
+                setRenameValue(session.title ?? '')
+                setRenameOpen(true)
+              }}
+              onRemoveSession={(session) => {
+                setRemoveTarget(session)
+                setRemoveOpen(true)
+              }}
               onSettings={() => setSettingsOpen(true)}
             />
           </div>
@@ -337,29 +363,6 @@ export function App(): React.JSX.Element {
                       </div>
 
                       <div className="ml-auto flex items-center gap-0.5">
-                        <SessionMenu
-                          session={activeSession}
-                          capabilities={capabilities}
-                          runtime={runtime}
-                          onNew={() => setNewSessionOpen(true)}
-                          onRename={() => {
-                            if (!activeSession) return
-                            setRenameValue(activeSession.title ?? '')
-                            setRenameOpen(true)
-                          }}
-                          onCompact={() => void compactSession()}
-                          onApproval={(mode) => void setApprovalMode(mode)}
-                          onControl={(op, enabled, mode) => {
-                            if (!activeSession) return
-                            void window.odela.core
-                              .sessionControl(activeSession.id, op, enabled, mode)
-                              .then(() => window.odela.core.snapshot(activeSession.id))
-                              .then((snapshot) => setRuntime(snapshot.state ?? null))
-                              .catch((error: unknown) => console.error('session control failed', error))
-                          }}
-                          onHistory={() => openRightTab('history')}
-                          onInfo={() => setInspectOpen(true)}
-                        />
                         <Button
                           variant="ghost"
                           size="icon-sm"
@@ -373,7 +376,17 @@ export function App(): React.JSX.Element {
                     </header>
 
                     {activeSession ? (
-                      <SessionView key={`${activeSession.id}-${sessionRevision}`} session={activeSession} />
+                      <SessionView
+                        key={`${activeSession.id}-${sessionRevision}`}
+                        session={activeSession}
+                        onApproval={(mode) => void setApprovalMode(mode)}
+                        onSessionAction={(action) => {
+                          if (action === 'info') setInspectOpen(true)
+                          else if (action === 'history' || action === 'goal' || action === 'recap') {
+                            openRightTab(action)
+                          } else if (action === 'compact') void compactSession()
+                        }}
+                      />
                     ) : (
                       <Empty className="border-0">
                         <EmptyHeader>
@@ -450,23 +463,17 @@ export function App(): React.JSX.Element {
           )}
         </main>
 
-        <NewSessionDialog
-          open={newSessionOpen}
-          onOpenChange={setNewSessionOpen}
-          defaultCwd={activeSession?.cwd ?? ''}
-          defaultHarness={activeSession?.harnessId ?? 'omp'}
-          onCreated={(session: SessionSummary) => {
-            setSessions((current) => [...current, session])
-            setActiveSession(session)
-            void refreshSessions()
-          }}
-        />
-
         <SessionInspectDialog
         session={activeSession}
         open={inspectOpen}
         onOpenChange={setInspectOpen}
         shellEnabled={capabilities?.shell ?? false}
+      />
+      <RemoveSessionDialog
+        open={removeOpen}
+        session={removeTarget}
+        onOpenChange={setRemoveOpen}
+        onRemove={() => void removeSession()}
       />
       <RenameSessionDialog
           open={renameOpen}
@@ -489,8 +496,4 @@ export function App(): React.JSX.Element {
       </div>
     </TooltipProvider>
   )
-}
-
-function projectName(cwd: string): string {
-  return cwd.split('/').filter(Boolean).pop() ?? cwd
 }

@@ -36,6 +36,10 @@ export function registerCoreIpc(
     (_event, session: SessionSummary): Promise<WorkspaceSnapshot> => service().openSession(session)
   )
   ipcMain.handle(
+    IPC.coreSessionDelete,
+    (_event, sessionId: string): Promise<void> => service().deleteSession(sessionId)
+  )
+  ipcMain.handle(
     IPC.coreCreateSession,
     (
       _event,

@@ -34,6 +34,8 @@ const api: OmpApi = {
     listSessions: () => ipcRenderer.invoke(IPC.coreListSessions) as Promise<SessionSummary[]>,
     openSession: (session: SessionSummary) =>
       ipcRenderer.invoke(IPC.coreOpenSession, session) as Promise<WorkspaceSnapshot>,
+    deleteSession: (sessionId: string) =>
+      ipcRenderer.invoke(IPC.coreSessionDelete, sessionId) as Promise<void>,
     createSession: (
       harnessId: 'omp' | 'pi',
       cwd: string,

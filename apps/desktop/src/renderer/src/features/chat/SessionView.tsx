@@ -43,7 +43,17 @@ import {
   type ChatState
 } from './session-state'
 
-export function SessionView({ session }: { session: WorkspaceSession }): React.JSX.Element {
+export type SessionAction = 'info' | 'history' | 'compact' | 'goal' | 'recap'
+
+export function SessionView({
+  session,
+  onApproval,
+  onSessionAction
+}: {
+  session: WorkspaceSession
+  onApproval?: (mode: string) => void
+  onSessionAction?: (action: SessionAction) => void
+}): React.JSX.Element {
   const [state, setState] = useState<ChatState>(emptyChatState)
   const [editRequest, setEditRequest] = useState<{ text: string; token: number } | null>(null)
   const [loading, setLoading] = useState(true)
@@ -310,6 +320,9 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
         canSteer={capabilities?.steer ?? true}
         canFollowUp={capabilities?.followUp ?? true}
         canPredict={capabilities?.wordPrediction ?? false}
+        approvalMode={state.snapshot?.session.approvalMode}
+        onApproval={onApproval}
+        onSessionAction={onSessionAction}
         editRequest={editRequest}
         onSend={send}
         onStop={stop}
