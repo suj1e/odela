@@ -1376,6 +1376,27 @@ func (e ToolStatus) Valid() bool {
 	}
 }
 
+// Defines values for ToolTestResultsStatus.
+const (
+	Failed  ToolTestResultsStatus = "failed"
+	Passed  ToolTestResultsStatus = "passed"
+	Skipped ToolTestResultsStatus = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the ToolTestResultsStatus enum.
+func (e ToolTestResultsStatus) Valid() bool {
+	switch e {
+	case Failed:
+		return true
+	case Passed:
+		return true
+	case Skipped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UiFormFieldType.
 const (
 	UiFormFieldTypeCheckbox UiFormFieldType = "checkbox"
@@ -2465,6 +2486,13 @@ type Message struct {
 	Role      MessageRole   `json:"role"`
 	SessionId string        `json:"sessionId"`
 
+	// Sources Sources the message cites.
+	Sources *[]struct {
+		Snippet *string `json:"snippet,omitempty"`
+		Title   *string `json:"title,omitempty"`
+		Url     string  `json:"url"`
+	} `json:"sources,omitempty"`
+
 	// TurnId Turn that produced the message, when it belongs to one.
 	TurnId *string `json:"turnId,omitempty"`
 
@@ -2485,9 +2513,15 @@ type MessagePart struct {
 	// Text Text or thinking content for text and thinking parts.
 	Text *string `json:"text,omitempty"`
 
+	// ToolArgs Serialized tool arguments for a tool part, when available.
+	ToolArgs *string `json:"toolArgs,omitempty"`
+
 	// ToolCallId Tool call reference for tool parts.
-	ToolCallId *string         `json:"toolCallId,omitempty"`
-	Type       MessagePartType `json:"type"`
+	ToolCallId *string `json:"toolCallId,omitempty"`
+
+	// ToolName Tool name for a tool part, when the harness supplies it.
+	ToolName *string         `json:"toolName,omitempty"`
+	Type     MessagePartType `json:"type"`
 }
 
 // MessagePartType defines model for MessagePart.Type.
@@ -2597,8 +2631,14 @@ type SessionState struct {
 
 	// QueuedMessages Messages queued behind the active turn.
 	QueuedMessages *map[string]interface{} `json:"queuedMessages,omitempty"`
-	ThinkingLevel  *string                 `json:"thinkingLevel,omitempty"`
-	TodoPhases     *[]string               `json:"todoPhases,omitempty"`
+
+	// Suggestions Suggested next prompts supplied by the harness or host.
+	Suggestions *[]struct {
+		Label *string `json:"label,omitempty"`
+		Text  string  `json:"text"`
+	} `json:"suggestions,omitempty"`
+	ThinkingLevel *string   `json:"thinkingLevel,omitempty"`
+	TodoPhases    *[]string `json:"todoPhases,omitempty"`
 }
 
 // SessionTree The session's entry tree and active leaf.
@@ -2623,24 +2663,27 @@ type SlashCommand struct {
 
 // Subagent Live normalized child-agent state.
 type Subagent struct {
-	Agent             string         `json:"agent"`
-	AgentSource       *string        `json:"agentSource,omitempty"`
-	Assignment        *string        `json:"assignment,omitempty"`
-	ContextTokens     *int           `json:"contextTokens,omitempty"`
-	ContextWindow     *int           `json:"contextWindow,omitempty"`
-	CurrentTool       *string        `json:"currentTool,omitempty"`
-	CurrentToolArgs   *string        `json:"currentToolArgs,omitempty"`
-	CurrentToolIntent *string        `json:"currentToolIntent,omitempty"`
-	Description       *string        `json:"description,omitempty"`
-	Detached          *bool          `json:"detached,omitempty"`
-	Id                string         `json:"id"`
-	Index             *int           `json:"index,omitempty"`
-	ParentToolCallId  *string        `json:"parentToolCallId,omitempty"`
-	SessionFile       *string        `json:"sessionFile,omitempty"`
-	Status            SubagentStatus `json:"status"`
-	Task              *string        `json:"task,omitempty"`
-	Tokens            *int           `json:"tokens,omitempty"`
-	UpdatedAt         time.Time      `json:"updatedAt"`
+	Agent             string  `json:"agent"`
+	AgentSource       *string `json:"agentSource,omitempty"`
+	Assignment        *string `json:"assignment,omitempty"`
+	ContextTokens     *int    `json:"contextTokens,omitempty"`
+	ContextWindow     *int    `json:"contextWindow,omitempty"`
+	CurrentTool       *string `json:"currentTool,omitempty"`
+	CurrentToolArgs   *string `json:"currentToolArgs,omitempty"`
+	CurrentToolIntent *string `json:"currentToolIntent,omitempty"`
+	Description       *string `json:"description,omitempty"`
+	Detached          *bool   `json:"detached,omitempty"`
+	Id                string  `json:"id"`
+	Index             *int    `json:"index,omitempty"`
+	ParentToolCallId  *string `json:"parentToolCallId,omitempty"`
+
+	// ParentToolId Workspace tool id of the tool call that launched this subagent.
+	ParentToolId *string        `json:"parentToolId,omitempty"`
+	SessionFile  *string        `json:"sessionFile,omitempty"`
+	Status       SubagentStatus `json:"status"`
+	Task         *string        `json:"task,omitempty"`
+	Tokens       *int           `json:"tokens,omitempty"`
+	UpdatedAt    time.Time      `json:"updatedAt"`
 }
 
 // SubagentStatus defines model for Subagent.Status.
@@ -2667,13 +2710,30 @@ type Tool struct {
 	// Result Final tool result as reported by the harness.
 	Result    *map[string]interface{} `json:"result,omitempty"`
 	SessionId string                  `json:"sessionId"`
-	StartedAt time.Time               `json:"startedAt"`
-	Status    ToolStatus              `json:"status"`
-	TurnId    *string                 `json:"turnId,omitempty"`
+
+	// Stack Stack trace or diagnostic trace reported with a failed tool.
+	Stack     *string    `json:"stack,omitempty"`
+	StartedAt time.Time  `json:"startedAt"`
+	Status    ToolStatus `json:"status"`
+
+	// TestResults Structured test results reported by a test tool.
+	TestResults *[]struct {
+		DurationMs *float32              `json:"durationMs,omitempty"`
+		Message    *string               `json:"message,omitempty"`
+		Name       string                `json:"name"`
+		Status     ToolTestResultsStatus `json:"status"`
+
+		// Suite Optional test suite/file name.
+		Suite *string `json:"suite,omitempty"`
+	} `json:"testResults,omitempty"`
+	TurnId *string `json:"turnId,omitempty"`
 }
 
 // ToolStatus defines model for Tool.Status.
 type ToolStatus string
+
+// ToolTestResultsStatus defines model for Tool.TestResults.Status.
+type ToolTestResultsStatus string
 
 // UiAnswer Method-specific answer to a workspace UI request.
 type UiAnswer struct {

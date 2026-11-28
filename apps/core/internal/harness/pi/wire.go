@@ -234,11 +234,20 @@ func messageParts(id string, blocks []piContent) []protocol.MessagePart {
 			if callID == "" {
 				callID = partID
 			}
-			parts = append(parts, protocol.MessagePart{
+			part := protocol.MessagePart{
 				Id:         partID,
 				Type:       protocol.MessagePartTypeTool,
 				ToolCallId: &callID,
-			})
+			}
+			if block.Name != "" {
+				name := block.Name
+				part.ToolName = &name
+			}
+			if len(block.Arguments) > 0 {
+				args := string(block.Arguments)
+				part.ToolArgs = &args
+			}
+			parts = append(parts, part)
 		case "text":
 			text := block.Text
 			parts = append(parts, protocol.MessagePart{Id: partID, Type: protocol.MessagePartTypeText, Text: &text})

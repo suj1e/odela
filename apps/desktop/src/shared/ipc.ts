@@ -5,7 +5,15 @@ import type { PaneApi } from './pane'
 import type { SpacesApi } from './spaces'
 import type { TerminalApi } from './terminal'
 import type { UpdaterApi } from './updater'
-import type { WorkspaceEvent, WorkspaceSession, WorkspaceSnapshot, WorkspaceUiAnswer, PromptImage } from './protocol'
+import type {
+  PromptImage,
+  WorkspaceEvent,
+  WorkspaceMessage,
+  WorkspaceSession,
+  WorkspaceSessionTree,
+  WorkspaceSnapshot,
+  WorkspaceUiAnswer
+} from './protocol'
 
 export type CoreStatus = 'connecting' | 'connected' | 'unavailable'
 
@@ -17,6 +25,11 @@ export interface AppStatus {
 
 export type CoreEvent = WorkspaceEvent
 export type SessionSummary = WorkspaceSession
+
+export interface SubagentMessagesResult {
+  messages: WorkspaceMessage[]
+  nextByte: number
+}
 
 export const IPC = {
   appGetStatus: 'app:get-status',
@@ -30,7 +43,10 @@ export const IPC = {
   coreModelPicker: 'core:model-picker',
   coreSetModel: 'core:set-model',
   coreSetThinking: 'core:set-thinking',
+  coreTree: 'core:tree',
+  coreNavigate: 'core:navigate',
   coreQueue: 'core:queue',
+  coreSubagentMessages: 'core:subagent-messages',
   coreEvent: 'core:event'
 } as const
 
@@ -49,9 +65,16 @@ export interface OmpApi {
     modelPicker: (sessionId: string, query?: string) => Promise<ModelPickerResult>
     setModel: (sessionId: string, model: string) => Promise<void>
     setThinking: (sessionId: string, level: string) => Promise<void>
+    tree: (sessionId: string) => Promise<WorkspaceSessionTree>
+    navigate: (sessionId: string, entryId: string) => Promise<void>
     queueRemove: (sessionId: string, queue: 'steering' | 'followUp', message: string) => Promise<void>
     queuePromote: (sessionId: string, message: string) => Promise<void>
     queueClear: (sessionId: string) => Promise<void>
+    subagentMessages: (
+      sessionId: string,
+      subagentId: string,
+      sessionFile?: string
+    ) => Promise<SubagentMessagesResult>
     respondUi: (
       sessionId: string,
       requestId: string,

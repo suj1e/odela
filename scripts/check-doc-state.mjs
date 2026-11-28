@@ -8,7 +8,7 @@ import path from "node:path";
 const root = process.cwd();
 const errors = [];
 
-const skipDirs = new Set([".git", "node_modules", "dist", "build", "vendor", ".prototypes"]);
+const skipDirs = new Set([".git", "node_modules", "dist", "build", "vendor"]);
 
 async function* walk(dir, accept) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {

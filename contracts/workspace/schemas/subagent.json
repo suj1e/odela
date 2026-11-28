@@ -5,15 +5,36 @@
   "description": "Live normalized child-agent state.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "agent", "status", "updatedAt"],
+  "required": [
+    "id",
+    "agent",
+    "status",
+    "updatedAt"
+  ],
   "properties": {
-    "id": { "type": "string", "minLength": 1 },
-    "index": { "type": "integer", "minimum": 0 },
-    "agent": { "type": "string" },
-    "agentSource": { "type": "string" },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "agent": {
+      "type": "string"
+    },
+    "agentSource": {
+      "type": "string"
+    },
     "status": {
       "type": "string",
-      "enum": ["pending", "running", "completed", "failed", "aborted"],
+      "enum": [
+        "pending",
+        "running",
+        "completed",
+        "failed",
+        "aborted"
+      ],
       "x-enum-varnames": [
         "SubagentStatusPending",
         "SubagentStatusRunning",
@@ -22,18 +43,52 @@
         "SubagentStatusAborted"
       ]
     },
-    "task": { "type": "string" },
-    "assignment": { "type": "string" },
-    "description": { "type": "string" },
-    "sessionFile": { "type": "string" },
-    "parentToolCallId": { "type": "string" },
-    "detached": { "type": "boolean" },
-    "currentTool": { "type": "string" },
-    "currentToolIntent": { "type": "string" },
-    "currentToolArgs": { "type": "string" },
-    "tokens": { "type": "integer", "minimum": 0 },
-    "contextTokens": { "type": "integer", "minimum": 0 },
-    "contextWindow": { "type": "integer", "minimum": 0 },
-    "updatedAt": { "type": "string", "format": "date-time" }
+    "task": {
+      "type": "string"
+    },
+    "assignment": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "sessionFile": {
+      "type": "string"
+    },
+    "parentToolCallId": {
+      "type": "string"
+    },
+    "parentToolId": {
+      "type": "string",
+      "description": "Workspace tool id of the tool call that launched this subagent."
+    },
+    "detached": {
+      "type": "boolean"
+    },
+    "currentTool": {
+      "type": "string"
+    },
+    "currentToolIntent": {
+      "type": "string"
+    },
+    "currentToolArgs": {
+      "type": "string"
+    },
+    "tokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "contextTokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "contextWindow": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
   }
 }

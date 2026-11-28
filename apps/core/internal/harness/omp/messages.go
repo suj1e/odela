@@ -119,6 +119,14 @@ func (p *Process) messageFromOMP(ompID string, message omMessage, turnID string)
 			toolID := p.toolID(content.Id)
 			part.Type = protocol.MessagePartTypeTool
 			part.ToolCallId = &toolID
+			if content.Name != "" {
+				name := content.Name
+				part.ToolName = &name
+			}
+			if len(content.Arguments) > 0 {
+				args := string(content.Arguments)
+				part.ToolArgs = &args
+			}
 		default:
 			continue
 		}

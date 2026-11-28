@@ -50,7 +50,7 @@ mobile  ── relay 隧道 ─────────────────�
 - **TS 桌面 + Go 服务**：UI 用成熟的 React 生态与 shadcn/Radix 组件，session 与 harness 留在 Go；两套语言，靠 `contracts/` 生成的类型对齐。
 - **Electron**：一套代码覆盖 macOS / Windows / Linux，原生窗口与 Chromium 都由运行时提供；代价是包体和内存高于原生 UI。
 - **browser 用原生视图**：`WebContentsView` 才能承载真实浏览器（隔离、导航、下载、截图）；代价是它位于 DOM 之上，不能被子树覆盖。
-- **shadcn/ui + Radix**：组件源码进仓库，行为与可访问性由 Radix 负责；不手搓 primitive，也不引一整套封闭组件库。
+- **shadcn/ui + Radix + AI Elements**：组件源码进仓库，行为与可访问性由 Radix/shadcn 负责；AI 界面用 AI Elements patterns，不手搓 primitive，也不引一整套封闭组件库。组件冻结与 hash 规则见 `docs/design/component-policy.md`。
 - **shell + 内置 panes**：shell 管布局/命令/状态；chat、browser、files、terminal 是内置 pane。
 - **CLI 控制面**：agent 通过 `odela --skills` 发现能力，再用语义命令控制 pane；不靠坐标点击，也不给 CLI 开 shell。
 - **多 harness adapter**：OMP / Pi 各一个驱动，向上归一成 workspace 模型；代价是每个 harness 一套协议测试，收益是新增 harness 不动客户端。

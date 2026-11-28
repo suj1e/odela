@@ -5,7 +5,13 @@
   "description": "Normalized tool call shown as a card in the client.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "sessionId", "name", "status", "startedAt"],
+  "required": [
+    "id",
+    "sessionId",
+    "name",
+    "status",
+    "startedAt"
+  ],
   "properties": {
     "id": {
       "type": "string",
@@ -24,7 +30,12 @@
     },
     "status": {
       "type": "string",
-      "enum": ["running", "completed", "failed", "cancelled"],
+      "enum": [
+        "running",
+        "completed",
+        "failed",
+        "cancelled"
+      ],
       "x-enum-varnames": [
         "ToolStatusRunning",
         "ToolStatusCompleted",
@@ -53,6 +64,47 @@
     },
     "error": {
       "$ref": "error.json"
+    },
+    "stack": {
+      "type": "string",
+      "description": "Stack trace or diagnostic trace reported with a failed tool."
+    },
+    "testResults": {
+      "type": "array",
+      "description": "Structured test results reported by a test tool.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "suite": {
+            "type": "string",
+            "description": "Optional test suite/file name."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "skipped"
+            ]
+          },
+          "durationMs": {
+            "type": "number",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
     },
     "startedAt": {
       "type": "string",

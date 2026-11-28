@@ -1,8 +1,10 @@
 import { EventEmitter } from 'node:events'
 import type { ModelPickerResult } from '../../shared/chat'
+import type { SubagentMessagesResult } from '../../shared/ipc'
 import type {
   PromptImage,
   WorkspaceSession,
+  WorkspaceSessionTree,
   WorkspaceSnapshot,
   WorkspaceUiAnswer
 } from '../../shared/protocol'
@@ -113,6 +115,27 @@ export class CoreService {
 
   async setThinking(sessionId: string, level: string): Promise<void> {
     await this.request({ type: 'thinking.set', sessionId, level })
+  }
+
+  async subagentMessages(
+    sessionId: string,
+    subagentId: string,
+    sessionFile?: string
+  ): Promise<SubagentMessagesResult> {
+    return this.request<SubagentMessagesResult>({
+      type: 'subagent.messages',
+      sessionId,
+      subagentId,
+      ...(sessionFile ? { sessionFile } : {})
+    })
+  }
+
+  async tree(sessionId: string): Promise<WorkspaceSessionTree> {
+    return this.request<WorkspaceSessionTree>({ type: 'session.tree', sessionId })
+  }
+
+  async navigate(sessionId: string, entryId: string): Promise<void> {
+    await this.request({ type: 'session.navigate', sessionId, entryId })
   }
 
   async queue(

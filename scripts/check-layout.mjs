@@ -10,7 +10,6 @@ const warnings = [];
 const sourceExt = new Set([".go", ".ts", ".tsx", ".js", ".jsx", ".mjs"]);
 const skipDirs = new Set([
   ".git",
-  ".prototypes",
   "node_modules",
   "dist",
   "dist-electron",

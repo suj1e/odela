@@ -12,6 +12,8 @@ export type WorkspaceSubagent = WorkspaceComponents['schemas']['subagent']
 export type WorkspaceUiRequest = WorkspaceComponents['schemas']['ui-request']
 export type WorkspaceUiAnswer = WorkspaceComponents['schemas']['ui-answer']
 export type WorkspaceSlashCommand = WorkspaceComponents['schemas']['slash-command']
+export type WorkspaceSessionTree = WorkspaceComponents['schemas']['session-tree']
+export type WorkspaceSessionEntry = WorkspaceComponents['schemas']['session-entry']
 export type PromptImage = WorkspaceComponents['schemas']['prompt-image']
 
 export type ControlCommandName = ControlComponents['schemas']['control-command-name']

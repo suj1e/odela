@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "algorithm": "sha256",
+  "generatedBy": "node scripts/check-components.mjs --write",
+  "sources": {
+    "shadcn": "https://ui.shadcn.com",
+    "aiElements": "https://ui.shadcn.com/docs/ai-elements",
+    "iconLibrary": "lucide"
+  },
+  "protected": [
+    "apps/desktop/src/renderer/src/components/ui"
+  ],
+  "protectedFiles": [
+    "apps/desktop/src/renderer/src/hooks/use-highlighted-code.ts",
+    "apps/desktop/src/renderer/src/lib/highlighter.tsx",
+    "apps/desktop/src/renderer/src/lib/utils.ts",
+    "apps/desktop/src/renderer/src/styles-vega.css"
+  ],
+  "files": {
+    "apps/desktop/src/renderer/src/components/ui/attachment.tsx": "sha256:a6f7f8f6fbda98b3d189d61e4302876ff6a5cf079deb6df4942924f046bec5ea",
+    "apps/desktop/src/renderer/src/components/ui/badge.tsx": "sha256:13a9380dfff853ee730c14a52df49f22aecd31f40f2998d7c1e7ec458b6e1650",
+    "apps/desktop/src/renderer/src/components/ui/bubble.tsx": "sha256:df1e461e33e835b7f69296939c2325e8cd76941b5ec69375d80d639793c5c4e2",
+    "apps/desktop/src/renderer/src/components/ui/button.tsx": "sha256:a622dd4b58b7259fc315cc006b755cad1dc1627f608bd04cd5c0f745f67cdab8",
+    "apps/desktop/src/renderer/src/components/ui/code-block.tsx": "sha256:efe9d591fe377bc3b30f0541e983ae36cc85de1ada3f01ba543e809ba640cd5b",
+    "apps/desktop/src/renderer/src/components/ui/collapsible.tsx": "sha256:eb4ee2a9ddb3c566c509753a79e4f4c9425d9f8474d55f61f8c8694928b6a509",
+    "apps/desktop/src/renderer/src/components/ui/command.tsx": "sha256:8063fbe58e0c7ca013403cb58871b7c2ce104dbf3d8f7b4162d4e7107db9abfa",
+    "apps/desktop/src/renderer/src/components/ui/dialog.tsx": "sha256:0d2e82ed5e7040abda714a0471aff54535e05bad6249da049cc0c3bf3ae024e5",
+    "apps/desktop/src/renderer/src/components/ui/dropdown-menu.tsx": "sha256:d954efb735f13734751207ad22cb0cddd7f6ec53c59d16675d103dae08cb61fb",
+    "apps/desktop/src/renderer/src/components/ui/empty.tsx": "sha256:54f529ccf72c18c4b5abd5586a7cf1f2a4c8d207aac366029d66ed095cb2965d",
+    "apps/desktop/src/renderer/src/components/ui/hover-card.tsx": "sha256:d94b6a96ae3079787f144ca1fa8bf1b54026c5b983db8f189cbb25a2e028cb99",
+    "apps/desktop/src/renderer/src/components/ui/input-group.tsx": "sha256:6996cb984a8464ea026254581fa3947ce02dd54c28e4f188dbcb7b8a3671676a",
+    "apps/desktop/src/renderer/src/components/ui/input.tsx": "sha256:0c9457181f6ddc80969bcf854e92c362903a55b6e889fbef3fd85343ecc4af5b",
+    "apps/desktop/src/renderer/src/components/ui/item.tsx": "sha256:9f3b3fcd241433914f14500c2d2feee12bbbc06f273529c1f58b4a56a5c6ceac",
+    "apps/desktop/src/renderer/src/components/ui/kbd.tsx": "sha256:c0c0ae6a7d1adb7749b9b34cab8f4d2f5caf333e819b64c2051e77f918d3661f",
+    "apps/desktop/src/renderer/src/components/ui/label.tsx": "sha256:344bde38b8531615dbf8e14af3895517c24d8ef6ce56ddeda7e2e6fe4b5d0c00",
+    "apps/desktop/src/renderer/src/components/ui/marker.tsx": "sha256:036277635df058b8dc6e6dbe5cb738bc595e5035b885be42c60f904263725424",
+    "apps/desktop/src/renderer/src/components/ui/message-scroller.tsx": "sha256:30da0aba8aea15200a53502b2ce31e47bbe448a4ea85fc064ce44a7dedb0b6fb",
+    "apps/desktop/src/renderer/src/components/ui/message.tsx": "sha256:64e9ae0f9d1e268b0ed7b738a53d374d273fe1e7e2dd7b35ad7417e50a9bbe6c",
+    "apps/desktop/src/renderer/src/components/ui/popover.tsx": "sha256:d8bfac795e9750a8994836b9f773ddceb4892730f9ee1e02e498fb6892c3be44",
+    "apps/desktop/src/renderer/src/components/ui/progress.tsx": "sha256:a30d774172c21b7676fdad7c25ef3dc3abed05cff72947e5e6cf914b2adc31b8",
+    "apps/desktop/src/renderer/src/components/ui/resizable.tsx": "sha256:c13e27dbc57110cc8c960ba342903ca05db8355c4c4c5ff51795a22312c362f9",
+    "apps/desktop/src/renderer/src/components/ui/scroll-area.tsx": "sha256:20ad7c7f2cf5ef1bd9cb6a2c7ea5a81946465512906cec1700c55c4f28a4b6bb",
+    "apps/desktop/src/renderer/src/components/ui/separator.tsx": "sha256:42aa6209fe9bec178e4009cf042c16f7e8730bfc4edbc0c39972c1f0482e7d19",
+    "apps/desktop/src/renderer/src/components/ui/skeleton.tsx": "sha256:f51ce0fcd31e5c31437382e80ea0af94b4fc3d64221d27091d36824546780a43",
+    "apps/desktop/src/renderer/src/components/ui/sonner.tsx": "sha256:a3868f2a8aafd8e2dc96b7ae145009939e9d8723cbb5a4b61d7b7d9bed9df478",
+    "apps/desktop/src/renderer/src/components/ui/switch.tsx": "sha256:b43b0fd1a9a753d9aa777eeab68e468d37fa18a7ef74341c616c204160ea0390",
+    "apps/desktop/src/renderer/src/components/ui/tabs.tsx": "sha256:1bb52d8082f7518a9712f1431c531217697eb2fc91cbebc534b792003b8dc767",
+    "apps/desktop/src/renderer/src/components/ui/textarea.tsx": "sha256:5cafcfeeee29534f449387a16b585f5923d2faab1a0cdc50a874416b175f59ce",
+    "apps/desktop/src/renderer/src/components/ui/toggle-group.tsx": "sha256:82f53133f90bad7ece58b0ccd1b61e75cc03f149f01da4cec0ef0e5cea00b1c6",
+    "apps/desktop/src/renderer/src/components/ui/toggle.tsx": "sha256:85dd3df956416b8cc4250a9614430d6c3e799e389c12a1fc246170aaa244c21d",
+    "apps/desktop/src/renderer/src/components/ui/tooltip.tsx": "sha256:611e4305879b2773eafe76bf3c5caa69d8e47367fd97887a71634a27828f4433",
+    "apps/desktop/src/renderer/src/components/ui/trace.tsx": "sha256:cb56c628760299e3ca2fbfaf8487b11bc011ebd2167be9affe798837899ab9f3",
+    "apps/desktop/src/renderer/src/hooks/use-highlighted-code.ts": "sha256:52c87d08f21b66b45ae7b724c9e1bd20694dd86ff75ee03e9ff35aa7af5461e0",
+    "apps/desktop/src/renderer/src/lib/highlighter.tsx": "sha256:ab3cfd4e09735bf90735e851dfe5bc4f17151f3f36b9d4d55e9cd809b1aa2b9c",
+    "apps/desktop/src/renderer/src/lib/utils.ts": "sha256:b31f5f709ed7d2c32daa516aca38d706852efc09dc400a457c1f0d59535937ed",
+    "apps/desktop/src/renderer/src/styles-vega.css": "sha256:10fa07bd61b429ae2c14c572ba9975f6e991d68a04f8fec7e354a062597e0d4e"
+  }
+}

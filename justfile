@@ -20,13 +20,17 @@ fmt:
     cd apps/cli && go fmt ./...
 
 # 唯一门禁：文档/布局/状态 -> 契约 drift -> Go/TS 检查 -> 零旧框架引用
-check: check-docs check-layout check-doc-state _check-contracts check-go check-desktop check-retired-desktop
+check: check-docs check-layout check-components check-doc-state _check-contracts check-go check-desktop check-retired-desktop
 
 check-docs:
     node scripts/check-docs.mjs
 
 check-layout:
     node scripts/check-layout.mjs
+
+# 受保护 shadcn/AI Elements 组件 hash 校验
+check-components:
+    node scripts/check-components.mjs
 
 # 状态表与代码事实、文档里的命令/计数与 justfile、契约一致
 check-doc-state:

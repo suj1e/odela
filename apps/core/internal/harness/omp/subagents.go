@@ -103,6 +103,8 @@ func (p *Process) emitSubagent(payload subagentPayload, progress subagentProgres
 	}
 	if payload.ParentToolCallID != "" {
 		subagent.ParentToolCallId = &payload.ParentToolCallID
+		parentToolID := p.toolID(payload.ParentToolCallID)
+		subagent.ParentToolId = &parentToolID
 	}
 	if payload.Detached {
 		detached := true

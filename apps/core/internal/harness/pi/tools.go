@@ -83,7 +83,7 @@ func (p *Process) handleToolEnd(frame *wireFrame) {
 	// result. This is observation only: no wait/close/fork controls and no
 	// child transcript handle.
 	if frame.ToolName == "subagent" && len(frame.Result) > 0 {
-		p.observeSyncSubagents(frame.ToolCallId, frame.Result)
+		p.observeSyncSubagents(frame.ToolCallId, tool.Id, frame.Result)
 	}
 }
 

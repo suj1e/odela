@@ -14,7 +14,7 @@
 | 改某个应用 | `docs/subsystems/`、`apps/<app>/README.md` |
 | 加 / 改 harness 适配器 | `docs/subsystems/core.md` |
 | 改 CLI / 自动化面 | `docs/subsystems/desktop.md`、`docs/decisions/0005-cli-control-plane.md` |
-| 改桌面 UI / 浏览器 / 终端 | `docs/subsystems/desktop.md`、`docs/design/ui-ux-standard.md` |
+| 改桌面 UI / UX / 浏览器 / 终端 | `docs/design/component-policy.md`、`docs/design/ui-ux-standard.md`、`docs/subsystems/desktop.md`；先读 `.agents/skills/shadcn/SKILL.md`（`skill://shadcn`） |
 | 写代码、审代码 | `docs/coding-standard.md`、`REVIEW.md` |
 | 提 PR、判断能否合 | `CONTRIBUTING.md`、`REVIEW.md` |
 | 本地开发、构建、测试 | `DEVELOPMENT.md` |
@@ -38,7 +38,7 @@
 ## 红线
 
 - 禁止乱猜：行为、协议、UI、平台问题先查官方文档、源码、日志、进程与最小复现；不得靠猜参数或反复试错代替根因分析。修复结论必须附证据；事故、返工或用户纠正后必须补 `LESSONS.md`。
-- 官方方案优先：Electron / React / Node 或 Go 标准库已有能力先用；UI 用 shadcn/ui + Radix + AI Elements 模式，不手搓 primitive。确需自研时先在 `docs/decisions/` 记录原因。
+- 官方方案优先：Electron / React / Node 或 Go 标准库已有能力先用；UI 用 shadcn/ui + Radix + AI Elements 模式，不手搓 primitive。改桌面 UI/UX 时先加载 `shadcn` skill（`.agents/skills/shadcn/`），按它的 registry / component / 设计指引选择现有组件，再写业务 composition；确需自研时先在 `docs/decisions/` 记录原因。
 - browser pane 是唯一远程内容面：`WebContentsView` 按 untrusted 处理，独立会话分区，不暴露 preload 能力；DOM 无法覆盖原生视图，全局弹层必须隐藏或挂起它。
 - UX/UI 是功能门禁：任何功能先定义用户路径、状态、错误和恢复；界面不暴露 key、签名机制或内部实现。
 - 不直接推 `main`；PR 必须过 CI。

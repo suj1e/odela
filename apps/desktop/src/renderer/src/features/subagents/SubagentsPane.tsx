@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Bot, Loader2 } from 'lucide-react'
+import { CircleAlert, CircleCheck, Loader2, LoaderCircle } from 'lucide-react'
 import type { WorkspaceSubagent } from '@shared/protocol'
-import { Badge } from '@/components/ui/badge'
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceIcon,
+  TraceLine,
+  TraceTitle
+} from '@/components/ui/trace'
 
 export function SubagentsPane({ sessionId }: { sessionId: string }): React.JSX.Element {
   const [subagents, setSubagents] = useState<WorkspaceSubagent[]>([])
@@ -55,41 +63,55 @@ export function SubagentsPane({ sessionId }: { sessionId: string }): React.JSX.E
       {subagents.length === 0 ? (
         <p className="text-xs text-muted-foreground">这个 session 还没有子代理。</p>
       ) : null}
-      <div className="grid gap-2">
-        {subagents.map((agent) => (
-          <div key={agent.id} className="rounded-lg border border-border bg-card/50 p-3">
-            <div className="flex items-center gap-2">
-              <Bot className="size-3.5 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                {agent.agent}
-              </span>
-              <Badge variant={agent.status === 'failed' ? 'destructive' : 'secondary'}>
-                {agent.status}
-              </Badge>
-            </div>
-            {agent.task || agent.assignment || agent.description ? (
-              <p className="mt-1.5 line-clamp-3 text-xs text-muted-foreground">
-                {agent.task || agent.assignment || agent.description}
-              </p>
-            ) : null}
-            {agent.currentTool ? (
-              <p className="mt-1.5 text-[11px] text-muted-foreground">
-                {agent.currentTool}
-                {agent.currentToolIntent ? ` · ${agent.currentToolIntent}` : ''}
-              </p>
-            ) : null}
-            <div className="mt-1.5 flex flex-wrap gap-2 text-[10px] text-muted-foreground">
-              {agent.tokens !== undefined ? <span>{agent.tokens} tokens</span> : null}
-              {agent.contextWindow ? (
-                <span>
-                  context {Math.round(((agent.contextTokens ?? 0) / agent.contextWindow) * 100)}%
-                </span>
-              ) : null}
-              <span>{new Date(agent.updatedAt).toLocaleTimeString()}</span>
-            </div>
-          </div>
-        ))}
-      </div>
+      <Trace>
+        {subagents.map((agent) => {
+          const running = agent.status === 'running'
+          const failed = agent.status === 'failed' || agent.status === 'aborted'
+          const done = agent.status === 'completed'
+          const verb = done ? 'Ran' : running ? 'Running' : failed ? 'Failed' : 'Queued'
+
+          return (
+            <TraceCollapsible key={agent.id} defaultOpen={running || done}>
+              <TraceCollapsibleTrigger>
+                <TraceLine status={running ? 'running' : failed ? 'error' : done ? undefined : 'pending'}>
+                  <TraceIcon>
+                    {done ? (
+                      <CircleCheck />
+                    ) : running ? (
+                      <LoaderCircle className="animate-spin" />
+                    ) : failed ? (
+                      <CircleAlert />
+                    ) : (
+                      <Loader2 />
+                    )}
+                  </TraceIcon>
+                  <TraceTitle>
+                    {verb} {agent.agent} subagent
+                  </TraceTitle>
+                </TraceLine>
+              </TraceCollapsibleTrigger>
+              <TraceCollapsibleContent>
+                {agent.task || agent.assignment || agent.description ? (
+                  <p className="mb-1 text-xs">{agent.task || agent.assignment || agent.description}</p>
+                ) : null}
+                {agent.currentTool ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    {agent.currentTool}
+                    {agent.currentToolIntent ? ` · ${agent.currentToolIntent}` : ''}
+                  </p>
+                ) : null}
+                <p className="mt-1 text-[10px] text-muted-foreground">
+                  {agent.tokens !== undefined ? `${agent.tokens} tokens` : ''}
+                  {agent.contextWindow
+                    ? ` · context ${Math.round(((agent.contextTokens ?? 0) / agent.contextWindow) * 100)}%`
+                    : ''}
+                  {` · ${new Date(agent.updatedAt).toLocaleTimeString()}`}
+                </p>
+              </TraceCollapsibleContent>
+            </TraceCollapsible>
+          )
+        })}
+      </Trace>
     </div>
   )
 }

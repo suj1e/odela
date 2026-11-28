@@ -170,7 +170,7 @@ apps/core/
 | `message.delta` | 流式文本/思考增量 |
 | `message.completed` | 权威消息，替换 delta 累积结果 |
 | `tool.started` / `tool.updated` / `tool.completed` | 工具卡片 |
-| `subagent.updated` | 子代理 pane；OMP lifecycle/progress 归一 |
+| `subagent.updated` | 子代理 pane / 内联 card；OMP lifecycle/progress 归一，带 parentToolId |
 | `commands.updated` | composer 原生斜杠命令目录；OMP available commands 归一 |
 | `command.output` | 本地 slash command 的输出，带 `requestId` |
 | `command.completed` | 本地 slash command 完成；不启动 agent turn |
@@ -196,6 +196,8 @@ apps/core/
 - `SessionRecord` 至少存：`id`、`harnessId`、`cwd`、`nativeSessionFile`、`model`、`title`、`createdAt`、`lastSeq`。
 - native session 文件是事实源；`transcript cache` 只是派生索引，损坏可重建。
 - 子代理 transcript 优先按 native `sessionFile` 读取；OMP 的 live registry 只覆盖当前进程，resume 后仍能查看历史子会话。
+- 子代理事件同时带原始 `parentToolCallId` 和归一化 `parentToolId`；desktop 用后者绑定主消息 tool card。OMP 的 tool id 由 adapter 归一，Pi 的 tool id 即 RPC call id。
+- `subagent.messages` 已由 desktop IPC 接到 `SubagentCard`；child tool part 带可选的 `toolName` / `toolArgs`，用于展示嵌套步骤，不把 child tool 直接暴露成 host tool。
 - 桌面关闭不结束 session；只有显式关闭或空闲回收才 dispose。
 - 同一 native session 同时只允许一个 core 持有，启动前查租约。
 - 进程异常退出：标记 session `disconnected`，保留 native 文件；下一次打开走 resume，不自动重放旧 turn。

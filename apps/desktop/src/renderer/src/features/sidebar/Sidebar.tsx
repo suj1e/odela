@@ -18,17 +18,27 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { AddSpaceDialog } from '@/features/spaces/AddSpaceDialog'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { HarnessMark } from './HarnessMark'
 
 type SidebarTab = 'agents' | 'projects'
 
 const STATUS: Record<
   SessionSummary['status'],
-  { bar: string; label: string; dot: string }
+  { group: 'Blocked' | 'Working' | 'Done' | 'Idle'; label: string; dot: string }
 > = {
-  running: { bar: 'bg-emerald-600', label: 'working', dot: 'bg-emerald-600' },
-  idle: { bar: 'bg-stone-300', label: 'idle', dot: 'bg-stone-400' },
-  failed: { bar: 'bg-red-500', label: 'error', dot: 'bg-red-500' },
-  disconnected: { bar: 'bg-amber-500', label: 'disconnected', dot: 'bg-amber-500' }
+  running: { group: 'Working', label: 'working', dot: 'bg-amber-500' },
+  idle: { group: 'Done', label: 'idle', dot: 'bg-emerald-600' },
+  failed: { group: 'Blocked', label: 'error', dot: 'bg-red-500' },
+  disconnected: { group: 'Blocked', label: 'disconnected', dot: 'bg-red-500' }
+}
+
+const AGENT_GROUP_ORDER = ['Blocked', 'Working', 'Done', 'Idle'] as const
+const GROUP_DOT: Record<(typeof AGENT_GROUP_ORDER)[number], string> = {
+  Blocked: 'bg-red-500',
+  Working: 'bg-amber-500',
+  Done: 'bg-emerald-600',
+  Idle: 'bg-stone-300'
 }
 
 export function Sidebar({
@@ -62,24 +72,28 @@ export function Sidebar({
   const running = sessions.filter((session) => session.status === 'running').length
 
   return (
-    <aside className="flex min-h-0 flex-col rounded-2xl border border-[#dedbd0] bg-[#faf9f4] text-[#25231e] shadow-[0_1px_2px_rgba(40,37,30,0.04)]">
+    <aside className="flex w-[280px] shrink-0 flex-col border-r border-[#e6e2d7] bg-[#f7f5ef] text-[#25231e] min-[1180px]:w-[300px]">
       <div className="flex items-center gap-1.5 px-3 pt-3 pb-2">
-        <div className="flex min-w-0 flex-1 rounded-xl bg-[#eceae2] p-1">
+        <ToggleGroup
+          type="single"
+          value={tab}
+          onValueChange={(value) => {
+            if (value === 'agents' || value === 'projects') setTab(value)
+          }}
+          spacing={2}
+          className="h-10 min-w-0 flex-1 rounded-xl bg-[#eceae2] p-1"
+        >
           {(['agents', 'projects'] as const).map((value) => (
-            <button
+            <ToggleGroupItem
               key={value}
-              type="button"
-              className={`h-8 flex-1 rounded-lg text-sm capitalize transition-colors ${
-                tab === value
-                  ? 'bg-[#fbfaf6] text-[#25231e] shadow-sm'
-                  : 'text-[#8a867c] hover:text-[#4d4941]'
-              }`}
-              onClick={() => setTab(value)}
+              value={value}
+              aria-label={value}
+              className="h-8 flex-1 rounded-lg px-2 text-sm capitalize text-[#8a867c] data-[state=on]:bg-[#fbfaf6] data-[state=on]:text-[#25231e] data-[state=on]:shadow-sm"
             >
               {value}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -127,9 +141,21 @@ export function Sidebar({
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {groups.map((group) => (
           <section key={group.key} className="mb-3">
-            <div className="flex items-center gap-2 px-2 py-2 text-[13px] font-semibold text-[#5f5a50]">
-              <Folder className="size-4" strokeWidth={1.6} />
-              <span className="min-w-0 flex-1 truncate">{group.label}</span>
+            <div className="flex items-center gap-2 px-2 py-2">
+              {tab === 'agents' ? (
+                <span className={`size-1.5 shrink-0 rounded-full ${group.dot ?? 'bg-stone-300'}`} />
+              ) : (
+                <Folder className="size-4 shrink-0" strokeWidth={1.6} />
+              )}
+              <span
+                className={`min-w-0 flex-1 truncate ${
+                  tab === 'agents'
+                    ? 'text-[11px] font-semibold tracking-[0.01em] text-[#8a867c]'
+                    : 'text-[13px] font-semibold text-[#5f5a50]'
+                }`}
+              >
+                {group.label}
+              </span>
               <span className="text-[11px] font-normal text-[#aaa69b]">{group.sessions.length}</span>
             </div>
             <div className="grid gap-0.5">
@@ -200,7 +226,7 @@ function SessionRow({
         active ? 'bg-[#efede4]' : 'hover:bg-[#f1efe7]'
       }`}
     >
-      <span className={`my-0.5 w-0.5 shrink-0 rounded-full ${status.bar}`} />
+      <span className={`mt-2 size-1.5 shrink-0 rounded-full ${status.dot}`} />
       <HarnessBadge harness={session.harnessId} />
       <button type="button" className="min-w-0 flex-1 text-left" onClick={onSelect}>
         <span className="flex min-w-0 items-baseline gap-2">
@@ -240,17 +266,14 @@ function SessionRow({
 }
 
 function HarnessBadge({ harness }: { harness: SessionSummary['harnessId'] }): React.JSX.Element {
-  if (harness === 'pi') {
-    return (
-      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg border border-[#e1ded3] bg-[#fbfaf6] text-[11px] font-semibold text-[#6b675e]">
-        π
-      </span>
-    )
-  }
-
+  const pi = harness === 'pi'
   return (
-    <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#232126] text-[8px] font-bold tracking-tight text-[#c9a8ff]">
-      OMP
+    <span
+      className="mt-0.5 flex size-5 shrink-0 items-center justify-center"
+      title={pi ? 'Pi' : 'OMP'}
+      aria-label={pi ? 'Pi' : 'OMP'}
+    >
+      <HarnessMark harness={harness} className={pi ? 'size-4' : 'size-4 rounded-[3px]'} />
     </span>
   )
 }
@@ -258,11 +281,39 @@ function HarnessBadge({ harness }: { harness: SessionSummary['harnessId'] }): Re
 function groupSessions(
   sessions: SessionSummary[],
   tab: SidebarTab
-): Array<{ key: string; label: string; sessions: SessionSummary[] }> {
+): Array<{ key: string; label: string; dot?: string; sessions: SessionSummary[] }> {
+  if (tab === 'agents') {
+    const groups = new Map<
+      string,
+      { key: string; label: string; dot: string; sessions: SessionSummary[] }
+    >()
+    for (const session of sessions) {
+      const status = STATUS[session.status]
+      const group = groups.get(status.group) ?? {
+        key: status.group.toLowerCase(),
+        label: status.group,
+        dot: GROUP_DOT[status.group],
+        sessions: []
+      }
+      group.sessions.push(session)
+      groups.set(status.group, group)
+    }
+    return [...groups.values()]
+      .map((group) => ({
+        ...group,
+        sessions: [...group.sessions].sort((a, b) => b.lastSeq - a.lastSeq)
+      }))
+      .sort(
+        (a, b) =>
+          AGENT_GROUP_ORDER.indexOf(a.label as (typeof AGENT_GROUP_ORDER)[number]) -
+          AGENT_GROUP_ORDER.indexOf(b.label as (typeof AGENT_GROUP_ORDER)[number])
+      )
+  }
+
   const groups = new Map<string, { key: string; label: string; sessions: SessionSummary[] }>()
   for (const session of sessions) {
-    const key = tab === 'projects' ? session.cwd : session.harnessId
-    const label = tab === 'projects' ? projectName(session.cwd) : session.harnessId.toUpperCase()
+    const key = session.cwd
+    const label = projectName(session.cwd)
     const group = groups.get(key) ?? { key, label, sessions: [] }
     group.sessions.push(session)
     groups.set(key, group)

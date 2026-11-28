@@ -6,6 +6,7 @@ import {
   Folder,
   FolderPlus,
   MoreHorizontal,
+  PanelLeft,
   Pencil,
   RefreshCw,
   Save,
@@ -41,7 +42,13 @@ function directoryOf(path: string): string {
   return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : ''
 }
 
-export function FilesPane({ root }: { root: string }): React.JSX.Element {
+export function FilesPane({
+  root,
+  onTitleChange
+}: {
+  root: string
+  onTitleChange?: (title: string) => void
+}): React.JSX.Element {
   const [selected, setSelected] = useState<string | null>(null)
   const [content, setContent] = useState('')
   const [saved, setSaved] = useState('')
@@ -53,6 +60,9 @@ export function FilesPane({ root }: { root: string }): React.JSX.Element {
   const [opening, setOpening] = useState(false)
   const [meta, setMeta] = useState<FileMetadata | null>(null)
   const openRequest = useRef(0)
+  const paneRef = useRef<HTMLDivElement>(null)
+  const [treeOpen, setTreeOpen] = useState(true)
+  const [wide, setWide] = useState(true)
   const [discardOpen, setDiscardOpen] = useState(false)
   const [fileAction, setFileAction] = useState<{ kind: FileAction; path: string } | null>(null)
   const pendingAction = useRef<(() => void) | null>(null)
@@ -76,6 +86,29 @@ export function FilesPane({ root }: { root: string }): React.JSX.Element {
     setMeta(null)
     setOpening(false)
   }, [root])
+
+  useEffect(() => {
+    const name = selected?.split('/').filter(Boolean).pop()
+    onTitleChange?.(name ?? 'Files')
+  }, [onTitleChange, selected])
+
+  useEffect(() => {
+    const element = paneRef.current
+    if (!element) return
+    const update = (): void => setWide(element.getBoundingClientRect().width >= 560)
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    update()
+    return () => observer.disconnect()
+  }, [root])
+
+  useEffect(() => {
+    if (!selected) {
+      setTreeOpen(true)
+      return
+    }
+    if (!wide) setTreeOpen(false)
+  }, [selected, wide])
 
   useEffect(() => {
     if (!root) {
@@ -219,7 +252,8 @@ export function FilesPane({ root }: { root: string }): React.JSX.Element {
 
   return (
     <div
-      className="flex h-full min-h-0 flex-col"
+      ref={paneRef}
+      className="flex h-full w-full min-w-0 flex-col overflow-hidden"
       onKeyDown={(event) => {
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
           event.preventDefault()
@@ -268,6 +302,15 @@ export function FilesPane({ root }: { root: string }): React.JSX.Element {
             {rootBadge} 变更
           </Badge>
         ) : null}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={treeOpen ? '隐藏文件树' : '显示文件树'}
+          title={treeOpen ? '隐藏文件树' : '显示文件树'}
+          onClick={() => setTreeOpen((open) => !open)}
+        >
+          <PanelLeft className="size-3.5" />
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon-sm" aria-label="新建">
@@ -322,8 +365,10 @@ export function FilesPane({ root }: { root: string }): React.JSX.Element {
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1">
-        <div className="w-60 shrink-0 overflow-y-auto border-r border-border">
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <div
+          className={`${treeOpen ? 'w-52' : 'hidden'} shrink-0 overflow-y-auto border-r border-border`}
+        >
           <FileTree
             root={root}
             selected={selected}

@@ -45,6 +45,24 @@
         "type": "string",
         "minLength": 1
       }
+    },
+    "suggestions": {
+      "type": "array",
+      "description": "Suggested next prompts supplied by the harness or host.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

@@ -41,7 +41,7 @@ type syncSubagentResult struct {
 // observeSyncSubagents maps the `subagent` tool's inline results to
 // subagent.updated events. Pi exposes no wait/close/fork or child transcript
 // handle here, so the adapter only reports observed state.
-func (p *Process) observeSyncSubagents(toolCallID string, raw json.RawMessage) {
+func (p *Process) observeSyncSubagents(toolCallID, parentToolID string, raw json.RawMessage) {
 	var payload subagentToolPayload
 	if json.Unmarshal(raw, &payload) != nil || len(payload.Details.Results) == 0 {
 		return
@@ -72,6 +72,9 @@ func (p *Process) observeSyncSubagents(toolCallID string, raw json.RawMessage) {
 		}
 		if toolCallID != "" {
 			subagent.ParentToolCallId = new(toolCallID)
+		}
+		if parentToolID != "" {
+			subagent.ParentToolId = new(parentToolID)
 		}
 		task := strings.TrimSpace(row.Task)
 		if task == "" {

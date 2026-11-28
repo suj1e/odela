@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight, FileText, Folder, FolderOpen, Loader2 } from 'lucide-react'
+import { ChevronRight, FileText, Folder, Loader2 } from 'lucide-react'
 import { cn } from 'cn'
 import type { FileEntry, GitFileStatus } from '@shared/files'
+import { Button } from '@/components/ui/button'
 import { gitBadge } from './git-display'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger
+} from '@/components/ui/collapsible'
 
 export interface RevealTarget {
   path: string
@@ -22,7 +28,6 @@ interface FileTreeProps {
 
 interface TreeNodeProps extends FileTreeProps {
   entry: FileEntry
-  depth: number
 }
 
 function TreeNode({
@@ -34,8 +39,7 @@ function TreeNode({
   onOpen,
   onDirectory,
   onError,
-  entry,
-  depth
+  entry
 }: TreeNodeProps): React.JSX.Element {
   const isDirectory = entry.type === 'directory'
   const [open, setOpen] = useState(false)
@@ -71,46 +75,21 @@ function TreeNode({
   const badge = status ? gitBadge(status.kind) : null
   const activeDirectory = isDirectory && reveal?.path === entry.path
 
-  return (
-    <div>
-      <button
+  if (!isDirectory) {
+    return (
+      <Button
         type="button"
-        aria-expanded={isDirectory ? open : undefined}
+        variant="ghost"
+        size="sm"
+        aria-current={selected === entry.path ? 'true' : undefined}
         className={cn(
-          'flex h-7 w-full items-center gap-1.5 rounded-md pr-2 text-left text-xs text-muted-foreground hover:bg-muted hover:text-foreground',
-          !isDirectory && selected === entry.path && 'bg-muted text-foreground',
-          activeDirectory && 'text-foreground'
+          'h-7 w-full justify-start gap-1.5 px-2 text-xs font-normal text-muted-foreground hover:bg-muted hover:text-foreground',
+          selected === entry.path && 'bg-accent text-accent-foreground'
         )}
-        style={{ paddingLeft: 6 + depth * 12 }}
-        onClick={() => {
-          if (isDirectory) {
-            onDirectory(entry.path)
-            setOpen((value) => !value)
-          } else {
-            onOpen(entry.path)
-          }
-        }}
+        onClick={() => onOpen(entry.path)}
       >
-        {isDirectory ? (
-          open ? (
-            <ChevronDown className="size-3 shrink-0" />
-          ) : (
-            <ChevronRight className="size-3 shrink-0" />
-          )
-        ) : (
-          <span className="w-3 shrink-0" />
-        )}
-        {isDirectory ? (
-          open ? (
-            <FolderOpen className="size-3.5 shrink-0" />
-          ) : (
-            <Folder className="size-3.5 shrink-0" />
-          )
-        ) : (
-          <FileText className="size-3.5 shrink-0" />
-        )}
+        <FileText className="size-3.5 shrink-0" />
         <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-        {loading ? <Loader2 className="size-3 shrink-0 animate-spin" /> : null}
         {badge ? (
           <span
             className={cn('w-3 shrink-0 text-center font-mono text-[10px] font-semibold', badge.tone)}
@@ -119,35 +98,66 @@ function TreeNode({
             {badge.letter}
           </span>
         ) : null}
-      </button>
+      </Button>
+    )
+  }
 
-      {isDirectory && open ? (
-        children === null ? null : children.length === 0 ? (
-          <p
-            className="py-1 text-[10px] text-muted-foreground"
-            style={{ paddingLeft: 24 + depth * 12 }}
-          >
-            空目录
-          </p>
-        ) : (
-          children.map((child) => (
-            <TreeNode
-              key={child.path}
-              root={root}
-              selected={selected}
-              statusByPath={statusByPath}
-              refreshToken={refreshToken}
-              reveal={reveal}
-              onOpen={onOpen}
-              onDirectory={onDirectory}
-              onError={onError}
-              entry={child}
-              depth={depth + 1}
-            />
-          ))
-        )
-      ) : null}
-    </div>
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (next) onDirectory(entry.path)
+      }}
+      className="group/folder"
+    >
+      <CollapsibleTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={cn(
+            'h-7 w-full justify-start gap-1.5 px-2 text-xs font-normal text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted',
+            activeDirectory && 'text-foreground'
+          )}
+        >
+          <ChevronRight className="size-3 shrink-0 transition-transform group-data-[state=open]/folder:rotate-90" />
+          <Folder className="size-3.5 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+          {loading ? <Loader2 className="size-3 shrink-0 animate-spin" /> : null}
+          {badge ? (
+            <span
+              className={cn('w-3 shrink-0 text-center font-mono text-[10px] font-semibold', badge.tone)}
+              title={badge.label}
+            >
+              {badge.letter}
+            </span>
+          ) : null}
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="ml-4 flex flex-col">
+          {children === null ? null : children.length === 0 ? (
+            <p className="py-1 text-[10px] text-muted-foreground">空目录</p>
+          ) : (
+            children.map((child) => (
+              <TreeNode
+                key={child.path}
+                root={root}
+                selected={selected}
+                statusByPath={statusByPath}
+                refreshToken={refreshToken}
+                reveal={reveal}
+                onOpen={onOpen}
+                onDirectory={onDirectory}
+                onError={onError}
+                entry={child}
+              />
+            ))
+          )}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
@@ -182,7 +192,7 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
   return (
     <div className="p-1">
       {entries?.map((entry) => (
-        <TreeNode key={entry.path} {...props} entry={entry} depth={0} />
+        <TreeNode key={entry.path} {...props} entry={entry} />
       ))}
       {entries && entries.length === 0 && !loading ? (
         <p className="px-2 py-2 text-xs text-muted-foreground">空目录</p>

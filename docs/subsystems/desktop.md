@@ -26,17 +26,19 @@
 
 ## UI 形态
 
-- shell + 内置 panes：shell 管布局、命令总线、焦点与生命周期；chat、browser、files、terminal 是内置 pane，subagents 是按需 tab。
-- 右栏是四向 docking 的单面板 tabs：`Files`、`Browser`、`Terminal`、`Subagents` 以实例标题显示；`+` 添加，关闭只隐藏 pane，支持最大化、左右上下移动、宽度拖拽。标准见 [design/ui-ux-standard.md](../design/ui-ux-standard.md)。
-- 基础组件只用 shadcn/ui + Radix；不手写 tabs、菜单、popover、对话框的焦点与关闭逻辑。
-- 动效用 Motion，只做过渡；不对 `WebContentsView` 的 bounds 做动画。
-- sidebar 管理 spaces：每个 space 绑定 folder、harness 与 session；Add space 用系统目录选择；切换 space 同步 chat session 与 files/terminal root。
-- chat 提供 minimap、消息 hover 操作、composer 高度拖拽、审批/停止。
-- composer 是单一圆角 surface；toolbar 左侧是权限、附件、项目文件夹、Git 分支，右侧是 model、reasoning、send/stop。
+- shell + 内置 panes：shell 管布局、命令总线、焦点与生命周期；chat、browser、files、terminal 是内置 pane，subagents 是按需 surface。
+- 三列布局：左侧栏、chat、右侧 dock；Chat 顶栏只有左侧栏 toggle、居中标题、右侧栏 toggle，不放大状态点或 `...`。
+- 左侧栏：`Agents` / `Projects` 使用 shadcn `ToggleGroup`；`Agents` 按 `Blocked` / `Working` / `Done` / `Idle` 分组，`Projects` 按 workspace 目录分组；行状态用圆点，OMP/Pi 用官方品牌图形。
+- 右侧 dock：一条 tab strip + 一个 active surface，工具以实例名显示；`+` 只列未打开的 surface，`...` 提供 tab 操作，支持最大化/还原和宽度拖拽；关闭 tab 只隐藏 pane。当前是右侧 dock，不声称四向 docking 已完成。
+- 右侧 dock 默认约 workspace 的 55%，最小 360px、最大 70%，由 shadcn `ResizablePanelGroup` 管理；窄于 960px 改为右侧 sheet。
+- 组件来源、AI Elements 完整安装、受保护目录、禁止手改与 hash 校验见 [design/component-policy.md](../design/component-policy.md)；布局和交互见 [design/ui-ux-standard.md](../design/ui-ux-standard.md)。
+- AI 界面：Chat、Message、Prompt Input、Context、Reasoning、Chain of Thought、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Inline Citation、Stack Trace、Test Results、Suggestion 等 patterns 已接入；其余 patterns 使用同一套 shadcn 基础组件 composition。
+- session tree/checkpoint：desktop main/preload 暴露 `session.tree` 与 `session.navigate`；checkpoint 条用 Marker + Restore，数据来自 harness session tree。
+- workspace 契约新增可选 `message.sources`、`tool.stack`、`tool.testResults`、`session-state.suggestions`；客户端在字段存在时渲染 Sources / Inline Citation / Stack Trace / Test Results / Suggestion。
+- composer 是单一 surface；上下文用量使用 AI Elements Context pattern（HoverCard + Progress）放在 composer 工具栏，不在 chat header 另做胶囊。
 - composer 的权限控件复用审批 popover；模型与推理分别走 harness 模型目录与 `thinking.set`；不支持模型目录的 harness 回退为手动输入 model id。
 - OMP 的 `ask` 表单在 chat 内用 shadcn 表单控件渲染；提交以 `ui.response` 的 `data` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。
-- Settings 跨页搜索；快捷键页支持录制和清除，绑定写入 settings。
 - 界面默认中文；文案、空状态、加载、错误、禁用都要有具体文案。
 
 ## Browser pane
@@ -52,7 +54,7 @@
 
 ## Terminal pane
 
-- 当前实现：Electron main 持有 `node-pty`，renderer 用 xterm.js；main 转发数据、resize 与 exit。
+- 当前实现：Electron main 持有 `node-pty`，renderer 用 xterm.js；main 转发数据、resize 与 exit。终端 tab strip 用 shadcn `Tabs`，xterm 只负责终端渲染与输入。
 - 后续隔离：把 pty 移到 utility process，main 只做监督；接口保持不变。
 - 关闭 pane 时结束进程；异常退出给出退出码与原因。
 - 终端 I/O 不进 core 的 workspace transcript；需要给 agent 看的内容由 harness 工具产生。

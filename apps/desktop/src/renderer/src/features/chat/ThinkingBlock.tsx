@@ -1,28 +1,38 @@
 import { useState } from 'react'
-import { ChevronRight, Sparkles } from 'lucide-react'
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceLine,
+  TraceTitle
+} from '@/components/ui/trace'
 
-export function ThinkingBlock({ text }: { text: string }): React.JSX.Element {
-  const [open, setOpen] = useState(false)
+export function ThinkingBlock({
+  text,
+  running = false
+}: {
+  text: string
+  running?: boolean
+}): React.JSX.Element {
+  const [open, setOpen] = useState<boolean>()
+
+  const line = (
+    <TraceLine status={running ? 'running' : undefined}>
+      <TraceTitle>{running ? 'Thinking' : 'Thought'}</TraceTitle>
+    </TraceLine>
+  )
+
+  if (text.length === 0) return <Trace className="my-1">{line}</Trace>
 
   return (
-    <div className="mb-2 rounded-xl border border-[#e4e0d5] bg-[#f4f2ea] px-3 py-2 text-xs text-[#8a867c]">
-      <button
-        type="button"
-        className="flex w-full items-center gap-1.5 text-left"
-        onClick={() => setOpen((value) => !value)}
-      >
-        <Sparkles className="size-3.5 shrink-0" />
-        <span className="font-medium">Thinking</span>
-        <span className="text-[10px] opacity-70">{text.length} chars</span>
-        <ChevronRight
-          className={`ml-auto size-3.5 transition-transform ${open ? 'rotate-90' : ''}`}
-        />
-      </button>
-      {open ? (
-        <pre className="mt-2 max-h-48 overflow-auto border-t border-[#e4e0d5] pt-2 font-sans whitespace-pre-wrap text-[11px] leading-relaxed">
+    <Trace className="my-1">
+      <TraceCollapsible open={open ?? running} onOpenChange={setOpen}>
+        <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
+        <TraceCollapsibleContent className="text-xs whitespace-pre-wrap">
           {text}
-        </pre>
-      ) : null}
-    </div>
+        </TraceCollapsibleContent>
+      </TraceCollapsible>
+    </Trace>
   )
 }

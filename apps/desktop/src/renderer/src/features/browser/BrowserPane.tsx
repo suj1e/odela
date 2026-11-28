@@ -36,10 +36,12 @@ const ZOOM_PRESETS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as 
 
 export function BrowserPane({
   active,
-  suspended = false
+  suspended = false,
+  onTitleChange
 }: {
   active: boolean
   suspended?: boolean
+  onTitleChange?: (title: string) => void
 }): React.JSX.Element {
   const [tabs, setTabs] = useState<BrowserTab[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -72,6 +74,18 @@ export function BrowserPane({
   function reportError(error: unknown): void {
     setStatus(error instanceof Error ? error.message : '操作失败')
   }
+
+  useEffect(() => {
+    let fallback = 'Browser'
+    if (activeTab?.url) {
+      try {
+        fallback = new URL(activeTab.url).hostname || 'Browser'
+      } catch {
+        fallback = 'Browser'
+      }
+    }
+    onTitleChange?.(activeTab?.title.trim() || fallback)
+  }, [activeTab?.title, activeTab?.url, onTitleChange])
 
   useEffect(() => {
     const offUpdated = window.odela.browser.onUpdated((next) => {

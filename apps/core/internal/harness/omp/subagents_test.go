@@ -19,7 +19,7 @@ func TestSubagentFramesBecomeWorkspaceEvents(t *testing.T) {
 	_ = waitFrameType(t, outbound, "get_available_commands")
 
 	frames := [][]byte{
-		[]byte(`{"type":"subagent_lifecycle","payload":{"id":"agent-1","index":0,"agent":"scout","status":"started","task":"inspect"}}`),
+		[]byte(`{"type":"subagent_lifecycle","payload":{"id":"agent-1","index":0,"agent":"scout","status":"started","task":"inspect","parentToolCallId":"call-parent"}}`),
 		[]byte(`{"type":"subagent_progress","payload":{"index":0,"agent":"scout","task":"inspect","progress":{"id":"agent-1","status":"running","currentTool":"read","currentToolIntent":"read files","currentToolArgs":"hello.go","tokens":12}}}`),
 	}
 	for _, frame := range frames {
@@ -36,6 +36,12 @@ func TestSubagentFramesBecomeWorkspaceEvents(t *testing.T) {
 	}
 	if updated.Subagent.Id != "agent-1" || updated.Subagent.Status != protocol.SubagentStatusRunning {
 		t.Fatalf("subagent = %+v", updated.Subagent)
+	}
+	if updated.Subagent.ParentToolCallId == nil || *updated.Subagent.ParentToolCallId != "call-parent" {
+		t.Fatalf("parentToolCallId = %+v", updated.Subagent.ParentToolCallId)
+	}
+	if updated.Subagent.ParentToolId == nil || !strings.HasPrefix(*updated.Subagent.ParentToolId, "tool-") {
+		t.Fatalf("parentToolId = %+v", updated.Subagent.ParentToolId)
 	}
 }
 
@@ -59,13 +65,17 @@ func TestSubagentMessagesRoundTrip(t *testing.T) {
 	}()
 	request := waitFrameType(t, outbound, "get_subagent_messages")
 	id, _ := request["id"].(string)
-	response := []byte(`{"id":"` + id + `","type":"response","command":"get_subagent_messages","success":true,"data":{"messages":[{"role":"assistant","content":[{"type":"text","text":"child hello"}],"timestamp":1}],"nextByte":42}}`)
+	response := []byte(`{"id":"` + id + `","type":"response","command":"get_subagent_messages","success":true,"data":{"messages":[{"role":"assistant","content":[{"type":"text","text":"child hello"},{"type":"toolCall","id":"child-1","name":"bash","arguments":{"command":"ls"}}],"timestamp":1}],"nextByte":42}}`)
 	if _, err := input.Write(append(response, '\n')); err != nil {
 		t.Fatal(err)
 	}
 	got := <-done
 	if got.err != nil || len(got.messages) != 1 || got.messages[0].Parts[0].Text == nil || *got.messages[0].Parts[0].Text != "child hello" || got.next != 42 {
 		t.Fatalf("subagent messages = %+v", got)
+	}
+	toolPart := got.messages[0].Parts[1]
+	if toolPart.ToolName == nil || *toolPart.ToolName != "bash" || toolPart.ToolArgs == nil || *toolPart.ToolArgs != `{"command":"ls"}` {
+		t.Fatalf("tool part = %+v", toolPart)
 	}
 }
 

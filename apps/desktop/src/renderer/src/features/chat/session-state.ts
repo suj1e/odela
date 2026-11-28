@@ -3,6 +3,7 @@ import type {
   WorkspaceMessage,
   WorkspaceSlashCommand,
   WorkspaceSnapshot,
+  WorkspaceSubagent,
   WorkspaceTool,
   WorkspaceUiRequest
 } from '@shared/protocol'
@@ -17,6 +18,7 @@ export interface ChatState {
   snapshot: WorkspaceSnapshot | null
   messages: WorkspaceMessage[]
   tools: Record<string, WorkspaceTool>
+  subagents: WorkspaceSubagent[]
   streaming: Record<string, StreamingMessage>
   uiRequests: WorkspaceUiRequest[]
   commands: WorkspaceSlashCommand[]
@@ -30,6 +32,7 @@ export const emptyChatState: ChatState = {
   snapshot: null,
   messages: [],
   tools: {},
+  subagents: [],
   streaming: {},
   uiRequests: [],
   commands: [],
@@ -45,6 +48,7 @@ export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
     snapshot,
     messages: snapshot.messages ?? [],
     tools,
+    subagents: snapshot.subagents ?? [],
     streaming: {},
     uiRequests: snapshot.uiRequests ?? [],
     commands: snapshot.commands ?? [],
@@ -134,6 +138,15 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
         ...state,
         uiRequests: state.uiRequests.filter((request) => request.id !== event.requestId)
       }
+
+    case 'subagent.updated': {
+      const index = state.subagents.findIndex((agent) => agent.id === event.subagent.id)
+      const subagents =
+        index === -1
+          ? [...state.subagents, event.subagent]
+          : state.subagents.map((agent, i) => (i === index ? event.subagent : agent))
+      return { ...state, subagents }
+    }
 
     case 'commands.updated':
       return { ...state, commands: event.commands }

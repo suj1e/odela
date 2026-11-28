@@ -104,6 +104,14 @@ func transcriptMessage(sessionID, messageID string, message omMessage) *protocol
 			toolCallID := content.Id
 			part.Type = protocol.MessagePartTypeTool
 			part.ToolCallId = &toolCallID
+			if content.Name != "" {
+				name := content.Name
+				part.ToolName = &name
+			}
+			if len(content.Arguments) > 0 {
+				args := string(content.Arguments)
+				part.ToolArgs = &args
+			}
 		default:
 			continue
 		}

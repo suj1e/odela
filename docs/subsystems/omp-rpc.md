@@ -39,7 +39,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | 请求卡 | shadcn `Dialog` / 表单控件 + Radix | 审批、确认、选择、输入、OMP 表单 |
 | Queue strip | DOM 列表 + shadcn `Badge` | steer/follow-up chips |
 | Session tools | shadcn `Popover` / `Command` / `Checkbox` | 会话树、Goal、Compact、BTW、Todo |
-| Subagents pane | 列表 + 原生滚动 | 子代理活动与 transcript |
+| Subagents pane / SubagentCard | 列表 + 原生滚动 | 子代理活动与 transcript；有 parentToolId 时内联 |
 | Files pane | 文件树 + 编辑器 + diff 视图 | 文件树、编辑、diff、预览 |
 | Browser pane | main `WebContentsView` + renderer 标签/地址栏 | 标签、地址栏、导航、页面内容 |
 | Terminal pane | utility process + `node-pty` + renderer 终端组件 | 终端 |
@@ -62,7 +62,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | 完成/失败 | Electron `Notification` | `prompt_result` / `session_settled` → 结束运行行、Composer 反馈、系统通知 |
 | 会话树 | shadcn `Popover` / `Command` / `Checkbox` | OMP entries/tree/branch/fork/navigate/label → Session tree |
 | Goal / BTW / Compact | shadcn `Popover` / `Button` + Markdown | OMP goal/BTW/compact → 对应卡片 |
-| 子代理 | 列表 + 原生滚动 | OMP subagent 事件和子 transcript → Subagents pane |
+| 子代理 | 列表 + 原生滚动 | OMP subagent 事件和子 transcript → Subagents pane / SubagentCard |
 | 登录 | shadcn `Button` / 表单 | OMP auth → Settings → Accounts |
 | Working Effect | renderer + Motion | 本地设置，不属于 OMP；只改变 Composer 外轮廓动画 |
 
@@ -148,9 +148,9 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `set_subagent_subscription` 订阅 | ✅ Subagents pane | Subagents pane |
+| `set_subagent_subscription` 订阅 | ✅ Subagents pane / SubagentCard | Subagents pane / SubagentCard |
 | `get_subagents` 当前快照 | ○ 未接，靠事件累积 | Subagents pane（未接） |
-| `get_subagent_messages` 子 transcript | ✅ Subagents pane | Subagents pane |
+| `get_subagent_messages` 子 transcript | ✅ desktop IPC → SubagentCard | SubagentCard |
 | `goal` goal 操作（扩展） | ✅ Goal 卡 | Header → Goal |
 | `btw_ask` / `btw_cancel` / `get_btw_history`（扩展） | ✅ Recap/BTW 卡 | Header → Recap |
 | `get_login_providers` / `login`（扩展） | ✅ Settings → Accounts | Settings → Accounts |
@@ -209,7 +209,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | `queue_update` | ✅ queue chips | Queue strip |
 | `goal_updated` | ✅ Goal 卡 | Header → Goal |
 | `btw_delta` / `btw_record` | ✅ BTW 卡 | Header → Recap |
-| `subagent_lifecycle` / `subagent_progress` / `subagent_event` | ✅ Subagents pane | Subagents pane |
+| `subagent_lifecycle` / `subagent_progress` / `subagent_event` | ✅ Subagents pane / SubagentCard | Subagents pane / SubagentCard |
 
 ### 4.3 后台
 
@@ -269,7 +269,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | 聊天记录 | `apps/desktop/src/renderer/src/features/chat/transcript/` |
 | 审批/表单 | `apps/desktop/src/renderer/src/features/chat/requests/` |
 | 会话工具 | `apps/desktop/src/renderer/src/features/chat/session-tools/` |
-| 子代理 | `apps/desktop/src/renderer/src/features/panes/subagents/` |
+| 子代理 | `apps/desktop/src/renderer/src/features/subagents/`、`features/chat/SubagentCard.tsx` |
 | 设置 | `apps/desktop/src/renderer/src/features/settings/` |
 
 ## 8. 一句话

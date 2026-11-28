@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ShieldCheck } from 'lucide-react'
 import type { WorkspaceUiAnswer, WorkspaceUiRequest } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,6 +11,13 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle
+} from '@/components/ui/item'
 import { Textarea } from '@/components/ui/textarea'
 
 export function UiRequestDialog({
@@ -45,12 +53,23 @@ export function UiRequestDialog({
         </DialogHeader>
 
         {request.method === 'confirm' ? (
-          <DialogFooter>
+          <>
+            <Item variant="outline">
+              <ItemMedia variant="icon">
+                <ShieldCheck />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>{request.title}</ItemTitle>
+                <ItemDescription>{request.message ?? '允许继续执行这个操作。'}</ItemDescription>
+              </ItemContent>
+            </Item>
+            <DialogFooter>
             <Button variant="outline" onClick={() => onAnswer({ confirmed: false })}>
               拒绝
             </Button>
             <Button onClick={() => onAnswer({ confirmed: true })}>允许</Button>
-          </DialogFooter>
+            </DialogFooter>
+          </>
         ) : request.method === 'select' || request.method === 'ask' ? (
           <div className="grid gap-1.5">
             {request.options?.map((option) => (

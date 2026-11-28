@@ -1,8 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AppStatus, CoreEvent, OmpApi, SessionSummary } from '../shared/ipc'
+import type { AppStatus, CoreEvent, OmpApi, SessionSummary, SubagentMessagesResult } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
 import type { ModelPickerResult } from '../shared/chat'
-import type { WorkspaceSnapshot, WorkspaceUiAnswer, PromptImage } from '../shared/protocol'
+import type {
+  PromptImage,
+  WorkspaceSessionTree,
+  WorkspaceSnapshot,
+  WorkspaceUiAnswer
+} from '../shared/protocol'
 import { browserApi } from './browser'
 import { filesApi } from './files'
 import { paneApi } from './pane'
@@ -36,6 +41,17 @@ const api: OmpApi = {
       ipcRenderer.invoke(IPC.coreSetModel, sessionId, model) as Promise<void>,
     setThinking: (sessionId: string, level: string) =>
       ipcRenderer.invoke(IPC.coreSetThinking, sessionId, level) as Promise<void>,
+    tree: (sessionId: string) =>
+      ipcRenderer.invoke(IPC.coreTree, sessionId) as Promise<WorkspaceSessionTree>,
+    navigate: (sessionId: string, entryId: string) =>
+      ipcRenderer.invoke(IPC.coreNavigate, sessionId, entryId) as Promise<void>,
+    subagentMessages: (sessionId: string, subagentId: string, sessionFile?: string) =>
+      ipcRenderer.invoke(
+        IPC.coreSubagentMessages,
+        sessionId,
+        subagentId,
+        sessionFile
+      ) as Promise<SubagentMessagesResult>,
     queueRemove: (sessionId: string, queue: 'steering' | 'followUp', message: string) =>
       ipcRenderer.invoke(IPC.coreQueue, 'remove', sessionId, queue, message) as Promise<void>,
     queuePromote: (sessionId: string, message: string) =>

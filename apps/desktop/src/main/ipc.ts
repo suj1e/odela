@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron'
-import type { AppStatus, SessionSummary } from '../shared/ipc'
+import type { AppStatus, SessionSummary, SubagentMessagesResult } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
-import type { WorkspaceSnapshot, WorkspaceUiAnswer } from '../shared/protocol'
+import type { WorkspaceSessionTree, WorkspaceSnapshot, WorkspaceUiAnswer } from '../shared/protocol'
 import type { PromptImage } from '../shared/protocol'
 import type { ModelPickerResult } from '../shared/chat'
 import type { CoreService } from './core/service'
@@ -49,6 +49,22 @@ export function registerCoreIpc(
   )
   ipcMain.handle(IPC.coreSetModel, (_event, sessionId: string, model: string): Promise<void> =>
     service().setModel(sessionId, model)
+  )
+  ipcMain.handle(IPC.coreTree, (_event, sessionId: string): Promise<WorkspaceSessionTree> =>
+    service().tree(sessionId)
+  )
+  ipcMain.handle(IPC.coreNavigate, (_event, sessionId: string, entryId: string): Promise<void> =>
+    service().navigate(sessionId, entryId)
+  )
+  ipcMain.handle(
+    IPC.coreSubagentMessages,
+    (
+      _event,
+      sessionId: string,
+      subagentId: string,
+      sessionFile?: string
+    ): Promise<SubagentMessagesResult> =>
+      service().subagentMessages(sessionId, subagentId, sessionFile)
   )
   ipcMain.handle(
     IPC.coreSetThinking,

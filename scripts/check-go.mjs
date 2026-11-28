@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 const root = process.cwd();
-const skipDirs = new Set([".git", ".prototypes", "node_modules", "dist", "build", "vendor"]);
+const skipDirs = new Set([".git", "node_modules", "dist", "build", "vendor"]);
 const expected = new Map([
   ["apps/core", "github.com/suj1e/odela/apps/core"],
   ["apps/cli", "github.com/suj1e/odela/apps/cli"],

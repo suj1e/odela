@@ -416,7 +416,7 @@ const TEXT_EXTENSIONS = new Set([
 ]);
 const SKIP_DIRS = new Set([
   ".git", "build", "dist", "dist-electron", "out", "node_modules", ".dev",
-  ".prototypes", "vendor", "coverage", "playwright-report",
+  "vendor", "coverage", "playwright-report",
 ]);
 
 async function scanForbiddenReleaseURLs() {

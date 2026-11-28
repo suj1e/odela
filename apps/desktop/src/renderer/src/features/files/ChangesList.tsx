@@ -10,7 +10,7 @@ interface ChangesListProps {
 
 export function ChangesList({ files, selected, onSelect }: ChangesListProps): React.JSX.Element {
   return (
-    <div className="w-64 shrink-0 overflow-y-auto border-r border-border p-1">
+    <div className="w-52 shrink-0 overflow-y-auto border-r border-border p-1">
       {files.map((file) => {
         const badge = gitBadge(file.kind)
         const name = file.path.slice(file.path.lastIndexOf('/') + 1)

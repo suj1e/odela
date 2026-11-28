@@ -76,6 +76,7 @@
 
 ## 5. UI（桌面）
 
+- 组件来源与不可修改边界以 [`design/component-policy.md`](design/component-policy.md) 为准：AI Elements patterns 以 composition 落在 `features/`，`components/ui/**` 受保护，`just check-components` 校验 hash；禁止手改受保护组件。
 - desktop 按 shell + 内置 panes 组织：shell 管布局/命令/状态/生命周期；chat、browser、files、terminal 是内置 pane，shell 不写具体 pane 业务。
 - pane 之间不互相 import，不直接改别的 pane 状态；通过 shell 的命令总线和 capability 交互。
 - 主题、布局、快捷键、pane 顺序/可见性是普通应用设置。
@@ -131,6 +132,6 @@ UI 滚动必须有 wheel/trackpad 回归测试：离开底部不反弹，流式�
 
 ## 8. 执行
 
-- `just check` 跑 `check-docs`、`check-layout`、`check-doc-state`、契约 drift、Go vet/test、desktop typecheck/test 与退役名称扫描。
+- `just check` 跑 `check-docs`、`check-layout`、`check-components`、`check-doc-state`、契约 drift、Go vet/test、desktop typecheck/test 与退役名称扫描。
 - `check-layout` 机检文件行数上限、垃圾场目录、`package main` 位置；其余靠评审。
 - 规范不是建议：评审按第 7 节打回。例外必须在 PR 写理由和后续拆分 issue，不能长期豁免。

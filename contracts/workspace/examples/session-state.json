@@ -11,5 +11,9 @@
     "followUp": [],
     "liveSteered": 0
   },
-  "todoPhases": ["inspect", "implement"]
+  "todoPhases": ["inspect", "implement"],
+  "suggestions": [
+    { "text": "Run the focused tests", "label": "Test" },
+    { "text": "Review the remaining diff", "label": "Review" }
+  ]
 }

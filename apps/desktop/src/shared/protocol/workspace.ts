@@ -712,6 +712,10 @@ export interface components {
             text?: string;
             /** @description Tool call reference for tool parts. */
             toolCallId?: string;
+            /** @description Tool name for a tool part, when the harness supplies it. */
+            toolName?: string;
+            /** @description Serialized tool arguments for a tool part, when available. */
+            toolArgs?: string;
             /** @description Thinking content that should also be shown as answer text. */
             narration?: boolean;
         };
@@ -742,6 +746,13 @@ export interface components {
             role: "user" | "assistant" | "tool" | "system";
             parts: components["schemas"]["message-part"][];
             usage?: components["schemas"]["usage"];
+            /** @description Sources the message cites. */
+            sources?: {
+                /** Format: uri */
+                url: string;
+                title?: string;
+                snippet?: string;
+            }[];
             /** Format: date-time */
             createdAt: string;
         };
@@ -771,6 +782,18 @@ export interface components {
                 [key: string]: unknown;
             };
             error?: components["schemas"]["error"];
+            /** @description Stack trace or diagnostic trace reported with a failed tool. */
+            stack?: string;
+            /** @description Structured test results reported by a test tool. */
+            testResults?: {
+                name: string;
+                /** @description Optional test suite/file name. */
+                suite?: string;
+                /** @enum {string} */
+                status: "passed" | "failed" | "skipped";
+                durationMs?: number;
+                message?: string;
+            }[];
             /** Format: date-time */
             startedAt: string;
             /** Format: date-time */
@@ -874,6 +897,11 @@ export interface components {
                 [key: string]: unknown;
             };
             todoPhases?: string[];
+            /** @description Suggested next prompts supplied by the harness or host. */
+            suggestions?: {
+                text: string;
+                label?: string;
+            }[];
         };
         /**
          * HarnessCapabilities
@@ -931,6 +959,8 @@ export interface components {
             description?: string;
             sessionFile?: string;
             parentToolCallId?: string;
+            /** @description Workspace tool id of the tool call that launched this subagent. */
+            parentToolId?: string;
             detached?: boolean;
             currentTool?: string;
             currentToolIntent?: string;
