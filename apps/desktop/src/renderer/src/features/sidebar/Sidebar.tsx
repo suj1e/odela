@@ -80,7 +80,7 @@ export function Sidebar({
   onSelectSession: (session: SessionSummary) => void
   onSettings: () => void
 }): React.JSX.Element {
-  const [tab, setTab] = useState<SidebarTab>('projects')
+  const [tab, setTab] = useState<SidebarTab>('agents')
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
