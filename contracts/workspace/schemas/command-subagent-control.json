@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-subagent-control.json",
+  "title": "CommandSubagentControl",
+  "description": "Cancel or steer a running harness subagent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "subagentId", "op"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "type": { "type": "string", "enum": ["subagent.control"], "x-enum-varnames": ["CommandTypeSubagentControl"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "subagentId": { "type": "string", "minLength": 1 },
+    "op": { "type": "string", "enum": ["cancel", "steer"] },
+    "message": { "type": "string" }
+  }
+}

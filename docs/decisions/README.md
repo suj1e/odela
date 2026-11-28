@@ -14,3 +14,4 @@
 | 0006 | core 独立 daemon 与本地 IPC | 已采纳 |
 | 0007 | OMP RPC v2 协商接入 | 已采纳 |
 | 0008 | 桌面端采用 Electron | 已采纳 |
+| 0009 | Host tools 与 host URI | 已采纳 |

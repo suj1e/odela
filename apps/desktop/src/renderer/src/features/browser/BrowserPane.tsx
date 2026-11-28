@@ -7,9 +7,7 @@ import {
   Plus,
   RotateCw,
   Search,
-  X,
-  ZoomIn,
-  ZoomOut
+  X
 } from 'lucide-react'
 import { normalizeInputUrl } from '@shared/browser'
 import type {
@@ -19,18 +17,9 @@ import type {
   BrowserTab
 } from '@shared/browser'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
+import { InputGroup, InputGroupInput } from '@/components/ui/input-group'
 import { DownloadsPopover, FindBar, HistoryPopover } from './BrowserOverlays'
+import { BrowserZoomMenu } from './BrowserZoomMenu'
 
 const ZOOM_PRESETS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as const
 
@@ -321,7 +310,7 @@ export function BrowserPane({
           disabled={!activeTab?.canGoBack}
           onClick={() => activeTab && void window.odela.browser.back(activeTab.id)}
         >
-          <ArrowLeft className="size-3.5" />
+          <ArrowLeft />
         </Button>
         <Button
           variant="ghost"
@@ -330,7 +319,7 @@ export function BrowserPane({
           disabled={!activeTab?.canGoForward}
           onClick={() => activeTab && void window.odela.browser.forward(activeTab.id)}
         >
-          <ArrowRight className="size-3.5" />
+          <ArrowRight />
         </Button>
         <Button
           variant="ghost"
@@ -339,26 +328,28 @@ export function BrowserPane({
           disabled={!activeTab}
           onClick={() => activeTab && void window.odela.browser.reload(activeTab.id)}
         >
-          <RotateCw className="size-3.5" />
+          <RotateCw />
         </Button>
-        <Input
-          value={address}
-          onChange={(event) => setAddress(event.target.value)}
-          onFocus={() => {
-            addressFocused.current = true
-          }}
-          onBlur={() => {
-            addressFocused.current = false
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') navigate()
-          }}
-          placeholder="https://"
-          className="h-7 flex-1 rounded-md px-2 text-xs"
-          aria-label="地址"
-        />
+        <InputGroup className="h-7 flex-1">
+          <InputGroupInput
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+            onFocus={() => {
+              addressFocused.current = true
+            }}
+            onBlur={() => {
+              addressFocused.current = false
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') navigate()
+            }}
+            placeholder="https://"
+            className="h-7 rounded-md px-2 text-xs"
+            aria-label="地址"
+          />
+        </InputGroup>
         <Button variant="ghost" size="icon-sm" aria-label="新标签" onClick={newTab}>
-          <Plus className="size-3.5" />
+          <Plus />
         </Button>
       </div>
 
@@ -371,22 +362,26 @@ export function BrowserPane({
               data-active={tab.id === activeId}
             >
               <Globe2 className="size-3 shrink-0" />
-              <button
+              <Button
                 type="button"
-                className="min-w-0 flex-1 truncate text-left"
+                variant="ghost"
+                size="xs"
+                className="h-5 min-w-0 flex-1 justify-start truncate rounded-sm px-0 text-left text-xs font-normal hover:bg-transparent"
                 title={tab.title || tab.url}
                 onClick={() => void window.odela.browser.select(tab.id).then(setTabs).catch(reportError)}
               >
                 {tab.title || tab.url || 'New tab'}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="opacity-0 group-hover:opacity-100"
+                variant="ghost"
+                size="icon-xs"
+                className="size-5 rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 aria-label="关闭标签"
                 onClick={() => closeTab(tab.id)}
               >
-                <X className="size-3" />
-              </button>
+                <X />
+              </Button>
             </div>
           ))}
         </div>
@@ -408,7 +403,7 @@ export function BrowserPane({
             title="页面内查找 (⌘F)"
             onClick={() => (findOpen ? closeFind() : setFindOpen(true))}
           >
-            <Search className="size-3" />
+            <Search />
           </Button>
 
           <HistoryPopover
@@ -427,44 +422,14 @@ export function BrowserPane({
             onOpen={openDownload}
           />
 
-          <DropdownMenu open={zoomOpen} onOpenChange={setZoomOpen}>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="xs"
-                className="min-w-11 tabular-nums text-[11px]"
-                aria-label="缩放"
-                title="缩放"
-              >
-                {Math.round(zoom * 100)}%
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuItem disabled={!activeTab} onSelect={() => applyZoom(zoom * 1.1)}>
-                <ZoomIn className="size-3.5" />
-                放大
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={!activeTab} onSelect={() => applyZoom(zoom / 1.1)}>
-                <ZoomOut className="size-3.5" />
-                缩小
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={!activeTab} onSelect={() => applyZoom(1)}>
-                重置为 100%
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-[10px] text-muted-foreground">预设</DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={presetZoom === undefined ? '' : String(presetZoom)}
-                onValueChange={(value) => applyZoom(Number(value))}
-              >
-                {ZOOM_PRESETS.map((preset) => (
-                  <DropdownMenuRadioItem key={preset} value={String(preset)}>
-                    {Math.round(preset * 100)}%
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <BrowserZoomMenu
+            open={zoomOpen}
+            onOpenChange={setZoomOpen}
+            zoom={zoom}
+            presetZoom={presetZoom}
+            disabled={!activeTab}
+            onApply={applyZoom}
+          />
 
           <Button
             variant="ghost"
@@ -474,7 +439,7 @@ export function BrowserPane({
             disabled={!activeTab}
             onClick={capture}
           >
-            <Camera className="size-3" />
+            <Camera />
           </Button>
         </div>
       </div>

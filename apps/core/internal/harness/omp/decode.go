@@ -3,7 +3,6 @@ package omp
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -45,6 +44,41 @@ func (p *Process) handleFrame(frame *wireFrame) {
 		p.handleToolEnd(frame)
 	case "extension_ui_request":
 		p.handleUIRequest(frame)
+	case "host_uri_request":
+		p.handleHostURIRequest(frame)
+	case "host_uri_cancel":
+		p.handleHostURICancel(frame)
+	case "host_tool_call":
+		p.handleHostToolRequest(frame)
+	case "host_tool_cancel":
+		p.handleHostToolCancel(frame)
+	case "extension_error":
+		p.handleExtensionError(frame)
+	case "notice":
+		p.handleNotice(frame)
+	case "auto_compaction_start":
+		p.handleAutoCompactionStart(frame)
+	case "auto_compaction_end":
+		p.handleAutoCompactionEnd(frame)
+	case "auto_retry_start":
+		p.handleAutoRetryStart(frame)
+	case "auto_retry_end":
+		p.handleAutoRetryEnd(frame)
+	case "retry_fallback_applied":
+		p.handleRetryFallbackApplied(frame)
+	case "retry_fallback_succeeded":
+		p.handleRetryFallbackSucceeded(frame)
+	case "model_changed":
+		p.handleModelChanged()
+	case "thinking_level_changed":
+		p.handleThinkingLevelChanged(frame)
+	case "ttsr_triggered":
+		// Documented gap: rule injection has no workspace event or state.
+		// The frame is consumed so it never leaks upward as raw JSON.
+	case "todo_reminder":
+		// Documented gap: reminders have no workspace event or state.
+	case "todo_auto_clear":
+		p.handleTodoAutoClear()
 	case "prompt_result":
 		p.handlePromptResult(frame)
 	case "btw_record":
@@ -108,6 +142,9 @@ func (p *Process) handleResponse(frame *wireFrame) {
 		// v1; it is not a user-visible failure.
 		return
 	}
+	if p.finishQueryResponse(frame) {
+		return
+	}
 	if p.finishTreeResponse(frame) {
 		return
 	}
@@ -131,12 +168,28 @@ func (p *Process) handleResponse(frame *wireFrame) {
 		p.finishSubagentMessages(frame)
 		return
 	}
+	if frame.Command == "get_subagents" {
+		p.finishSubagents(frame)
+		return
+	}
+	if p.finishSubagentControl(frame) {
+		return
+	}
+	if p.finishBashResponse(frame) {
+		return
+	}
+	if p.finishAbortBashResponse(frame) {
+		return
+	}
 	if frame.Command == "get_model_picker" {
 		p.finishModelPicker(frame)
 		return
 	}
 	if frame.Command == "get_available_commands" {
 		p.emitCommands(frame.Data)
+		return
+	}
+	if p.finishSetTodosResponse(frame) {
 		return
 	}
 	if frame.Command == "remove_queued_message" {
@@ -159,6 +212,12 @@ func (p *Process) handleResponse(frame *wireFrame) {
 		p.handlePromptAck(frame)
 		return
 	}
+	if frame.Command == "abort_retry" && !frame.Success {
+		// A rejected abort_retry must not suppress the next real failure.
+		p.mu.Lock()
+		p.retryAbortRequested = false
+		p.mu.Unlock()
+	}
 	if !frame.Success {
 		message := "OMP command failed"
 		if len(frame.Error) > 0 {
@@ -167,25 +226,7 @@ func (p *Process) handleResponse(frame *wireFrame) {
 		p.emitError(protocol.ErrorCodeInternal, message, false)
 		return
 	}
-	if frame.Command != "get_state" || len(frame.Data) == 0 {
-		return
-	}
-	var state getStateData
-	if err := json.Unmarshal(frame.Data, &state); err != nil {
-		return
-	}
-	p.mu.Lock()
-	p.state = state.toWorkspace()
-	if state.Model != nil && state.Model.Provider != "" {
-		p.modelProvider = state.Model.Provider
-	}
-	if state.SessionFile != "" {
-		p.nativeFile = state.SessionFile
-	}
-	if state.ConfiguredThinkingLevel != "" {
-		p.configuredThinking = state.ConfiguredThinkingLevel
-	}
-	p.mu.Unlock()
+	p.finishGetStateResponse(frame)
 }
 
 // handlePromptAck settles prompts OMP answered locally. Only an explicit
@@ -419,51 +460,6 @@ func (p *Process) handleConfigUpdate(frame *wireFrame) {
 		ThinkingLevel:   thinking,
 		Type:            protocol.EventTypeSessionUpdated,
 	})
-}
-
-// modelRef normalizes OMP's split provider/id pair into the workspace's single
-// model string. Provider names never contain a slash; model ids may.
-func modelRef(provider, id string) string {
-	if id == "" {
-		return ""
-	}
-	if provider == "" || strings.HasPrefix(id, provider+"/") {
-		return id
-	}
-	return provider + "/" + id
-}
-
-func (d getStateData) toWorkspace() *protocol.SessionState {
-	state := &protocol.SessionState{}
-	if d.Model != nil {
-		if model := modelRef(d.Model.Provider, d.Model.Id); model != "" {
-			state.Model = &model
-		}
-	}
-	if d.ThinkingLevel != "" {
-		level := d.ThinkingLevel
-		state.ThinkingLevel = &level
-	}
-	if d.QueuedMessages != nil {
-		queued := d.QueuedMessages
-		state.QueuedMessages = &queued
-	}
-	if d.TodoPhases != nil {
-		phases := append([]string(nil), d.TodoPhases...)
-		state.TodoPhases = &phases
-	}
-	if d.ContextUsage != nil {
-		state.ContextUsage = &struct {
-			ContextWindow int     `json:"contextWindow"`
-			Percent       float32 `json:"percent"`
-			Tokens        int     `json:"tokens"`
-		}{
-			ContextWindow: d.ContextUsage.ContextWindow,
-			Percent:       d.ContextUsage.Percent,
-			Tokens:        d.ContextUsage.Tokens,
-		}
-	}
-	return state
 }
 
 func (p *Process) emitError(code protocol.ErrorCode, message string, retryable bool) {

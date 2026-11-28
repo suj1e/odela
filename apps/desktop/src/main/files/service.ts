@@ -39,6 +39,10 @@ export class FilesService {
     this.#roots = new Set(roots.filter(Boolean).map((root) => resolve(root)))
   }
 
+  ensureRoot(root: string): void {
+    if (root) this.#roots.add(resolve(root))
+  }
+
   async list(root: string, path: string): Promise<FileEntry[]> {
     const base = await this.#allowedRoot(root)
     const target = await this.#safePath(base, path)

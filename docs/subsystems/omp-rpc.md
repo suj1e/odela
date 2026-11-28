@@ -9,7 +9,7 @@
 | ○ | 未接 |
 | — | harness 没有 |
 
-官方基线：OMP `19.1.1`。当前 adapter fixture：`19.0.1`。官方来源：[OMP RPC](https://omp.sh/docs/rpc)。
+官方基线：本机 OMP `19.2.1`；仓库 fixture 仍为 `19.0.1`，19.2.1 生命周期另有真实 smoke 覆盖。官方来源：[OMP RPC](https://omp.sh/docs/rpc)。
 
 V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧重组，不支持或协商失败继续使用 v1。设计见 [ADR-0007](../decisions/0007-omp-rpc-v2.md)。
 
@@ -79,26 +79,26 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | `steer` 运行中注入 | ✅ Composer 队列模式 | Composer |
 | `follow_up` 运行后排队 | ✅ Composer 队列模式 | Composer |
 | `abort` 停止 | ✅ Stop 按钮、双击 Esc | Composer Stop |
-| `abort_and_prompt` 停止并替换 | ○ 未接 | — |
+| `abort_and_prompt` 停止并替换 | ✅ workspace `prompt.replace` → core → OMP；无独立按钮 | Composer API |
 | `new_session` 新会话 | ○ 未接，新会话由 core/Spaces 负责 | — |
-| `set_ask_dialog` ask 桥 | ✅ 启动握手 | —（启动） |
+| `set_ask_dialog` ask 桥 | ✅ 启动时开启；questions/answers 全量渲染 | 聊天末尾 QuestionCard |
 | `get_available_commands` 命令目录 | ✅ Composer slash 菜单 | Composer / slash |
-| `set_todos` 写回 OMP todo | ○ 未接，桌面 todo 是本地卡片 | Session tools → Todo（仅本地） |
+| `set_todos` 写回 OMP todo | ✅ workspace `session.todos` → core → OMP；UI 仍为本地卡片 | 高级 API |
 
 ### 3.2 状态和会话
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | `get_state` 状态 | ✅ 只取模型、thinking、queue、todo、context | Composer |
-| `get_session_stats` 统计 | ○ 未接 | — |
-| `export_html` 导出 | ○ 未接 | — |
-| `handoff` 交接 | ○ 未接 | — |
-| `switch_session` 切会话 | ○ 未接，恢复走 core resume | — |
-| `set_session_name` 改标题 | ✅ adapter 已接；桌面没有独立重命名入口 | Header / Sidebar（无入口） |
-| `get_messages` 全量消息 | ○ 未接，transcript 从事件/native file 重建 | — |
-| `get_messages_page` 分页消息 | ○ 未接 | — |
-| `get_last_assistant_text` 最后回复 | ○ 未接 | — |
-| `get_branch_messages` 分支消息 | ○ 未接 | Session tree（未接） |
+| `get_session_stats` 统计 | ✅ 会话信息 | Header → 会话信息 |
+| `export_html` 导出 | ✅ 会话信息 | Header → 会话信息 → 导出 |
+| `handoff` 交接 | ✅ 会话信息 | Header → 会话信息 → 交接 |
+| `switch_session` 切会话 | ✅ 会话信息；恢复仍走 core resume | Header → 会话信息 → 切换 |
+| `set_session_name` 改标题 | ✅ Header 会话菜单 | Header → 会话操作 |
+| `get_messages` 全量消息 | ✅ `session.query`（原样消息） | 高级会话信息 |
+| `get_messages_page` 分页消息 | ✅ `session.query` | 高级会话信息 |
+| `get_last_assistant_text` 最后回复 | ✅ `session.query` | 高级会话信息 |
+| `get_branch_messages` 分支消息 | ✅ `session.query` | 高级会话信息 |
 
 ### 3.3 模型和推理
 
@@ -107,10 +107,10 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | `set_model` 切模型 | ✅ 模型 chip/popover | Composer → Model |
 | `get_model_picker` 模型目录 | ✅ OMP adapter 扩展，桌面模型列表 | Composer → Model |
 | `get_available_models` 官方模型列表 | ○ 未作为桌面入口 | — |
-| `cycle_model` 循环模型 | ○ 未接 | — |
+| `cycle_model` 循环模型 | ✅ 运行控制 | 会话操作 → 运行控制 |
 | `set_thinking_level` 切推理 | ✅ reasoning chip | Composer → Reasoning |
-| `cycle_thinking_level` 循环推理 | ○ 未接 | — |
-| `set_fast_mode` fast mode | ○ 未接 | — |
+| `cycle_thinking_level` 循环推理 | ✅ 运行控制 | 会话操作 → 运行控制 |
+| `set_fast_mode` fast mode | ✅ 运行控制 | 会话操作 → 运行控制 |
 
 ### 3.4 队列、压缩、重试
 
@@ -118,20 +118,20 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 |---|---|---|
 | `remove_queued_message` 删队列消息 | ✅ QueueBar | Queue strip |
 | `promote_queued_message` 提升 follow-up | ✅ QueueBar | Queue strip |
-| `set_steering_mode` steering 策略 | ○ 未接 | — |
-| `set_follow_up_mode` follow-up 策略 | ○ 未接 | — |
-| `set_interrupt_mode` interrupt 策略 | ○ 未接 | — |
-| `compact` 压缩 | ✅ HeaderActions 手动压缩 | Header → Compact |
-| `set_auto_compaction` 自动压缩 | ○ 未接 | — |
-| `set_auto_retry` 自动重试 | ○ 未接 | — |
-| `abort_retry` 停止重试 | ○ 未接 | — |
+| `set_steering_mode` steering 策略 | ✅ 运行控制 | 会话操作 → 运行控制 |
+| `set_follow_up_mode` follow-up 策略 | ✅ 运行控制 | 会话操作 → 运行控制 |
+| `set_interrupt_mode` interrupt 策略 | ✅ 运行控制 | 会话操作 → 运行控制 |
+| `compact` 压缩 | ✅ Header 会话菜单 | Header → 会话操作 |
+| `set_auto_compaction` 自动压缩 | ✅ 运行控制 | 会话操作 → 运行控制 |
+| `set_auto_retry` 自动重试 | ✅ 运行控制 | 会话操作 → 运行控制 |
+| `abort_retry` 停止重试 | ✅ 运行控制 | 会话操作 → 运行控制 |
 
 ### 3.5 Shell
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `bash` RPC shell | ○ 未接 | Terminal pane（独立） |
-| `abort_bash` 停止 shell | ○ 未接 | Terminal pane（独立） |
+| `bash` RPC shell | ✅ 会话信息 → Shell；OMP 上下文内执行 | 会话信息 → Shell |
+| `abort_bash` 停止 shell | ✅ 会话信息 → Shell → 停止 | 会话信息 → Shell |
 
 ### 3.6 会话树
 
@@ -149,28 +149,29 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | `set_subagent_subscription` 订阅 | ✅ Subagents pane / SubagentCard | Subagents pane / SubagentCard |
-| `get_subagents` 当前快照 | ○ 未接，靠事件累积 | Subagents pane（未接） |
+| `get_subagents` 当前快照 | ✅ `session.query` 刷新 | Subagents pane |
 | `get_subagent_messages` 子 transcript | ✅ desktop IPC → SubagentCard | SubagentCard |
-| `goal` goal 操作（扩展） | ✅ Goal 卡 | Header → Goal |
-| `btw_ask` / `btw_cancel` / `get_btw_history`（扩展） | ✅ Recap/BTW 卡 | Header → Recap |
-| `get_login_providers` / `login`（扩展） | ✅ Settings → Accounts | Settings → Accounts |
-| `get_logout_accounts` / `logout`（扩展） | ✅ Settings → Accounts | Settings → Accounts |
-| `predict_word` 下一词预测（扩展） | ✅ Composer ghost text | Composer |
+| `cancel_subagent` / `steer_subagent` 子代理控制 | ✅ Subagents pane → 取消 / 指导 | Subagents pane |
+| `goal` goal 操作（扩展） | ✅ GoalPane | 右侧 Goal tab |
+| `btw_ask` / `btw_cancel` / `get_btw_history`（扩展） | ✅ RecapPane | 右侧 Recap tab |
+| `get_login_providers` / `login`（扩展） | ✅ Settings → 账号 | Settings → 账号 |
+| `get_logout_accounts` / `logout`（扩展） | ✅ Settings → 账号 | Settings → 账号 |
+| `predict_word` 下一词预测（扩展） | ✅ Composer Tab 接受预测 | Composer |
 
 ### 3.8 Host 和扩展 UI
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `set_host_tools` host tools | ○ 未接 | — |
-| `set_host_uri_schemes` host URI | ○ 未接 | — |
-| `select` 选择 | ✅ 原生选项卡 | Request card |
+| `set_host_tools` host tools | ✅ desktop host executor；7 个只读/写/浏览器/剪贴板工具 | 工具卡 |
+| `set_host_uri_schemes` host URI | ✅ `workspace://` 读写会话根 | 工具卡 |
+| `select` 选择 | ✅ 普通 question，选项由 Request card 展示 | Request card |
 | `confirm` 确认/审批 | ✅ 原生审批卡 | Request card |
 | `input` 输入 | ✅ 原生输入 | Request card |
 | `editor` 编辑器 | ✅ 原生多行编辑 | Request card |
 | `cancel` 取消请求 | ✅ 关闭 pending 卡 | Request card |
 | `open_url` 打开链接 | ✅ 打开/复制 | Request card |
-| `ask` 提问 | ◐ 仅 19.0 兼容；19.1 官方无此方法 | Request card（19.0） |
-| `form` HTML 表单 | ◐ 仅 19.0 兼容；19.1 官方无此方法 | Request card（19.0） |
+| `ask` 提问 | ✅ questions/answers 全量接；内置 ask 工具仍走 form | 聊天末尾 QuestionCard |
+| `form` HTML 表单 | ✅ parser + 受控字段 + 校验 | Request card |
 | `notify` 通知 | ○ 忽略 | — |
 | `setStatus` 状态栏 | ○ 忽略 | — |
 | `setWidget` widget | ○ 忽略 | — |
@@ -203,7 +204,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | `tool_execution_start` / `tool_execution_update` / `tool_execution_end` | ✅ 工具卡 | Transcript / tool card |
 | `extension_ui_request` | ✅ 审批/输入/表单卡 | Request card |
 | `available_commands_update` | ✅ slash 菜单 | Composer / slash |
-| `command_output` | ✅ 命令输出卡 | Transcript |
+| `command_output` | ✅ 命令输出卡 | Transcript / CommandOutputs |
 | `session_info_update` | ✅ 标题 | Header / Sidebar |
 | `config_update` | ✅ 模型/thinking | Composer |
 | `queue_update` | ✅ queue chips | Queue strip |
@@ -215,15 +216,15 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 
 | 事件 | odela | UI 组件 |
 |---|---|---|
-| `auto_compaction_start` / `auto_compaction_end` | ○ 未接 | — |
-| `auto_retry_start` / `auto_retry_end` | ○ 未接 | — |
-| `retry_fallback_applied` / `retry_fallback_succeeded` | ○ 未接 | — |
-| `model_changed` / `thinking_level_changed` | ○ 未接，只用 config_update | — |
-| `ttsr_triggered` / `todo_reminder` / `todo_auto_clear` | ○ 未接 | — |
-| `irc_message` / `notice` | ○ 未接 | — |
-| `extension_error` | ○ 未接 | — |
-| `host_tool_call` / `host_tool_cancel` | ○ 未接 | — |
-| `host_uri_request` / `host_uri_cancel` | ○ 未接 | — |
+| `auto_compaction_start` / `auto_compaction_end` | ◐ state.isCompacting + 刷新；失败报错，成功静默 | 会话状态 |
+| `auto_retry_start` / `auto_retry_end` | ◐ 重试中可重试错误；耗尽才失败 | Running line / 错误条 |
+| `retry_fallback_applied` / `retry_fallback_succeeded` | ◐ applied 进 command.output；succeeded 刷新模型 | 聊天 / 会话状态 |
+| `model_changed` / `thinking_level_changed` | ✅ get_state 后发 session.updated | Composer |
+| `ttsr_triggered` / `todo_reminder` / `todo_auto_clear` | ◐ todo_auto_clear 清 state；其余无事件契约 | — |
+| `irc_message` / `notice` | ◐ notice：error → error，info/warning → command.output | 聊天 / 错误条 |
+| `extension_error` | ✅ 映射为可读 error | 错误条 |
+| `host_tool_call` / `host_tool_cancel` | ✅ workspace event → desktop executor | 工具卡 |
+| `host_uri_request` / `host_uri_cancel` | ✅ workspace event → desktop executor | 工具卡 |
 
 ### 4.4 Host / UI 回包（不是 stdout 事件）
 
@@ -244,7 +245,6 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | 队列 chip 编辑 | 能看到但不能删/提升 |
 | 自动重试/压缩 | 没有开关，只看到错误/状态 |
 | OMP shell | 终端 pane 与 OMP 上下文分离 |
-| 会话统计/导出/切换/handoff | 只能用 core 的恢复和 Spaces |
 | 长输出 | 可能撞 v1 1MB 帧限制 |
 | 19.1 生命周期 | 运行行可能结不干净 |
 | Host tools | OMP 不能调用 odela 的 browser/files/terminal |
@@ -256,7 +256,6 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | 1 | OMP 19.1.1 生命周期 + fixture |
 | 2 | 队列编辑 UI |
 | 3 | Host tools / host URI |
-| 4 | 会话统计、导出、切换、handoff |
 | 5 | 自动重试/压缩、cycle、fast mode |
 
 ## 7. 代码落点

@@ -3,6 +3,8 @@ import { ChevronRight, FileText, Folder, Loader2 } from 'lucide-react'
 import { cn } from 'cn'
 import type { FileEntry, GitFileStatus } from '@shared/files'
 import { Button } from '@/components/ui/button'
+import { Empty, EmptyTitle } from '@/components/ui/empty'
+import { Skeleton } from '@/components/ui/skeleton'
 import { gitBadge } from './git-display'
 import {
   Collapsible,
@@ -88,7 +90,7 @@ function TreeNode({
         )}
         onClick={() => onOpen(entry.path)}
       >
-        <FileText className="size-3.5 shrink-0" />
+        <FileText data-icon="inline-start" />
         <span className="min-w-0 flex-1 truncate">{entry.name}</span>
         {badge ? (
           <span
@@ -121,10 +123,13 @@ function TreeNode({
             activeDirectory && 'text-foreground'
           )}
         >
-          <ChevronRight className="size-3 shrink-0 transition-transform group-data-[state=open]/folder:rotate-90" />
-          <Folder className="size-3.5 shrink-0" />
+          <ChevronRight
+            data-icon="inline-start"
+            className="transition-transform group-data-[state=open]/folder:rotate-90"
+          />
+          <Folder />
           <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-          {loading ? <Loader2 className="size-3 shrink-0 animate-spin" /> : null}
+          {loading ? <Loader2 className="animate-spin" /> : null}
           {badge ? (
             <span
               className={cn('w-3 shrink-0 text-center font-mono text-[10px] font-semibold', badge.tone)}
@@ -195,12 +200,15 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
         <TreeNode key={entry.path} {...props} entry={entry} />
       ))}
       {entries && entries.length === 0 && !loading ? (
-        <p className="px-2 py-2 text-xs text-muted-foreground">空目录</p>
+        <Empty className="gap-1 border-0 p-3 md:p-3">
+          <EmptyTitle className="text-xs font-normal text-muted-foreground">空目录</EmptyTitle>
+        </Empty>
       ) : null}
       {loading && !entries ? (
-        <div className="flex items-center gap-2 px-2 py-2 text-xs text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin" />
-          读取文件…
+        <div className="flex flex-col gap-2 px-2 py-2">
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-4/5" />
+          <Skeleton className="h-3 w-2/3" />
         </div>
       ) : null}
     </div>

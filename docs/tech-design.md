@@ -62,7 +62,7 @@ mobile  ── relay 隧道 ─────────────────�
 - browser pane 的下载、证书、权限请求与外部页面权限策略。
 - remote machines 的传输方式（直连、隧道或复用 relay）。
 - 移动端与 core 的配对协议、鉴权与端到端加密；mobile 技术栈。
-- host tools 的资源所有权：哪些工具由 core 执行，哪些必须回到 desktop。
+- host tools 的资源所有权：desktop 执行，core 转发；见 ADR-0009。
 - 更新的签名清单与 feed；托盘控制面、开机自启与崩溃自动重启。
 
 未定项先写 ADR，定了再更新这里。

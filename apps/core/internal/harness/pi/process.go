@@ -20,7 +20,9 @@ import (
 )
 
 const (
-	defaultMaxFrame = ndjson.DefaultMaxFrameSize
+	// Pi does not publish a frame cap; image prompts and agent_end can exceed
+	// the generic 1 MiB JSONL limit. Keep a bounded but practical ceiling.
+	defaultMaxFrame = 64 << 20
 	eventBuffer     = 256
 )
 
@@ -71,6 +73,8 @@ type Process struct {
 	transcript      []protocol.Message
 	toolIDs         map[string]protocol.Tool
 	pending         map[string]protocol.UiRequest
+	queryPending    map[string]chan queryResult
+	querySeq        int
 	// subagentStates dedupes async widget rows so repeated setWidget frames do
 	// not emit identical subagent.updated events.
 	subagentStates map[string]string
@@ -86,26 +90,45 @@ type Process struct {
 	// compactSeq makes those ids unique per process.
 	compactPending map[string]chan error
 	compactSeq     int
+	// actionPending correlates one-shot RPC helpers such as new_session and
+	// get_available_thinking_levels; actionSeq keeps their ids unique.
+	actionPending map[string]chan actionResult
+	actionSeq     int
+	// bashPending correlates shell runs by request id so concurrent bash
+	// commands never mix their output; bashSeq keeps ids unique.
+	bashPending map[string]*bashCall
+	bashSeq     int
+	// abortBashPending correlates abort_bash responses.
+	abortBashPending map[string]chan error
+	abortBashSeq     int
+	// retryAbortRequested suppresses the "Retry cancelled" failure Pi emits
+	// after an explicit abort_retry. retryActive scopes that suppression to the
+	// retry generation the request belongs to.
+	retryAbortRequested bool
+	retryActive         bool
 }
 
 func newProcess(sessionID string, in io.ReadCloser, out io.WriteCloser, cmd *exec.Cmd) *Process {
 	return &Process{
-		sessionID:      sessionID,
-		runID:          newRunID(),
-		in:             in,
-		out:            out,
-		reader:         ndjson.NewReader(in, defaultMaxFrame),
-		writer:         ndjson.NewWriter(out, defaultMaxFrame),
-		cmd:            cmd,
-		now:            time.Now,
-		events:         make(chan protocol.Event, eventBuffer),
-		done:           make(chan struct{}),
-		runDone:        make(chan struct{}),
-		messageIDs:     make(map[string]int),
-		toolIDs:        make(map[string]protocol.Tool),
-		pending:        make(map[string]protocol.UiRequest),
-		subagentStates: make(map[string]string),
-		pendingCmds:    make(map[string]pendingCommand),
+		sessionID:        sessionID,
+		runID:            newRunID(),
+		in:               in,
+		out:              out,
+		reader:           ndjson.NewReader(in, defaultMaxFrame),
+		writer:           ndjson.NewWriter(out, defaultMaxFrame),
+		cmd:              cmd,
+		now:              time.Now,
+		events:           make(chan protocol.Event, eventBuffer),
+		done:             make(chan struct{}),
+		runDone:          make(chan struct{}),
+		messageIDs:       make(map[string]int),
+		toolIDs:          make(map[string]protocol.Tool),
+		pending:          make(map[string]protocol.UiRequest),
+		subagentStates:   make(map[string]string),
+		pendingCmds:      make(map[string]pendingCommand),
+		actionPending:    make(map[string]chan actionResult),
+		bashPending:      make(map[string]*bashCall),
+		abortBashPending: make(map[string]chan error),
 	}
 }
 
@@ -181,6 +204,16 @@ func (d getStateData) toWorkspace(previous *protocol.SessionState) *protocol.Ses
 	if d.ThinkingLevel != "" {
 		level := d.ThinkingLevel
 		state.ThinkingLevel = &level
+	}
+	state.IsCompacting = boolPointer(d.IsCompacting)
+	state.AutoCompactionEnabled = boolPointer(d.AutoCompactionEnabled)
+	if d.SteeringMode != "" {
+		mode := d.SteeringMode
+		state.SteeringMode = &mode
+	}
+	if d.FollowUpMode != "" {
+		mode := d.FollowUpMode
+		state.FollowUpMode = &mode
 	}
 	if usage := d.ContextUsage.toWorkspace(); usage != nil {
 		state.ContextUsage = usage
@@ -266,6 +299,9 @@ func (p *Process) start() {
 func (p *Process) run() {
 	defer close(p.runDone)
 	defer p.closeEvents()
+	// Release shell callers even when the child exits without Close, since the
+	// frame loop is the only reader that could deliver their responses.
+	defer p.failPendingShell()
 	for {
 		raw, err := p.reader.ReadFrame(context.Background())
 		if err != nil {
@@ -354,3 +390,5 @@ func (p *Process) closeEvents() {
 		close(p.events)
 	}
 }
+
+func boolPointer(value bool) *bool { return &value }

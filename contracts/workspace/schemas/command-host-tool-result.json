@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-host-tool-result.json",
+  "title": "CommandHostToolResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "requestId", "content"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "type": { "type": "string", "enum": ["host.tool.result"], "x-enum-varnames": ["CommandTypeHostToolResult"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "requestId": { "type": "string", "minLength": 1 },
+    "content": { "type": "array", "items": { "$ref": "host-content.json" } },
+    "isError": { "type": "boolean" }
+  }
+}

@@ -1,5 +1,8 @@
+import { cjk } from '@streamdown/cjk'
+import { code } from '@streamdown/code'
+import { Streamdown } from 'streamdown'
 import type { WorkspaceMessage, WorkspaceSubagent, WorkspaceTool } from '@shared/protocol'
-import { Bubble, BubbleContent } from '@/components/ui/bubble'
+import { Bubble, BubbleContent, BubbleGroup } from '@/components/ui/bubble'
 import { InlineCitations } from './InlineCitation'
 import { MessageActions } from './MessageActions'
 import { TodoQueue, isTodoTool, todoPhasesFromTool } from './TodoQueue'
@@ -73,16 +76,24 @@ export function MessageBody({
           answering={answering}
         />
       ) : null}
-      {textParts.map((part, index) => (
-        <Bubble key={part.id} variant={user ? 'muted' : 'ghost'} align={user ? 'end' : 'start'}>
-          <BubbleContent className="whitespace-pre-wrap">
-            {part.text}
-            {!user && index === textParts.length - 1 && sources.length > 0 ? (
-              <InlineCitations sources={sources} />
-            ) : null}
-          </BubbleContent>
-        </Bubble>
-      ))}
+      {textParts.length > 0 ? (
+        <BubbleGroup>
+          {textParts.map((part, index) => (
+            <Bubble key={part.id} variant={user ? 'muted' : 'ghost'} align={user ? 'end' : 'start'}>
+              <BubbleContent className={user ? 'whitespace-pre-wrap' : undefined}>
+                {user ? (
+                  part.text
+                ) : (
+                  <Streamdown plugins={{ cjk, code }}>{part.text ?? ''}</Streamdown>
+                )}
+                {!user && index === textParts.length - 1 && sources.length > 0 ? (
+                  <InlineCitations sources={sources} />
+                ) : null}
+              </BubbleContent>
+            </Bubble>
+          ))}
+        </BubbleGroup>
+      ) : null}
       {!user && sources.length > 0 ? <SourcesBlock sources={sources} /> : null}
       <MessageActions text={messageText} user={user} {...(user && onEdit ? { onEdit } : {})} />
     </>

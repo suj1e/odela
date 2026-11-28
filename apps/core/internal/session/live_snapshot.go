@@ -48,33 +48,44 @@ func (s *liveSession) snapshotLocked() protocol.SessionSnapshot {
 
 func workspaceCapabilities(c harness.Capabilities) protocol.HarnessCapabilities {
 	return protocol.HarnessCapabilities{
-		Commands:       c.Commands,
-		CommandOutput:  c.CommandOutput,
-		Queue:          c.Queue,
-		Steer:          boolPointer(c.Steer),
-		FollowUp:       boolPointer(c.FollowUp),
-		QueueRemove:    boolPointer(c.QueueRemove),
-		QueuePromote:   boolPointer(c.QueuePromote),
-		QueueClear:     boolPointer(c.QueueClear),
-		SessionTree:    c.SessionTree,
-		Branch:         c.Branch,
-		Fork:           c.Fork,
-		Goals:          c.Goals,
-		Btw:            c.Btw,
-		Auth:           c.Auth,
-		ModelPicker:    c.ModelPicker,
-		WordPrediction: c.WordPrediction,
-		Subagents:      c.Subagents,
-		HostTools:      c.HostTools,
-		Resume:         c.Resume,
-		Compaction:     c.Compaction,
-		LiveVoice:      c.LiveVoice,
-		Dictation:      c.Dictation,
+		Commands:        c.Commands,
+		CommandOutput:   c.CommandOutput,
+		Queue:           c.Queue,
+		Steer:           boolPointer(c.Steer),
+		FollowUp:        boolPointer(c.FollowUp),
+		QueueRemove:     boolPointer(c.QueueRemove),
+		QueuePromote:    boolPointer(c.QueuePromote),
+		QueueClear:      boolPointer(c.QueueClear),
+		SessionTree:     c.SessionTree,
+		Branch:          c.Branch,
+		Fork:            c.Fork,
+		Goals:           c.Goals,
+		Btw:             c.Btw,
+		Auth:            c.Auth,
+		ModelPicker:     c.ModelPicker,
+		WordPrediction:  c.WordPrediction,
+		Subagents:       c.Subagents,
+		HostTools:       c.HostTools,
+		Resume:          c.Resume,
+		Compaction:      c.Compaction,
+		LiveVoice:       c.LiveVoice,
+		Dictation:       c.Dictation,
+		RuntimeControl:  boolPointer(c.RuntimeControl),
+		RuntimeControls: runtimeControls(c.RuntimeControls),
+		Shell:           boolPointer(c.Shell),
 	}
 }
 
 // subscribe replays events after fromSeq, then streams live events. The
 // returned cancel function must be called to release the subscription.
+
+func runtimeControls(ops []protocol.CommandSessionControlOp) *[]protocol.HarnessCapabilitiesRuntimeControls {
+	values := make([]protocol.HarnessCapabilitiesRuntimeControls, len(ops))
+	for i, op := range ops {
+		values[i] = protocol.HarnessCapabilitiesRuntimeControls(op)
+	}
+	return &values
+}
 
 func boolPointer(value bool) *bool {
 	return &value

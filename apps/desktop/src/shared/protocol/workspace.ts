@@ -38,12 +38,12 @@ export interface components {
          * Command
          * @description Discriminated workspace command union.
          */
-        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-approval"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-subagent-messages"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"];
+        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-approval"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-subagent-messages"] | components["schemas"]["command-subagent-control"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"] | components["schemas"]["command-session-control"] | components["schemas"]["command-session-query"] | components["schemas"]["command-session-shell"] | components["schemas"]["command-session-todos"] | components["schemas"]["command-host-tool-result"] | components["schemas"]["command-host-uri-result"];
         /**
          * Event
          * @description Discriminated workspace event union, ordered by `seq`.
          */
-        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-subagent-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-error"];
+        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-subagent-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
         /**
          * ProtocolVersion
          * @description Workspace protocol version carried by every command, response and event frame.
@@ -194,6 +194,8 @@ export interface components {
             sessionId: string;
             text: string;
             images?: components["schemas"]["prompt-image"][];
+            /** @description Abort the streaming turn and start this prompt as its replacement. */
+            replace?: boolean;
             /**
              * @description Queue this prompt against a streaming turn instead of starting a new turn.
              * @enum {string}
@@ -217,6 +219,15 @@ export interface components {
             turnId?: string;
         };
         /**
+         * UiAnswerItem
+         * @description Answer to one OMP ask question.
+         */
+        "ui-answer-item": {
+            id: string;
+            selectedOptions: string[];
+            customInput?: string;
+        };
+        /**
          * UiAnswer
          * @description Method-specific answer to a workspace UI request.
          */
@@ -225,9 +236,7 @@ export interface components {
         } | {
             confirmed: boolean;
         } | {
-            answers: {
-                [key: string]: string;
-            };
+            answers: components["schemas"]["ui-answer-item"][];
         } | {
             cancelled: boolean;
             timedOut?: boolean;
@@ -275,6 +284,24 @@ export interface components {
             subagentId: string;
             sessionFile?: string;
             fromByte?: number;
+        };
+        /**
+         * CommandSubagentControl
+         * @description Cancel or steer a running harness subagent.
+         */
+        "command-subagent-control": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "subagent.control";
+            protocolVersion: components["schemas"]["protocol-version"];
+            sessionId: string;
+            subagentId: string;
+            /** @enum {string} */
+            op: "cancel" | "steer";
+            message?: string;
         };
         /**
          * CommandModelSet
@@ -600,6 +627,125 @@ export interface components {
             customInstructions?: string;
         };
         /**
+         * CommandSessionControl
+         * @description Change runtime controls such as queue modes, automatic retry/compaction, fast mode, cache warming, or cycle model/thinking.
+         */
+        "command-session-control": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "session.control";
+            protocolVersion: components["schemas"]["protocol-version"];
+            sessionId: string;
+            /** @enum {string} */
+            op: "auto-compaction" | "auto-retry" | "abort-retry" | "fast-mode" | "slow-mode" | "steering-mode" | "follow-up-mode" | "interrupt-mode" | "cycle-model" | "cycle-thinking" | "cache-warming";
+            enabled?: boolean;
+            mode?: string;
+        };
+        /**
+         * CommandSessionQuery
+         * @description Read advanced session data or export/switch a session.
+         */
+        "command-session-query": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "session.query";
+            protocolVersion: components["schemas"]["protocol-version"];
+            sessionId: string;
+            /** @enum {string} */
+            op: "stats" | "export" | "handoff" | "messages" | "switch" | "last-assistant-text" | "branch-messages" | "subagents";
+            cursor?: string;
+            limit?: number;
+            outputPath?: string;
+            customInstructions?: string;
+            sessionPath?: string;
+        };
+        /**
+         * CommandSessionShell
+         * @description Run one command in the harness-owned shell, or abort the current run.
+         */
+        "command-session-shell": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "session.shell";
+            protocolVersion: components["schemas"]["protocol-version"];
+            sessionId: string;
+            /** @enum {string} */
+            op: "run" | "abort";
+            command?: string;
+        };
+        /** TodoTask */
+        "todo-task": {
+            content: string;
+            /** @enum {string} */
+            status: "pending" | "in_progress" | "completed" | "abandoned";
+            blocker?: string;
+        };
+        /** TodoPhase */
+        "todo-phase": {
+            name: string;
+            tasks: components["schemas"]["todo-task"][];
+        };
+        /**
+         * CommandSessionTodos
+         * @description Replace the harness todo plan with the user's current plan.
+         */
+        "command-session-todos": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "session.todos";
+            protocolVersion: components["schemas"]["protocol-version"];
+            sessionId: string;
+            phases: components["schemas"]["todo-phase"][];
+        };
+        /** HostContent */
+        "host-content": {
+            /** @enum {string} */
+            type: "text";
+            text: string;
+        };
+        /** CommandHostToolResult */
+        "command-host-tool-result": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "host.tool.result";
+            protocolVersion: components["schemas"]["protocol-version"];
+            sessionId: string;
+            requestId: string;
+            content: components["schemas"]["host-content"][];
+            isError?: boolean;
+        };
+        /** CommandHostUriResult */
+        "command-host-uri-result": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "host.uri.result";
+            protocolVersion: components["schemas"]["protocol-version"];
+            sessionId: string;
+            requestId: string;
+            content?: string;
+            contentType?: string;
+            isError?: boolean;
+            error?: string;
+        };
+        /**
          * Error
          * @description Stable, displayable workspace failure. Codes are public API and must not be renamed without a version bump.
          */
@@ -807,6 +953,20 @@ export interface components {
             value: string;
             label: string;
             description?: string;
+            /** @description Optional long-form preview shown before selection. */
+            preview?: string;
+        };
+        /**
+         * UiQuestion
+         * @description One question in an OMP ask dialog.
+         */
+        "ui-question": {
+            id: string;
+            question: string;
+            header?: string;
+            options: components["schemas"]["ui-option"][];
+            multiple?: boolean;
+            recommended?: number;
         };
         /**
          * UiFormOption
@@ -873,6 +1033,8 @@ export interface components {
              */
             url?: string;
             options?: components["schemas"]["ui-option"][];
+            /** @description Questions of an OMP extension ask dialog; present when method is ask. */
+            questions?: components["schemas"]["ui-question"][];
             /** @description Controls of a normalized HTML form; present when method is form. */
             fields?: components["schemas"]["ui-form-field"][];
             defaultValue?: string;
@@ -902,6 +1064,28 @@ export interface components {
                 text: string;
                 label?: string;
             }[];
+            /** @description Harness is compacting context. */
+            isCompacting?: boolean;
+            /** @description Automatic compaction is enabled. */
+            autoCompactionEnabled?: boolean;
+            /** @description Automatic retry is enabled. */
+            autoRetryEnabled?: boolean;
+            /** @description Fast mode selector is enabled. */
+            fastModeEnabled?: boolean;
+            /** @description Fast mode is active for the current model. */
+            fastModeActive?: boolean;
+            /** @description Steering delivery mode. */
+            steeringMode?: string;
+            /** @description Follow-up delivery mode. */
+            followUpMode?: string;
+            /** @description Interrupt behavior for steering. */
+            interruptMode?: string;
+            /** @description Slow mode applies to the active model. */
+            slowModeSupported?: boolean;
+            /** @description Slow mode is enabled for the active model. */
+            slowModeEnabled?: boolean;
+            /** @description Where the slow-mode setting lives, when supported. */
+            slowModeScope?: string;
         };
         /**
          * HarnessCapabilities
@@ -952,6 +1136,12 @@ export interface components {
             queuePromote?: boolean;
             /** @description Harness can clear the whole prompt queue. */
             queueClear?: boolean;
+            /** @description Harness accepts session.control runtime mode changes. */
+            runtimeControl?: boolean;
+            /** @description Specific session.control operations the harness accepts. Clients hide controls not listed. */
+            runtimeControls?: ("auto-compaction" | "auto-retry" | "abort-retry" | "fast-mode" | "slow-mode" | "steering-mode" | "follow-up-mode" | "interrupt-mode" | "cycle-model" | "cycle-thinking" | "cache-warming")[];
+            /** @description Harness exposes a shell command that runs in its own context. */
+            shell?: boolean;
         };
         /**
          * Subagent
@@ -1390,6 +1580,72 @@ export interface components {
             sessionId: string;
             /** @enum {string} */
             reason: "idle" | "aborted" | "error" | "shutdown";
+        };
+        /** HostToolCall */
+        "host-tool-call": {
+            requestId: string;
+            toolName: string;
+            arguments: {
+                [key: string]: unknown;
+            };
+            cwd: string;
+        };
+        /** EventHostToolRequested */
+        "event-host-tool-requested": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "host.tool.requested";
+            protocolVersion: components["schemas"]["protocol-version"];
+            seq: number;
+            sessionId: string;
+            request: components["schemas"]["host-tool-call"];
+        };
+        /** EventHostToolCancelled */
+        "event-host-tool-cancelled": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "host.tool.cancelled";
+            protocolVersion: components["schemas"]["protocol-version"];
+            seq: number;
+            sessionId: string;
+            requestId: string;
+        };
+        /** HostUriRequest */
+        "host-uri-request": {
+            requestId: string;
+            /** @enum {string} */
+            operation: "read" | "write";
+            url: string;
+            content?: string;
+            cwd: string;
+        };
+        /** EventHostUriRequested */
+        "event-host-uri-requested": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "host.uri.requested";
+            protocolVersion: components["schemas"]["protocol-version"];
+            seq: number;
+            sessionId: string;
+            request: components["schemas"]["host-uri-request"];
+        };
+        /** EventHostUriCancelled */
+        "event-host-uri-cancelled": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "host.uri.cancelled";
+            protocolVersion: components["schemas"]["protocol-version"];
+            seq: number;
+            sessionId: string;
+            requestId: string;
         };
         /**
          * EventError

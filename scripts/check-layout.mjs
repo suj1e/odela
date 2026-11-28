@@ -35,6 +35,11 @@ const generatedDirs = [
 const generated = (rel) =>
   generatedDirs.some((dir) => rel === dir || rel.startsWith(`${dir}/`));
 
+// shadcn/ui primitives are upstream-generated and intentionally larger than
+// hand-written feature files; they are protected by check-components instead.
+const protectedUI = (rel) =>
+  rel.startsWith("apps/desktop/src/renderer/src/components/ui/");
+
 async function* sourceFiles(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     if (entry.name.startsWith(".")) continue;
@@ -77,6 +82,7 @@ for await (const full of sourceFiles(root)) {
 
   scanned += 1;
   const lines = text.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").length;
+  if (protectedUI(rel)) continue;
   if (lines > hardLimit) {
     errors.push(`${rel}: ${lines} 行，上限 ${hardLimit}，必须拆`);
   } else if (lines > softLimit) {

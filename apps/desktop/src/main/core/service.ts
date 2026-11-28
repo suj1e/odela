@@ -3,6 +3,9 @@ import type { ModelPickerResult } from '../../shared/chat'
 import type { SubagentMessagesResult } from '../../shared/ipc'
 import type {
   PromptImage,
+  WorkspaceAuthAccount,
+  WorkspaceAuthProvider,
+  WorkspaceBtwRecord,
   WorkspaceSession,
   WorkspaceSessionTree,
   WorkspaceSnapshot,
@@ -73,6 +76,25 @@ export class CoreService {
     return result.sessions
   }
 
+  async createSession(
+    harnessId: 'omp' | 'pi',
+    cwd: string,
+    model?: string,
+    approvalMode?: string
+  ): Promise<WorkspaceSession> {
+    const result = await this.request<{ session: WorkspaceSession }>(
+      {
+        type: 'session.open',
+        harnessId,
+        cwd,
+        ...(model ? { model } : {}),
+        ...(approvalMode ? { approvalMode } : {})
+      },
+      60_000
+    )
+    return result.session
+  }
+
   async openSession(session: WorkspaceSession): Promise<WorkspaceSnapshot> {
     const current = await this.snapshot(session.id)
     if (current.session.status !== 'disconnected' && current.session.status !== 'failed') {
@@ -97,14 +119,16 @@ export class CoreService {
     sessionId: string,
     text: string,
     images?: PromptImage[],
-    streamingBehavior?: 'steer' | 'followUp'
+    streamingBehavior?: 'steer' | 'followUp',
+    replace?: boolean
   ): Promise<void> {
     await this.request({
       type: 'prompt',
       sessionId,
       text,
       ...(images?.length ? { images } : {}),
-      ...(streamingBehavior ? { streamingBehavior } : {})
+      ...(streamingBehavior ? { streamingBehavior } : {}),
+      ...(replace ? { replace: true } : {})
     })
   }
 
@@ -128,6 +152,21 @@ export class CoreService {
     await this.request({ type: 'thinking.set', sessionId, level })
   }
 
+  async subagentControl(
+    sessionId: string,
+    subagentId: string,
+    op: 'cancel' | 'steer',
+    message?: string
+  ): Promise<void> {
+    await this.request({
+      type: 'subagent.control',
+      sessionId,
+      subagentId,
+      op,
+      ...(message ? { message } : {})
+    })
+  }
+
   async subagentMessages(
     sessionId: string,
     subagentId: string,
@@ -147,6 +186,193 @@ export class CoreService {
 
   async navigate(sessionId: string, entryId: string): Promise<void> {
     await this.request({ type: 'session.navigate', sessionId, entryId })
+  }
+
+  async branch(sessionId: string, entryId: string): Promise<void> {
+    await this.request({ type: 'session.branch', sessionId, entryId })
+  }
+
+  async fork(sessionId: string, entryId: string): Promise<void> {
+    await this.request({ type: 'session.fork', sessionId, entryId })
+  }
+
+  async label(sessionId: string, entryId: string, label: string): Promise<void> {
+    await this.request({ type: 'session.label', sessionId, entryId, label })
+  }
+
+  async rename(sessionId: string, title: string): Promise<void> {
+    await this.request({ type: 'session.rename', sessionId, title })
+  }
+
+  async setApproval(sessionId: string, mode: string): Promise<void> {
+    await this.request({ type: 'session.approval', sessionId, mode })
+  }
+
+  async sessionControl(
+    sessionId: string,
+    op: string,
+    enabled?: boolean,
+    mode?: string
+  ): Promise<void> {
+    await this.request({
+      type: 'session.control',
+      sessionId,
+      op,
+      ...(enabled !== undefined ? { enabled } : {}),
+      ...(mode ? { mode } : {})
+    })
+  }
+
+  async hostToolResult(
+    sessionId: string,
+    requestId: string,
+    content: Array<{ type: 'text'; text: string }>,
+    isError: boolean
+  ): Promise<void> {
+    await this.request({
+      type: 'host.tool.result',
+      sessionId,
+      requestId,
+      content,
+      ...(isError ? { isError: true } : {})
+    })
+  }
+
+  async hostUriResult(
+    sessionId: string,
+    requestId: string,
+    result: { content?: string; contentType?: string; isError?: boolean; error?: string }
+  ): Promise<void> {
+    await this.request({
+      type: 'host.uri.result',
+      sessionId,
+      requestId,
+      ...result
+    })
+  }
+
+  async setTodos(
+    sessionId: string,
+    phases: Array<{ name: string; tasks: Array<{ content: string; status: string; blocker?: string }> }>
+  ): Promise<void> {
+    await this.request({ type: 'session.todos', sessionId, phases })
+  }
+
+  async sessionShell(
+    sessionId: string,
+    op: 'run' | 'abort',
+    command?: string
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>({
+      type: 'session.shell',
+      sessionId,
+      op,
+      ...(command ? { command } : {})
+    })
+  }
+
+  async sessionQuery(
+    sessionId: string,
+    op: string,
+    options?: Record<string, unknown>
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>({
+      type: 'session.query',
+      sessionId,
+      op,
+      ...(options ?? {})
+    })
+  }
+
+  async compact(sessionId: string, customInstructions?: string): Promise<void> {
+    await this.request({
+      type: 'session.compact',
+      sessionId,
+      ...(customInstructions ? { customInstructions } : {})
+    })
+  }
+
+  async goal(
+    sessionId: string,
+    op: 'get' | 'create' | 'resume' | 'pause' | 'drop',
+    objective?: string,
+    tokenBudget?: number
+  ): Promise<void> {
+    await this.request({
+      type: 'goal',
+      sessionId,
+      op,
+      ...(objective ? { objective } : {}),
+      ...(tokenBudget ? { tokenBudget } : {})
+    })
+  }
+
+  async btwAsk(sessionId: string, question: string, recordId?: string): Promise<void> {
+    await this.request({
+      type: 'btw.ask',
+      sessionId,
+      question,
+      ...(recordId ? { recordId } : {})
+    })
+  }
+
+  async btwCancel(sessionId: string, recordId?: string): Promise<void> {
+    await this.request({
+      type: 'btw.cancel',
+      sessionId,
+      ...(recordId ? { recordId } : {})
+    })
+  }
+
+  async btwHistory(sessionId: string): Promise<WorkspaceBtwRecord[]> {
+    const records: WorkspaceBtwRecord[] = []
+    const off = this.onEvent((event) => {
+      if (event.type === 'btw.record' && event.sessionId === sessionId) {
+        const record = (event as { record?: WorkspaceBtwRecord }).record
+        if (record) records.push(record)
+      }
+    })
+    try {
+      await this.request({ type: 'btw.history', sessionId })
+    } finally {
+      off()
+    }
+    return records
+  }
+
+  async authProviders(sessionId: string): Promise<WorkspaceAuthProvider[]> {
+    const result = await this.request<{ providers: WorkspaceAuthProvider[] }>({
+      type: 'auth.providers',
+      sessionId
+    })
+    return result.providers
+  }
+
+  async authLogin(sessionId: string, providerId: string): Promise<void> {
+    await this.request({ type: 'auth.login', sessionId, providerId })
+  }
+
+  async authAccounts(sessionId: string, providerId?: string): Promise<WorkspaceAuthAccount[]> {
+    const result = await this.request<{ accounts: WorkspaceAuthAccount[] }>({
+      type: 'auth.accounts',
+      sessionId,
+      ...(providerId ? { providerId } : {})
+    })
+    return result.accounts
+  }
+
+  async authLogout(sessionId: string, providerId: string, credentialId: number): Promise<void> {
+    await this.request({ type: 'auth.logout', sessionId, providerId, credentialId })
+  }
+
+  async predictWord(sessionId: string, text: string, cursor: number): Promise<string> {
+    const result = await this.request<{ suffix: string }>({
+      type: 'predict_word',
+      sessionId,
+      text,
+      cursor
+    })
+    return result.suffix
   }
 
   async queue(

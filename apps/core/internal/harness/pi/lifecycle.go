@@ -42,6 +42,12 @@ func (p *Process) handleExtensionError(frame *wireFrame) {
 // can show why the turn is waiting. It deliberately does not set lastError:
 // a retry that succeeds must not fail the turn at settle time.
 func (p *Process) handleAutoRetryStart(frame *wireFrame) {
+	// A new retry generation starts here; an abort request from an older
+	// generation must not suppress this one's final failure.
+	p.mu.Lock()
+	p.retryActive = true
+	p.retryAbortRequested = false
+	p.mu.Unlock()
 	message := strings.TrimSpace(frame.ErrorMessage)
 	if message == "" {
 		message = "request failed"
@@ -53,11 +59,20 @@ func (p *Process) handleAutoRetryStart(frame *wireFrame) {
 
 // handleAutoRetryEnd only reports definitive failure. A successful retry has
 // no workspace event; the retried message and turn carry the real outcome.
+// Cancelling the retry is also not a failure: abort_retry (or abort) is an
+// explicit user action, so Pi's "Retry cancelled" final error stays silent.
 func (p *Process) handleAutoRetryEnd(frame *wireFrame) {
+	p.mu.Lock()
+	p.retryActive = false
+	p.mu.Unlock()
+	aborted := p.consumeRetryAbort()
 	if frame.Success {
 		return
 	}
 	message := strings.TrimSpace(frame.FinalError)
+	if aborted || retryCancelled(message) {
+		return
+	}
 	if message == "" {
 		message = "retries exhausted"
 	}

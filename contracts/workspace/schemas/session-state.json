@@ -17,7 +17,11 @@
     "contextUsage": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["tokens", "contextWindow", "percent"],
+      "required": [
+        "tokens",
+        "contextWindow",
+        "percent"
+      ],
       "properties": {
         "tokens": {
           "type": "integer",
@@ -52,7 +56,9 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["text"],
+        "required": [
+          "text"
+        ],
         "properties": {
           "text": {
             "type": "string",
@@ -63,6 +69,50 @@
           }
         }
       }
+    },
+    "isCompacting": {
+      "type": "boolean",
+      "description": "Harness is compacting context."
+    },
+    "autoCompactionEnabled": {
+      "type": "boolean",
+      "description": "Automatic compaction is enabled."
+    },
+    "autoRetryEnabled": {
+      "type": "boolean",
+      "description": "Automatic retry is enabled."
+    },
+    "fastModeEnabled": {
+      "type": "boolean",
+      "description": "Fast mode selector is enabled."
+    },
+    "fastModeActive": {
+      "type": "boolean",
+      "description": "Fast mode is active for the current model."
+    },
+    "steeringMode": {
+      "type": "string",
+      "description": "Steering delivery mode."
+    },
+    "followUpMode": {
+      "type": "string",
+      "description": "Follow-up delivery mode."
+    },
+    "interruptMode": {
+      "type": "string",
+      "description": "Interrupt behavior for steering."
+    },
+    "slowModeSupported": {
+      "type": "boolean",
+      "description": "Slow mode applies to the active model."
+    },
+    "slowModeEnabled": {
+      "type": "boolean",
+      "description": "Slow mode is enabled for the active model."
+    },
+    "slowModeScope": {
+      "type": "string",
+      "description": "Where the slow-mode setting lives, when supported."
     }
   }
 }

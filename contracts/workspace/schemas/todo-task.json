@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/todo-task.json",
+  "title": "TodoTask",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "content",
+    "status"
+  ],
+  "properties": {
+    "content": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "in_progress",
+        "completed",
+        "abandoned"
+      ]
+    },
+    "blocker": {
+      "type": "string"
+    }
+  }
+}

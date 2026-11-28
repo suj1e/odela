@@ -1,19 +1,31 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Maximize2, Minimize2, MoreHorizontal, PanelRightClose, Plus, X } from 'lucide-react'
+import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle
+} from '@/components/ui/sheet'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { BrowserPane } from '@/features/browser/BrowserPane'
 import { ChangesPane } from '@/features/files/ChangesPane'
 import { FilesPane } from '@/features/files/FilesPane'
+import { HistoryPane } from '@/features/history/HistoryPane'
+import { GoalPane } from '@/features/goal/GoalPane'
+import { RecapPane } from '@/features/recap/RecapPane'
 import { SubagentsPane } from '@/features/subagents/SubagentsPane'
 import { TerminalPane } from '@/features/terminal/TerminalPane'
 import { SidePanelEmpty } from './SidePanelEmpty'
@@ -32,6 +44,8 @@ interface SidePanelProps {
   browserSuspended: boolean
   cwd: string
   sessionId: string
+  onSessionChanged: () => void
+  allowedTabs?: RightTab[]
   onOpenTab: (id: RightTab) => void
   onSelectTab: (id: RightTab) => void
   onCloseTab: (id: RightTab) => void
@@ -40,6 +54,12 @@ interface SidePanelProps {
   onHide: () => void
   onToggleMaximize: () => void
   onReorderTabs: (tabs: RightTab[]) => void
+}
+
+function Pane({ active, children }: { active: boolean; children: ReactNode }): React.JSX.Element {
+  return (
+    <div className={cn(active ? 'h-full min-w-0 overflow-hidden' : 'hidden')}>{children}</div>
+  )
 }
 
 export function SidePanel({
@@ -51,6 +71,8 @@ export function SidePanel({
   browserSuspended,
   cwd,
   sessionId,
+  onSessionChanged,
+  allowedTabs,
   onOpenTab,
   onSelectTab,
   onCloseTab,
@@ -69,18 +91,9 @@ export function SidePanel({
     setTitles((current) => (current[id] === title ? current : { ...current, [id]: title }))
   }, [])
 
-  const onFilesTitle = useCallback(
-    (title: string) => setTitle('files', title),
-    [setTitle]
-  )
-  const onBrowserTitle = useCallback(
-    (title: string) => setTitle('browser', title),
-    [setTitle]
-  )
-  const onTerminalTitle = useCallback(
-    (title: string) => setTitle('terminal', title),
-    [setTitle]
-  )
+  const onFilesTitle = useCallback((title: string) => setTitle('files', title), [setTitle])
+  const onBrowserTitle = useCallback((title: string) => setTitle('browser', title), [setTitle])
+  const onTerminalTitle = useCallback((title: string) => setTitle('terminal', title), [setTitle])
 
   useEffect(() => {
     setMounted((current) => {
@@ -96,40 +109,24 @@ export function SidePanel({
     active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [activeTab, open, tabs])
 
-  const availableTabs = RIGHT_TABS.filter((tab) => !tabs.includes(tab.id))
-  const panelClass = !open
-    ? 'hidden'
-    : sheet
-      ? 'fixed top-11 right-2 bottom-2 z-30 flex min-h-0 w-[min(520px,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-[#dedbd0] bg-[#faf9f4] shadow-2xl'
-      : maximized
-        ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#faf9f4]'
-        : 'flex h-full min-h-0 min-w-0 w-full flex-col overflow-hidden bg-[#faf9f4]'
+  const availableTabs = RIGHT_TABS.filter(
+    (tab) => !tabs.includes(tab.id) && (!allowedTabs || allowedTabs.includes(tab.id))
+  )
 
   function tabMeta(id: RightTab): (typeof RIGHT_TABS)[number] {
     return RIGHT_TABS.find((tab) => tab.id === id) ?? RIGHT_TABS[0]
   }
 
-  return (
+  const body = (
     <>
-      {sheet && open ? (
-        <button
-          type="button"
-          aria-label="关闭右侧栏"
-          className="fixed inset-0 z-20 bg-black/15"
-          onClick={onHide}
-        />
-      ) : null}
-
-      <aside aria-label="右侧栏" className={panelClass}>
-
-        <Tabs
-          value={activeTab ?? ''}
-          onValueChange={(value) => {
-            if (value) onSelectTab(value as RightTab)
-          }}
-          className="contents"
-        >
-        <div className="flex h-10 shrink-0 items-center border-b border-[#e6e2d7] bg-[#f3f1e9] pr-1 pl-1.5">
+      <Tabs
+        value={activeTab ?? ''}
+        onValueChange={(value) => {
+          if (value) onSelectTab(value as RightTab)
+        }}
+        className="contents"
+      >
+        <div className="flex h-10 shrink-0 items-center border-b border-border bg-muted/60 pr-1 pl-1.5">
           <div
             ref={tabsRef}
             className="flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none]"
@@ -166,30 +163,32 @@ export function SidePanel({
                       setDragTab(null)
                     }}
                     onDragEnd={() => setDragTab(null)}
-                    className={`group flex h-7 max-w-[180px] shrink-0 items-center rounded-lg border transition-colors ${
+                    className={cn(
+                      'group flex h-7 max-w-[180px] shrink-0 items-center rounded-lg border transition-colors',
                       active
-                        ? 'border-[#dedbd0] bg-[#faf9f4] text-[#25231e] shadow-[0_1px_0_rgba(255,255,255,0.8)_inset]'
-                        : 'border-transparent text-[#7f7a6f] hover:bg-[#e9e6dc] hover:text-[#514c43]'
-                    } ${dragTab === id ? 'opacity-45' : ''}`}
+                        ? 'border-border bg-card text-foreground shadow-sm'
+                        : 'border-transparent text-muted-foreground hover:bg-accent hover:text-foreground',
+                      dragTab === id && 'opacity-45'
+                    )}
                   >
                     <TabsTrigger
                       value={id}
                       title={`${title} · ${label} (${shortcut})`}
-                      className="h-full min-w-0 flex-none gap-1.5 rounded-md border-0 bg-transparent px-0 pr-1 pl-2.5 text-[#7f7a6f] shadow-none data-[state=active]:bg-transparent data-[state=active]:text-[#25231e] data-[state=active]:shadow-none"
+                      className="h-full min-w-0 flex-none gap-1.5 rounded-md border-0 bg-transparent px-0 pr-1 pl-2.5 text-muted-foreground shadow-none data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
                     >
-                      <Icon
-                        className={`size-3.5 shrink-0 ${active ? TAB_TINT[id] : 'text-[#9b978d]'}`}
-                      />
+                      <Icon className={cn('shrink-0', active ? TAB_TINT[id] : 'text-muted-foreground')} />
                       <span className="truncate text-[12px] font-medium">{title}</span>
                     </TabsTrigger>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-xs"
                       aria-label={`关闭 ${title}`}
-                      className="mr-1 flex size-4 shrink-0 items-center justify-center rounded text-[#9b978d] opacity-0 transition-opacity group-hover:opacity-100 hover:bg-[#e2dfd4] hover:text-[#514c43] focus-visible:opacity-100"
+                      className="mr-1 size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-accent focus-visible:opacity-100"
                       onClick={() => onCloseTab(id)}
                     >
-                      <X className="size-3" />
-                    </button>
+                      <X />
+                    </Button>
                   </div>
                 )
               })}
@@ -204,34 +203,28 @@ export function SidePanel({
                   size="icon-xs"
                   aria-label="打开工具"
                   title="打开工具"
-                  className="shrink-0 text-[#8a867c] hover:bg-[#e9e6dc]"
+                  className="shrink-0 text-muted-foreground hover:bg-accent"
                 >
-                  <Plus className="size-3.5" />
+                  <Plus />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                side="bottom"
-                className="w-56 rounded-xl border-[#dedbd0] bg-[#fbfaf6] p-1.5 shadow-xl"
-              >
+              <DropdownMenuContent align="start" side="bottom" className="w-56">
                 {availableTabs.length > 0 ? (
-                  availableTabs.map(({ id, label, icon: Icon, shortcut }) => (
-                    <DropdownMenuItem
-                      key={id}
-                      onSelect={() => onOpenTab(id)}
-                      className="h-8 cursor-pointer gap-2 rounded-md px-2 text-[12px] focus:bg-[#eceae2]"
-                    >
-                      <Icon className="size-3.5 text-[#7f7a6f]" />
-                      <span>{label}</span>
-                      <DropdownMenuShortcut className="ml-auto text-[10px] tracking-normal text-[#9b978d]">
-                        {shortcut}
-                      </DropdownMenuShortcut>
-                    </DropdownMenuItem>
-                  ))
+                  <DropdownMenuGroup>
+                    {availableTabs.map(({ id, label, icon: Icon, shortcut }) => (
+                      <DropdownMenuItem key={id} onSelect={() => onOpenTab(id)}>
+                        <Icon />
+                        <span>{label}</span>
+                        <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
                 ) : (
-                  <DropdownMenuLabel className="px-2 py-1.5 text-[11px] font-normal text-[#9b978d]">
-                    所有工具已打开
-                  </DropdownMenuLabel>
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                      所有工具已打开
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
@@ -243,104 +236,153 @@ export function SidePanel({
                   size="icon-sm"
                   aria-label="标签页操作"
                   title="标签页操作"
-                  className="text-[#8a867c]"
+                  className="text-muted-foreground"
                 >
-                  <MoreHorizontal className="size-3.5" />
+                  <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                side="bottom"
-                className="w-52 rounded-xl border-[#dedbd0] bg-[#fbfaf6] p-1.5 shadow-xl"
-              >
-                <DropdownMenuItem
-                  disabled={!activeTab || tabs.length < 2}
-                  onSelect={onCloseOtherTabs}
-                  className="h-8 rounded-md px-2 text-[12px] focus:bg-[#eceae2]"
-                >
-                  关闭其他标签页
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={tabs.length === 0}
-                  onSelect={onCloseAllTabs}
-                  className="h-8 rounded-md px-2 text-[12px] focus:bg-[#eceae2]"
-                >
-                  关闭全部标签页
-                </DropdownMenuItem>
+              <DropdownMenuContent align="end" side="bottom" className="w-52">
+                <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    disabled={!activeTab || tabs.length < 2}
+                    onSelect={onCloseOtherTabs}
+                  >
+                    关闭其他标签页
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={tabs.length === 0} onSelect={onCloseAllTabs}>
+                    关闭全部标签页
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
 
             {!sheet ? (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={maximized ? '还原右侧栏' : '最大化右侧栏'}
-                title={maximized ? '还原右侧栏' : '最大化右侧栏'}
-                className="text-[#8a867c]"
-                onClick={onToggleMaximize}
-              >
-                {maximized ? (
-                  <Minimize2 className="size-3.5" />
-                ) : (
-                  <Maximize2 className="size-3.5" />
-                )}
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={maximized ? '还原右侧栏' : '最大化右侧栏'}
+                    className="text-muted-foreground"
+                    onClick={onToggleMaximize}
+                  >
+                    {maximized ? <Minimize2 /> : <Maximize2 />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  {maximized ? '还原右侧栏' : '最大化右侧栏'}
+                </TooltipContent>
+              </Tooltip>
             ) : null}
 
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="text-[#8a867c]"
-              aria-label="隐藏右侧栏"
-              title="隐藏右侧栏 (⌘\\)"
-              onClick={onHide}
-            >
-              <PanelRightClose className="size-3.5" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="text-muted-foreground"
+                  aria-label="隐藏右侧栏"
+                  onClick={onHide}
+                >
+                  <PanelRightClose />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">隐藏右侧栏 (⌘\)</TooltipContent>
+            </Tooltip>
           </div>
         </div>
-        </Tabs>
+      </Tabs>
 
-        <div className={activeTab ? 'relative min-h-0 min-w-0 flex-1 overflow-hidden' : 'hidden'}>
-          {mounted.includes('browser') ? (
-            <div className={activeTab === 'browser' ? 'h-full min-w-0 overflow-hidden' : 'hidden'}>
-              <BrowserPane
-                active={open && activeTab === 'browser'}
-                suspended={browserSuspended}
-                onTitleChange={onBrowserTitle}
-              />
-            </div>
-          ) : null}
-          {mounted.includes('files') ? (
-            <div className={activeTab === 'files' ? 'h-full min-w-0 overflow-hidden' : 'hidden'}>
-              <FilesPane root={cwd} onTitleChange={onFilesTitle} />
-            </div>
-          ) : null}
-          {mounted.includes('changes') ? (
-            <div className={activeTab === 'changes' ? 'h-full min-w-0 overflow-hidden' : 'hidden'}>
-              <ChangesPane root={cwd} />
-            </div>
-          ) : null}
-          {mounted.includes('terminal') ? (
-            <div className={activeTab === 'terminal' ? 'h-full min-w-0 overflow-hidden' : 'hidden'}>
-              <TerminalPane
-                root={cwd}
-                active={open && activeTab === 'terminal'}
-                onTitleChange={onTerminalTitle}
-              />
-            </div>
-          ) : null}
-          {mounted.includes('subagents') ? (
-            <div className={activeTab === 'subagents' ? 'h-full min-w-0 overflow-hidden' : 'hidden'}>
-              <SubagentsPane sessionId={sessionId} />
-            </div>
-          ) : null}
-        </div>
-
-        {!activeTab ? (
-          <SidePanelEmpty availableTabs={availableTabs} onOpenTab={onOpenTab} />
+      <div className={activeTab ? 'relative min-h-0 min-w-0 flex-1 overflow-hidden' : 'hidden'}>
+        {mounted.includes('browser') ? (
+          <Pane active={activeTab === 'browser'}>
+            <BrowserPane
+              active={open && activeTab === 'browser'}
+              suspended={browserSuspended}
+              onTitleChange={onBrowserTitle}
+            />
+          </Pane>
         ) : null}
-      </aside>
+        {mounted.includes('files') ? (
+          <Pane active={activeTab === 'files'}>
+            <FilesPane root={cwd} onTitleChange={onFilesTitle} />
+          </Pane>
+        ) : null}
+        {mounted.includes('changes') ? (
+          <Pane active={activeTab === 'changes'}>
+            <ChangesPane root={cwd} />
+          </Pane>
+        ) : null}
+        {mounted.includes('terminal') ? (
+          <Pane active={activeTab === 'terminal'}>
+            <TerminalPane
+              root={cwd}
+              active={open && activeTab === 'terminal'}
+              onTitleChange={onTerminalTitle}
+            />
+          </Pane>
+        ) : null}
+        {mounted.includes('goal') ? (
+          <Pane active={activeTab === 'goal'}>
+            <GoalPane sessionId={sessionId} />
+          </Pane>
+        ) : null}
+        {mounted.includes('recap') ? (
+          <Pane active={activeTab === 'recap'}>
+            <RecapPane sessionId={sessionId} />
+          </Pane>
+        ) : null}
+        {mounted.includes('history') ? (
+          <Pane active={activeTab === 'history'}>
+            <HistoryPane sessionId={sessionId} onChanged={onSessionChanged} />
+          </Pane>
+        ) : null}
+        {mounted.includes('subagents') ? (
+          <Pane active={activeTab === 'subagents'}>
+            <SubagentsPane sessionId={sessionId} />
+          </Pane>
+        ) : null}
+      </div>
+
+      {!activeTab ? <SidePanelEmpty availableTabs={availableTabs} onOpenTab={onOpenTab} /> : null}
     </>
+  )
+
+  if (sheet) {
+    return (
+      <Sheet
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) onHide()
+        }}
+      >
+        <SheetContent
+          side="right"
+          showCloseButton={false}
+          className="gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl data-open:animate-none data-closed:animate-none data-[side=right]:inset-y-auto data-[side=right]:top-11 data-[side=right]:right-2 data-[side=right]:bottom-2 data-[side=right]:h-auto data-[side=right]:w-[min(520px,calc(100vw-1rem))] data-[side=right]:sm:max-w-[520px]"
+        >
+          <SheetHeader className="sr-only">
+            <SheetTitle>右侧栏</SheetTitle>
+            <SheetDescription>会话工具面板</SheetDescription>
+          </SheetHeader>
+          {body}
+        </SheetContent>
+      </Sheet>
+    )
+  }
+
+  return (
+    <aside
+      aria-label="右侧栏"
+      className={cn(
+        !open
+          ? 'hidden'
+          : maximized
+            ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card'
+            : 'flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-card'
+      )}
+    >
+      {body}
+    </aside>
   )
 }

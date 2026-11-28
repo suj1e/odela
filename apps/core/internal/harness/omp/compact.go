@@ -42,6 +42,9 @@ func (p *Process) Compact(ctx context.Context, customInstructions string) error 
 
 	select {
 	case err := <-wait:
+		if err == nil {
+			p.refreshState()
+		}
 		return err
 	case <-ctx.Done():
 		return ctx.Err()

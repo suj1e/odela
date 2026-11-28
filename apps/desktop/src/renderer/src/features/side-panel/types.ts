@@ -1,1 +1,1 @@
-export type RightTab = 'changes' | 'browser' | 'files' | 'terminal' | 'subagents'
+export type RightTab = 'changes' | 'browser' | 'files' | 'terminal' | 'subagents' | 'history' | 'goal' | 'recap'

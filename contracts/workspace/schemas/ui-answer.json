@@ -30,9 +30,9 @@
       "required": ["answers"],
       "properties": {
         "answers": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
+          "type": "array",
+          "items": {
+            "$ref": "ui-answer-item.json"
           }
         }
       }

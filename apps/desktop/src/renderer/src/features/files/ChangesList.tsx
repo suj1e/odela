@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import type { GitFileStatus } from '@shared/files'
+import { Button } from '@/components/ui/button'
 import { gitBadge } from './git-display'
 
 interface ChangesListProps {
@@ -18,12 +19,13 @@ export function ChangesList({ files, selected, onSelect }: ChangesListProps): Re
           ? file.path.slice(0, file.path.lastIndexOf('/'))
           : ''
         return (
-          <button
+          <Button
             key={file.path}
             type="button"
+            variant="ghost"
             title={badge.label}
             className={cn(
-              'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted',
+              'h-auto w-full justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal hover:bg-muted',
               selected === file.path && 'bg-muted'
             )}
             onClick={() => onSelect(file.path)}
@@ -43,9 +45,9 @@ export function ChangesList({ files, selected, onSelect }: ChangesListProps): Re
               </span>
             </span>
             {file.staged && !file.untracked ? (
-              <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" title="已暂存" />
+              <span className="size-1.5 shrink-0 rounded-full bg-chart-2" title="已暂存" />
             ) : null}
-          </button>
+          </Button>
         )
       })}
     </div>

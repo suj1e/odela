@@ -6,7 +6,9 @@ import type {
   BrowserHistoryEntry
 } from '@shared/browser'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Empty, EmptyTitle } from '@/components/ui/empty'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText } from '@/components/ui/input-group'
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 const DOWNLOAD_STATE_LABEL: Record<BrowserDownload['state'], string> = {
@@ -46,7 +48,7 @@ export function HistoryPopover({
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon-xs" aria-label="历史记录" title="历史记录">
-          <History className="size-3" />
+          <History />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
@@ -58,13 +60,16 @@ export function HistoryPopover({
         </div>
         <div className="max-h-64 overflow-y-auto p-1">
           {entries.length === 0 ? (
-            <p className="px-3 py-4 text-xs text-muted-foreground">暂无历史</p>
+            <Empty className="gap-1 border-0 p-4 md:p-4">
+              <EmptyTitle className="text-xs font-normal text-muted-foreground">暂无历史</EmptyTitle>
+            </Empty>
           ) : (
             entries.map((entry) => (
-              <button
+              <Button
                 key={`${entry.url}-${entry.visitedAt}`}
                 type="button"
-                className="flex w-full flex-col items-start gap-0.5 rounded-sm px-2 py-1.5 text-left hover:bg-accent"
+                variant="ghost"
+                className="h-auto w-full flex-col items-start gap-0.5 rounded-sm px-2 py-1.5 text-left font-normal hover:bg-accent"
                 onClick={() => onOpen(entry)}
               >
                 <span className="w-full truncate text-xs">{entry.title}</span>
@@ -74,7 +79,7 @@ export function HistoryPopover({
                 <span className="text-[10px] text-muted-foreground">
                   {new Date(entry.visitedAt).toLocaleString()}
                 </span>
-              </button>
+              </Button>
             ))
           )}
         </div>
@@ -100,7 +105,7 @@ export function DownloadsPopover({
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon-xs" className="relative" aria-label="下载" title="下载">
-          <Download className="size-3" />
+          <Download />
           {downloads.length > 0 ? (
             <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-primary" />
           ) : null}
@@ -115,40 +120,41 @@ export function DownloadsPopover({
         </div>
         <div className="max-h-72 overflow-y-auto p-1">
           {downloads.length === 0 ? (
-            <p className="px-3 py-4 text-xs text-muted-foreground">暂无下载</p>
+            <Empty className="gap-1 border-0 p-4 md:p-4">
+              <EmptyTitle className="text-xs font-normal text-muted-foreground">暂无下载</EmptyTitle>
+            </Empty>
           ) : (
             downloads.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start gap-2 rounded-sm px-2 py-1.5 hover:bg-accent"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs" title={item.filename}>
+              <Item key={item.id} size="sm" className="flex-nowrap items-start rounded-sm">
+                <ItemContent>
+                  <ItemTitle className="text-xs" title={item.filename}>
                     {item.filename}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground">
+                  </ItemTitle>
+                  <ItemDescription className="text-[10px]">
                     {DOWNLOAD_STATE_LABEL[item.state]}
                     {item.state === 'progressing'
                       ? ` · ${formatBytes(item.receivedBytes)} / ${formatBytes(item.totalBytes)}`
                       : item.totalBytes > 0
                         ? ` · ${formatBytes(item.totalBytes)}`
                         : ''}
-                  </p>
-                  <p className="truncate text-[10px] text-muted-foreground" title={item.path}>
+                  </ItemDescription>
+                  <ItemDescription className="text-[10px]" title={item.path}>
                     {item.path}
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="打开"
-                  title="打开"
-                  disabled={item.state !== 'completed'}
-                  onClick={() => onOpen(item.id)}
-                >
-                  <ExternalLink className="size-3" />
-                </Button>
-              </div>
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="打开"
+                    title="打开"
+                    disabled={item.state !== 'completed'}
+                    onClick={() => onOpen(item.id)}
+                  >
+                    <ExternalLink />
+                  </Button>
+                </ItemActions>
+              </Item>
             ))
           )}
         </div>
@@ -177,47 +183,51 @@ export function FindBar({
 
   return (
     <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border px-2">
-      <Search className="size-3.5 shrink-0 text-muted-foreground" />
-      <Input
-        ref={inputRef}
-        value={query}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            onStep(!event.shiftKey)
-          } else if (event.key === 'Escape') {
-            event.preventDefault()
-            onClose()
-          }
-        }}
-        placeholder="在页面中查找"
-        className="h-7 flex-1 rounded-md px-2 text-xs"
-        aria-label="在页面中查找"
-      />
-      <span className="min-w-16 text-center text-[11px] tabular-nums text-muted-foreground">
-        {active}/{total}
-      </span>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label="上一个匹配"
-        disabled={!query}
-        onClick={() => onStep(false)}
-      >
-        <ChevronUp className="size-3" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label="下一个匹配"
-        disabled={!query}
-        onClick={() => onStep(true)}
-      >
-        <ChevronDown className="size-3" />
-      </Button>
+      <InputGroup className="h-7">
+        <InputGroupAddon align="inline-start">
+          <Search />
+        </InputGroupAddon>
+        <InputGroupInput
+          ref={inputRef}
+          value={query}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              onStep(!event.shiftKey)
+            } else if (event.key === 'Escape') {
+              event.preventDefault()
+              onClose()
+            }
+          }}
+          placeholder="在页面中查找"
+          className="text-xs"
+          aria-label="在页面中查找"
+        />
+        <InputGroupText className="min-w-16 justify-center text-[11px] tabular-nums">
+          {active}/{total}
+        </InputGroupText>
+        <InputGroupAddon align="inline-end" className="gap-0">
+          <InputGroupButton
+            size="icon-xs"
+            aria-label="上一个匹配"
+            disabled={!query}
+            onClick={() => onStep(false)}
+          >
+            <ChevronUp />
+          </InputGroupButton>
+          <InputGroupButton
+            size="icon-xs"
+            aria-label="下一个匹配"
+            disabled={!query}
+            onClick={() => onStep(true)}
+          >
+            <ChevronDown />
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
       <Button variant="ghost" size="icon-xs" aria-label="关闭查找" onClick={onClose}>
-        <X className="size-3" />
+        <X />
       </Button>
     </div>
   )

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/event-host-uri-requested.json",
+  "title": "EventHostUriRequested",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "request"],
+  "properties": {
+    "type": { "type": "string", "enum": ["host.uri.requested"], "x-enum-varnames": ["EventTypeHostUriRequested"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "request": { "$ref": "host-uri-request.json" }
+  }
+}

@@ -133,7 +133,7 @@ func TestArgsIncludeResumeAndFlags(t *testing.T) {
 		t.Fatalf("id = %q", adapter.ID())
 	}
 	capabilities := adapter.Capabilities()
-	if !capabilities.Resume || !capabilities.Subagents || capabilities.HostTools {
+	if !capabilities.Resume || !capabilities.Subagents || !capabilities.HostTools {
 		t.Fatalf("capabilities = %+v", capabilities)
 	}
 	if !capabilities.SessionTree || !capabilities.Branch || !capabilities.Fork {

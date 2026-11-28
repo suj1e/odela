@@ -285,6 +285,7 @@ func TestAgentEndTerminalSettlesTurnAndSession(t *testing.T) {
 	noEvent(t, process.Events(), 100*time.Millisecond)
 
 	feedLine(t, input, `{"type":"agent_end","messages":[],"isTerminal":true}`)
+	feedLine(t, input, `{"type":"prompt_result","id":"p-terminal","agentInvoked":true,"status":"completed","sessionSettled":true}`)
 	collected := drainUntil(t, process.Events(), func(event protocol.Event) bool {
 		return eventType(t, event) == "session.settled"
 	})

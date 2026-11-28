@@ -1,8 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PanelLeft, PanelRight, Sparkles } from 'lucide-react'
 import type { AppStatus, SessionSummary } from '@shared/ipc'
+import type { WorkspaceSnapshot } from '@shared/protocol'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { Toaster } from '@/components/ui/sonner'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty'
+import { NewSessionDialog } from '@/features/session/NewSessionDialog'
+import { SessionInspectDialog } from '@/features/session/SessionInspectDialog'
+import { SessionMenu } from '@/features/session/SessionMenu'
+import { RenameSessionDialog } from '@/features/session/RenameSessionDialog'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { SessionView } from '@/features/chat/SessionView'
 import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingDialog'
@@ -24,6 +38,93 @@ export function App(): React.JSX.Element {
   const [sheet, setSheet] = useState(() => window.innerWidth < 960)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
+  const [sessionRevision, setSessionRevision] = useState(0)
+  const [renameOpen, setRenameOpen] = useState(false)
+  const [inspectOpen, setInspectOpen] = useState(false)
+  const [renameValue, setRenameValue] = useState('')
+  const [capabilities, setCapabilities] = useState<WorkspaceSnapshot['capabilities'] | null>(null)
+  const [runtime, setRuntime] = useState<WorkspaceSnapshot['state'] | null>(null)
+  const [newSessionOpen, setNewSessionOpen] = useState(false)
+
+  async function renameSession(): Promise<void> {
+    if (!activeSession || !renameValue.trim()) return
+    try {
+      await window.odela.core.rename(activeSession.id, renameValue.trim())
+      setRenameOpen(false)
+      await refreshSessions()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '重命名失败')
+    }
+  }
+
+  async function setApprovalMode(mode: string): Promise<void> {
+    if (!activeSession) return
+    try {
+      await window.odela.core.setApproval(activeSession.id, mode)
+      await refreshSessions()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '切换审批模式失败')
+    }
+  }
+
+  async function compactSession(): Promise<void> {
+    if (!activeSession) return
+    try {
+      await window.odela.core.compact(activeSession.id)
+      await refreshSessions()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '压缩失败')
+    }
+  }
+
+  useEffect(() => {
+    if (!activeSession) {
+      setCapabilities(null)
+      return
+    }
+    let active = true
+    void window.odela.core
+      .snapshot(activeSession.id)
+      .then((snapshot) => {
+        if (active) {
+          setCapabilities(snapshot.capabilities ?? null)
+          setRuntime(snapshot.state ?? null)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCapabilities(null)
+          setRuntime(null)
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [activeSession?.id])
+
+  const allowedTabs = RIGHT_TABS.filter((tab) => {
+    if (!capabilities) return true
+    if (tab.id === 'goal') return capabilities.goals
+    if (tab.id === 'recap') return capabilities.btw
+    if (tab.id === 'history') return capabilities.sessionTree
+    return true
+  }).map((tab) => tab.id)
+
+  useEffect(() => {
+    if (!capabilities) return
+    const allowed = new Set(allowedTabs)
+    setRightTabs((current) => current.filter((tab) => allowed.has(tab)))
+    setRightTab((current) => (current && allowed.has(current) ? current : (allowedTabs[0] ?? null)))
+  }, [capabilities])
+
+  const refreshSessions = useCallback(async (): Promise<void> => {
+    const next = await window.odela.core.listSessions()
+    setSessions(next)
+    setActiveSession((current) =>
+      current ? (next.find((session) => session.id === current.id) ?? current) : current
+    )
+    setSessionRevision((value) => value + 1)
+  }, [])
 
   const openRightTab = useCallback((id: RightTab) => {
     setRightTabs((tabs) => (tabs.includes(id) ? tabs : [...tabs, id]))
@@ -70,6 +171,22 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     void window.odela.app.getStatus().then(setStatus)
     return window.odela.app.onStatus(setStatus)
+  }, [])
+
+  useEffect(() => {
+    const off = window.odela.core.onEvent((event) => {
+      if (event.type !== 'session.updated' || !event.title) return
+      const title = event.title
+      setSessions((current) =>
+        current.map((session) =>
+          session.id === event.sessionId ? { ...session, title } : session
+        )
+      )
+      setActiveSession((current) =>
+        current?.id === event.sessionId ? { ...current, title } : current
+      )
+    })
+    return off
   }, [])
 
   useEffect(() => {
@@ -153,9 +270,9 @@ export function App(): React.JSX.Element {
 
   return (
     <TooltipProvider>
-      <div className="flex h-full flex-col overflow-hidden bg-[#e9e7df] text-[#25231e]">
+      <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
         <div className="h-9 shrink-0 [-webkit-app-region:drag]" />
-        <main className="flex min-h-0 flex-1 overflow-hidden border-t border-[#dedbd0] bg-[#fbfaf6]">
+        <main className="flex min-h-0 flex-1 overflow-hidden border-t border-border bg-card">
           <div className={!maximized && sidebarOpen ? 'contents' : 'hidden'}>
             <Sidebar
               sessions={sessions}
@@ -183,6 +300,8 @@ export function App(): React.JSX.Element {
               onHide={hideRightPanel}
               onToggleMaximize={toggleMaximize}
               onReorderTabs={setRightTabs}
+              onSessionChanged={() => void refreshSessions()}
+              allowedTabs={allowedTabs}
             />
           ) : (
             <>
@@ -191,8 +310,8 @@ export function App(): React.JSX.Element {
                 className="min-h-0 min-w-0 flex-1"
               >
                 <ResizablePanel id="chat" minSize={320}>
-                  <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[#fbfaf6]">
-                    <header className="relative flex h-12 shrink-0 items-center border-b border-[#e6e2d7] px-3">
+                  <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-card">
+                    <header className="relative flex h-12 shrink-0 items-center border-b border-border px-3">
                       <div className="flex min-w-0 items-center">
                         <Button
                           variant="ghost"
@@ -202,7 +321,7 @@ export function App(): React.JSX.Element {
                           title={sidebarOpen ? '收起左侧栏' : '展开左侧栏'}
                           onClick={() => setSidebarOpen((open) => !open)}
                         >
-                          <PanelLeft className="size-4" />
+                          <PanelLeft />
                         </Button>
                       </div>
 
@@ -210,14 +329,37 @@ export function App(): React.JSX.Element {
                         <h1 className="max-w-full truncate text-[14px] leading-5 font-semibold tracking-[-0.01em]">
                           {activeSession?.title || activeSession?.cwd || 'odela'}
                         </h1>
-                        <p className="max-w-full truncate text-[10px] text-[#9b978d]">
+                        <p className="max-w-full truncate text-[10px] text-muted-foreground">
                           {activeSession
                             ? `${projectName(activeSession.cwd)} / ${activeSession.harnessId} · ${activeSession.model ?? activeSession.status}`
                             : 'local workspace'}
                         </p>
                       </div>
 
-                      <div className="ml-auto flex items-center">
+                      <div className="ml-auto flex items-center gap-0.5">
+                        <SessionMenu
+                          session={activeSession}
+                          capabilities={capabilities}
+                          runtime={runtime}
+                          onNew={() => setNewSessionOpen(true)}
+                          onRename={() => {
+                            if (!activeSession) return
+                            setRenameValue(activeSession.title ?? '')
+                            setRenameOpen(true)
+                          }}
+                          onCompact={() => void compactSession()}
+                          onApproval={(mode) => void setApprovalMode(mode)}
+                          onControl={(op, enabled, mode) => {
+                            if (!activeSession) return
+                            void window.odela.core
+                              .sessionControl(activeSession.id, op, enabled, mode)
+                              .then(() => window.odela.core.snapshot(activeSession.id))
+                              .then((snapshot) => setRuntime(snapshot.state ?? null))
+                              .catch((error: unknown) => console.error('session control failed', error))
+                          }}
+                          onHistory={() => openRightTab('history')}
+                          onInfo={() => setInspectOpen(true)}
+                        />
                         <Button
                           variant="ghost"
                           size="icon-sm"
@@ -225,23 +367,25 @@ export function App(): React.JSX.Element {
                           aria-pressed={rightOpen}
                           onClick={toggleRightPanel}
                         >
-                          <PanelRight className="size-4" />
+                          <PanelRight />
                         </Button>
                       </div>
                     </header>
 
                     {activeSession ? (
-                      <SessionView key={activeSession.id} session={activeSession} />
+                      <SessionView key={`${activeSession.id}-${sessionRevision}`} session={activeSession} />
                     ) : (
-                      <div className="flex min-h-0 flex-1 items-center justify-center">
-                        <div className="max-w-sm text-center">
-                          <Sparkles className="mx-auto mb-3 size-5 text-[#a39e93]" />
-                          <p className="text-sm font-medium">选择一个 session</p>
-                          <p className="mt-1 text-xs text-[#918d83]">
+                      <Empty className="border-0">
+                        <EmptyHeader>
+                          <EmptyMedia variant="icon">
+                            <Sparkles />
+                          </EmptyMedia>
+                          <EmptyTitle>选择一个 session</EmptyTitle>
+                          <EmptyDescription>
                             左侧按项目或 agent 分组；右侧面板可用快捷键切换。
-                          </p>
-                        </div>
-                      </div>
+                          </EmptyDescription>
+                        </EmptyHeader>
+                      </Empty>
                     )}
                   </section>
                 </ResizablePanel>
@@ -272,6 +416,8 @@ export function App(): React.JSX.Element {
                         onHide={hideRightPanel}
                         onToggleMaximize={toggleMaximize}
                         onReorderTabs={setRightTabs}
+                        onSessionChanged={() => void refreshSessions()}
+                        allowedTabs={allowedTabs}
                       />
                     </ResizablePanel>
                   </>
@@ -296,16 +442,48 @@ export function App(): React.JSX.Element {
                   onHide={hideRightPanel}
                   onToggleMaximize={toggleMaximize}
                   onReorderTabs={setRightTabs}
+                  onSessionChanged={() => void refreshSessions()}
+                  allowedTabs={allowedTabs}
                 />
               ) : null}
             </>
           )}
         </main>
 
+        <NewSessionDialog
+          open={newSessionOpen}
+          onOpenChange={setNewSessionOpen}
+          defaultCwd={activeSession?.cwd ?? ''}
+          defaultHarness={activeSession?.harnessId ?? 'omp'}
+          onCreated={(session: SessionSummary) => {
+            setSessions((current) => [...current, session])
+            setActiveSession(session)
+            void refreshSessions()
+          }}
+        />
+
+        <SessionInspectDialog
+        session={activeSession}
+        open={inspectOpen}
+        onOpenChange={setInspectOpen}
+        shellEnabled={capabilities?.shell ?? false}
+      />
+      <RenameSessionDialog
+          open={renameOpen}
+          onOpenChange={setRenameOpen}
+          value={renameValue}
+          onValueChange={setRenameValue}
+          onSave={() => void renameSession()}
+        />
+
+        <Toaster position="bottom-right" richColors />
+
         <SettingsDialog
           open={settingsOpen}
           onOpenChange={setSettingsOpen}
           version={status.version}
+          sessionId={activeSession?.id}
+          authEnabled={capabilities?.auth ?? true}
         />
         {onboardingOpen ? <OnboardingDialog onDone={() => setOnboardingOpen(false)} /> : null}
       </div>

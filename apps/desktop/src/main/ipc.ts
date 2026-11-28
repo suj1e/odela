@@ -6,8 +6,12 @@ import type { PromptImage } from '../shared/protocol'
 import type { ModelPickerResult } from '../shared/chat'
 import type { CoreService } from './core/service'
 
-export function registerAppIpc(getStatus: () => AppStatus): void {
+export function registerAppIpc(
+  getStatus: () => AppStatus,
+  setTheme: (theme: 'light' | 'dark' | 'system') => void
+): void {
   ipcMain.handle(IPC.appGetStatus, () => getStatus())
+  ipcMain.handle(IPC.appSetTheme, (_event, theme: 'light' | 'dark' | 'system') => setTheme(theme))
 }
 
 export function registerCoreIpc(
@@ -31,6 +35,16 @@ export function registerCoreIpc(
     IPC.coreOpenSession,
     (_event, session: SessionSummary): Promise<WorkspaceSnapshot> => service().openSession(session)
   )
+  ipcMain.handle(
+    IPC.coreCreateSession,
+    (
+      _event,
+      harnessId: 'omp' | 'pi',
+      cwd: string,
+      model?: string,
+      approvalMode?: string
+    ): Promise<SessionSummary> => service().createSession(harnessId, cwd, model, approvalMode)
+  )
   ipcMain.handle(IPC.coreSnapshot, (_event, sessionId: string): Promise<WorkspaceSnapshot> =>
     service().snapshot(sessionId)
   )
@@ -41,8 +55,9 @@ export function registerCoreIpc(
       sessionId: string,
       text: string,
       images?: PromptImage[],
-      streamingBehavior?: 'steer' | 'followUp'
-    ): Promise<void> => service().prompt(sessionId, text, images, streamingBehavior)
+      streamingBehavior?: 'steer' | 'followUp',
+      replace?: boolean
+    ): Promise<void> => service().prompt(sessionId, text, images, streamingBehavior, replace)
   )
   ipcMain.handle(IPC.coreAbort, (_event, sessionId: string, turnId?: string): Promise<void> =>
     service().abort(sessionId, turnId)
@@ -60,6 +75,129 @@ export function registerCoreIpc(
   )
   ipcMain.handle(IPC.coreNavigate, (_event, sessionId: string, entryId: string): Promise<void> =>
     service().navigate(sessionId, entryId)
+  )
+  ipcMain.handle(IPC.coreBranch, (_event, sessionId: string, entryId: string): Promise<void> =>
+    service().branch(sessionId, entryId)
+  )
+  ipcMain.handle(IPC.coreFork, (_event, sessionId: string, entryId: string): Promise<void> =>
+    service().fork(sessionId, entryId)
+  )
+  ipcMain.handle(
+    IPC.coreLabel,
+    (_event, sessionId: string, entryId: string, label: string): Promise<void> =>
+      service().label(sessionId, entryId, label)
+  )
+  ipcMain.handle(IPC.coreRename, (_event, sessionId: string, title: string): Promise<void> =>
+    service().rename(sessionId, title)
+  )
+  ipcMain.handle(
+    IPC.coreApproval,
+    (_event, sessionId: string, mode: string): Promise<void> =>
+      service().setApproval(sessionId, mode)
+  )
+  ipcMain.handle(
+    IPC.coreSessionControl,
+    (
+      _event,
+      sessionId: string,
+      op: string,
+      enabled?: boolean,
+      mode?: string
+    ): Promise<void> => service().sessionControl(sessionId, op, enabled, mode)
+  )
+  ipcMain.handle(
+    IPC.coreSetTodos,
+    (
+      _event,
+      sessionId: string,
+      phases: Array<{
+        name: string
+        tasks: Array<{
+          content: string
+          status: 'pending' | 'in_progress' | 'completed' | 'abandoned'
+          blocker?: string
+        }>
+      }>
+    ): Promise<void> => service().setTodos(sessionId, phases)
+  )
+  ipcMain.handle(
+    IPC.coreSessionShell,
+    (
+      _event,
+      sessionId: string,
+      op: 'run' | 'abort',
+      command?: string
+    ): Promise<Record<string, unknown>> => service().sessionShell(sessionId, op, command)
+  )
+  ipcMain.handle(
+    IPC.coreSessionQuery,
+    (
+      _event,
+      sessionId: string,
+      op: string,
+      options?: Record<string, unknown>
+    ): Promise<Record<string, unknown>> => service().sessionQuery(sessionId, op, options)
+  )
+  ipcMain.handle(
+    IPC.coreCompact,
+    (_event, sessionId: string, customInstructions?: string): Promise<void> =>
+      service().compact(sessionId, customInstructions)
+  )
+  ipcMain.handle(
+    IPC.coreGoal,
+    (
+      _event,
+      sessionId: string,
+      op: 'get' | 'create' | 'resume' | 'pause' | 'drop',
+      objective?: string,
+      tokenBudget?: number
+    ): Promise<void> => service().goal(sessionId, op, objective, tokenBudget)
+  )
+  ipcMain.handle(
+    IPC.coreBtwAsk,
+    (_event, sessionId: string, question: string, recordId?: string): Promise<void> =>
+      service().btwAsk(sessionId, question, recordId)
+  )
+  ipcMain.handle(
+    IPC.coreBtwCancel,
+    (_event, sessionId: string, recordId?: string): Promise<void> =>
+      service().btwCancel(sessionId, recordId)
+  )
+  ipcMain.handle(IPC.coreBtwHistory, (_event, sessionId: string) =>
+    service().btwHistory(sessionId)
+  )
+  ipcMain.handle(IPC.coreAuthProviders, (_event, sessionId: string) =>
+    service().authProviders(sessionId)
+  )
+  ipcMain.handle(
+    IPC.coreAuthLogin,
+    (_event, sessionId: string, providerId: string): Promise<void> =>
+      service().authLogin(sessionId, providerId)
+  )
+  ipcMain.handle(
+    IPC.coreAuthAccounts,
+    (_event, sessionId: string, providerId?: string) =>
+      service().authAccounts(sessionId, providerId)
+  )
+  ipcMain.handle(
+    IPC.coreAuthLogout,
+    (_event, sessionId: string, providerId: string, credentialId: number): Promise<void> =>
+      service().authLogout(sessionId, providerId, credentialId)
+  )
+  ipcMain.handle(
+    IPC.corePredictWord,
+    (_event, sessionId: string, text: string, cursor: number): Promise<string> =>
+      service().predictWord(sessionId, text, cursor)
+  )
+  ipcMain.handle(
+    IPC.coreSubagentControl,
+    (
+      _event,
+      sessionId: string,
+      subagentId: string,
+      op: 'cancel' | 'steer',
+      message?: string
+    ): Promise<void> => service().subagentControl(sessionId, subagentId, op, message)
   )
   ipcMain.handle(
     IPC.coreSubagentMessages,

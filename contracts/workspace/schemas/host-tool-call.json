@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/host-tool-call.json",
+  "title": "HostToolCall",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["requestId", "toolName", "arguments", "cwd"],
+  "properties": {
+    "requestId": { "type": "string", "minLength": 1 },
+    "toolName": { "type": "string", "minLength": 1 },
+    "arguments": { "type": "object", "additionalProperties": true },
+    "cwd": { "type": "string" }
+  }
+}

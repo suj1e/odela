@@ -60,8 +60,8 @@ func TestFixtureTurnMappingAndAbort(t *testing.T) {
 	if requested.Request.Method != protocol.UiMethodSelect {
 		t.Fatalf("UI method = %q, want select", requested.Request.Method)
 	}
-	if requested.Request.Kind == nil || *requested.Request.Kind != protocol.UiKindApproval {
-		t.Fatalf("UI kind = %v, want approval", requested.Request.Kind)
+	if requested.Request.Kind == nil || *requested.Request.Kind != protocol.UiKindQuestion {
+		t.Fatalf("UI kind = %v, want question", requested.Request.Kind)
 	}
 	if requested.Request.Options == nil || len(*requested.Request.Options) != 3 {
 		t.Fatalf("UI options = %v, want 3", requested.Request.Options)
@@ -90,7 +90,14 @@ func TestFixtureTurnMappingAndAbort(t *testing.T) {
 	if err := process.Send(ctx, commandPrompt("r-prompt-2", "s-test", "Run sleep 45")); err != nil {
 		t.Fatalf("send second prompt: %v", err)
 	}
-	if sent := waitOutbound(t, outbound); sent["type"] != "prompt" || sent["id"] != "r-prompt-2" {
+	var sent map[string]interface{}
+	for {
+		sent = waitOutbound(t, outbound)
+		if sent["type"] != "get_state" {
+			break
+		}
+	}
+	if sent["type"] != "prompt" || sent["id"] != "r-prompt-2" {
 		t.Fatalf("second prompt frame = %v", sent)
 	}
 	cursor = feedUntil(t, input, lines, cursor, func(frame map[string]interface{}) bool {
@@ -119,7 +126,11 @@ func assertFirstTurn(t *testing.T, events []protocol.Event) {
 	t.Helper()
 	filtered := make([]protocol.Event, 0, len(events))
 	for _, event := range events {
-		if eventType(t, event) == string(protocol.EventTypeCommandsUpdated) {
+		// Command catalog pushes and harness notices are session-level and
+		// may arrive between a prompt acknowledgement and turn_start; they do
+		// not belong to the turn mapping under test.
+		switch eventType(t, event) {
+		case string(protocol.EventTypeCommandsUpdated), string(protocol.EventTypeCommandOutput):
 			continue
 		}
 		filtered = append(filtered, event)
@@ -136,6 +147,7 @@ func assertFirstTurn(t *testing.T, events []protocol.Event) {
 		"turn.started": true, "message.delta": true, "message.completed": true,
 		"tool.started": true, "tool.updated": true, "tool.completed": true,
 		"ui.requested": true, "ui.resolved": true, "turn.settled": true, "session.settled": true,
+		"command.output": true,
 	}
 	for _, event := range events {
 		if !allowed[eventType(t, event)] {

@@ -5,7 +5,6 @@ import {
   FileText,
   Folder,
   FolderPlus,
-  MoreHorizontal,
   PanelLeft,
   Pencil,
   RefreshCw,
@@ -26,10 +25,13 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { cn } from 'cn'
 import { FileActionDialog, type FileAction } from './FileActionDialog'
 import { FileEditor } from './FileEditor'
 import { FileTree, type RevealTarget } from './FileTree'
@@ -263,14 +265,16 @@ export function FilesPane({
     >
       <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border px-2">
         <nav className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto text-xs text-muted-foreground">
-          <button
+          <Button
             type="button"
-            className="flex shrink-0 items-center gap-1 rounded px-1 py-0.5 hover:bg-muted hover:text-foreground"
+            variant="ghost"
+            size="xs"
+            className="h-auto max-w-32 shrink-0 gap-1 rounded px-1 py-0.5 text-xs font-normal"
             onClick={() => navigate('')}
           >
-            <Folder className="size-3.5" />
+            <Folder data-icon="inline-start" />
             <span className="max-w-32 truncate">{rootName}</span>
-          </button>
+          </Button>
           {segments.map((segment, index) => {
             const path = segments.slice(0, index + 1).join('/')
             const last = index === segments.length - 1
@@ -286,13 +290,15 @@ export function FilesPane({
             return (
               <span key={path} className="flex shrink-0 items-center gap-0.5">
                 <ChevronRight className="size-3 shrink-0" />
-                <button
+                <Button
                   type="button"
-                  className="max-w-48 truncate rounded px-1 py-0.5 hover:bg-muted hover:text-foreground"
+                  variant="ghost"
+                  size="xs"
+                  className="h-auto max-w-48 truncate rounded px-1 py-0.5 text-xs font-normal"
                   onClick={() => navigate(path)}
                 >
                   {segment}
-                </button>
+                </Button>
               </span>
             )
           })}
@@ -309,44 +315,48 @@ export function FilesPane({
           title={treeOpen ? '隐藏文件树' : '显示文件树'}
           onClick={() => setTreeOpen((open) => !open)}
         >
-          <PanelLeft className="size-3.5" />
+          <PanelLeft />
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon-sm" aria-label="新建">
-              <FilePlus2 className="size-3.5" />
+              <FilePlus2 />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setFileAction({ kind: 'create-file', path: focusDir })}>
-              <FilePlus2 className="size-3.5" />
-              新建文件
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => setFileAction({ kind: 'create-directory', path: focusDir })}
-            >
-              <FolderPlus className="size-3.5" />
-              新建文件夹
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onSelect={() => setFileAction({ kind: 'create-file', path: focusDir })}>
+                <FilePlus2 />
+                新建文件
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() => setFileAction({ kind: 'create-directory', path: focusDir })}
+              >
+                <FolderPlus />
+                新建文件夹
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              disabled={!selected}
-              onSelect={() => selected && setFileAction({ kind: 'rename', path: selected })}
-            >
-              <Pencil className="size-3.5" />
-              重命名
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!selected}
-              onSelect={() => selected && setFileAction({ kind: 'delete', path: selected })}
-            >
-              <Trash2 className="size-3.5" />
-              删除
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                disabled={!selected}
+                onSelect={() => selected && setFileAction({ kind: 'rename', path: selected })}
+              >
+                <Pencil />
+                重命名
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!selected}
+                onSelect={() => selected && setFileAction({ kind: 'delete', path: selected })}
+              >
+                <Trash2 />
+                删除
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
         <Button variant="ghost" size="icon-sm" aria-label="刷新" onClick={requestRefresh}>
-          <RefreshCw className="size-3.5" />
+          <RefreshCw />
         </Button>
         <Button
           size="sm"
@@ -354,20 +364,23 @@ export function FilesPane({
           disabled={!dirty}
           onClick={() => void save()}
         >
-          <Save className="size-3.5" />
+          <Save data-icon="inline-start" />
           保存
         </Button>
       </div>
 
       {error ? (
-        <div className="border-b border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {error}
-        </div>
+        <Alert variant="destructive" className="rounded-none border-x-0 border-t-0">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1">
         <div
-          className={`${treeOpen ? 'w-52' : 'hidden'} shrink-0 overflow-y-auto border-r border-border`}
+          className={cn(
+            'shrink-0 overflow-y-auto border-r border-border',
+            treeOpen ? 'w-52' : 'hidden'
+          )}
         >
           <FileTree
             root={root}

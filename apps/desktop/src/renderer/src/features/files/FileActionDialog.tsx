@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -8,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
 export type FileAction = 'create-file' | 'create-directory' | 'rename' | 'delete'
 
@@ -98,21 +99,27 @@ export function FileActionDialog({
             删除 <span className="font-mono text-foreground">{path}</span>？目录必须为空。
           </p>
         ) : (
-          <div className="grid gap-1.5">
-            <Label htmlFor="file-action-name">名称</Label>
-            <Input
-              id="file-action-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && valid) void submit()
-              }}
-              autoFocus
-            />
-          </div>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="file-action-name">名称</FieldLabel>
+              <Input
+                id="file-action-name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && valid) void submit()
+                }}
+                autoFocus
+              />
+            </Field>
+          </FieldGroup>
         )}
 
-        {error ? <p className="text-xs text-destructive">{error}</p> : null}
+        {error ? (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={busy}>

@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, nativeTheme } from 'electron'
 import { join } from 'node:path'
 import { BROWSER_IPC } from '../shared/browser'
 import type { AppStatus } from '../shared/ipc'
@@ -15,6 +15,7 @@ import { resolveControlPaths } from './control/paths'
 import { startControlServer, type ControlServer } from './control/server'
 import { registerFilesIpc } from './files/ipc'
 import { FilesService } from './files/service'
+import { handleHostToolEvent, handleHostUriEvent } from './host-tools'
 import { registerAppIpc, registerCoreIpc } from './ipc'
 import { createSpacesStore, registerSpacesIpc } from './spaces'
 import { TerminalHost } from './terminal/host'
@@ -32,6 +33,21 @@ let controlServer: ControlServer | null = null
 let updaterService: UpdaterService | null = null
 let appStatus: AppStatus = { core: 'connecting', version: app.getVersion() }
 const filesService = new FilesService()
+
+function setNativeTheme(theme: 'light' | 'dark' | 'system'): void {
+  nativeTheme.themeSource = theme
+  const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors)
+  const window = BrowserWindow.getAllWindows()[0]
+  if (!window) return
+  window.setBackgroundColor(dark ? '#0d0d0f' : '#e9e7df')
+  if (process.platform !== 'darwin') {
+    window.setTitleBarOverlay({
+      color: dark ? '#0d0d0f' : '#e9e7df',
+      symbolColor: dark ? '#f2efe8' : '#3f3b33',
+      height: 36
+    })
+  }
+}
 
 function broadcastStatus(): void {
   for (const window of BrowserWindow.getAllWindows()) {
@@ -132,7 +148,7 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
-  registerAppIpc(() => appStatus)
+  registerAppIpc(() => appStatus, setNativeTheme)
   registerCoreIpc(
     () => coreService,
     (sessions) => filesService.setRoots(sessions.map((session) => session.cwd))
@@ -153,6 +169,22 @@ app.whenReady().then(() => {
     })
     service.onEvent((event) => {
       broadcastCoreEvent(event)
+      if (event.type === 'host.uri.requested') {
+        void handleHostUriEvent(event, service, filesService).catch((error) =>
+          console.error('[host uri]', error)
+        )
+      }
+      if (event.type === 'host.tool.requested') {
+        void handleHostToolEvent(
+          event,
+          service,
+          filesService,
+          () => browserHost,
+          () => openPane('browser')
+        ).catch((error) =>
+          console.error('[host tool]', error)
+        )
+      }
       if (event.type === 'error') console.error('[core]', event)
     })
 

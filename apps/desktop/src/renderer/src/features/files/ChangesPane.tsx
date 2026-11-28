@@ -11,6 +11,8 @@ import { cn } from 'cn'
 import type { GitDiff, GitStatus } from '@shared/files'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { ChangesList } from './ChangesList'
 import { DiffView } from './DiffView'
 
@@ -165,14 +167,14 @@ export function ChangesPane({ root }: { root: string }): React.JSX.Element {
           aria-label="刷新变更"
           onClick={() => setReloadToken((token) => token + 1)}
         >
-          <RefreshCw className={cn('size-3.5', loadingStatus && 'animate-spin')} />
+          <RefreshCw className={cn(loadingStatus && 'animate-spin')} />
         </Button>
       </div>
 
       {error ? (
-        <div className="border-b border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {error}
-        </div>
+        <Alert variant="destructive" className="rounded-none border-x-0 border-t-0">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {!status ? (
@@ -185,10 +187,14 @@ export function ChangesPane({ root }: { root: string }): React.JSX.Element {
           当前 workspace 不是 git 仓库，无法列出变更。
         </div>
       ) : status.files.length === 0 ? (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-          <Check className="size-5 text-emerald-400" />
-          工作区没有未提交的变更
-        </div>
+        <Empty className="min-h-0 flex-1 border-0">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Check />
+            </EmptyMedia>
+            <EmptyTitle className="text-sm">工作区没有未提交的变更</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <div className="flex min-h-0 flex-1">
           <ChangesList
@@ -210,8 +216,8 @@ export function ChangesPane({ root }: { root: string }): React.JSX.Element {
                   ) : null}
                   {stats ? (
                     <span className="shrink-0 font-mono text-[10px]">
-                      <span className="text-emerald-400">+{stats.added}</span>{' '}
-                      <span className="text-rose-400">−{stats.removed}</span>
+                      <span className="text-chart-2">+{stats.added}</span>{' '}
+                      <span className="text-destructive">−{stats.removed}</span>
                     </span>
                   ) : null}
                   {selectedFile.untracked ? (

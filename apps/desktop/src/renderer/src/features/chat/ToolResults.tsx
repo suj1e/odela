@@ -174,7 +174,9 @@ export function StackTraceBlock({ stack }: { stack: string }): React.JSX.Element
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent className="flex flex-col gap-2">
-        <p className="font-mono text-xs text-destructive">{error}</p>
+        <CodeBlock variant="destructive" size="sm">
+          <CodeBlockContent wrap>{error}</CodeBlockContent>
+        </CodeBlock>
         <Trace>
           {appFrames.map((frame) => (
             <TraceLine key={frame.line}>

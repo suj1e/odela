@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Check, FolderOpen, FolderPlus, Loader2 } from 'lucide-react'
+import { FolderOpen, FolderPlus, Loader2 } from 'lucide-react'
 import type { Space, SpaceHarness } from '@shared/spaces'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -10,8 +11,10 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const HARNESSES: { value: SpaceHarness; label: string }[] = [
   { value: 'omp', label: 'OMP' },
@@ -71,7 +74,6 @@ export function AddSpaceDialog({
       setError('请选择 space 文件夹')
       return
     }
-
     setSaving(true)
     setError(null)
     try {
@@ -87,6 +89,9 @@ export function AddSpaceDialog({
     }
   }
 
+  const nameInvalid = error === '请填写 space 名称'
+  const folderInvalid = error === '请选择 space 文件夹'
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
@@ -100,79 +105,84 @@ export function AddSpaceDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
-          <div className="grid gap-2">
-            <Label htmlFor="space-folder">文件夹</Label>
-            <div className="flex gap-2">
+        <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
+          <FieldGroup className="gap-4">
+            <Field data-invalid={folderInvalid}>
+              <FieldLabel htmlFor="space-folder">文件夹</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id="space-folder"
+                  value={folder}
+                  placeholder="通过系统选择器选择一个文件夹"
+                  readOnly
+                  title={folder}
+                  aria-invalid={folderInvalid}
+                  className="font-mono text-xs"
+                />
+                {editing ? null : (
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      variant="outline"
+                      size="sm"
+                      disabled={picking || saving}
+                      onClick={() => void chooseFolder()}
+                    >
+                      {picking ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <FolderOpen data-icon="inline-start" />
+                      )}
+                      选择
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                )}
+              </InputGroup>
+              <FieldDescription className="text-xs">
+                {editing
+                  ? '文件夹创建后不可更改。'
+                  : '只能通过系统选择器添加，renderer 不能自行填写路径。'}
+              </FieldDescription>
+            </Field>
+
+            <Field data-invalid={nameInvalid}>
+              <FieldLabel htmlFor="space-name">名称</FieldLabel>
               <Input
-                id="space-folder"
-                value={folder}
-                placeholder="通过系统选择器选择一个文件夹"
-                readOnly
-                title={folder}
-                className="font-mono text-xs"
+                id="space-name"
+                value={name}
+                maxLength={80}
+                autoFocus
+                placeholder="例如 odela desktop"
+                aria-invalid={nameInvalid}
+                onChange={(event) => setName(event.target.value)}
               />
-              {editing ? null : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="shrink-0 gap-1.5"
-                  disabled={picking || saving}
-                  onClick={() => void chooseFolder()}
-                >
-                  {picking ? (
-                    <Loader2 className="animate-spin" />
-                  ) : (
-                    <FolderOpen />
-                  )}
-                  选择
-                </Button>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {editing ? '文件夹创建后不可更改。' : '只能通过系统选择器添加，renderer 不能自行填写路径。'}
-            </p>
-          </div>
+            </Field>
 
-          <div className="grid gap-2">
-            <Label htmlFor="space-name">名称</Label>
-            <Input
-              id="space-name"
-              value={name}
-              maxLength={80}
-              autoFocus
-              placeholder="例如 odela desktop"
-              onChange={(event) => setName(event.target.value)}
-            />
-          </div>
+            <FieldSet>
+              <FieldLegend variant="label">Harness</FieldLegend>
+              <ToggleGroup
+                type="single"
+                value={harness}
+                onValueChange={(value) => {
+                  if (value === 'omp' || value === 'pi') setHarness(value)
+                }}
+                variant="outline"
+                className="grid w-full grid-cols-2"
+                spacing={2}
+              >
+                {HARNESSES.map((option) => (
+                  <ToggleGroupItem key={option.value} value={option.value} className="justify-center">
+                    {option.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </FieldSet>
 
-          <div className="grid gap-2">
-            <Label>Harness</Label>
-            <div className="grid grid-cols-2 gap-2">
-              {HARNESSES.map((option) => {
-                const active = harness === option.value
-                return (
-                  <Button
-                    key={option.value}
-                    type="button"
-                    variant={active ? 'secondary' : 'outline'}
-                    className="h-auto justify-center gap-2 px-3 py-2"
-                    aria-pressed={active}
-                    onClick={() => setHarness(option.value)}
-                  >
-                    <span className="text-sm font-medium">{option.label}</span>
-                    {active ? <Check className="size-3.5" /> : null}
-                  </Button>
-                )
-              })}
-            </div>
-          </div>
-
-          {error ? (
-            <p role="alert" className="text-xs text-destructive">
-              {error}
-            </p>
-          ) : null}
+            {error ? (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            ) : null}
+          </FieldGroup>
 
           <DialogFooter>
             <Button
@@ -184,7 +194,7 @@ export function AddSpaceDialog({
               取消
             </Button>
             <Button type="submit" disabled={saving || picking}>
-              {saving ? <Loader2 className="animate-spin" /> : null}
+              {saving ? <Loader2 data-icon="inline-start" className="animate-spin" /> : null}
               {editing ? '保存' : '创建 space'}
             </Button>
           </DialogFooter>

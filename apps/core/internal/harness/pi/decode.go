@@ -41,6 +41,8 @@ func (p *Process) handleFrame(frame *wireFrame) {
 		p.handleSessionNameChanged(frame)
 	case "queue_update":
 		p.handleQueueUpdate(frame)
+	case "bash_execution_update":
+		p.handleBashExecutionUpdate(frame)
 	case "extension_error":
 		p.handleExtensionError(frame)
 	case "auto_retry_start":

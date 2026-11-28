@@ -77,14 +77,14 @@
 | `follow_up` 运行后排队 | ✅ Composer 队列模式 | Composer |
 | `abort` 停止 | ✅ Stop 按钮、双击 Esc | Composer Stop |
 | `clear_queue` 清空队列 | ✅ QueueBar（按 capability） | Queue strip |
-| `new_session` 新会话 | ○ 未接，新会话由 core/Spaces 负责 | — |
+| `new_session` 新会话 | ◐ adapter 方法已接；新会话仍由 core/Spaces 负责，缺 workspace 命令 | — |
 
 ### 3.2 State
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `get_state` 状态 | ✅ 模型、thinking、session file、context | Composer |
-| `get_messages` 全量消息 | ○ 未接，transcript 从事件/native file 重建 | — |
+| `get_state` 状态 | ✅ 模型、thinking、session file、context；JSONL 上限提升到 64 MiB | Composer |
+| `get_messages` 全量消息 | ✅ `session.query` | 高级会话信息 |
 
 ### 3.3 Model
 
@@ -92,57 +92,57 @@
 |---|---|---|
 | `set_model` 切模型 | ✅ 模型 chip/popover | Composer → Model |
 | `get_available_models` 模型列表 | ✅ 桌面模型列表 | Composer → Model |
-| `cycle_model` 循环模型 | ○ 未接 | — |
+| `cycle_model` 循环模型 | ✅ 会话菜单 → 运行控制；`null` 表示无模型可切 | 会话操作 → 运行控制 |
 
 ### 3.4 Thinking
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | `set_thinking_level` 切推理 | ✅ reasoning chip | Composer → Reasoning |
-| `cycle_thinking_level` 循环推理 | ○ 未接 | — |
-| `get_available_thinking_levels` 可用等级 | ○ 未接，用模型目录里的 levels | — |
+| `cycle_thinking_level` 循环推理 | ✅ 会话菜单 → 运行控制；`null` 表示模型不支持 thinking | 会话操作 → 运行控制 |
+| `get_available_thinking_levels` 可用等级 | ◐ adapter 方法已接；界面仍用模型目录里的 levels | — |
 
 ### 3.5 Queue modes
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `set_steering_mode` steering 策略 | ○ 未接 | — |
-| `set_follow_up_mode` follow-up 策略 | ○ 未接 | — |
+| `set_steering_mode` steering 策略 | ✅ 会话菜单 → 运行控制 | 会话操作 → 运行控制 |
+| `set_follow_up_mode` follow-up 策略 | ✅ 会话菜单 → 运行控制 | 会话操作 → 运行控制 |
 
 ### 3.6 Compaction
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | `compact` 压缩 | ✅ HeaderActions 手动压缩 | Header → Compact |
-| `set_auto_compaction` 自动压缩 | ○ 未接 | — |
+| `set_auto_compaction` 自动压缩 | ✅ 会话菜单 → 运行控制；初始值取 `get_state.autoCompactionEnabled` | 会话操作 → 运行控制 |
 
 ### 3.7 Retry
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `set_auto_retry` 自动重试 | ○ 未接 | — |
-| `abort_retry` 停止重试 | ○ 未接 | — |
+| `set_auto_retry` 自动重试 | ✅ 会话菜单 → 运行控制；Pi 的 `get_state` 不返回初始值，确认后才有状态 | 会话操作 → 运行控制 |
+| `abort_retry` 停止重试 | ✅ 会话菜单 → 运行控制；取消产生的 `Retry cancelled` 不算错误 | 会话操作 → 运行控制 |
 
 ### 3.8 Shell
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `bash` RPC shell | ○ 未接 | Terminal pane（独立） |
-| `abort_bash` 停止 shell | ○ 未接 | Terminal pane（独立） |
+| `bash` RPC shell | ✅ 会话信息 → Shell；在 Pi 上下文中执行，输出进入模型上下文，不是独立 Terminal pane | 会话信息 → Shell |
+| `abort_bash` 停止 shell | ✅ 会话信息 → Shell → 停止 | 会话信息 → Shell |
 
 ### 3.9 Session
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `get_session_stats` 统计 | ✅ context 使用量 | Composer |
-| `export_html` 导出 | ○ 未接 | — |
-| `switch_session` 切会话 | ○ 未接 | — |
+| `get_session_stats` 统计 | ✅ context 使用量与统计 | 会话信息 |
+| `export_html` 导出 | ✅ 会话信息 | 会话信息 → 导出 |
+| `switch_session` 切会话 | ✅ 会话信息 | 会话信息 → 切换 |
 | `fork` fork | ✅ Session tree | Session tree |
 | `clone` clone | ✅ Session tree | Session tree |
-| `get_fork_messages` fork 消息 | ○ 未接 | — |
+| `get_fork_messages` fork 消息 | ✅ `session.query` | 高级会话信息 |
 | `get_entries` entries | ✅ Session tree | Session tree |
 | `get_tree` tree | ✅ Session tree | Session tree |
-| `get_last_assistant_text` 最后回复 | ○ 未接 | — |
+| `get_last_assistant_text` 最后回复 | ✅ `session.query` | 高级会话信息 |
 | `set_session_name` 改标题 | ✅ adapter 已接；桌面没有独立重命名入口 | Header / Sidebar（无入口） |
 | `get_commands` 命令目录 | ✅ Composer slash 菜单 | Composer / slash |
 
@@ -228,23 +228,20 @@
 |---|---|
 | 运行中改写的 steer/follow-up | 只能等当前 turn |
 | 队列 chip 编辑 | Pi 只支持 clear；remove/promote 按 capability 隐藏 |
-| 自动重试/压缩 | 没有开关，只看到错误/状态 |
-| Pi shell | 终端 pane 与 Pi 上下文分离 |
-| 会话统计/导出/切换/handoff | 只能用 core 的恢复和 Spaces |
+| Pi shell 实时输出 | adapter 累积 `bash_execution_update`，界面只显示最终结果 |
+| Pi shell 与 Terminal | Pi shell 输出进入模型上下文，和独立 Terminal pane 不是同一条流 |
 | 消息分页 | 长会话可能内存增长 |
 | 子代理管理 | 只能观察，不能 wait/close/fork |
-| cycle model/thinking | 只能从列表选 |
+| new_session | adapter 方法已接，缺 workspace 命令与 UI 路径 |
 
 ## 7. 先补什么
 
 | 顺序 | 事项 |
 |---|---|
-| 1 | `get_messages` |
-| 2 | `switch_session` / `new_session` / `get_fork_messages` |
-| 3 | `set_auto_retry` / `set_auto_compaction` / `abort_retry` |
-| 4 | `cycle_model` / `cycle_thinking_level` |
-| 5 | `bash` / `abort_bash` |
-| 6 | queue 编辑 UI |
+| 1 | `new_session` 命令接线（还是由 core/Spaces 新会话？先定产品路径） |
+| 2 | host UI 通知（`notify` / `setStatus` / `setTitle` / `set_editor_text`）的 workspace 事件 |
+| 3 | queue 编辑 UI（Pi 仍只支持 clear） |
+| 4 | Pi shell 运行中实时输出面板 |
 
 ## 8. 代码落点
 
@@ -263,4 +260,4 @@
 
 **Pi 是普通 RPC，不是 rpc-ui。odela 把 Pi 的 RPC 事件翻译成 workspace 事件，再用同一套 Composer、聊天记录、审批卡和会话工具呈现。**
 
-core 侧主路径已通，桌面端随 Electron 迁移重建；完整 RPC 客户端还差会话管理、自动重试/压缩、cycle 和 shell。
+core 侧主路径已通，桌面端随 Electron 迁移重建；完整 RPC 客户端还差 new_session 命令接线、host UI 通知和 queue 编辑入口。

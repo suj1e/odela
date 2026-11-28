@@ -9,7 +9,9 @@ import type {
   WorkspaceUiAnswer,
   WorkspaceUiRequest
 } from '@shared/protocol'
-import { Message, MessageContent } from '@/components/ui/message'
+import { Message, MessageContent, MessageGroup } from '@/components/ui/message'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Marker, MarkerContent, MarkerIcon } from '@/components/ui/marker'
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -29,6 +31,7 @@ import {
 import { ApprovalItem } from './ApprovalItem'
 import { UiRequestDialog } from './UiRequestDialog'
 import { CheckpointBar } from './CheckpointBar'
+import { CommandOutputs } from './CommandOutput'
 import { MessageBody } from './MessageBody'
 import { QueueBar } from './QueueBar'
 import { TodoCard } from './TodoCard'
@@ -122,6 +125,12 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
   }
 
   const messages = displayMessages(state)
+  const messageGroups: { id: string; role: string; items: typeof messages }[] = []
+  for (const item of messages) {
+    const last = messageGroups[messageGroups.length - 1]
+    if (last && last.role === item.message.role) last.items.push(item)
+    else messageGroups.push({ id: item.message.id, role: item.message.role, items: [item] })
+  }
   const approval = state.uiRequests.find((item) => item.kind === 'approval') ?? null
   const dialogRequest = state.uiRequests.find((item) => item.kind !== 'approval') ?? null
   const currentModel = state.snapshot?.state?.model ?? state.snapshot?.session.model
@@ -176,6 +185,9 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
   async function stop(): Promise<void> {
     try {
       await window.odela.core.abort(session.id, state.activeTurnId)
+      if (capabilities?.queueClear && (state.queue.steering.length || state.queue.followUp.length)) {
+        await window.odela.core.queueClear(session.id)
+      }
     } catch (error) {
       setState((current) => ({
         ...current,
@@ -222,9 +234,9 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {state.error ? (
-        <div className="mx-8 mt-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {state.error}
-        </div>
+        <Alert variant="destructive" className="mx-8 mt-4">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       ) : null}
 
       {loading ? (
@@ -238,56 +250,73 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
             <MessageScrollerViewport>
               <MessageScrollerContent aria-busy={state.running} className="px-8 py-8">
                 {messages.length === 0 ? (
-                  <Empty className="h-full border-0">
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <MessageCircleDashed />
-                      </EmptyMedia>
-                      <EmptyTitle>这个会话还没有消息</EmptyTitle>
-                      <EmptyDescription>
-                        输入任务开始对话；agent 可以读代码、运行命令并修改文件。
-                      </EmptyDescription>
-                    </EmptyHeader>
-                  </Empty>
+                  <MessageScrollerItem messageId="empty">
+                    <Empty className="h-full border-0">
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <MessageCircleDashed />
+                        </EmptyMedia>
+                        <EmptyTitle>这个会话还没有消息</EmptyTitle>
+                        <EmptyDescription>
+                          输入任务开始对话；agent 可以读代码、运行命令并修改文件。
+                        </EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
+                  </MessageScrollerItem>
                 ) : null}
-                {messages.map(({ message, streaming }) => (
+                {messageGroups.map((group) => (
                   <MessageScrollerItem
-                      key={message.id}
-                      messageId={message.id}
-                      scrollAnchor={message.role === 'user'}
-                    >
-                    <Message align={message.role === 'user' ? 'end' : 'start'}>
-                      <MessageContent>
-                        {streaming ? (
-                          <div className="mb-1 flex items-center gap-1.5 px-3 text-[11px] text-muted-foreground">
-                            <Loader2 className="size-3 animate-spin" />
-                            streaming
-                          </div>
-                        ) : null}
-                        <MessageBody
-                          message={message}
-                          tools={state.tools}
-                          subagents={state.subagents}
-                          running={state.running && streaming}
-                          sessionId={session.id}
-                          onEdit={(text) => setEditRequest({ text, token: Date.now() })}
-                        />
-                      </MessageContent>
-                    </Message>
+                    key={group.id}
+                    messageId={group.id}
+                    scrollAnchor={group.role === 'user'}
+                  >
+                    <MessageGroup className="w-full">
+                      {group.items.map(({ message, streaming }) => (
+                        <Message key={message.id} align={message.role === 'user' ? 'end' : 'start'}>
+                          <MessageContent>
+                            {streaming ? (
+                              <Marker variant="border" className="mb-1 px-3 text-[11px]">
+                                <MarkerIcon>
+                                  <Loader2 className="animate-spin" />
+                                </MarkerIcon>
+                                <MarkerContent>streaming</MarkerContent>
+                              </Marker>
+                            ) : null}
+                            <MessageBody
+                              message={message}
+                              tools={state.tools}
+                              subagents={state.subagents}
+                              running={state.running && streaming}
+                              sessionId={session.id}
+                              onEdit={(text) => setEditRequest({ text, token: Date.now() })}
+                            />
+                          </MessageContent>
+                        </Message>
+                      ))}
+                    </MessageGroup>
                   </MessageScrollerItem>
                 ))}
                 {approval ? (
-                  <ApprovalItem
-                    request={approval}
-                    onAnswer={(value) => void answer(approval, value)}
-                  />
+                  <MessageScrollerItem messageId={`approval-${approval.id}`}>
+                    <ApprovalItem
+                      request={approval}
+                      onAnswer={(value) => void answer(approval, value)}
+                    />
+                  </MessageScrollerItem>
                 ) : null}
-                <CheckpointBar
-                  tree={checkpointTree}
-                  onRestore={(entry) => void restoreCheckpoint(entry)}
-                />
+                <MessageScrollerItem messageId="command-outputs">
+                  <CommandOutputs outputs={state.commandOutputs} />
+                </MessageScrollerItem>
+                <MessageScrollerItem messageId="checkpoint">
+                  <CheckpointBar
+                    tree={checkpointTree}
+                    onRestore={(entry) => void restoreCheckpoint(entry)}
+                  />
+                </MessageScrollerItem>
                 {state.snapshot?.state?.todoPhases?.length && !hasTodoQueue ? (
-                  <TodoCard phases={state.snapshot.state.todoPhases} />
+                  <MessageScrollerItem messageId="todo-plan">
+                    <TodoCard phases={state.snapshot.state.todoPhases} />
+                  </MessageScrollerItem>
                 ) : null}
               </MessageScrollerContent>
             </MessageScrollerViewport>
@@ -326,6 +355,7 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
         thinking={currentThinking}
         canSteer={capabilities?.steer ?? true}
         canFollowUp={capabilities?.followUp ?? true}
+        canPredict={capabilities?.wordPrediction ?? false}
         editRequest={editRequest}
         onSend={send}
         onStop={stop}

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, Loader2 } from 'lucide-react'
 import type { ModelPickerResult } from '@shared/chat'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   InputGroupButton
 } from '@/components/ui/input-group'
+import { cn } from 'cn'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -94,7 +96,7 @@ export function ModelPicker({
   const shortModel = currentRow?.name ?? (model ? model.split('/').slice(-1)[0] : 'Model')
   const provider = model?.split('/')[0] ?? currentRow?.provider
   const dot =
-    provider === 'pi' ? 'bg-[#d97757]' : provider === 'omp' ? 'bg-[#8b6cd9]' : 'bg-[#8a867c]'
+    provider === 'pi' ? 'bg-chart-3' : provider === 'omp' ? 'bg-chart-1' : 'bg-muted-foreground/60'
 
   async function choose(provider: string, id: string): Promise<void> {
     setBusy(true)
@@ -138,13 +140,19 @@ export function ModelPicker({
             aria-label={`模型：${shortModel}`}
             className="max-w-48 gap-1.5 rounded-full px-2.5 text-xs"
           >
-            <span className={`size-2 shrink-0 rounded-full ${dot}`} />
+            <span className={cn('size-2 shrink-0 rounded-full', dot)} />
             <span className="truncate">{shortModel}</span>
-            <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
+            <ChevronDown data-icon="inline-end" className="text-muted-foreground" />
           </InputGroupButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" side="top" className="w-64">
-          {error ? <p className="px-2 py-1.5 text-xs text-destructive">{error}</p> : null}
+          {error ? (
+            <div className="p-1">
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            </div>
+          ) : null}
           {!result && !error ? (
             <div className="flex items-center gap-2 px-2 py-2 text-xs text-muted-foreground">
               <Loader2 className="size-3.5 animate-spin" />
@@ -182,7 +190,7 @@ export function ModelPicker({
           >
             <span className="text-muted-foreground">推理</span>
             <span>{THINKING_LABELS[level] ?? level}</span>
-            <ChevronDown className="size-3" />
+            <ChevronDown data-icon="inline-end" />
           </InputGroupButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" side="top" className="w-40">

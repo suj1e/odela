@@ -1,6 +1,20 @@
 import { useEffect, useState } from 'react'
-import { CircleAlert, CircleCheck, Loader2, LoaderCircle } from 'lucide-react'
+import { Bot, CircleAlert, CircleCheck, Loader2, LoaderCircle, MessageSquare, X } from 'lucide-react'
+import { toast } from 'sonner'
 import type { WorkspaceSubagent } from '@shared/protocol'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Trace,
   TraceCollapsible,
@@ -15,6 +29,30 @@ export function SubagentsPane({ sessionId }: { sessionId: string }): React.JSX.E
   const [subagents, setSubagents] = useState<WorkspaceSubagent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [steerTarget, setSteerTarget] = useState<WorkspaceSubagent | null>(null)
+  const [steerMessage, setSteerMessage] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const control = async (
+    agent: WorkspaceSubagent,
+    op: 'cancel' | 'steer',
+    message?: string
+  ): Promise<void> => {
+    setBusy(agent.id)
+    try {
+      await window.odela.core.subagentControl(sessionId, agent.id, op, message)
+      if (op === 'cancel') toast.success('已取消子代理')
+      else {
+        toast.success('已发送指令')
+        setSteerTarget(null)
+        setSteerMessage('')
+      }
+    } catch (reason) {
+      toast.error(reason instanceof Error ? reason.message : '子代理操作失败')
+    } finally {
+      setBusy(null)
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -34,6 +72,19 @@ export function SubagentsPane({ sessionId }: { sessionId: string }): React.JSX.E
       .snapshot(sessionId)
       .then((snapshot) => {
         if (!cancelled) setSubagents(snapshot.subagents ?? [])
+        if (snapshot.capabilities?.subagents) {
+          void window.odela.core
+            .sessionQuery(sessionId, 'subagents')
+            .then((result) => {
+              if (!cancelled && Array.isArray(result.subagents)) {
+                setSubagents(result.subagents as WorkspaceSubagent[])
+              }
+            })
+            .catch(() => {
+              // Snapshot/events remain authoritative for harnesses without
+              // a subagent snapshot query.
+            })
+        }
       })
       .catch((reason: unknown) => {
         if (!cancelled) setError(reason instanceof Error ? reason.message : '无法读取子代理')
@@ -50,18 +101,29 @@ export function SubagentsPane({ sessionId }: { sessionId: string }): React.JSX.E
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 p-4 text-xs text-muted-foreground">
-        <Loader2 className="size-3.5 animate-spin" />
-        读取子代理…
+      <div className="flex flex-col gap-2 p-4">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-4 w-56" />
       </div>
     )
   }
 
   return (
     <div className="h-full overflow-y-auto p-3">
-      {error ? <p className="mb-2 text-xs text-destructive">{error}</p> : null}
+      {error ? (
+        <Alert variant="destructive" className="mb-2">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
       {subagents.length === 0 ? (
-        <p className="text-xs text-muted-foreground">这个 session 还没有子代理。</p>
+        <Empty className="border-0 py-6">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Bot />
+            </EmptyMedia>
+            <EmptyTitle className="text-sm">这个 session 还没有子代理</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : null}
       <Trace>
         {subagents.map((agent) => {
@@ -100,6 +162,28 @@ export function SubagentsPane({ sessionId }: { sessionId: string }): React.JSX.E
                     {agent.currentToolIntent ? ` · ${agent.currentToolIntent}` : ''}
                   </p>
                 ) : null}
+                {running ? (
+                  <div className="mt-2 flex gap-1.5">
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={busy === agent.id}
+                      onClick={() => setSteerTarget(agent)}
+                    >
+                      <MessageSquare data-icon="inline-start" />
+                      指导
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      disabled={busy === agent.id}
+                      onClick={() => void control(agent, 'cancel')}
+                    >
+                      <X data-icon="inline-start" />
+                      取消
+                    </Button>
+                  </div>
+                ) : null}
                 <p className="mt-1 text-[10px] text-muted-foreground">
                   {agent.tokens !== undefined ? `${agent.tokens} tokens` : ''}
                   {agent.contextWindow
@@ -112,6 +196,39 @@ export function SubagentsPane({ sessionId }: { sessionId: string }): React.JSX.E
           )
         })}
       </Trace>
+      <Dialog open={steerTarget !== null} onOpenChange={(open) => !open && setSteerTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>指导子代理</DialogTitle>
+          </DialogHeader>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="subagent-steer">指令</FieldLabel>
+              <Textarea
+                id="subagent-steer"
+                value={steerMessage}
+                onChange={(event) => setSteerMessage(event.target.value)}
+                placeholder="补充约束、调整方向或要求先汇报"
+                rows={4}
+                autoFocus
+              />
+            </Field>
+          </FieldGroup>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSteerTarget(null)}>
+              取消
+            </Button>
+            <Button
+              disabled={!steerMessage.trim() || busy !== null}
+              onClick={() => {
+                if (steerTarget) void control(steerTarget, 'steer', steerMessage.trim())
+              }}
+            >
+              发送
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

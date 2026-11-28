@@ -45,20 +45,23 @@ func (p *Process) handlePromptResult(frame *wireFrame) {
 			Type:            protocol.EventTypeUiResolved,
 		})
 	}
-	if turnID == "" || alreadySettled {
-		return
+	if turnID != "" && !alreadySettled {
+		event := protocol.EventTurnSettled{
+			ProtocolVersion: protocol.V1,
+			SessionId:       p.sessionID,
+			TurnId:          turnID,
+			Status:          status,
+			Type:            protocol.EventTypeTurnSettled,
+		}
+		if status == protocol.TurnStatusFailed {
+			event.Error = promptError(frame.Error)
+		}
+		p.emit(event)
 	}
-	event := protocol.EventTurnSettled{
-		ProtocolVersion: protocol.V1,
-		SessionId:       p.sessionID,
-		TurnId:          turnID,
-		Status:          status,
-		Type:            protocol.EventTypeTurnSettled,
+	if frame.SessionSettled {
+		p.handleSessionSettled()
 	}
-	if status == protocol.TurnStatusFailed {
-		event.Error = promptError(frame.Error)
-	}
-	p.emit(event)
+	p.refreshState()
 }
 
 func promptStatus(status string) protocol.EventTurnSettledStatus {
@@ -172,10 +175,6 @@ func (p *Process) handleAgentEnd(frame *wireFrame) {
 	lastTurnError := p.lastTurnError
 	status := turnSettledStatus(p.lastTurnStopReason, lastTurnError)
 	p.lastStatus = string(status)
-	shouldSettleSession := !p.settleEmitted
-	if shouldSettleSession {
-		p.settleEmitted = true
-	}
 	p.mu.Unlock()
 
 	for requestID := range pending {
@@ -200,14 +199,7 @@ func (p *Process) handleAgentEnd(frame *wireFrame) {
 		}
 		p.emit(event)
 	}
-	if shouldSettleSession {
-		p.emit(protocol.EventSessionSettled{
-			ProtocolVersion: protocol.V1,
-			SessionId:       p.sessionID,
-			Reason:          settleReason(p.lastStatus),
-			Type:            protocol.EventTypeSessionSettled,
-		})
-	}
+	p.refreshState()
 }
 
 func turnSettledStatus(stopReason, errorMessage string) protocol.EventTurnSettledStatus {

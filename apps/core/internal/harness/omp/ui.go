@@ -10,6 +10,10 @@ import (
 // `cancel` method closes an existing request and is not a new dialog; every
 // other unsupported environment method (setWidget, notify, ...) is filtered.
 func (p *Process) handleUIRequest(frame *wireFrame) {
+	if frame.Method == "ask" {
+		p.emitAskRequest(frame)
+		return
+	}
 	if frame.Method == "form" {
 		document, err := parseFormHTML(frame.Html)
 		if err != nil {
@@ -49,7 +53,7 @@ func (p *Process) handleUIRequest(frame *wireFrame) {
 	}
 	kind := protocol.UiKindQuestion
 	required := false
-	if method == protocol.UiMethodConfirm || method == protocol.UiMethodSelect {
+	if method == protocol.UiMethodConfirm {
 		kind = protocol.UiKindApproval
 		required = true
 	}
@@ -84,6 +88,102 @@ func (p *Process) handleUIRequest(frame *wireFrame) {
 	if frame.Multiple {
 		multiple := true
 		request.Multiple = &multiple
+	}
+	p.mu.Lock()
+	p.pending[request.Id] = request
+	p.mu.Unlock()
+	p.emit(protocol.EventUiRequested{
+		ProtocolVersion: protocol.V1,
+		SessionId:       p.sessionID,
+		Request:         request,
+		Type:            protocol.EventTypeUiRequested,
+	})
+}
+
+// SetAskDialog opts this host in to the extension ask dialog. Off is OMP's
+// default; until enabled those calls use select and editor instead. An older
+// OMP answers with a failed response, which surfaces as a workspace error so
+// the host can keep using select/editor.
+func (p *Process) SetAskDialog(enabled bool) error {
+	return p.write(outSetAskDialog{
+		Type: "set_ask_dialog", Id: "ask-dialog-" + newRunID(), Enabled: enabled,
+	})
+}
+
+// emitAskRequest maps one OMP ask request, which carries every question of a
+// single extension ui.askDialog call, to a workspace ask request. Invalid
+// frames are cancelled so OMP never waits on a card that cannot be answered.
+func (p *Process) emitAskRequest(frame *wireFrame) {
+	if len(frame.Questions) == 0 {
+		p.cancelUIDialog(frame.Id)
+		return
+	}
+	questions := make([]protocol.UiQuestion, 0, len(frame.Questions))
+	for _, raw := range frame.Questions {
+		if raw.Id == "" || raw.Question == "" || len(raw.Options) == 0 {
+			p.cancelUIDialog(frame.Id)
+			return
+		}
+		options := make([]protocol.UiOption, 0, len(raw.Options))
+		for _, option := range raw.Options {
+			if option.Label == "" {
+				p.cancelUIDialog(frame.Id)
+				return
+			}
+			mapped := protocol.UiOption{Label: option.Label, Value: option.Label}
+			if option.Description != "" {
+				description := option.Description
+				mapped.Description = &description
+			}
+			if option.Preview != "" {
+				preview := option.Preview
+				mapped.Preview = &preview
+			}
+			options = append(options, mapped)
+		}
+		question := protocol.UiQuestion{
+			Id: raw.Id, Question: raw.Question, Options: options,
+		}
+		if raw.Header != "" {
+			header := raw.Header
+			question.Header = &header
+		}
+		if raw.Multi {
+			multiple := true
+			question.Multiple = &multiple
+		}
+		if raw.Recommended != nil && *raw.Recommended >= 0 && *raw.Recommended < len(options) {
+			recommended := *raw.Recommended
+			question.Recommended = &recommended
+		}
+		questions = append(questions, question)
+	}
+
+	p.mu.Lock()
+	turnID := p.turnID
+	p.mu.Unlock()
+	title := frame.Title
+	if title == "" {
+		title = "Questions"
+	}
+	kind := protocol.UiKindQuestion
+	required := false
+	request := protocol.UiRequest{
+		Id:        frame.Id,
+		SessionId: p.sessionID,
+		Method:    protocol.UiMethodAsk,
+		Kind:      &kind,
+		Required:  &required,
+		Title:     title,
+		Questions: &questions,
+		CreatedAt: time.Now().UTC(),
+	}
+	if frame.Timeout > 0 {
+		timeout := frame.Timeout
+		request.TimeoutMs = &timeout
+	}
+	if turnID != "" {
+		request.TurnId = &turnID
 	}
 	p.mu.Lock()
 	p.pending[request.Id] = request

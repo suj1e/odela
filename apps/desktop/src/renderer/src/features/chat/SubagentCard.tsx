@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import type { WorkspaceMessage, WorkspaceSubagent } from '@shared/protocol'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { TaskCard, type TaskStatus, type TaskStep } from './TaskCard'
 
 export function SubagentCard({
@@ -75,7 +76,9 @@ export function SubagentCard({
             读取子代理记录…
           </p>
         ) : error ? (
-          <p className="text-[11px] text-destructive">{error}</p>
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         ) : (
           transcriptText(transcript)
         )

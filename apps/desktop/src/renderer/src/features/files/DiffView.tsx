@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
+import { useTheme } from 'next-themes'
 import { EditorState, RangeSetBuilder } from '@codemirror/state'
 import {
   Decoration,
@@ -14,10 +15,10 @@ import {
  * every line is rendered verbatim and classified by its leading marker.
  */
 function lineClass(text: string): string | null {
-  if (text.startsWith('@@')) return 'bg-sky-500/10 text-sky-300'
+  if (text.startsWith('@@')) return 'bg-secondary text-secondary-foreground'
   if (text.startsWith('+++') || text.startsWith('---')) return 'text-muted-foreground'
-  if (text.startsWith('+')) return 'bg-emerald-500/10 text-emerald-300'
-  if (text.startsWith('-')) return 'bg-rose-500/10 text-rose-300'
+  if (text.startsWith('+')) return 'bg-chart-2/10 text-chart-2'
+  if (text.startsWith('-')) return 'bg-destructive/10 text-destructive'
   if (
     text.startsWith('diff --git') ||
     text.startsWith('index ') ||
@@ -70,6 +71,7 @@ const diffHighlighter = ViewPlugin.fromClass(
 )
 
 export function DiffView({ text }: { text: string }): React.JSX.Element {
+  const { resolvedTheme } = useTheme()
   const extensions = useMemo(
     () => [diffHighlighter, EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.lineWrapping],
     []
@@ -80,7 +82,7 @@ export function DiffView({ text }: { text: string }): React.JSX.Element {
       <CodeMirror
         value={text}
         height="100%"
-        theme="dark"
+        theme={resolvedTheme === 'light' ? 'light' : 'dark'}
         editable={false}
         extensions={extensions}
         basicSetup={{

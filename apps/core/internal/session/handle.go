@@ -235,6 +235,68 @@ func (m *Manager) Handle(ctx context.Context, cmd protocol.Command) protocol.Res
 			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
 		}
 		return commandResult(value.Id, m.SessionLabel(ctx, value))
+	case string(protocol.CommandTypeHostToolResult):
+		value, err := cmd.AsCommandHostToolResult()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		if err := m.HostToolResult(ctx, value); err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), retryable(err))
+		}
+		return success(value.Id, nil)
+	case string(protocol.CommandTypeHostUriResult):
+		value, err := cmd.AsCommandHostUriResult()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		if err := m.HostURIResult(ctx, value); err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), retryable(err))
+		}
+		return success(value.Id, nil)
+	case string(protocol.CommandTypeSessionTodos):
+		value, err := cmd.AsCommandSessionTodos()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		if err := m.SetTodos(ctx, value); err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), retryable(err))
+		}
+		return success(value.Id, nil)
+	case string(protocol.CommandTypeSubagentControl):
+		value, err := cmd.AsCommandSubagentControl()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		if err := m.SubagentControl(ctx, value); err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), retryable(err))
+		}
+		return success(value.Id, nil)
+	case string(protocol.CommandTypeSessionShell):
+		value, err := cmd.AsCommandSessionShell()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		result, err := m.SessionShell(ctx, value)
+		if err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), retryable(err))
+		}
+		return success(value.Id, result)
+	case string(protocol.CommandTypeSessionQuery):
+		value, err := cmd.AsCommandSessionQuery()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		result, err := m.SessionQuery(ctx, value)
+		if err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), retryable(err))
+		}
+		return success(value.Id, result)
+	case string(protocol.CommandTypeSessionControl):
+		value, err := cmd.AsCommandSessionControl()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.SessionControl(ctx, value))
 	case string(protocol.CommandTypeSessionCompact):
 		value, err := cmd.AsCommandSessionCompact()
 		if err != nil {

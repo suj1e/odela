@@ -30,7 +30,7 @@ export function OnboardingDialog({ onDone }: { onDone: () => void }): React.JSX.
       <DialogContent showCloseButton={false} className="max-w-lg">
         <DialogHeader>
           <Badge variant="secondary" className="mb-2 w-fit gap-1">
-            <Sparkles className="size-3" />
+            <Sparkles />
             odela 0.1
           </Badge>
           <DialogTitle>
@@ -45,20 +45,20 @@ export function OnboardingDialog({ onDone }: { onDone: () => void }): React.JSX.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-2 rounded-lg border border-border bg-card/50 p-3 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <Check className="size-3.5 text-emerald-400" />
+        <ul className="flex flex-col gap-2 rounded-lg border border-border bg-card/50 p-3 text-xs text-muted-foreground">
+          <li className="flex items-center gap-2">
+            <Check className="size-3.5 text-chart-2" />
             core 探测、拉起与 token 都在 main
-          </div>
-          <div className="flex items-center gap-2">
+          </li>
+          <li className="flex items-center gap-2">
             <Globe2 className="size-3.5" />
             browser 使用独立 session 分区
-          </div>
-          <div className="flex items-center gap-2">
+          </li>
+          <li className="flex items-center gap-2">
             <Folder className="size-3.5" />
             files 与 terminal 绑定当前 session 的 cwd
-          </div>
-        </div>
+          </li>
+        </ul>
 
         <DialogFooter>
           {step > 0 ? (
@@ -69,7 +69,7 @@ export function OnboardingDialog({ onDone }: { onDone: () => void }): React.JSX.
           {step < 2 ? (
             <Button className="gap-1.5" onClick={() => setStep((current) => current + 1)}>
               下一步
-              <ArrowRight className="size-3.5" />
+              <ArrowRight data-icon="inline-end" />
             </Button>
           ) : (
             <Button onClick={finish}>开始使用</Button>

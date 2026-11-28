@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Check,
   Copy,
@@ -10,35 +10,63 @@ import {
   X
 } from 'lucide-react'
 import type { SessionSummary } from '@shared/ipc'
+import { cn } from 'cn'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import {
+  Sidebar as SidebarRoot,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider
+} from '@/components/ui/sidebar'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AddSpaceDialog } from '@/features/spaces/AddSpaceDialog'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { HarnessMark } from './HarnessMark'
 
 type SidebarTab = 'agents' | 'projects'
+
+type SessionGroup = {
+  key: string
+  label: string
+  dot?: string
+  sessions: SessionSummary[]
+}
 
 const STATUS: Record<
   SessionSummary['status'],
   { group: 'Blocked' | 'Working' | 'Done' | 'Idle'; label: string; dot: string }
 > = {
-  running: { group: 'Working', label: 'working', dot: 'bg-amber-500' },
-  idle: { group: 'Done', label: 'idle', dot: 'bg-emerald-600' },
-  failed: { group: 'Blocked', label: 'error', dot: 'bg-red-500' },
-  disconnected: { group: 'Blocked', label: 'disconnected', dot: 'bg-red-500' }
+  running: { group: 'Working', label: 'working', dot: 'bg-chart-3' },
+  idle: { group: 'Done', label: 'idle', dot: 'bg-chart-2' },
+  failed: { group: 'Blocked', label: 'error', dot: 'bg-destructive' },
+  disconnected: { group: 'Blocked', label: 'disconnected', dot: 'bg-destructive' }
 }
 
 const AGENT_GROUP_ORDER = ['Blocked', 'Working', 'Done', 'Idle'] as const
 const GROUP_DOT: Record<(typeof AGENT_GROUP_ORDER)[number], string> = {
-  Blocked: 'bg-red-500',
-  Working: 'bg-amber-500',
-  Done: 'bg-emerald-600',
-  Idle: 'bg-stone-300'
+  Blocked: 'bg-destructive',
+  Working: 'bg-chart-3',
+  Done: 'bg-chart-2',
+  Idle: 'bg-muted-foreground/40'
 }
 
 export function Sidebar({
@@ -72,127 +100,184 @@ export function Sidebar({
   const running = sessions.filter((session) => session.status === 'running').length
 
   return (
-    <aside className="flex w-[280px] shrink-0 flex-col border-r border-[#e6e2d7] bg-[#f7f5ef] text-[#25231e] min-[1180px]:w-[300px]">
-      <div className="flex items-center gap-1.5 px-3 pt-3 pb-2">
-        <ToggleGroup
-          type="single"
-          value={tab}
-          onValueChange={(value) => {
-            if (value === 'agents' || value === 'projects') setTab(value)
-          }}
-          spacing={2}
-          className="h-10 min-w-0 flex-1 rounded-xl bg-[#eceae2] p-1"
+    <>
+      <SidebarProvider
+        style={{ '--sidebar-width': '280px' } as CSSProperties}
+        className="h-full min-h-0 w-(--sidebar-width) shrink-0 min-[1180px]:w-[300px]"
+      >
+        <SidebarRoot
+          collapsible="none"
+          role="complementary"
+          aria-label="侧边栏"
+          className="h-full w-full border-r border-sidebar-border bg-sidebar text-sidebar-foreground"
         >
-          {(['agents', 'projects'] as const).map((value) => (
-            <ToggleGroupItem
-              key={value}
-              value={value}
-              aria-label={value}
-              className="h-8 flex-1 rounded-lg px-2 text-sm capitalize text-[#8a867c] data-[state=on]:bg-[#fbfaf6] data-[state=on]:text-[#25231e] data-[state=on]:shadow-sm"
-            >
-              {value}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="搜索"
-          className="text-[#87837a]"
-          onClick={() => setSearchOpen((open) => !open)}
-        >
-          <Search className="size-4" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon-sm"
-          aria-label="新建 space"
-          className="border-[#dedbd0] bg-[#fbfaf6] text-[#4d4941]"
-          onClick={() => setAddOpen(true)}
-        >
-          <Plus className="size-4" />
-        </Button>
-      </div>
-
-      {searchOpen ? (
-        <div className="flex items-center gap-1.5 border-b border-[#e6e2d7] px-3 pb-2">
-          <Search className="size-3.5 shrink-0 text-[#8a867c]" />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索 session…"
-            className="h-7 min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-[#a19d93]"
-            autoFocus
-          />
-          <button
-            type="button"
-            aria-label="关闭搜索"
-            onClick={() => {
-              setQuery('')
-              setSearchOpen(false)
-            }}
-            className="text-[#8a867c]"
-          >
-            <X className="size-3.5" />
-          </button>
-        </div>
-      ) : null}
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-        {groups.map((group) => (
-          <section key={group.key} className="mb-3">
-            <div className="flex items-center gap-2 px-2 py-2">
-              {tab === 'agents' ? (
-                <span className={`size-1.5 shrink-0 rounded-full ${group.dot ?? 'bg-stone-300'}`} />
-              ) : (
-                <Folder className="size-4 shrink-0" strokeWidth={1.6} />
-              )}
-              <span
-                className={`min-w-0 flex-1 truncate ${
-                  tab === 'agents'
-                    ? 'text-[11px] font-semibold tracking-[0.01em] text-[#8a867c]'
-                    : 'text-[13px] font-semibold text-[#5f5a50]'
-                }`}
+          <SidebarHeader className="gap-2 px-3 pt-3 pb-2">
+            <div className="flex items-center gap-1.5">
+              <Tabs
+                value={tab}
+                onValueChange={(value) => {
+                  if (value === 'agents' || value === 'projects') setTab(value)
+                }}
+                className="min-w-0 flex-1 gap-0"
               >
-                {group.label}
-              </span>
-              <span className="text-[11px] font-normal text-[#aaa69b]">{group.sessions.length}</span>
-            </div>
-            <div className="grid gap-0.5">
-              {group.sessions.map((session) => (
-                <SessionRow
-                  key={session.id}
-                  session={session}
-                  active={session.id === activeSessionId}
-                  onSelect={() => onSelectSession(session)}
-                />
-              ))}
-            </div>
-          </section>
-        ))}
-        {groups.length === 0 ? (
-          <p className="px-2 py-8 text-center text-xs text-[#9a968b]">没有匹配的 session。</p>
-        ) : null}
-      </div>
+                <TabsList className="h-10 w-full rounded-xl bg-sidebar-accent p-1">
+                  <TabsTrigger
+                    value="agents"
+                    className="h-8 flex-1 rounded-lg text-sm text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground"
+                  >
+                    Agents
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="projects"
+                    className="h-8 flex-1 rounded-lg text-sm text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground"
+                  >
+                    Projects
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="agents" className="sr-only">
+                  Agents
+                </TabsContent>
+                <TabsContent value="projects" className="sr-only">
+                  Projects
+                </TabsContent>
+              </Tabs>
 
-      <div className="border-t border-[#e6e2d7] px-4 py-3 text-xs text-[#8a867c]">
-        <div className="flex items-center gap-2">
-          <span className="size-1.5 rounded-full bg-emerald-600" />
-          {projects} projects · {running} running
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mt-1 h-8 w-full justify-start gap-2 px-0 text-[13px] text-[#6d685e] hover:bg-transparent hover:text-[#25231e]"
-          onClick={onSettings}
-        >
-          <Settings2 className="size-4" strokeWidth={1.6} />
-          Settings
-        </Button>
-      </div>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="搜索"
+                    aria-pressed={searchOpen}
+                    className="text-muted-foreground"
+                    onClick={() => setSearchOpen((open) => !open)}
+                  >
+                    <Search />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">搜索 session</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label="新建 space"
+                    className="border-sidebar-border bg-card text-foreground"
+                    onClick={() => setAddOpen(true)}
+                  >
+                    <Plus />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">新建 space</TooltipContent>
+              </Tooltip>
+            </div>
+
+            {searchOpen ? (
+              <div className="flex items-center gap-1.5">
+                <InputGroup className="h-8 flex-1 bg-card">
+                  <InputGroupAddon>
+                    <Search />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    value={query}
+                    aria-label="搜索 session"
+                    placeholder="搜索 session…"
+                    autoFocus
+                    className="h-8 text-xs"
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </InputGroup>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="关闭搜索"
+                  className="text-muted-foreground"
+                  onClick={() => {
+                    setQuery('')
+                    setSearchOpen(false)
+                  }}
+                >
+                  <X />
+                </Button>
+              </div>
+            ) : null}
+          </SidebarHeader>
+
+          <SidebarContent className="min-h-0 overflow-hidden px-2 pb-2">
+            <ScrollArea className="h-full">
+              <div className="flex flex-col gap-1 pb-2">
+                {groups.map((group) => (
+                  <SidebarGroup key={group.key} className="gap-0 p-0">
+                    <SidebarGroupLabel className="h-8 gap-2 px-2 text-[11px] font-semibold tracking-[0.01em] text-muted-foreground">
+                      {tab === 'agents' ? (
+                        <span
+                          className={cn('size-1.5 shrink-0 rounded-full', group.dot ?? 'bg-muted-foreground/40')}
+                        />
+                      ) : (
+                        <Folder className="shrink-0" strokeWidth={1.6} />
+                      )}
+                      <span className="min-w-0 flex-1 truncate">{group.label}</span>
+                      <Badge
+                        variant="secondary"
+                        className="h-4 rounded px-1.5 text-[10px] font-normal text-muted-foreground tabular-nums"
+                      >
+                        {group.sessions.length}
+                      </Badge>
+                    </SidebarGroupLabel>
+                    <SidebarGroupContent>
+                      <SidebarMenu className="gap-0.5">
+                        {group.sessions.map((session) => (
+                          <SessionRow
+                            key={session.id}
+                            session={session}
+                            active={session.id === activeSessionId}
+                            onSelect={() => onSelectSession(session)}
+                          />
+                        ))}
+                      </SidebarMenu>
+                    </SidebarGroupContent>
+                  </SidebarGroup>
+                ))}
+
+                {groups.length === 0 ? (
+                  <Empty className="border-0 p-4 md:p-4">
+                    <EmptyHeader>
+                      <EmptyTitle className="text-sm">没有匹配的 session</EmptyTitle>
+                      <EmptyDescription className="text-xs">
+                        {query ? '换个关键词试试。' : '新建 session 后会显示在这里。'}
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                ) : null}
+              </div>
+            </ScrollArea>
+          </SidebarContent>
+
+          <SidebarFooter className="gap-1 border-t border-sidebar-border px-4 py-3">
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-chart-2" />
+              {projects} projects · {running} running
+            </p>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={onSettings}
+                  className="h-8 gap-2 px-0 text-[13px] text-muted-foreground hover:bg-transparent hover:text-foreground"
+                >
+                  <Settings2 strokeWidth={1.6} />
+                  <span>Settings</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarFooter>
+        </SidebarRoot>
+      </SidebarProvider>
 
       <AddSpaceDialog open={addOpen} onOpenChange={setAddOpen} />
-    </aside>
+    </>
   )
 }
 
@@ -201,13 +286,13 @@ function SessionRow({
   active,
   onSelect
 }: {
-  session: SessionSummary;
-  active: boolean;
-  onSelect: () => void;
+  session: SessionSummary
+  active: boolean
+  onSelect: () => void
 }): React.JSX.Element {
   const status = STATUS[session.status]
   const [copied, setCopied] = useState(false)
-  const rowRef = useRef<HTMLDivElement>(null)
+  const rowRef = useRef<HTMLLIElement>(null)
 
   useEffect(() => {
     if (active) rowRef.current?.scrollIntoView({ block: 'nearest' })
@@ -220,48 +305,48 @@ function SessionRow({
   }
 
   return (
-    <div
-      ref={rowRef}
-      className={`group relative flex min-w-0 items-stretch gap-2 rounded-xl px-2 py-2 ${
-        active ? 'bg-[#efede4]' : 'hover:bg-[#f1efe7]'
-      }`}
-    >
-      <span className={`mt-2 size-1.5 shrink-0 rounded-full ${status.dot}`} />
-      <HarnessBadge harness={session.harnessId} />
-      <button type="button" className="min-w-0 flex-1 text-left" onClick={onSelect}>
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-[15px] leading-5 font-medium tracking-[-0.01em]">
-            {sessionLabel(session)}
+    <SidebarMenuItem ref={rowRef}>
+      <SidebarMenuButton
+        isActive={active}
+        onClick={onSelect}
+        className="h-auto items-start gap-2 rounded-xl px-2 py-2"
+      >
+        <span className={cn('mt-2 size-1.5 shrink-0 rounded-full', status.dot)} />
+        <HarnessBadge harness={session.harnessId} />
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+          <span className="flex w-full min-w-0 items-baseline gap-2">
+            <span className="min-w-0 flex-1 truncate text-[15px] leading-5 font-medium tracking-[-0.01em]">
+              {sessionLabel(session)}
+            </span>
+            <span className="shrink-0 text-[11px] font-normal text-muted-foreground">
+              {timeAgo(session.createdAt)}
+            </span>
           </span>
-          <span className="shrink-0 text-[11px] text-[#aaa69b]">
-            {timeAgo(session.createdAt)}
+          <span className="flex w-full min-w-0 items-center gap-1.5 text-[12px] font-normal text-muted-foreground">
+            <span className="min-w-0 truncate">{session.model || session.harnessId}</span>
+            <span aria-hidden>·</span>
+            <span>{status.label}</span>
           </span>
         </span>
-        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-[#aaa69b]">
-          <span className="min-w-0 truncate">{session.model || session.harnessId}</span>
-          <span>·</span>
-          <span>{status.label}</span>
-        </span>
-      </button>
+      </SidebarMenuButton>
+
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label="session 操作"
-            className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-md text-[#aaa69b] opacity-0 hover:bg-[#e6e2d7] hover:text-[#4d4941] group-hover:opacity-100"
-          >
-            <MoreHorizontal className="size-4" />
-          </button>
+          <SidebarMenuAction showOnHover aria-label="session 操作">
+            <MoreHorizontal />
+          </SidebarMenuAction>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={onSelect}>Open</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => void copyPath()}>
-            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-            {copied ? 'Copied' : 'Copy path'}
-          </DropdownMenuItem>
+        <DropdownMenuContent align="start" side="right">
+          <DropdownMenuGroup>
+            <DropdownMenuItem onSelect={onSelect}>Open</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void copyPath()}>
+              {copied ? <Check /> : <Copy />}
+              {copied ? 'Copied' : 'Copy path'}
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
+    </SidebarMenuItem>
   )
 }
 
@@ -278,15 +363,9 @@ function HarnessBadge({ harness }: { harness: SessionSummary['harnessId'] }): Re
   )
 }
 
-function groupSessions(
-  sessions: SessionSummary[],
-  tab: SidebarTab
-): Array<{ key: string; label: string; dot?: string; sessions: SessionSummary[] }> {
+function groupSessions(sessions: SessionSummary[], tab: SidebarTab): SessionGroup[] {
   if (tab === 'agents') {
-    const groups = new Map<
-      string,
-      { key: string; label: string; dot: string; sessions: SessionSummary[] }
-    >()
+    const groups = new Map<string, SessionGroup & { dot: string }>()
     for (const session of sessions) {
       const status = STATUS[session.status]
       const group = groups.get(status.group) ?? {
@@ -310,7 +389,7 @@ function groupSessions(
       )
   }
 
-  const groups = new Map<string, { key: string; label: string; sessions: SessionSummary[] }>()
+  const groups = new Map<string, SessionGroup>()
   for (const session of sessions) {
     const key = session.cwd
     const label = projectName(session.cwd)

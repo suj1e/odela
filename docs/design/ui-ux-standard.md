@@ -64,9 +64,9 @@
 
 ## 3. 左侧栏
 
-- 宽度 260px；宽窗 300px（`min-[1180px]`）。
+- 宽度 280px；宽窗 300px（`min-[1180px]`）。
 - 可收起/展开；收起状态由 Chat 顶栏的 left toggle 控制。
-- 顶部 `Agents` / `Projects` 文字 segmented tab（手写组合，不是 shadcn `Tabs` primitive）。
+- 顶部 `Agents` / `Projects` 使用 shadcn `Tabs` composition（`TabsList` / `TabsTrigger`）。
 - `Agents` 按状态分组：`Blocked` → `Working` → `Done` → `Idle`。
   - `running` → Working
   - `failed` / `disconnected` → Blocked
@@ -82,12 +82,12 @@
 ## 4. 右侧 dock
 
 - 宽度拖拽：默认约 workspace 的 55%，最小 360px，最大 70%。
-- `< 960px` 改为右侧 sheet，不挤压聊天。
+- `< 960px` 改为 shadcn `Sheet`，不挤压聊天。
 - tab strip：实例名（README.md、网页标题、Terminal 1 等），active 是完整浅色 pill；非 active 弱化。
 - tab strip 固定控件：`+`（只列未打开 surface）、`...`（关闭其他/全部/重置宽度）、最大化/还原、隐藏右栏。
 - 关闭 tab 只隐藏，不销毁 pane；重新打开保留状态。
 - 空状态列出可添加的 surface。
-- 当前 tab strip 和宽度手柄是 `SidePanel.tsx` 手写组合；使用 `Button`、`DropdownMenu`、Radix 行为，但不是 shadcn `Tabs` / `Resizable` primitive。这是已知迁移债。
+- tab strip 使用 shadcn `Tabs` composition；拖拽排序、关闭按钮和宽度手柄是 `SidePanel.tsx` / `Resizable` 的外层 composition，不自建第二个 tab primitive。
 
 ### 右侧 surface
 
@@ -127,6 +127,12 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Sources | `SourcesBlock` | 所有带 sources 的 assistant 消息；`Trace` + 可折叠 source links |
 | Inline Citation | `InlineCitation` | `Button secondary xs` + `HoverCard`；嵌在最后一条正文里 |
 | Suggestion | `SuggestionsBar` | 横向滚动 `Button outline sm`；点击填入 composer，不自动发送 |
+| New Session | `NewSessionDialog` | shadcn `Dialog` + `ToggleGroup` + `Input`；core `session.open` 新建 |
+| Session History | `HistoryPane` | `DropdownMenu` + entry rows；restore / branch / fork / label |
+| Goal | `GoalPane` | Goal create/resume/pause/drop |
+| Recap | `RecapPane` | BTW ask/cancel/history |
+| Accounts | `SettingsDialog` | OMP auth providers / accounts |
+| Word Prediction | `ChatComposer` | debounce `predict_word`，Tab 接受 |
 | File Tree | `FileTree` | `Collapsible` + `Button` rows；folder trigger `asChild`，Chevron 按 state 旋转，选中文件 `aria-current` |
 | Confirmation | `ApprovalItem` / `UiRequestDialog` | 审批用消息流内 `Item` + `Button`；问题/表单仍用 `Dialog` |
 | Model Selector | `ModelPicker` | `InputGroupButton` + 两个 `DropdownMenu`；模型按 provider 分组，模型/推理都用 RadioGroup |
@@ -141,6 +147,50 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - composer 用 `InputGroup`；`+` 直接触发隐藏 image file input，不伪造 Deep Research / Web Search 能力。
 - Enter 发送，Shift+Enter 换行；slash command 菜单打开时 Enter 优先选择命令；Cmd/Ctrl+Enter 仍可发送。
 - 所有数据来自 `WorkspaceSession` / `WorkspaceMessage` 和 core IPC，不引入客户端聊天 SDK 或 scripted transport。
+
+### Session Approval
+
+- Chat 会话菜单的审批模式使用 `DropdownMenuSub`：每次询问 / 自动接受编辑 / 完全访问。
+- 写入 `session.approval`；core 会重启 harness，切换时保持明确提示。
+- 模式能力由 harness 映射，Pi cached 模式单独隐藏。
+
+### New Session
+
+- Chat 的会话操作菜单打开 `NewSessionDialog`。
+- 使用 shadcn `Dialog` / `ToggleGroup` / `Input`，选择 OMP 或 Pi、工作目录、可选模型。
+- 调用 core `session.open`（不带 `sessionFile`）创建新 native session；创建后刷新 session list 并选中。
+- 不使用旧的 dead `SpacesList` 路径承载新会话。
+
+### Session History
+
+- 右侧 `History` tab；树节点按 parent 深度缩进。
+- 节点操作：Restore → `session.navigate`，Branch → `session.branch`，Fork → `session.fork`，Label → `session.label`。
+- `branch/fork` 按 capabilities 显示；Pi 不显示 branch。
+- 操作后刷新 tree + snapshot，并通过 `onSessionChanged` 重载当前 SessionView。
+
+### Goal
+
+- 右侧 `Goal` tab；订阅 `goal.updated`。
+- 支持 get/create/resume/pause/drop；create 支持 objective 和 token budget。
+- 没有 goal 时显示创建表单；有 goal 时显示状态、tokens 和操作。
+
+### Recap
+
+- 右侧 `Recap` tab；订阅 `btw.record` / `btw.delta`。
+- 支持 ask/cancel/history；记录不写入主 transcript。
+- 运行中显示 streaming answer，可取消。
+
+### Accounts
+
+- Settings → 账号；OMP 通过 `auth.providers` / `auth.accounts` 加载。
+- Login 打开 OMP 的 open_url；完成后刷新。
+- Logout 按 provider + credentialId 移除；Pi 没有 auth，显示空状态。
+
+### Word Prediction
+
+- `ChatComposer` 在 `wordPrediction` capability 为真时 debounce 调用 `predict_word`。
+- 预测文本显示在 composer 下方；Tab 接受并追加。
+- 运行中、空 draft、无 capability 时不请求。
 
 ### Tool
 

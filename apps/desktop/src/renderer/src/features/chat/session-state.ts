@@ -8,6 +8,13 @@ import type {
   WorkspaceUiRequest
 } from '@shared/protocol'
 
+export interface CommandOutputState {
+  id: string
+  text: string
+  status?: 'completed' | 'cancelled' | 'error'
+  error?: string
+}
+
 export interface StreamingMessage {
   text: string
   thinking: string
@@ -19,6 +26,7 @@ export interface ChatState {
   messages: WorkspaceMessage[]
   tools: Record<string, WorkspaceTool>
   subagents: WorkspaceSubagent[]
+  commandOutputs: CommandOutputState[]
   streaming: Record<string, StreamingMessage>
   uiRequests: WorkspaceUiRequest[]
   commands: WorkspaceSlashCommand[]
@@ -33,6 +41,7 @@ export const emptyChatState: ChatState = {
   messages: [],
   tools: {},
   subagents: [],
+  commandOutputs: [],
   streaming: {},
   uiRequests: [],
   commands: [],
@@ -49,6 +58,7 @@ export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
     messages: snapshot.messages ?? [],
     tools,
     subagents: snapshot.subagents ?? [],
+    commandOutputs: [],
     streaming: {},
     uiRequests: snapshot.uiRequests ?? [],
     commands: snapshot.commands ?? [],
@@ -148,6 +158,25 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
       return { ...state, subagents }
     }
 
+    case 'command.output': {
+      const id = event.requestId ?? `command-output-${event.seq}`
+      const index = state.commandOutputs.findIndex((item) => item.id === id)
+      const commandOutputs = [...state.commandOutputs]
+      if (index === -1) commandOutputs.push({ id, text: event.text })
+      else commandOutputs[index] = { ...commandOutputs[index], text: commandOutputs[index].text + event.text }
+      return { ...state, commandOutputs }
+    }
+
+    case 'command.completed': {
+      const id = event.requestId
+      return {
+        ...state,
+        commandOutputs: state.commandOutputs.map((item) =>
+          item.id === id ? { ...item, status: event.status, error: event.message } : item
+        )
+      }
+    }
+
     case 'commands.updated':
       return { ...state, commands: event.commands }
 
@@ -162,7 +191,8 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
           ...state.snapshot,
           session: {
             ...state.snapshot.session,
-            ...(event.model ? { model: event.model } : {})
+            ...(event.model ? { model: event.model } : {}),
+            ...(event.title ? { title: event.title } : {})
           },
           state: event.thinkingLevel
             ? { ...(state.snapshot.state ?? {}), thinkingLevel: event.thinkingLevel }
@@ -205,7 +235,9 @@ export function displayMessages(state: ChatState): DisplayMessage[] {
     }))
 
   return [
-    ...state.messages.map((message) => ({ message, streaming: false })),
+    ...state.messages
+      .filter((message) => message.role !== 'tool')
+      .map((message) => ({ message, streaming: false })),
     ...pending
   ]
 }

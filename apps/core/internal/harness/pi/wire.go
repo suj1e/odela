@@ -56,6 +56,10 @@ type wireFrame struct {
 	Steering []string `json:"steering"`
 	FollowUp []string `json:"followUp"`
 
+	// bash_execution_update carries one streamed shell chunk keyed by the
+	// originating bash command id.
+	Delta string `json:"delta"`
+
 	// Retry and compaction lifecycle frames. Retry events carry their own
 	// failure text; compaction_end also reuses the generic ErrorMessage field.
 	Attempt      int    `json:"attempt"`
@@ -130,16 +134,22 @@ type piAssistantEvent struct {
 
 // getStateData is the subset of the get_state response the adapter keeps.
 type getStateData struct {
-	Model           *piModel          `json:"model"`
-	ThinkingLevel   string            `json:"thinkingLevel"`
-	IsStreaming     bool              `json:"isStreaming"`
-	IsCompacting    bool              `json:"isCompacting"`
-	SessionFile     string            `json:"sessionFile"`
-	SessionId       string            `json:"sessionId"`
-	SessionName     string            `json:"sessionName"`
-	MessageCount    int               `json:"messageCount"`
-	PendingMessages int               `json:"pendingMessageCount"`
-	ContextUsage    *contextUsageData `json:"contextUsage"`
+	Model         *piModel `json:"model"`
+	ThinkingLevel string   `json:"thinkingLevel"`
+	IsStreaming   bool     `json:"isStreaming"`
+	IsCompacting  bool     `json:"isCompacting"`
+	// AutoCompactionEnabled is the only automatic toggle Pi reports in
+	// get_state; auto retry has no get_state field and is known only after a
+	// successful set_auto_retry.
+	AutoCompactionEnabled bool              `json:"autoCompactionEnabled"`
+	SteeringMode          string            `json:"steeringMode"`
+	FollowUpMode          string            `json:"followUpMode"`
+	SessionFile           string            `json:"sessionFile"`
+	SessionId             string            `json:"sessionId"`
+	SessionName           string            `json:"sessionName"`
+	MessageCount          int               `json:"messageCount"`
+	PendingMessages       int               `json:"pendingMessageCount"`
+	ContextUsage          *contextUsageData `json:"contextUsage"`
 }
 
 // piModel is the part of Pi's Model object the adapter needs. get_state and

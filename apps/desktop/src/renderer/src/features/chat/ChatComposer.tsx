@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, ChevronDown, Plus, Square, X } from 'lucide-react'
 import type { PromptImage, WorkspaceSlashCommand } from '@shared/protocol'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group'
+import { Kbd } from '@/components/ui/kbd'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
@@ -16,7 +18,9 @@ import {
 } from '@/components/ui/attachment'
 import { ContextMeter, type ContextBreakdown } from './ContextMeter'
 import { ModelPicker } from './ModelPicker'
+import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
 import { SuggestionsBar } from './SuggestionsBar'
+import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
 
 interface ChatComposerProps {
   sessionId: string
@@ -30,6 +34,7 @@ interface ChatComposerProps {
   thinking?: string
   canSteer?: boolean
   canFollowUp?: boolean
+  canPredict?: boolean
   editRequest?: { text: string; token: number } | null
   onSend: (
     text: string,
@@ -51,6 +56,7 @@ export function ChatComposer({
   thinking,
   canSteer = true,
   canFollowUp = true,
+  canPredict = false,
   editRequest,
   onSend,
   onStop
@@ -59,7 +65,9 @@ export function ChatComposer({
   const [images, setImages] = useState<PromptImage[]>([])
   const [sending, setSending] = useState(false)
   const [slashIndex, setSlashIndex] = useState(0)
+  const [slashDismissed, setSlashDismissed] = useState(false)
   const [queueMode, setQueueMode] = useState<'steer' | 'followUp'>('followUp')
+  const [prediction, setPrediction] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -70,14 +78,60 @@ export function ChatComposer({
     requestAnimationFrame(() => textareaRef.current?.focus())
   }, [editRequest])
 
-  const slashQuery =
-    draft.startsWith('/') && !draft.includes(' ') ? draft.slice(1).toLowerCase() : null
-  const slashCommands =
-    slashQuery === null
-      ? []
-      : commands
-          .filter((command) => command.name.toLowerCase().includes(slashQuery))
-          .slice(0, 8)
+  useEffect(() => {
+    if (!canPredict || running || !draft.trim() || draft.startsWith('/')) {
+      setPrediction('')
+      return
+    }
+    let active = true
+    const timer = setTimeout(() => {
+      void window.odela.core
+        .predictWord(sessionId, draft, draft.length)
+        .then((suffix) => {
+          if (active) setPrediction(suffix)
+        })
+        .catch(() => {
+          if (active) setPrediction('')
+        })
+    }, 250)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [canPredict, draft, running, sessionId])
+
+  const slashContext = slashDismissed ? null : parseSlashContext(draft, commands)
+  const slashItems: SlashMenuItem[] = []
+  if (slashContext?.mode === 'command') {
+    for (const command of filterSlashCommands(commands, slashContext.query).slice(0, 8)) {
+      const subcommands = command.subcommands?.length ?? 0
+      slashItems.push({
+        key: `command-${command.name}`,
+        value: command.name,
+        label: <span className="font-mono text-foreground">/{command.name}</span>,
+        description: command.description || command.inputHint || '',
+        hint: subcommands > 0 ? `${subcommands} 个子命令` : command.source || undefined,
+        run: () => chooseCommand(command.name)
+      })
+    }
+  } else if (slashContext?.mode === 'subcommand') {
+    for (const subcommand of filterSubcommands(
+      slashContext.command,
+      slashContext.query
+    ).slice(0, 8)) {
+      slashItems.push({
+        key: `subcommand-${slashContext.command.name}-${subcommand.name}`,
+        value: `${slashContext.command.name} ${subcommand.name}`,
+        label: <span className="font-mono text-foreground">{subcommand.name}</span>,
+        description: subcommand.description || '',
+        hint: subcommand.usage,
+        run: () => chooseSubcommand(slashContext.command.name, subcommand.name)
+      })
+    }
+  }
+  const activeSlashIndex = slashItems.length
+    ? Math.min(slashIndex, slashItems.length - 1)
+    : 0
   const contextPercent = contextUsage?.percent ?? 0
   const canQueue = running && (canSteer || canFollowUp)
   const effectiveQueueMode: 'steer' | 'followUp' = !canSteer
@@ -90,7 +144,17 @@ export function ChatComposer({
 
   function chooseCommand(name: string): void {
     setDraft(`/${name} `)
+    setPrediction('')
     setSlashIndex(0)
+    setSlashDismissed(false)
+    textareaRef.current?.focus()
+  }
+
+  function chooseSubcommand(command: string, name: string): void {
+    setDraft(`/${command} ${name} `)
+    setPrediction('')
+    setSlashIndex(0)
+    setSlashDismissed(true)
     textareaRef.current?.focus()
   }
 
@@ -123,6 +187,8 @@ export function ChatComposer({
     if ((!text && images.length === 0) || (running && !canQueue)) return
     setSending(true)
     setDraft('')
+    setPrediction('')
+    setSlashDismissed(false)
     const outgoing = images
     setImages([])
     try {
@@ -134,24 +200,18 @@ export function ChatComposer({
 
   return (
     <div className="shrink-0 px-5 pb-4">
-      {slashCommands.length ? (
-        <div className="mb-2 overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-lg">
-          {slashCommands.map((command, index) => (
-            <button
-              key={command.name}
-              type="button"
-              className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-muted data-[active=true]:bg-muted"
-              data-active={index === slashIndex}
-              onMouseEnter={() => setSlashIndex(index)}
-              onClick={() => chooseCommand(command.name)}
-            >
-              <span className="font-mono text-foreground">/{command.name}</span>
-              <span className="min-w-0 truncate text-muted-foreground">
-                {command.description || command.inputHint || ''}
-              </span>
-            </button>
-          ))}
-        </div>
+      {slashContext ? (
+        <SlashCommandMenu
+          heading={slashContext.mode === 'subcommand' ? `/${slashContext.command.name}` : '命令'}
+          items={slashItems}
+          activeIndex={activeSlashIndex}
+          onHover={setSlashIndex}
+          empty={
+            slashContext.mode === 'subcommand'
+              ? '没有匹配的子命令。'
+              : '没有匹配的命令。'
+          }
+        />
       ) : null}
       <input
         ref={fileInputRef}
@@ -179,7 +239,7 @@ export function ChatComposer({
           void send()
         }}
       >
-      <InputGroup className="min-h-0 items-end rounded-2xl border-[#dcd8cc] bg-[#fbfaf6] p-2 shadow-sm">
+      <InputGroup className="min-h-0 items-end rounded-2xl border-border bg-card p-2 shadow-sm">
         {images.length ? (
           <InputGroupAddon align="block-start" className="flex-wrap">
             {images.map((image, index) => (
@@ -207,6 +267,7 @@ export function ChatComposer({
           onChange={(event) => {
             setDraft(event.target.value)
             setSlashIndex(0)
+            setSlashDismissed(false)
           }}
           onPaste={(event) => {
             if (event.clipboardData.files.length > 0) {
@@ -218,27 +279,40 @@ export function ChatComposer({
           className="min-h-14 px-2 text-sm"
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return
-            if (slashCommands.length) {
-              if (event.key === 'ArrowDown') {
+            if (event.key === 'Tab' && prediction) {
+              event.preventDefault()
+              setDraft((current) => current + prediction)
+              setPrediction('')
+              return
+            }
+            if (slashContext) {
+              if (event.key === 'ArrowDown' && slashItems.length > 0) {
                 event.preventDefault()
-                setSlashIndex((index) => (index + 1) % slashCommands.length)
+                setSlashIndex((index) => (Math.min(index, slashItems.length - 1) + 1) % slashItems.length)
                 return
               }
-              if (event.key === 'ArrowUp') {
+              if (event.key === 'ArrowUp' && slashItems.length > 0) {
                 event.preventDefault()
                 setSlashIndex(
-                  (index) => (index - 1 + slashCommands.length) % slashCommands.length
+                  (index) =>
+                    (Math.max(index, 0) - 1 + slashItems.length) % slashItems.length
                 )
                 return
               }
-              if (event.key === 'Enter' && !event.shiftKey && !event.metaKey && !event.ctrlKey) {
+              if (
+                event.key === 'Enter' &&
+                !event.shiftKey &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                slashItems.length > 0
+              ) {
                 event.preventDefault()
-                chooseCommand(slashCommands[slashIndex]?.name ?? '')
+                slashItems[activeSlashIndex]?.run()
                 return
               }
               if (event.key === 'Escape') {
                 event.preventDefault()
-                setDraft('')
+                setSlashDismissed(true)
                 return
               }
             }
@@ -248,7 +322,13 @@ export function ChatComposer({
             }
           }}
         />
-        <InputGroupAddon align="block-end" className="gap-1.5">
+        {prediction ? (
+          <div className="flex items-center gap-1.5 px-2 pb-1 text-[11px] text-muted-foreground">
+            <Kbd>Tab</Kbd>
+            接受预测：{prediction}
+          </div>
+        ) : null}
+        <InputGroupAddon align="block-end" className="flex-wrap gap-1.5">
           <InputGroupButton
             type="button"
             size="icon-sm"
@@ -257,18 +337,18 @@ export function ChatComposer({
             aria-label="添加图片"
             onClick={() => fileInputRef.current?.click()}
           >
-            <Plus className="size-4" />
+            <Plus />
           </InputGroupButton>
+          {contextUsage ? (
+            <ContextMeter
+              percent={contextPercent}
+              used={contextUsage.tokens}
+              limit={contextUsage.contextWindow}
+              breakdown={breakdown}
+            />
+          ) : null}
+          <ModelPicker sessionId={sessionId} model={model} thinking={thinking} />
           <div className="ml-auto flex items-center gap-1">
-            {contextUsage ? (
-              <ContextMeter
-                percent={contextPercent}
-                used={contextUsage.tokens}
-                limit={contextUsage.contextWindow}
-                breakdown={breakdown}
-              />
-            ) : null}
-            <ModelPicker sessionId={sessionId} model={model} thinking={thinking} />
             {running && canQueue ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -280,20 +360,22 @@ export function ChatComposer({
                     aria-label={`排队方式：${effectiveQueueMode === 'steer' ? '插入当前' : '下一轮'}`}
                   >
                     {effectiveQueueMode === 'steer' ? '插入' : '下一轮'}
-                    <ChevronDown className="size-3" />
+                    <ChevronDown data-icon="inline-end" />
                   </InputGroupButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" side="top" className="w-52">
-                  {canSteer ? (
-                    <DropdownMenuItem onSelect={() => setQueueMode('steer')}>
-                      插入当前 turn
-                    </DropdownMenuItem>
-                  ) : null}
-                  {canFollowUp ? (
-                    <DropdownMenuItem onSelect={() => setQueueMode('followUp')}>
-                      下一轮发送
-                    </DropdownMenuItem>
-                  ) : null}
+                  <DropdownMenuGroup>
+                    {canSteer ? (
+                      <DropdownMenuItem onSelect={() => setQueueMode('steer')}>
+                        插入当前 turn
+                      </DropdownMenuItem>
+                    ) : null}
+                    {canFollowUp ? (
+                      <DropdownMenuItem onSelect={() => setQueueMode('followUp')}>
+                        下一轮发送
+                      </DropdownMenuItem>
+                    ) : null}
+                  </DropdownMenuGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}
@@ -303,11 +385,11 @@ export function ChatComposer({
                 size="icon-sm"
                 variant="default"
                 aria-label={running ? '排队发送' : '发送'}
-                className="rounded-full bg-[#25231e] text-white hover:bg-[#3a372f]"
+                className="rounded-full"
                 disabled={!canSend}
                 {...(running ? { onClick: () => void send() } : {})}
               >
-                <ArrowUp className="size-4" />
+                <ArrowUp />
               </InputGroupButton>
             ) : null}
             {running ? (
@@ -315,10 +397,10 @@ export function ChatComposer({
                 type="button"
                 size="icon-sm"
                 aria-label="停止"
-                className="rounded-full bg-[#25231e] text-white hover:bg-[#3a372f]"
+                className="rounded-full"
                 onClick={() => void onStop()}
               >
-                <Square className="size-3.5 fill-current" />
+                <Square className="fill-current" />
               </InputGroupButton>
             ) : null}
           </div>

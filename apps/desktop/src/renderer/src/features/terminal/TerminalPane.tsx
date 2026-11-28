@@ -78,22 +78,24 @@ export function TerminalPane({
                   value={tab.key}
                   className="h-full min-w-0 flex-none gap-1 rounded-md border-0 bg-transparent px-0 text-muted-foreground shadow-none data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
                 >
-                  <TerminalSquare className="size-3 shrink-0" />
+                  <TerminalSquare className="shrink-0" />
                   <span className="truncate">{tab.title}</span>
                 </TabsTrigger>
-                <button
+                <Button
                   type="button"
-                  className="ml-1 opacity-0 group-hover:opacity-100"
+                  variant="ghost"
+                  size="icon-xs"
+                  className="ml-0.5 size-5 rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                   aria-label={`关闭 ${tab.title}`}
                   onClick={() => close(tab.key)}
                 >
-                  <X className="size-3" />
-                </button>
+                  <X />
+                </Button>
               </div>
             ))}
           </TabsList>
           <Button variant="ghost" size="icon-sm" aria-label="新建终端" onClick={add}>
-            <Plus className="size-3.5" />
+            <Plus />
           </Button>
         </div>
       </Tabs>

@@ -1,9 +1,17 @@
 import { useMemo } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
+import { useTheme } from 'next-themes'
 import { FileText, Loader2 } from 'lucide-react'
 import { cn } from 'cn'
 import type { FileMetadata, GitChangeKind } from '@shared/files'
 import { Badge } from '@/components/ui/badge'
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle
+} from '@/components/ui/empty'
 import { formatSize, languageFor } from './file-language'
 import { gitBadge } from './git-display'
 
@@ -26,6 +34,7 @@ export function FileEditor({
   opening,
   onChange
 }: FileEditorProps): React.JSX.Element {
+  const { resolvedTheme } = useTheme()
   const extensions = useMemo(() => {
     const language = path ? languageFor(path) : null
     return language ? [language] : []
@@ -33,10 +42,19 @@ export function FileEditor({
 
   if (!path) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-4 text-center text-xs text-muted-foreground">
-        {opening ? <Loader2 className="size-4 animate-spin" /> : null}
-        {opening ? '打开文件…' : '选择文件打开预览；⌘/Ctrl+S 保存会写回 workspace。'}
-      </div>
+      <Empty className="min-h-0 flex-1 border-0">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            {opening ? <Loader2 className="animate-spin" /> : <FileText />}
+          </EmptyMedia>
+          <EmptyTitle className="text-sm">
+            {opening ? '打开文件…' : '选择文件预览'}
+          </EmptyTitle>
+          <EmptyDescription className="text-xs">
+            选择文件打开预览；⌘/Ctrl+S 保存会写回 workspace。
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     )
   }
 
@@ -70,7 +88,7 @@ export function FileEditor({
         <CodeMirror
           value={content}
           height="100%"
-          theme="dark"
+          theme={resolvedTheme === 'light' ? 'light' : 'dark'}
           extensions={extensions}
           onChange={onChange}
           basicSetup={{

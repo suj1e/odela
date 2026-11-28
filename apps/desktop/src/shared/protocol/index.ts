@@ -15,6 +15,11 @@ export type WorkspaceSlashCommand = WorkspaceComponents['schemas']['slash-comman
 export type WorkspaceSessionTree = WorkspaceComponents['schemas']['session-tree']
 export type WorkspaceSessionEntry = WorkspaceComponents['schemas']['session-entry']
 export type PromptImage = WorkspaceComponents['schemas']['prompt-image']
+export type WorkspaceAuthProvider = WorkspaceComponents['schemas']['auth-provider']
+export type WorkspaceAuthAccount = WorkspaceComponents['schemas']['auth-account']
+export type WorkspaceGoal = WorkspaceComponents['schemas']['goal']
+export type WorkspaceGoalState = WorkspaceComponents['schemas']['goal-state']
+export type WorkspaceBtwRecord = WorkspaceComponents['schemas']['btw-record']
 
 export type ControlCommandName = ControlComponents['schemas']['control-command-name']
 export type ControlRequest = ControlComponents['schemas']['control-request']

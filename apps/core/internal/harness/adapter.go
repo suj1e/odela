@@ -20,29 +20,32 @@ var ErrUnknownAdapter = errors.New("unknown harness adapter")
 // Capabilities is the explicit feature set an adapter supports. Core hides
 // entry points for unsupported features instead of failing at runtime.
 type Capabilities struct {
-	UI             []protocol.UiRequestMethod
-	Commands       bool
-	CommandOutput  bool
-	Queue          bool
-	Steer          bool
-	FollowUp       bool
-	QueueRemove    bool
-	QueuePromote   bool
-	QueueClear     bool
-	SessionTree    bool
-	Branch         bool
-	Fork           bool
-	Goals          bool
-	Btw            bool
-	Auth           bool
-	ModelPicker    bool
-	WordPrediction bool
-	Subagents      bool
-	HostTools      bool
-	Resume         bool
-	Compaction     bool
-	LiveVoice      bool
-	Dictation      bool
+	UI              []protocol.UiRequestMethod
+	Commands        bool
+	CommandOutput   bool
+	Queue           bool
+	Steer           bool
+	FollowUp        bool
+	QueueRemove     bool
+	QueuePromote    bool
+	QueueClear      bool
+	SessionTree     bool
+	Branch          bool
+	Fork            bool
+	Goals           bool
+	Btw             bool
+	Auth            bool
+	ModelPicker     bool
+	WordPrediction  bool
+	Subagents       bool
+	HostTools       bool
+	Resume          bool
+	Compaction      bool
+	LiveVoice       bool
+	Dictation       bool
+	RuntimeControl  bool
+	RuntimeControls []protocol.CommandSessionControlOp
+	Shell           bool
 }
 
 // SupportsUI reports whether the adapter can route the given UI method.
@@ -57,12 +60,27 @@ func (c Capabilities) SupportsUI(method protocol.UiRequestMethod) bool {
 
 // SpawnInput describes the process an adapter should start. SessionID is the
 // core-owned id so adapters can stamp workspace events with it.
+type HostToolDefinition struct {
+	Name        string
+	Description string
+	Parameters  map[string]interface{}
+}
+
+type HostURIScheme struct {
+	Scheme      string
+	Description string
+	Writable    bool
+	ContentType string
+}
+
 type SpawnInput struct {
-	SessionID    string
-	Cwd          string
-	SessionFile  string
-	Model        string
-	ApprovalMode string
+	SessionID      string
+	Cwd            string
+	SessionFile    string
+	Model          string
+	ApprovalMode   string
+	HostTools      []HostToolDefinition
+	HostURISchemes []HostURIScheme
 }
 
 // Adapter translates one harness protocol into workspace commands and events.
@@ -162,6 +180,54 @@ type SessionTreeReader interface {
 	SessionFork(ctx context.Context, entryID string) error
 	SessionNavigate(ctx context.Context, entryID string, summarize bool, instructions string) error
 	SessionLabel(ctx context.Context, entryID, label string) error
+}
+
+// SubagentController cancels or steers one running subagent.
+type SubagentController interface {
+	ControlSubagent(ctx context.Context, subagentID, op, message string) error
+}
+
+// HostToolResponder returns execution results for host-owned tools.
+type HostToolResponder interface {
+	RespondHostTool(ctx context.Context, cmd protocol.CommandHostToolResult) error
+}
+
+// HostURIResponder returns one host-owned URI result.
+type HostURIResponder interface {
+	RespondHostURI(ctx context.Context, cmd protocol.CommandHostUriResult) error
+}
+
+// PromptReplacer aborts the streaming turn and starts the prompt as its
+// replacement.
+type PromptReplacer interface {
+	AbortAndPrompt(ctx context.Context, prompt protocol.CommandPrompt) error
+}
+
+// TodoSetter replaces the harness todo plan.
+type TodoSetter interface {
+	SetTodos(ctx context.Context, phases []protocol.TodoPhase) error
+}
+
+// ShellResult is one harness-owned shell run.
+type ShellResult struct {
+	Output     string
+	ExitCode   *int
+	Cancelled  bool
+	Truncated  bool
+	FullOutput *string
+}
+
+// ShellRunner runs a command in the harness shell so its context and
+// transcript stay authoritative.
+type ShellRunner interface {
+	RunShell(ctx context.Context, command string) (ShellResult, error)
+	AbortShell(ctx context.Context) error
+}
+
+// SessionQuerier exposes advanced session reads and export/switch operations
+// that are too varied for individual adapter interfaces.
+type SessionQuerier interface {
+	SessionQuery(ctx context.Context, cmd protocol.CommandSessionQuery) (map[string]interface{}, error)
 }
 
 // Compactor is implemented by harnesses that expose manual context compaction.

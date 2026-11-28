@@ -1,6 +1,9 @@
 import type { OmpApi, SessionSummary } from '@shared/ipc'
 import type { WorkspaceSnapshot } from '@shared/protocol'
 import type { FileEntry } from '@shared/files'
+import { filesFor } from './files'
+import { previewCapabilities } from './capabilities'
+import { sessionQueryMock } from './sessionQueryMock'
 
 const now = Date.now()
 
@@ -187,6 +190,7 @@ function snapshotFor(session: SessionSummary): WorkspaceSnapshot {
       }
     ],
     uiRequests: [],
+    capabilities: previewCapabilities,
     subagents: [{
       id: 'sa-1',
       index: 0,
@@ -224,26 +228,6 @@ function snapshotFor(session: SessionSummary): WorkspaceSnapshot {
 const noop = async (): Promise<void> => {}
 const noopOff = (): (() => void) => () => {}
 
-function filesFor(path: string): FileEntry[] {
-  if (!path) {
-    return [
-      { name: 'src', path: 'src', type: 'directory' },
-      { name: 'tests', path: 'tests', type: 'directory' },
-      { name: 'README.md', path: 'README.md', type: 'file' }
-    ]
-  }
-  if (path === 'src') {
-    return [
-      { name: 'payments', path: 'src/payments', type: 'directory' },
-      { name: 'index.ts', path: 'src/index.ts', type: 'file' }
-    ]
-  }
-  return [
-    { name: 'charge.ts', path: 'src/payments/charge.ts', type: 'file' },
-    { name: 'refund.ts', path: 'src/payments/refund.ts', type: 'file' }
-  ]
-}
-
 export function installPreviewMock(): void {
   if (!import.meta.env.DEV || window.odela) return
   localStorage.setItem('odela.onboarded', '1')
@@ -252,14 +236,27 @@ export function installPreviewMock(): void {
     platform: 'darwin',
     app: {
       getStatus: async () => ({ core: 'connected', version: '0.1.0' }),
+      setTheme: async () => {},
       onStatus: noopOff
     },
     core: {
       listSessions: async () => sessions,
       openSession: async (session) => snapshotFor(session),
+      createSession: async (harnessId, cwd, model) => ({
+        id: `new-${Date.now()}`,
+        harnessId,
+        cwd,
+        model,
+        title: cwd.split('/').filter(Boolean).pop() ?? 'New session',
+        status: 'idle',
+        createdAt: new Date().toISOString(),
+        lastSeq: 0,
+        approvalMode: 'always-ask'
+      }),
       snapshot: async (sessionId) =>
         snapshotFor(sessions.find((session) => session.id === sessionId) ?? sessions[0]),
       prompt: noop,
+      setTodos: noop,
       abort: noop,
       modelPicker: async () => ({
         rows: [
@@ -300,6 +297,28 @@ export function installPreviewMock(): void {
         ]
       }),
       navigate: noop,
+      branch: noop,
+      fork: noop,
+      label: noop,
+      rename: noop,
+      setApproval: noop,
+      compact: noop,
+      sessionControl: noop,
+      sessionShell: async (_sessionId: string, op: string, command?: string) =>
+        op === 'abort'
+          ? {}
+          : { output: `$ ${command ?? ''}\nok`, exitCode: 0, cancelled: false, truncated: false },
+      sessionQuery: sessionQueryMock,
+      goal: noop,
+      btwAsk: noop,
+      btwCancel: noop,
+      btwHistory: async () => [],
+      authProviders: async () => [],
+      authLogin: noop,
+      authAccounts: async () => [],
+      authLogout: noop,
+      predictWord: async () => '',
+      subagentControl: noop,
       subagentMessages: async (sessionId: string, subagentId: string) => ({
         messages: [{
           id: `${subagentId}-report`,

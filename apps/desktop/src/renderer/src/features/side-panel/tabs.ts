@@ -1,4 +1,4 @@
-import { Bot, Folder, GitCompare, Globe2, TerminalSquare } from 'lucide-react'
+import { Bot, Folder, GitCompare, Globe2, History, MessageSquareQuote, Target, TerminalSquare } from 'lucide-react'
 import type { RightTab } from './types'
 
 export const RIGHT_TABS: Array<{
@@ -11,7 +11,10 @@ export const RIGHT_TABS: Array<{
   { id: 'browser', label: 'Browser', icon: Globe2, shortcut: '⌘⇧B' },
   { id: 'files', label: 'Files', icon: Folder, shortcut: '⌘⇧F' },
   { id: 'terminal', label: 'Terminal', icon: TerminalSquare, shortcut: '⌘J' },
-  { id: 'subagents', label: 'Subagents', icon: Bot, shortcut: '⌘⇧A' }
+  { id: 'subagents', label: 'Subagents', icon: Bot, shortcut: '⌘⇧A' },
+  { id: 'history', label: 'History', icon: History, shortcut: '⌘⇧H' },
+  { id: 'goal', label: 'Goal', icon: Target, shortcut: '⌘⇧G' },
+  { id: 'recap', label: 'Recap', icon: MessageSquareQuote, shortcut: '⌘⇧R' }
 ]
 
 export const INITIAL_TITLES: Record<RightTab, string> = {
@@ -19,13 +22,19 @@ export const INITIAL_TITLES: Record<RightTab, string> = {
   browser: 'Browser',
   files: 'Files',
   terminal: 'Terminal',
-  subagents: 'Subagents'
+  subagents: 'Subagents',
+  history: 'History',
+  goal: 'Goal',
+  recap: 'Recap'
 }
 
 export const TAB_TINT: Record<RightTab, string> = {
-  changes: 'text-emerald-600',
-  browser: 'text-sky-600',
-  files: 'text-amber-600',
-  terminal: 'text-stone-600',
-  subagents: 'text-violet-500'
+  changes: 'text-chart-2',
+  browser: 'text-chart-1',
+  files: 'text-chart-3',
+  terminal: 'text-muted-foreground',
+  subagents: 'text-chart-4',
+  history: 'text-muted-foreground',
+  goal: 'text-chart-2',
+  recap: 'text-chart-1'
 }

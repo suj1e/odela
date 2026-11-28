@@ -16,6 +16,8 @@ import type { Space } from '@shared/spaces'
 import { filterSessions } from '@shared/spaces'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import {
   Dialog,
   DialogContent,
@@ -27,6 +29,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
@@ -34,10 +37,10 @@ import { cn } from 'cn'
 import { AddSpaceDialog } from './AddSpaceDialog'
 
 const STATUS_COLORS: Record<WorkspaceSession['status'], string> = {
-  running: 'bg-emerald-400',
+  running: 'bg-primary',
   idle: 'bg-muted-foreground/50',
-  failed: 'bg-red-400',
-  disconnected: 'bg-amber-400'
+  failed: 'bg-destructive',
+  disconnected: 'bg-muted-foreground/30'
 }
 
 export function SpacesList({
@@ -173,36 +176,38 @@ export function SpacesList({
             setDialogOpen(true)
           }}
         >
-          <Plus className="size-3.5" />
+          <Plus />
         </Button>
       </div>
 
       {loadError ? (
-        <div className="grid gap-1.5 rounded-md border border-destructive/30 px-2 py-2">
-          <p className="text-[11px] text-destructive">{loadError}</p>
-          <Button
-            size="xs"
-            variant="outline"
-            className="w-fit"
-            onClick={() => setReloadToken((token) => token + 1)}
-          >
-            重试
-          </Button>
-        </div>
+        <Alert variant="destructive" className="gap-2 px-2 py-2">
+          <AlertDescription className="flex flex-col gap-1.5 text-[11px]">
+            {loadError}
+            <Button
+              size="xs"
+              variant="outline"
+              className="w-fit"
+              onClick={() => setReloadToken((token) => token + 1)}
+            >
+              重试
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : null}
 
       {actionError ? (
-        <div className="flex items-start gap-1.5 rounded-md border border-destructive/30 px-2 py-1.5">
-          <p className="min-w-0 flex-1 text-[11px] text-destructive">{actionError}</p>
+        <Alert variant="destructive" className="flex items-start gap-1.5 px-2 py-1.5">
+          <AlertDescription className="min-w-0 flex-1 text-[11px]">{actionError}</AlertDescription>
           <Button
             size="icon-xs"
             variant="ghost"
             aria-label="关闭错误提示"
             onClick={() => setActionError(null)}
           >
-            <X className="size-3" />
+            <X />
           </Button>
-        </div>
+        </Alert>
       ) : null}
 
       {loading ? (
@@ -213,22 +218,28 @@ export function SpacesList({
       ) : null}
 
       {!loading && !loadError && spaces.length === 0 ? (
-        <div className="grid justify-items-center gap-2 rounded-md border border-dashed border-border px-3 py-4 text-center">
-          <Boxes className="size-4 text-muted-foreground" />
-          <p className="text-xs text-muted-foreground">还没有本地 space。</p>
-          <Button
-            size="xs"
-            variant="outline"
-            className="gap-1"
-            onClick={() => {
-              setEditing(null)
-              setDialogOpen(true)
-            }}
-          >
-            <Plus className="size-3" />
-            添加文件夹
-          </Button>
-        </div>
+        <Empty className="gap-3 border border-dashed p-4 md:p-4">
+          <EmptyHeader className="gap-1">
+            <EmptyMedia variant="icon">
+              <Boxes />
+            </EmptyMedia>
+            <EmptyTitle className="text-xs">还没有本地 space</EmptyTitle>
+            <EmptyDescription className="text-xs">添加文件夹后即可在这里看到本地会话。</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                setEditing(null)
+                setDialogOpen(true)
+              }}
+            >
+              <Plus data-icon="inline-start" />
+              添加文件夹
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : null}
 
       {!loading
@@ -332,19 +343,21 @@ function SpaceRow({
           expanded && 'bg-secondary/40'
         )}
       >
-        <button
+        <Button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          variant="ghost"
+          className="h-auto min-w-0 flex-1 justify-start gap-1.5 rounded-md px-1.5 py-1.5 text-left font-normal hover:bg-accent/60"
           aria-expanded={expanded}
           onClick={() => onToggle(space)}
         >
           <ChevronRight
+            data-icon="inline-start"
             className={cn(
-              'size-3.5 shrink-0 text-muted-foreground transition-transform',
+              'text-muted-foreground transition-transform',
               expanded && 'rotate-90'
             )}
           />
-          <Folder className="size-3.5 shrink-0 text-muted-foreground" />
+          <Folder className="text-muted-foreground" />
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="truncate text-xs font-medium">{space.name}</span>
@@ -365,7 +378,7 @@ function SpaceRow({
           <Badge variant="outline" className="text-[9px] tabular-nums">
             {matches.length}
           </Badge>
-        </button>
+        </Button>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -376,18 +389,20 @@ function SpaceRow({
               aria-label={`管理 ${space.name}`}
               disabled={busy}
             >
-              <MoreHorizontal className="size-3.5" />
+              <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => onEdit(space)}>
-              <Pencil className="size-3.5" />
-              编辑
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onSelect={() => onDelete(space)}>
-              <Trash2 className="size-3.5" />
-              删除
-            </DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onSelect={() => onEdit(space)}>
+                <Pencil />
+                编辑
+              </DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onSelect={() => onDelete(space)}>
+                <Trash2 />
+                删除
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -402,16 +417,17 @@ function SpaceRow({
             </p>
           ) : (
             matches.map((session) => (
-              <button
+              <Button
                 key={session.id}
                 type="button"
+                variant="ghost"
                 onClick={() => onSelectSession(space, session)}
                 className={cn(
-                  'flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
-                  selectedSessionId === session.id && 'bg-secondary'
+                  'h-auto min-w-0 justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal hover:bg-accent/60',
+                  selectedSessionId === session.id && 'bg-secondary hover:bg-secondary'
                 )}
               >
-                <MessageSquare className="size-3 shrink-0 text-muted-foreground" />
+                <MessageSquare data-icon="inline-start" className="text-muted-foreground" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[11px]">
                     {session.title || session.cwd}
@@ -424,7 +440,7 @@ function SpaceRow({
                     {session.id === space.lastSessionId ? ' · 上次' : ''}
                   </span>
                 </span>
-              </button>
+              </Button>
             ))
           )}
 
