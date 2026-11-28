@@ -7,7 +7,6 @@ import {
   Search,
   Settings2,
   Trash2,
-  X
 } from 'lucide-react'
 import type { SessionSummary } from '@shared/ipc'
 import { cn } from 'cn'
@@ -18,6 +17,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
@@ -38,7 +38,6 @@ import {
 } from '@/components/ui/sidebar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { AddSpaceDialog } from '@/features/spaces/AddSpaceDialog'
 import { HarnessMark } from './HarnessMark'
 
 type SidebarTab = 'agents' | 'projects'
@@ -75,6 +74,7 @@ export function Sidebar({
   onRenameSession,
   onRemoveSession,
   onRemoveProject,
+  onNewSession,
   onSettings
 }: {
   sessions: SessionSummary[]
@@ -83,12 +83,11 @@ export function Sidebar({
   onRenameSession: (session: SessionSummary) => void
   onRemoveSession: (session: SessionSummary) => void
   onRemoveProject: (cwd: string) => void
+  onNewSession: (cwd: string) => void
   onSettings: () => void
 }): React.JSX.Element {
   const [tab, setTab] = useState<SidebarTab>('agents')
   const [query, setQuery] = useState('')
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [addOpen, setAddOpen] = useState(false)
 
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase()
@@ -103,6 +102,8 @@ export function Sidebar({
   const groups = useMemo(() => groupSessions(visible, tab), [visible, tab])
   const projects = new Set(sessions.map((session) => session.cwd)).size
   const running = sessions.filter((session) => session.status === 'running').length
+  const newSessionCwd =
+    sessions.find((session) => session.id === activeSessionId)?.cwd ?? sessions[0]?.cwd ?? ''
 
   return (
     <>
@@ -150,65 +151,31 @@ export function Sidebar({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="搜索"
-                    aria-pressed={searchOpen}
-                    className="text-muted-foreground"
-                    onClick={() => setSearchOpen((open) => !open)}
-                  >
-                    <Search />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">搜索 session</TooltipContent>
-              </Tooltip>
-
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
                     variant="outline"
                     size="icon-sm"
-                    aria-label="新建 space"
+                    aria-label="新建会话"
                     className="border-sidebar-border bg-card text-foreground"
-                    onClick={() => setAddOpen(true)}
+                    onClick={() => onNewSession(newSessionCwd)}
                   >
                     <Plus />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">新建 space</TooltipContent>
+                <TooltipContent side="bottom">新建会话</TooltipContent>
               </Tooltip>
             </div>
 
-            {searchOpen ? (
-              <div className="flex items-center gap-1.5">
-                <InputGroup className="h-8 flex-1 bg-card">
-                  <InputGroupAddon>
-                    <Search />
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    value={query}
-                    aria-label="搜索 session"
-                    placeholder="搜索 session…"
-                    autoFocus
-                    className="h-8 text-xs"
-                    onChange={(event) => setQuery(event.target.value)}
-                  />
-                </InputGroup>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="关闭搜索"
-                  className="text-muted-foreground"
-                  onClick={() => {
-                    setQuery('')
-                    setSearchOpen(false)
-                  }}
-                >
-                  <X />
-                </Button>
-              </div>
-            ) : null}
+            <InputGroup className="h-8 bg-card">
+              <InputGroupAddon>
+                <Search />
+              </InputGroupAddon>
+              <InputGroupInput
+                value={query}
+                aria-label="搜索 session"
+                placeholder="搜索 session…"
+                className="h-8 text-xs"
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </InputGroup>
           </SidebarHeader>
 
           <SidebarContent className="min-h-0 w-full min-w-0 max-w-full overflow-hidden px-2 pb-2">
@@ -245,6 +212,11 @@ export function Sidebar({
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" side="right">
                             <DropdownMenuGroup>
+                              <DropdownMenuItem onSelect={() => onNewSession(group.key)}>
+                                <Plus />
+                                新增会话
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
                               <DropdownMenuItem
                                 variant="destructive"
                                 onSelect={() => onRemoveProject(group.key)}
@@ -308,7 +280,6 @@ export function Sidebar({
         </SidebarRoot>
       </SidebarProvider>
 
-      <AddSpaceDialog open={addOpen} onOpenChange={setAddOpen} />
     </>
   )
 }
