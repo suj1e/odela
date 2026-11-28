@@ -56,6 +56,7 @@ func (m *Manager) spawn(ctx context.Context, live *liveSession, approvalMode str
 		SessionID:    live.record.Id,
 		Cwd:          live.record.Cwd,
 		ApprovalMode: approvalMode,
+		HostTools:    hostToolDefinitions(),
 	}
 	if live.record.NativeSessionFile != nil {
 		input.SessionFile = *live.record.NativeSessionFile

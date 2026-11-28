@@ -45,20 +45,23 @@ func (p *Process) handlePromptResult(frame *wireFrame) {
 			Type:            protocol.EventTypeUiResolved,
 		})
 	}
-	if turnID == "" || alreadySettled {
-		return
+	if turnID != "" && !alreadySettled {
+		event := protocol.EventTurnSettled{
+			ProtocolVersion: protocol.V1,
+			SessionId:       p.sessionID,
+			TurnId:          turnID,
+			Status:          status,
+			Type:            protocol.EventTypeTurnSettled,
+		}
+		if status == protocol.TurnStatusFailed {
+			event.Error = promptError(frame.Error)
+		}
+		p.emit(event)
 	}
-	event := protocol.EventTurnSettled{
-		ProtocolVersion: protocol.V1,
-		SessionId:       p.sessionID,
-		TurnId:          turnID,
-		Status:          status,
-		Type:            protocol.EventTypeTurnSettled,
+	if frame.SessionSettled {
+		p.handleSessionSettled()
 	}
-	if status == protocol.TurnStatusFailed {
-		event.Error = promptError(frame.Error)
-	}
-	p.emit(event)
+	p.refreshState()
 }
 
 func promptStatus(status string) protocol.EventTurnSettledStatus {
@@ -126,4 +129,95 @@ func settleReason(status string) protocol.EventSessionSettledReason {
 	default:
 		return protocol.SettleReasonIdle
 	}
+}
+
+func (p *Process) handleTurnEnd(frame *wireFrame) {
+	if len(frame.Message) == 0 {
+		return
+	}
+	var message omMessage
+	if err := json.Unmarshal(frame.Message, &message); err != nil {
+		return
+	}
+	p.mu.Lock()
+	p.lastTurnStopReason = message.StopReason
+	p.lastTurnError = message.ErrorMessage
+	p.mu.Unlock()
+}
+
+// handleAgentEnd is the terminal signal for agent-invoked prompts in OMP 1.x.
+// prompt_result is only guaranteed for local commands; session_settled is the
+// older 19.0 compatibility signal. Keep all three paths deduplicated.
+func (p *Process) handleAgentEnd(frame *wireFrame) {
+	if frame.IsTerminal != nil && !*frame.IsTerminal {
+		return
+	}
+
+	p.mu.Lock()
+	turnID := p.turnID
+	shouldSettleTurn := !p.turnSettled && turnID != ""
+	p.turnSettled = true
+	p.aborting = false
+	pending := p.pending
+	p.pending = make(map[string]protocol.UiRequest)
+	if p.lastTurnStopReason == "" && len(frame.Messages) > 0 {
+		var messages []omMessage
+		if json.Unmarshal(frame.Messages, &messages) == nil {
+			for index := len(messages) - 1; index >= 0; index-- {
+				if messages[index].Role == "assistant" {
+					p.lastTurnStopReason = messages[index].StopReason
+					p.lastTurnError = messages[index].ErrorMessage
+					break
+				}
+			}
+		}
+	}
+	lastTurnError := p.lastTurnError
+	status := turnSettledStatus(p.lastTurnStopReason, lastTurnError)
+	p.lastStatus = string(status)
+	p.mu.Unlock()
+
+	for requestID := range pending {
+		p.emit(protocol.EventUiResolved{
+			ProtocolVersion: protocol.V1,
+			SessionId:       p.sessionID,
+			RequestId:       requestID,
+			Resolution:      protocol.UiResolutionCancelled,
+			Type:            protocol.EventTypeUiResolved,
+		})
+	}
+	if shouldSettleTurn {
+		event := protocol.EventTurnSettled{
+			ProtocolVersion: protocol.V1,
+			SessionId:       p.sessionID,
+			TurnId:          turnID,
+			Status:          status,
+			Type:            protocol.EventTypeTurnSettled,
+		}
+		if status == protocol.TurnStatusFailed {
+			event.Error = turnError(lastTurnError)
+		}
+		p.emit(event)
+	}
+	p.refreshState()
+}
+
+func turnSettledStatus(stopReason, errorMessage string) protocol.EventTurnSettledStatus {
+	switch stopReason {
+	case "aborted":
+		return protocol.TurnStatusAborted
+	case "error":
+		return protocol.TurnStatusFailed
+	}
+	if errorMessage != "" {
+		return protocol.TurnStatusFailed
+	}
+	return protocol.TurnStatusCompleted
+}
+
+func turnError(message string) *protocol.Error {
+	if message == "" {
+		message = "OMP prompt failed"
+	}
+	return &protocol.Error{Code: protocol.ErrorCodeInternal, Message: message, Retryable: false}
 }

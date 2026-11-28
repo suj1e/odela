@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/todo-phase.json",
+  "title": "TodoPhase",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "tasks"],
+  "properties": {
+    "name": { "type": "string" },
+    "tasks": { "type": "array", "items": { "$ref": "todo-task.json" } }
+  }
+}

@@ -1,36 +1,46 @@
 #!/usr/bin/env node
-// 生成未签名桌面安装包。
+// 生成未签名 Electron 安装包。
 //
-// 1. 按目标平台交叉编译 core，放进 apps/desktop/resources/<goos>-<goarch>/bin/
-//    （MyGo 只在对应平台打包该目录，并会签名其中的可执行文件）。
-// 2. 调用 `go tool mygo build -platform ...` 生成 dmg / setup.exe / tar.gz 等。
-// 3. 对产物写 SHA256SUMS，打印路径与大小。
+// 1. 为本机目标平台交叉/本机编译 core 与 CLI：
+//      build/core/<goos>-<goarch>/cored
+//      build/cli/<goos>-<goarch>/odela[.exe]
+// 2. 把两个可执行文件暂存到 apps/desktop/build/bin，electron-builder 通过
+//    extraResources 放进安装包的 resources/bin。
+// 3. 用 electron-vite 构建 apps/desktop/out，再调用 electron-builder。
+// 4. 对安装包写 SHA256SUMS，打印路径、大小与校验值。
 //
-// 不签名（除 MyGo 的临时签名）、不公证、不上传、不写发布仓库。
+// 一次只打一个平台：electron-builder 不做真正的跨平台打包。不签名、不公证、
+// 不上传、不写发布仓库。
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { chmod, mkdir, readdir, readFile, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const desktopDir = path.join(root, "apps", "desktop");
 const coreDir = path.join(root, "apps", "core");
+const cliDir = path.join(root, "apps", "cli");
+const buildDir = path.join(root, "build");
+const stageDir = path.join(desktopDir, "build", "bin");
 
-const DEFAULT_PLATFORMS = ["darwin/universal", "windows/amd64", "linux/amd64"];
 const SUPPORTED = {
-  darwin: new Set(["universal", "amd64", "arm64"]),
+  darwin: new Set(["amd64", "arm64"]),
   linux: new Set(["amd64", "arm64"]),
   windows: new Set(["amd64", "arm64"]),
 };
+const HOST_PLATFORM = `${process.platform}/${process.arch === "x64" ? "amd64" : process.arch}`;
 
 function usage() {
-  console.log(`usage: node scripts/package.mjs [--platform GOOS/GOARCH,...] [--out DIR]
+  console.log(`usage: node scripts/package.mjs [--platform GOOS/GOARCH] [--out DIR]
 
-默认平台：${DEFAULT_PLATFORMS.join(",")}
-例：node scripts/package.mjs --platform darwin/arm64
-产物默认写到 build/package/，并生成其中的 SHA256SUMS。`);
+默认平台：${HOST_PLATFORM}（当前主机）
+支持：${Object.entries(SUPPORTED)
+    .flatMap(([os, archs]) => [...archs].map((arch) => `${os}/${arch}`))
+    .join(", ")}
+产物默认写到 build/package/，并生成其中的 SHA256SUMS。
+一次只支持一个平台；electron-builder 不会跨平台打包。`);
 }
 
 function fail(message) {
@@ -38,30 +48,27 @@ function fail(message) {
   process.exit(1);
 }
 
-function parsePlatforms(value) {
-  const list = value.split(",").map((item) => item.trim()).filter(Boolean);
-  if (list.length === 0) fail("--platform 为空");
-  for (const platform of list) {
-    const [goos, goarch, extra] = platform.split("/");
-    if (!goos || !goarch || extra !== undefined) {
-      fail(`无法识别的平台 ${JSON.stringify(platform)}，应为 GOOS/GOARCH，例如 darwin/arm64`);
-    }
-    if (!SUPPORTED[goos]?.has(goarch)) {
-      const supported = Object.entries(SUPPORTED)
-        .flatMap(([os, archs]) => [...archs].map((arch) => `${os}/${arch}`))
-        .join(", ");
-      fail(`不支持的平台 ${platform}；支持：${supported}`);
-    }
-    if (goos !== "darwin" && goarch === "universal") {
-      fail(`只有 darwin 支持 universal：${platform}`);
-    }
+function parsePlatform(value) {
+  const platform = value.trim();
+  const [goos, goarch, extra] = platform.split("/");
+  if (!goos || !goarch || extra !== undefined) {
+    fail(`无法识别的平台 ${JSON.stringify(platform)}，应为 GOOS/GOARCH，例如 darwin/arm64`);
   }
-  return [...new Set(list)];
+  if (!SUPPORTED[goos]?.has(goarch)) {
+    fail(`不支持的平台 ${platform}；支持 ${HOST_PLATFORM}（x64/arm64，无 32 位）`);
+  }
+  if (platform !== HOST_PLATFORM) {
+    fail(
+      `electron-builder 只能在当前主机打包；本机是 ${HOST_PLATFORM}，请求 ${platform}。` +
+        ` 在对应平台或用对应 CI runner 打包。`,
+    );
+  }
+  return platform;
 }
 
 const argv = process.argv.slice(2);
-let platforms = DEFAULT_PLATFORMS;
-let outDir = path.join(root, "build", "package");
+let platform = HOST_PLATFORM;
+let outDir = path.join(buildDir, "package");
 
 for (let i = 0; i < argv.length; i += 1) {
   const arg = argv[i];
@@ -73,9 +80,9 @@ for (let i = 0; i < argv.length; i += 1) {
     process.exit(0);
   } else if (arg === "--platform") {
     if (i + 1 >= argv.length) fail("--platform 需要参数");
-    platforms = parsePlatforms(argv[(i += 1)]);
+    platform = parsePlatform(argv[(i += 1)]);
   } else if (arg.startsWith("--platform=")) {
-    platforms = parsePlatforms(arg.slice("--platform=".length));
+    platform = parsePlatform(arg.slice("--platform=".length));
   } else if (arg === "--out") {
     if (i + 1 >= argv.length) fail("--out 需要参数");
     outDir = path.resolve(root, argv[(i += 1)]);
@@ -86,66 +93,54 @@ for (let i = 0; i < argv.length; i += 1) {
   }
 }
 
-const useMise = spawnSync("mise", ["--version"], { stdio: "ignore" }).status === 0;
-const goRunner = useMise ? "mise" : "go";
-const goPrefix = useMise ? ["exec", "--", "go"] : [];
-
-function run(args, options) {
-  console.log(`package: ${[goRunner, ...args].join(" ")}`);
-  const result = spawnSync(goRunner, args, { stdio: "inherit", ...options });
-  if (result.error) throw new Error(`${goRunner} 无法启动：${result.error.message}`);
+function run(command, args, options = {}) {
+  console.log(`package: ${[command, ...args].join(" ")}`);
+  const result = spawnSync(command, args, { stdio: "inherit", ...options });
+  if (result.error) throw new Error(`${command} 无法启动：${result.error.message}`);
   if (result.status !== 0) {
-    throw new Error(`${[goRunner, ...args].join(" ")} 退出码 ${result.status}（cwd ${options?.cwd ?? root}）`);
+    throw new Error(`${[command, ...args].join(" ")} 退出码 ${result.status}（cwd ${options.cwd ?? root}）`);
   }
 }
 
 async function readVersion() {
-  const file = path.join(desktopDir, "mygo.json");
+  const file = path.join(desktopDir, "package.json");
   let config;
   try {
     config = JSON.parse(await readFile(file, "utf8"));
   } catch (error) {
     throw new Error(`无法读取 ${path.relative(root, file)}：${error.message}`);
   }
-  if (!config.version) throw new Error(`${path.relative(root, file)} 缺少 version`);
-  return { slug: config.slug ?? config.name ?? "odela", version: config.version };
-}
-
-// MyGo 按资源目录名合并平台资源：darwin/universal 合并 darwin-arm64 与 darwin-amd64。
-function resourceTargets(platform) {
-  const [goos, goarch] = platform.split("/");
-  if (goos === "darwin" && goarch === "universal") {
-    return ["darwin-arm64", "darwin-amd64"];
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(config.version ?? "")) {
+    throw new Error(`${path.relative(root, file)} version 不是合法版本号：${JSON.stringify(config.version)}`);
   }
-  return [`${goos}-${goarch}`];
+  if (config.name !== "odela-desktop") {
+    throw new Error(`${path.relative(root, file)} name 应为 odela-desktop，实际 ${JSON.stringify(config.name)}`);
+  }
+  return { version: config.version };
 }
 
-function expectedArtifactName(slug, version, platform) {
-  const [goos, goarch] = platform.split("/");
+const [goos, goarch] = platform.split("/");
+const archName = goarch === "amd64" ? "x64" : "arm64";
+const exeSuffix = goos === "windows" ? ".exe" : "";
+
+function expectedArtifacts(version, slug) {
   if (goos === "darwin") {
-    return goarch === "universal"
-      ? `${slug}-${version}.dmg`
-      : `${slug}-${version}-${goarch}.dmg`;
+    return ["dmg", "zip"].map((ext) => `${slug}-${version}-mac-${archName}.${ext}`);
   }
   if (goos === "windows") {
-    return `${slug}-setup-${version}-${goarch}.exe`;
+    return [`${slug}-${version}-win-${archName}.exe`];
   }
-  return `${slug}-${version}-linux-${goarch}.tar.gz`;
+  return ["AppImage", "deb"].map((ext) => `${slug}-${version}-linux-${archName}.${ext}`);
 }
 
-// 参与校验和发布的文件：安装包与压缩包，不含 .app 目录、裸可执行文件（含 bin/ 下的
-// cored）、PKGBUILD。Windows 只把 setup 安装器算作发布产物。
 const ARTIFACT_PATTERNS = [
   /\.dmg$/i,
-  /setup[^/]*\.exe$/i,
-  /\.msi$/i,
-  /\.tar\.gz$/i,
-  /\.tgz$/i,
   /\.zip$/i,
+  /\.exe$/i,
+  /\.msi$/i,
+  /\.appimage$/i,
   /\.deb$/i,
   /\.rpm$/i,
-  /\.pkg\.tar\.(zst|xz)$/i,
-  /\.appimage$/i,
 ];
 
 function isArtifact(name) {
@@ -193,82 +188,122 @@ function humanSize(bytes) {
   return `${value.toFixed(1)} ${units[unit]}`;
 }
 
-function hasMakensis() {
-  return spawnSync("makensis", ["-VERSION"], { stdio: "ignore" }).status === 0;
+async function buildGo(dir, target, ldflags) {
+  await mkdir(path.dirname(target), { recursive: true });
+  const args = ["build", "-trimpath", "-o", target];
+  if (ldflags) args.push("-ldflags", ldflags);
+  args.push(dir === coreDir ? "./cmd/cored" : "./cmd/odela");
+  run("go", args, {
+    cwd: dir,
+    env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: "0" },
+  });
+  await chmod(target, 0o755);
 }
 
-// 只清理本次写进 resources 的 core 二进制；平台目录里原有的资源保持不动。
-const preparedResources = [];
+// electron-builder 的镜像目录会保留 .app / -unpacked，用来确认两个可执行文件
+// 真的进了 resources/bin。
+async function checkPackagedBinaries() {
+  const binaries = ["cored", `odela${exeSuffix}`];
+  const { dirs } = await walk(outDir);
+  const roots = dirs.filter((entry) => {
+    if (entry.rel.includes("/Contents/Frameworks/")) return false;
+    if (entry.rel.endsWith(".app")) return true;
+    return entry.rel.endsWith("-unpacked");
+  });
+  if (roots.length === 0) return [`没有 .app / -unpacked 目录，无法确认 resources/bin`];
+
+  const problems = [];
+  for (const entry of roots) {
+    const resources = entry.rel.endsWith(".app")
+      ? path.join(entry.full, "Contents", "Resources")
+      : path.join(entry.full, "resources");
+    for (const name of binaries) {
+      const file = path.join(resources, "bin", name);
+      try {
+        const info = await stat(file);
+        if (!info.isFile() || info.size === 0) {
+          problems.push(`${entry.rel}: resources/bin/${name} 为空`);
+        } else {
+          console.log(
+            `package: 校验 ${path.relative(outDir, path.join(resources, "bin", name))} (${humanSize(info.size)})`,
+          );
+        }
+      } catch {
+        problems.push(`${entry.rel}: 缺少 resources/bin/${name}（未随包）`);
+      }
+    }
+  }
+  return problems;
+}
+
 let exitCode = 0;
 
 try {
-  const { slug, version } = await readVersion();
-  console.log(`package: ${slug} ${version} → ${platforms.join(",")}`);
+  const { version } = await readVersion();
+  const slug = "odela";
+  console.log(`package: ${slug} ${version} → ${platform}`);
   console.log(`package: 输出目录 ${path.relative(root, outDir) || "."}`);
 
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
+  await rm(stageDir, { recursive: true, force: true });
+  await mkdir(stageDir, { recursive: true });
 
-  const targets = [...new Set(platforms.flatMap(resourceTargets))];
-  for (const target of targets) {
-    const [goos, goarch] = target.split("-");
-    const resourcesDir = path.join(desktopDir, "resources", target);
-    const binDir = path.join(resourcesDir, "bin");
-    const binName = goos === "windows" ? "cored.exe" : "cored";
-    const binPath = path.join(binDir, binName);
-    await mkdir(binDir, { recursive: true });
-    if (!preparedResources.some((item) => item.binPath === binPath)) {
-      preparedResources.push({ binPath, binDir, resourcesDir });
-    }
-    run([...goPrefix, "build", "-trimpath", "-o", binPath, "./cmd/cored"], {
-      cwd: coreDir,
-      env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: "0" },
-    });
-    await chmod(binPath, 0o755);
-    console.log(`package: core ${target} → resources/${target}/bin/${binName}`);
-  }
+  const coreTarget = path.join(buildDir, "core", `cored${exeSuffix}`);
+  const cliTarget = path.join(buildDir, "cli", `odela${exeSuffix}`);
+  await buildGo(coreDir, coreTarget, "-s -w");
+  await buildGo(cliDir, cliTarget, `-s -w -X main.version=${version}`);
 
-  const outArg = path.relative(desktopDir, outDir);
-  run([...goPrefix, "tool", "mygo", "build", "-platform", platforms.join(","), "-o", outArg], {
-    cwd: desktopDir,
-  });
+  const stagedCore = path.join(stageDir, `cored${exeSuffix}`);
+  const stagedCli = path.join(stageDir, `odela${exeSuffix}`);
+  await cp(coreTarget, stagedCore);
+  await cp(cliTarget, stagedCli);
+  await chmod(stagedCore, 0o755);
+  await chmod(stagedCli, 0o755);
+  console.log(`package: core → ${path.relative(root, coreTarget)}`);
+  console.log(`package: cli  → ${path.relative(root, cliTarget)}`);
 
-  const { files, dirs } = await walk(outDir);
+  run("pnpm", ["--dir", desktopDir, "rebuild"], { cwd: root });
+  run("pnpm", ["--dir", desktopDir, "build"], { cwd: root });
+
+  const platformFlag = { darwin: "--mac", windows: "--win", linux: "--linux" }[goos];
+  const archFlag = archName === "x64" ? "--x64" : "--arm64";
+  run(
+    "pnpm",
+    [
+      "--dir",
+      desktopDir,
+      "exec",
+      "electron-builder",
+      platformFlag,
+      archFlag,
+      "--publish",
+      "never",
+      `--config.directories.output=${outDir}`,
+    ],
+    {
+      cwd: root,
+      env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: "false" },
+    },
+  );
+
+  const { files } = await walk(outDir);
   const artifacts = files
-    .filter((entry) => isArtifact(entry.rel))
+    .filter((entry) => isArtifact(entry.rel) && !entry.rel.endsWith(".blockmap"))
     .sort((a, b) => a.rel.localeCompare(b.rel));
 
   const blockers = [];
-  for (const platform of platforms) {
-    const expected = expectedArtifactName(slug, version, platform);
-    const found = artifacts.some((entry) => path.posix.basename(entry.rel) === expected);
-    if (!found) {
-      if (platform.startsWith("windows/") && !hasMakensis()) {
-        blockers.push(
-          `缺少 ${platform} 安装包 ${expected}：本机没有 NSIS（makensis），mygo 跳过了 Windows installer；安装 NSIS 或在 Windows 上打包，且不要加 -skip-installer`,
-        );
-      } else {
-        blockers.push(`缺少 ${platform} 必需产物 ${expected}`);
-      }
+  const expected = expectedArtifacts(version, slug);
+  for (const name of expected) {
+    if (!artifacts.some((entry) => path.posix.basename(entry.rel) === name)) {
+      blockers.push(`缺少 ${platform} 必需产物 ${name}`);
     }
   }
 
-  for (const { full, rel } of dirs.filter((entry) => entry.rel.endsWith(".app"))) {
-    const cored = path.join(full, "Contents", "Resources", "bin", "cored");
-    try {
-      const info = await stat(cored);
-      if (!info.isFile() || info.size === 0) {
-        blockers.push(`${rel} 内的 Contents/Resources/bin/cored 为空`);
-      } else {
-        console.log(`package: 校验 ${rel}/Contents/Resources/bin/cored (${humanSize(info.size)})`);
-      }
-    } catch {
-      blockers.push(`${rel} 缺少 Contents/Resources/bin/cored（core 未随包）`);
-    }
-  }
+  blockers.push(...(await checkPackagedBinaries()));
 
   if (artifacts.length === 0) {
-    blockers.push("没有生成任何安装包或压缩包");
+    blockers.push("没有生成任何安装包");
   } else {
     const entries = [];
     for (const artifact of artifacts) {
@@ -277,14 +312,16 @@ try {
         blockers.push(`产物 ${artifact.rel} 为空`);
         continue;
       }
-      const digest = await sha256(artifact.full);
-      entries.push({ rel: artifact.rel, size: info.size, digest });
+      entries.push({ rel: artifact.rel, size: info.size, digest: await sha256(artifact.full) });
     }
     entries.sort((a, b) => a.rel.localeCompare(b.rel));
 
     const sumsPath = path.join(outDir, "SHA256SUMS");
-    const sums = entries.map((entry) => `${entry.digest}  ${entry.rel}`).join("\n") + "\n";
-    await writeFile(sumsPath, sums, "utf8");
+    await writeFile(
+      sumsPath,
+      entries.map((entry) => `${entry.digest}  ${entry.rel}`).join("\n") + "\n",
+      "utf8",
+    );
 
     console.log("package: 产物");
     for (const entry of entries) {
@@ -298,21 +335,13 @@ try {
     for (const blocker of blockers) console.error(`package: BLOCKER ${blocker}`);
     exitCode = 1;
   } else {
-    console.log(`package: 完成（未签名、未发布）`);
+    console.log("package: 完成（未签名、未发布）");
   }
 } catch (error) {
   console.error(`package: 失败：${error.message}`);
   exitCode = 1;
 } finally {
-  for (const { binPath, binDir, resourcesDir } of preparedResources) {
-    await rm(binPath, { force: true });
-    // 目录非空时 rmdir 会失败，正好保留原有资源。
-    await rmdir(binDir).catch(() => {});
-    await rmdir(resourcesDir).catch(() => {});
-  }
-  if (preparedResources.length > 0) {
-    console.log("package: 已清理临时 resources 中的 core 二进制");
-  }
+  await rm(stageDir, { recursive: true, force: true });
 }
 
 process.exit(exitCode);

@@ -5,7 +5,10 @@
   "description": "One ordered content part of a message.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "type"],
+  "required": [
+    "id",
+    "type"
+  ],
   "properties": {
     "id": {
       "type": "string",
@@ -13,8 +16,16 @@
     },
     "type": {
       "type": "string",
-      "enum": ["text", "thinking", "tool"],
-      "x-enum-varnames": ["MessagePartTypeText", "MessagePartTypeThinking", "MessagePartTypeTool"]
+      "enum": [
+        "text",
+        "thinking",
+        "tool"
+      ],
+      "x-enum-varnames": [
+        "MessagePartTypeText",
+        "MessagePartTypeThinking",
+        "MessagePartTypeTool"
+      ]
     },
     "text": {
       "type": "string",
@@ -23,6 +34,14 @@
     "toolCallId": {
       "type": "string",
       "description": "Tool call reference for tool parts."
+    },
+    "toolName": {
+      "type": "string",
+      "description": "Tool name for a tool part, when the harness supplies it."
+    },
+    "toolArgs": {
+      "type": "string",
+      "description": "Serialized tool arguments for a tool part, when available."
     },
     "narration": {
       "type": "boolean",

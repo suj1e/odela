@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/host-tool-definition.json",
+  "title": "HostToolDefinition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "parameters"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "parameters": { "type": "object", "additionalProperties": true }
+  }
+}

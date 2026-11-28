@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/suj1e/odela/apps/core/internal/harness"
 	"github.com/suj1e/odela/apps/core/internal/harness/ndjson"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
@@ -61,6 +62,8 @@ type Process struct {
 	turnCount          int
 	turnStarted        bool
 	turnSettled        bool
+	lastTurnStopReason string
+	lastTurnError      string
 	aborting           bool
 	settleEmitted      bool
 	lastStatus         string
@@ -68,45 +71,67 @@ type Process struct {
 	state              *protocol.SessionState
 	modelProvider      string
 	configuredThinking string
-	predictPending     map[string]chan string
-	modelPickerPending map[string]chan modelPickerResult
-	subagentPending    map[string]chan subagentMessagesResult
-	btwPending         map[string]string
-	goalPending        map[string]string
-	compactPending     map[string]chan error
-	authPending        map[string]chan authResult
-	treePending        map[string]chan treeResult
-	treeSeq            int
-	nativeFile         string
+	// retryActive and retryAbortRequested let auto_retry_end distinguish an
+	// exhausted retry from one the user cancelled with abort_retry.
+	retryActive         bool
+	retryAbortRequested bool
+	// modelRefreshPending marks that model_changed asked for a get_state
+	// snapshot; the next response emits session.updated only on a real diff.
+	modelRefreshPending bool
+	predictPending      map[string]chan string
+	modelPickerPending  map[string]chan modelPickerResult
+	subagentPending     map[string]chan subagentMessagesResult
+	// subagentControlPending correlates cancel_subagent/steer_subagent
+	// responses; subagentsPending correlates get_subagents snapshots.
+	subagentControlPending map[string]chan error
+	subagentsPending       map[string]chan subagentsResult
+	bashPending            map[string]chan bashCommandResult
+	abortBashPending       map[string]chan error
+	btwPending             map[string]string
+	goalPending            map[string]string
+	compactPending         map[string]chan error
+	authPending            map[string]chan authResult
+	treePending            map[string]chan treeResult
+	queryPending           map[string]chan queryResult
+	querySeq               int
+	cwd                    string
+	hostTools              []harness.HostToolDefinition
+	hostURISchemes         []harness.HostURIScheme
+	treeSeq                int
+	nativeFile             string
 }
 
 func newProcess(sessionID string, in io.ReadCloser, out io.WriteCloser, cmd *exec.Cmd) *Process {
 	reader := ndjson.NewReader(in, defaultMaxFrame)
 	return &Process{
-		sessionID:          sessionID,
-		runID:              newRunID(),
-		in:                 in,
-		out:                out,
-		reader:             reader,
-		frames:             newFrameReader(reader),
-		writer:             ndjson.NewWriter(out, defaultMaxFrame),
-		cmd:                cmd,
-		events:             make(chan protocol.Event, eventBuffer),
-		done:               make(chan struct{}),
-		runDone:            make(chan struct{}),
-		messageIDs:         make(map[string]string),
-		toolIDs:            make(map[string]string),
-		tools:              make(map[string]protocol.Tool),
-		pending:            make(map[string]protocol.UiRequest),
-		localCompleted:     make(map[string]struct{}),
-		predictPending:     make(map[string]chan string),
-		modelPickerPending: make(map[string]chan modelPickerResult),
-		subagentPending:    make(map[string]chan subagentMessagesResult),
-		btwPending:         make(map[string]string),
-		goalPending:        make(map[string]string),
-		compactPending:     make(map[string]chan error),
-		authPending:        make(map[string]chan authResult),
-		treePending:        make(map[string]chan treeResult),
+		sessionID:              sessionID,
+		runID:                  newRunID(),
+		in:                     in,
+		out:                    out,
+		reader:                 reader,
+		frames:                 newFrameReader(reader),
+		writer:                 ndjson.NewWriter(out, defaultMaxFrame),
+		cmd:                    cmd,
+		events:                 make(chan protocol.Event, eventBuffer),
+		done:                   make(chan struct{}),
+		runDone:                make(chan struct{}),
+		messageIDs:             make(map[string]string),
+		toolIDs:                make(map[string]string),
+		tools:                  make(map[string]protocol.Tool),
+		pending:                make(map[string]protocol.UiRequest),
+		localCompleted:         make(map[string]struct{}),
+		predictPending:         make(map[string]chan string),
+		modelPickerPending:     make(map[string]chan modelPickerResult),
+		subagentPending:        make(map[string]chan subagentMessagesResult),
+		subagentControlPending: make(map[string]chan error),
+		subagentsPending:       make(map[string]chan subagentsResult),
+		bashPending:            make(map[string]chan bashCommandResult),
+		abortBashPending:       make(map[string]chan error),
+		btwPending:             make(map[string]string),
+		goalPending:            make(map[string]string),
+		compactPending:         make(map[string]chan error),
+		authPending:            make(map[string]chan authResult),
+		treePending:            make(map[string]chan treeResult),
 	}
 }
 
@@ -158,6 +183,12 @@ func (p *Process) handshake(ctx context.Context) error {
 	if err := p.write(outGetState{Type: "get_state", Id: p.runID + "-state"}); err != nil {
 		return err
 	}
+	if err := p.registerHostTools(ctx); err != nil {
+		return err
+	}
+	if err := p.registerHostURISchemes(ctx); err != nil {
+		return err
+	}
 	if err := p.write(outSetAskDialog{Type: "set_ask_dialog", Id: p.runID + "-ask", Enabled: true}); err != nil {
 		return err
 	}
@@ -189,6 +220,8 @@ func (p *Process) run() {
 	defer close(p.runDone)
 	defer p.closeEvents()
 	defer p.failPendingCompaction()
+	defer p.failPendingSubagentControl()
+	defer p.failPendingBash()
 	for {
 		raw, err := p.frames.ReadFrame(context.Background())
 		if err != nil {
@@ -214,6 +247,7 @@ func (p *Process) run() {
 			p.emitError(protocol.ErrorCodeInternal, "failed to decode OMP frame: "+tail(string(raw), 200), false)
 			continue
 		}
+		frame.raw = append(json.RawMessage(nil), raw...)
 		p.handleFrame(&frame)
 	}
 }

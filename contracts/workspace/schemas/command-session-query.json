@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-session-query.json",
+  "title": "CommandSessionQuery",
+  "description": "Read advanced session data or export/switch a session.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "type",
+    "protocolVersion",
+    "sessionId",
+    "op"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "session.query"
+      ],
+      "x-enum-varnames": [
+        "CommandTypeSessionQuery"
+      ]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "op": {
+      "type": "string",
+      "enum": [
+        "stats",
+        "export",
+        "handoff",
+        "messages",
+        "switch",
+        "last-assistant-text",
+        "branch-messages",
+        "subagents"
+      ],
+      "x-enum-varnames": [
+        "SessionQueryStats",
+        "SessionQueryExport",
+        "SessionQueryHandoff",
+        "SessionQueryMessages",
+        "SessionQuerySwitch",
+        "SessionQueryLastAssistantText",
+        "SessionQueryBranchMessages",
+        "SessionQuerySubagents"
+      ]
+    },
+    "cursor": {
+      "type": "string"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "outputPath": {
+      "type": "string"
+    },
+    "customInstructions": {
+      "type": "string"
+    },
+    "sessionPath": {
+      "type": "string"
+    }
+  }
+}

@@ -67,6 +67,11 @@
         "$ref": "ui-option.json"
       }
     },
+    "questions": {
+      "type": "array",
+      "description": "Questions of an OMP extension ask dialog; present when method is ask.",
+      "items": { "$ref": "ui-question.json" }
+    },
     "fields": {
       "type": "array",
       "description": "Controls of a normalized HTML form; present when method is form.",

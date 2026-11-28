@@ -1,0 +1,185 @@
+import type { ModelPickerResult } from './chat'
+import type { BrowserApi } from './browser'
+import type { FilesApi } from './files'
+import type { PaneApi } from './pane'
+import type { SpacesApi } from './spaces'
+import type { TerminalApi } from './terminal'
+import type { UpdaterApi } from './updater'
+import type {
+  PromptImage,
+  WorkspaceAuthAccount,
+  WorkspaceAuthProvider,
+  WorkspaceBtwRecord,
+  WorkspaceEvent,
+  WorkspaceGoal,
+  WorkspaceGoalState,
+  WorkspaceMessage,
+  WorkspaceSession,
+  WorkspaceSessionTree,
+  WorkspaceSnapshot,
+  WorkspaceUiAnswer
+} from './protocol'
+
+export type CoreStatus = 'connecting' | 'connected' | 'unavailable'
+
+export interface AppStatus {
+  core: CoreStatus
+  version: string
+  error?: string
+}
+
+export type CoreEvent = WorkspaceEvent
+export type SessionSummary = WorkspaceSession
+
+export interface SubagentMessagesResult {
+  messages: WorkspaceMessage[]
+  nextByte: number
+}
+
+export const IPC = {
+  appGetStatus: 'app:get-status',
+  appStatus: 'app:status',
+  appSetTheme: 'app:set-theme',
+  coreListSessions: 'core:list-sessions',
+  coreOpenSession: 'core:open-session',
+  coreCreateSession: 'core:create-session',
+  coreSnapshot: 'core:snapshot',
+  corePrompt: 'core:prompt',
+  coreAbort: 'core:abort',
+  coreUiResponse: 'core:ui-response',
+  coreModelPicker: 'core:model-picker',
+  coreSetModel: 'core:set-model',
+  coreSetThinking: 'core:set-thinking',
+  coreTree: 'core:tree',
+  coreNavigate: 'core:navigate',
+  coreBranch: 'core:branch',
+  coreFork: 'core:fork',
+  coreLabel: 'core:label',
+  coreRename: 'core:rename',
+  coreApproval: 'core:approval',
+  coreSessionControl: 'core:session-control',
+  coreSessionQuery: 'core:session-query',
+  coreSessionShell: 'core:session-shell',
+  coreSetTodos: 'core:set-todos',
+  coreCompact: 'core:compact',
+  coreGoal: 'core:goal',
+  coreBtwAsk: 'core:btw-ask',
+  coreBtwCancel: 'core:btw-cancel',
+  coreBtwHistory: 'core:btw-history',
+  coreAuthProviders: 'core:auth-providers',
+  coreAuthLogin: 'core:auth-login',
+  coreAuthAccounts: 'core:auth-accounts',
+  coreAuthLogout: 'core:auth-logout',
+  corePredictWord: 'core:predict-word',
+  coreQueue: 'core:queue',
+  coreSubagentMessages: 'core:subagent-messages',
+  coreSubagentControl: 'core:subagent-control',
+  coreEvent: 'core:event'
+} as const
+
+export interface OmpApi {
+  platform: string
+  app: {
+    getStatus: () => Promise<AppStatus>
+    setTheme: (theme: 'light' | 'dark' | 'system') => Promise<void>
+    onStatus: (listener: (status: AppStatus) => void) => () => void
+  }
+  core: {
+    listSessions: () => Promise<SessionSummary[]>
+    openSession: (session: SessionSummary) => Promise<WorkspaceSnapshot>
+    createSession: (
+      harnessId: 'omp' | 'pi',
+      cwd: string,
+      model?: string,
+      approvalMode?: string
+    ) => Promise<SessionSummary>
+    snapshot: (sessionId: string) => Promise<WorkspaceSnapshot>
+    prompt: (
+      sessionId: string,
+      text: string,
+      images?: PromptImage[],
+      streamingBehavior?: 'steer' | 'followUp',
+      replace?: boolean
+    ) => Promise<void>
+    abort: (sessionId: string, turnId?: string) => Promise<void>
+    modelPicker: (sessionId: string, query?: string) => Promise<ModelPickerResult>
+    setModel: (sessionId: string, model: string) => Promise<void>
+    setThinking: (sessionId: string, level: string) => Promise<void>
+    tree: (sessionId: string) => Promise<WorkspaceSessionTree>
+    navigate: (sessionId: string, entryId: string) => Promise<void>
+    branch: (sessionId: string, entryId: string) => Promise<void>
+    fork: (sessionId: string, entryId: string) => Promise<void>
+    label: (sessionId: string, entryId: string, label: string) => Promise<void>
+    rename: (sessionId: string, title: string) => Promise<void>
+    setApproval: (sessionId: string, mode: string) => Promise<void>
+    sessionControl: (
+      sessionId: string,
+      op: string,
+      enabled?: boolean,
+      mode?: string
+    ) => Promise<void>
+    setTodos: (
+      sessionId: string,
+      phases: Array<{ name: string; tasks: Array<{ content: string; status: 'pending' | 'in_progress' | 'completed' | 'abandoned'; blocker?: string }> }>
+    ) => Promise<void>
+    sessionShell: (
+      sessionId: string,
+      op: 'run' | 'abort',
+      command?: string
+    ) => Promise<Record<string, unknown>>
+    sessionQuery: (
+      sessionId: string,
+      op: 'stats' | 'export' | 'handoff' | 'messages' | 'switch' | 'last-assistant-text' | 'branch-messages' | 'subagents',
+      options?: {
+        cursor?: string
+        limit?: number
+        outputPath?: string
+        customInstructions?: string
+        sessionPath?: string
+      }
+    ) => Promise<Record<string, unknown>>
+    compact: (sessionId: string, customInstructions?: string) => Promise<void>
+    goal: (
+      sessionId: string,
+      op: 'get' | 'create' | 'resume' | 'pause' | 'drop',
+      objective?: string,
+      tokenBudget?: number
+    ) => Promise<void>
+    btwAsk: (sessionId: string, question: string, recordId?: string) => Promise<void>
+    btwCancel: (sessionId: string, recordId?: string) => Promise<void>
+    btwHistory: (sessionId: string) => Promise<WorkspaceBtwRecord[]>
+    authProviders: (sessionId: string) => Promise<WorkspaceAuthProvider[]>
+    authLogin: (sessionId: string, providerId: string) => Promise<void>
+    authAccounts: (sessionId: string, providerId?: string) => Promise<WorkspaceAuthAccount[]>
+    authLogout: (sessionId: string, providerId: string, credentialId: number) => Promise<void>
+    predictWord: (sessionId: string, text: string, cursor: number) => Promise<string>
+    queueRemove: (sessionId: string, queue: 'steering' | 'followUp', message: string) => Promise<void>
+    queuePromote: (sessionId: string, message: string) => Promise<void>
+    queueClear: (sessionId: string) => Promise<void>
+    subagentMessages: (
+      sessionId: string,
+      subagentId: string,
+      sessionFile?: string
+    ) => Promise<SubagentMessagesResult>
+    subagentControl: (
+      sessionId: string,
+      subagentId: string,
+      op: 'cancel' | 'steer',
+      message?: string
+    ) => Promise<void>
+    respondUi: (
+      sessionId: string,
+      requestId: string,
+      action: 'submit' | 'cancel',
+      answer?: WorkspaceUiAnswer,
+      value?: Record<string, unknown>
+    ) => Promise<void>
+    onEvent: (listener: (event: CoreEvent) => void) => () => void
+  }
+  browser: BrowserApi
+  files: FilesApi
+  terminal: TerminalApi
+  pane: PaneApi
+  spaces: SpacesApi
+  updater: UpdaterApi
+}

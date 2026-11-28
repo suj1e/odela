@@ -92,6 +92,54 @@
     "dictation": {
       "type": "boolean",
       "description": "Harness exposes draft-only speech-to-text."
+    },
+    "steer": {
+      "type": "boolean",
+      "description": "Harness accepts steering prompts while a turn is running."
+    },
+    "followUp": {
+      "type": "boolean",
+      "description": "Harness accepts follow-up prompts for after the running turn."
+    },
+    "queueRemove": {
+      "type": "boolean",
+      "description": "Harness can remove one queued steering or follow-up message."
+    },
+    "queuePromote": {
+      "type": "boolean",
+      "description": "Harness can promote one follow-up message into the steering queue."
+    },
+    "queueClear": {
+      "type": "boolean",
+      "description": "Harness can clear the whole prompt queue."
+    },
+    "runtimeControl": {
+      "type": "boolean",
+      "description": "Harness accepts session.control runtime mode changes."
+    },
+    "runtimeControls": {
+      "type": "array",
+      "description": "Specific session.control operations the harness accepts. Clients hide controls not listed.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "auto-compaction",
+          "auto-retry",
+          "abort-retry",
+          "fast-mode",
+          "slow-mode",
+          "steering-mode",
+          "follow-up-mode",
+          "interrupt-mode",
+          "cycle-model",
+          "cycle-thinking",
+          "cache-warming"
+        ]
+      }
+    },
+    "shell": {
+      "type": "boolean",
+      "description": "Harness exposes a shell command that runs in its own context."
     }
   }
 }

@@ -71,6 +71,7 @@ components:
         - $ref: ./schemas/command-abort.json
         - $ref: ./schemas/command-ui-response.json
         - $ref: ./schemas/command-subagent-messages.json
+        - $ref: ./schemas/command-subagent-control.json
         - $ref: ./schemas/command-model-set.json
         - $ref: ./schemas/command-model-picker.json
         - $ref: ./schemas/command-thinking-set.json
@@ -92,6 +93,12 @@ components:
         - $ref: ./schemas/command-session-navigate.json
         - $ref: ./schemas/command-session-label.json
         - $ref: ./schemas/command-session-compact.json
+        - $ref: ./schemas/command-session-control.json
+        - $ref: ./schemas/command-session-query.json
+        - $ref: ./schemas/command-session-shell.json
+        - $ref: ./schemas/command-session-todos.json
+        - $ref: ./schemas/command-host-tool-result.json
+        - $ref: ./schemas/command-host-uri-result.json
       discriminator:
         propertyName: type
         mapping:
@@ -106,6 +113,7 @@ components:
           abort: ./schemas/command-abort.json
           ui.response: ./schemas/command-ui-response.json
           subagent.messages: ./schemas/command-subagent-messages.json
+          subagent.control: ./schemas/command-subagent-control.json
           model.set: ./schemas/command-model-set.json
           model.picker: ./schemas/command-model-picker.json
           thinking.set: ./schemas/command-thinking-set.json
@@ -127,6 +135,12 @@ components:
           session.navigate: ./schemas/command-session-navigate.json
           session.label: ./schemas/command-session-label.json
           session.compact: ./schemas/command-session-compact.json
+          session.control: ./schemas/command-session-control.json
+          session.query: ./schemas/command-session-query.json
+          session.shell: ./schemas/command-session-shell.json
+          session.todos: ./schemas/command-session-todos.json
+          host.tool.result: ./schemas/command-host-tool-result.json
+          host.uri.result: ./schemas/command-host-uri-result.json
     Event:
       title: Event
       description: Discriminated workspace event union, ordered by `seq`.
@@ -151,6 +165,10 @@ components:
         - $ref: ./schemas/event-btw-delta.json
         - $ref: ./schemas/event-goal-updated.json
         - $ref: ./schemas/event-session-settled.json
+        - $ref: ./schemas/event-host-tool-requested.json
+        - $ref: ./schemas/event-host-tool-cancelled.json
+        - $ref: ./schemas/event-host-uri-requested.json
+        - $ref: ./schemas/event-host-uri-cancelled.json
         - $ref: ./schemas/event-error.json
       discriminator:
         propertyName: type
@@ -175,4 +193,8 @@ components:
           btw.delta: ./schemas/event-btw-delta.json
           goal.updated: ./schemas/event-goal-updated.json
           session.settled: ./schemas/event-session-settled.json
+          host.tool.requested: ./schemas/event-host-tool-requested.json
+          host.tool.cancelled: ./schemas/event-host-tool-cancelled.json
+          host.uri.requested: ./schemas/event-host-uri-requested.json
+          host.uri.cancelled: ./schemas/event-host-uri-cancelled.json
           error: ./schemas/event-error.json

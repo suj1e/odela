@@ -8,7 +8,7 @@ import path from "node:path";
 const root = process.cwd();
 const errors = [];
 
-const skipDirs = new Set([".git", "node_modules", "dist", "build", "vendor", ".prototypes"]);
+const skipDirs = new Set([".git", "node_modules", "dist", "build", "vendor"]);
 
 async function* walk(dir, accept) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -75,20 +75,29 @@ for (const app of appsReadme.keys()) {
   if (!rootApps.has(app)) errors.push(`README.md: 缺少 ${app} 行（apps/README.md 有）`);
 }
 
-// 2. 状态说「未开始/初始化」时不能已有 Go 实现代码；说「已实现」时必须有。
-for (const [app, status] of appsReadme) {
-  let hasCode = false;
-  for await (const _ of goFiles(path.join(root, "apps", app))) {
-    hasCode = true;
-    break;
+// 2. 状态说「未开始/初始化」时不能已有实现；说「已实现」时必须有。
+// desktop 的实现事实是 Electron 入口与 package.json，其余应用看 Go 源码。
+async function hasImplementation(app) {
+  if (app === "desktop") {
+    return (
+      existsSync(path.join(root, "apps", "desktop", "package.json")) &&
+      existsSync(path.join(root, "apps", "desktop", "src", "main", "index.ts")) &&
+      existsSync(path.join(root, "apps", "desktop", "electron.vite.config.ts"))
+    );
   }
+  for await (const _ of goFiles(path.join(root, "apps", app))) return true;
+  return false;
+}
+
+for (const [app, status] of appsReadme) {
+  const hasCode = await hasImplementation(app);
   const notStarted = /未开始|初始化/.test(status);
   const done = /已实现/.test(status);
   if (notStarted && hasCode) {
-    errors.push(`apps/README.md: ${app} 标为「${status}」，但 apps/${app}/ 已有 Go 实现`);
+    errors.push(`apps/README.md: ${app} 标为「${status}」，但 apps/${app}/ 已有实现`);
   }
   if (done && !hasCode) {
-    errors.push(`apps/README.md: ${app} 标为「${status}」，但 apps/${app}/ 没有 Go 实现`);
+    errors.push(`apps/README.md: ${app} 标为「${status}」，但 apps/${app}/ 没有实现`);
   }
 }
 
@@ -127,20 +136,13 @@ for await (const file of markdownFiles()) {
 }
 
 // 5. 已修复问题的残留说法：代码证据在，文档就不能再写「未实现/stub」。
-// 新增一条时写清 evidence（代码事实）与 banned（过时说法）。
+// 新增一条时写清 evidence（当前代码事实）与 banned（过时说法）；证据路径必须
+// 在当前树里，删除旧 desktop 实现后不再断言那些文件。
 const settled = [
   {
     claim: "Windows 本地 IPC 已用 named pipe 实现",
-    evidence: [
-      ["apps/core/internal/transport/listen_windows.go", /winio\.ListenPipe\(/],
-      ["apps/desktop/internal/control/socket_windows.go", /winio\.ListenPipe\(/],
-    ],
-    banned: /named[- ]pipe\s+stub|control server 是[^\n]*stub/i,
-  },
-  {
-    claim: "设置里有检查更新入口",
-    evidence: [["apps/desktop/internal/settings/view.go", /检查更新/]],
-    banned: /无更新入口/,
+    evidence: [["apps/core/internal/transport/listen_windows.go", /winio\.ListenPipe\(/]],
+    banned: /named[- ]pipe\s+stub/i,
   },
 ];
 

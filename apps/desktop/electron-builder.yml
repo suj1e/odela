@@ -1,0 +1,50 @@
+# Electron packaging. The Go binaries are staged by scripts/package.mjs into
+# apps/desktop/build/bin and land in the app's resources/bin.
+appId: org.flooc.odela
+productName: odela
+copyright: Copyright © 2026 odela
+
+directories:
+  output: ../../build/package
+  buildResources: resources
+
+files:
+  - out/**/*
+  - "!**/*.map"
+
+extraResources:
+  - from: build/bin
+    to: bin
+
+asar: true
+asarUnpack:
+  - node_modules/node-pty/**
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+
+mac:
+  category: public.app-category.developer-tools
+  identity: null
+  target:
+    - dmg
+    - zip
+
+dmg:
+  title: odela
+
+win:
+  target:
+    - nsis
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: odela
+
+linux:
+  category: Development
+  executableName: odela
+  synopsis: odela desktop
+  target:
+    - AppImage
+    - deb

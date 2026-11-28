@@ -14,8 +14,70 @@ func (m *Manager) Prompt(ctx context.Context, cmd protocol.CommandPrompt) error 
 	if err != nil {
 		return err
 	}
+	if cmd.Replace != nil && *cmd.Replace {
+		process := live.processInstance()
+		if process == nil {
+			return ErrProcessGone
+		}
+		replacer, ok := process.(harness.PromptReplacer)
+		if !ok {
+			return fmt.Errorf("session: prompt replacement unsupported by harness")
+		}
+		return replacer.AbortAndPrompt(ctx, cmd)
+	}
 	cmd.Type = protocol.CommandTypePrompt
 	return live.send(ctx, commandOf(cmd))
+}
+
+// HostToolResult returns one host tool execution result to the live harness.
+func (m *Manager) HostToolResult(ctx context.Context, cmd protocol.CommandHostToolResult) error {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return err
+	}
+	process := live.processInstance()
+	if process == nil {
+		return ErrProcessGone
+	}
+	responder, ok := process.(harness.HostToolResponder)
+	if !ok {
+		return fmt.Errorf("session: host tools unsupported by harness")
+	}
+	return responder.RespondHostTool(ctx, cmd)
+}
+
+// HostURIResult returns one host URI read/write result to the live harness.
+func (m *Manager) HostURIResult(ctx context.Context, cmd protocol.CommandHostUriResult) error {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return err
+	}
+	process := live.processInstance()
+	if process == nil {
+		return ErrProcessGone
+	}
+	responder, ok := process.(harness.HostURIResponder)
+	if !ok {
+		return fmt.Errorf("session: host URI unsupported by harness")
+	}
+	return responder.RespondHostURI(ctx, cmd)
+}
+
+// SetTodos replaces the harness todo plan with the user's current plan.
+func (m *Manager) SetTodos(ctx context.Context, cmd protocol.CommandSessionTodos) error {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return err
+	}
+	process := live.processInstance()
+	if process == nil {
+		return ErrProcessGone
+	}
+	setter, ok := process.(harness.TodoSetter)
+	if !ok {
+		return fmt.Errorf("session: todo write-back unsupported by harness")
+	}
+	return setter.SetTodos(ctx, cmd.Phases)
 }
 
 // Abort cancels the active turn.
@@ -192,6 +254,88 @@ func (m *Manager) Goal(ctx context.Context, cmd protocol.CommandGoal) error {
 	}
 	cmd.Type = protocol.CommandTypeGoal
 	return live.send(ctx, commandOf(cmd))
+}
+
+// SessionControl changes runtime modes such as queue scheduling, automatic
+// retry/compaction, fast mode or model/thinking cycles.
+func (m *Manager) SessionControl(ctx context.Context, cmd protocol.CommandSessionControl) error {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return err
+	}
+	cmd.Type = protocol.CommandTypeSessionControl
+	return live.send(ctx, commandOf(cmd))
+}
+
+// SubagentControl cancels or steers a running subagent.
+func (m *Manager) SubagentControl(ctx context.Context, cmd protocol.CommandSubagentControl) error {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return err
+	}
+	process := live.processInstance()
+	if process == nil {
+		return ErrProcessGone
+	}
+	controller, ok := process.(harness.SubagentController)
+	if !ok {
+		return fmt.Errorf("session: subagent control unsupported by harness")
+	}
+	return controller.ControlSubagent(ctx, cmd.SubagentId, string(cmd.Op), derefString(cmd.Message))
+}
+
+// SessionShell runs a command in the harness shell or aborts it.
+func (m *Manager) SessionShell(ctx context.Context, cmd protocol.CommandSessionShell) (map[string]interface{}, error) {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return nil, err
+	}
+	process := live.processInstance()
+	if process == nil {
+		return nil, ErrProcessGone
+	}
+	runner, ok := process.(harness.ShellRunner)
+	if !ok {
+		return nil, fmt.Errorf("session: shell unsupported by harness")
+	}
+	switch cmd.Op {
+	case protocol.SessionShellAbort:
+		return nil, runner.AbortShell(ctx)
+	case protocol.SessionShellRun:
+		result, err := runner.RunShell(ctx, derefString(cmd.Command))
+		if err != nil {
+			return nil, err
+		}
+		out := map[string]interface{}{
+			"output": result.Output, "cancelled": result.Cancelled, "truncated": result.Truncated,
+		}
+		if result.ExitCode != nil {
+			out["exitCode"] = *result.ExitCode
+		}
+		if result.FullOutput != nil {
+			out["fullOutputPath"] = *result.FullOutput
+		}
+		return out, nil
+	default:
+		return nil, fmt.Errorf("session: unsupported shell op %q", cmd.Op)
+	}
+}
+
+// SessionQuery reads advanced session data or performs an export/switch.
+func (m *Manager) SessionQuery(ctx context.Context, cmd protocol.CommandSessionQuery) (map[string]interface{}, error) {
+	live, err := m.live(cmd.SessionId)
+	if err != nil {
+		return nil, err
+	}
+	process := live.processInstance()
+	if process == nil {
+		return nil, ErrProcessGone
+	}
+	querier, ok := process.(harness.SessionQuerier)
+	if !ok {
+		return nil, fmt.Errorf("session: query unsupported by harness")
+	}
+	return querier.SessionQuery(ctx, cmd)
 }
 
 // Compact asks the live harness to compact its context.

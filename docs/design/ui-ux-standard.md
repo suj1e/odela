@@ -1,98 +1,537 @@
 # 桌面 UI/UX 标准
 
-来源：Claude Code on desktop 侧栏改版视频，`@ClaudeDevs`，2026-11-24。截图是内部交互参考，不复制品牌、配色或文案。
+本页是 odela 桌面端的完整 UI/UX 说明。组件来源、受保护目录和 hash 规则见 [`component-policy.md`](component-policy.md)。旧设计稿、原型和截图已清理，不再作为实现来源。
 
-实现参考：[Kero](https://github.com/egoist/kero)，MyGo 作者的跨平台原生应用；仅作工程参考，不写入产品规则。
+## 1. 技术底座
 
-## 右栏
+| 层 | 选型 |
+| --- | --- |
+| 运行时 | Electron 45 |
+| 构建 | electron-vite 6 + Vite 8 |
+| UI | React 19 + TypeScript + Tailwind CSS 4 |
+| 基础组件 | shadcn/ui，preset `radix-vega` |
+| AI 界面 | AI Elements patterns（页面当前 patterns），以 composition 形式落在 `features/` |
+| 图标 | Lucide；OMP/Pi 只用官网品牌 SVG |
+| 动效 | CSS/Tailwind + `tw-animate-css`；不手写 rAF 动画 |
 
-![右侧栏与输入框](reference/claude-side-panel.png)
+`apps/desktop/src/renderer/src/components/ui` 是受保护目录，禁止手改；`just check-components` 对照 `components.lock.json` 的 sha256。
 
-![右侧栏 tab 条](reference/claude-panel-tabs.png)
+当前 AI Elements 依赖的 17 个基础组件已经安装，preset 支撑文件也已纳入 lock；官方 AI Elements 页面是 patterns，不是 20 个可直接安装的组件文件，pattern 代码在 `features/` 做 composition。
 
-![右栏 + 菜单](reference/claude-add-menu.png)
+## 2. 整体布局
 
-![Move tab 菜单](reference/claude-move-menu.png)
+```txt
+┌──────────────────────────────────────────────────────────────┐
+│ 36px window drag strip                                      │
+├──────────────┬──────────────────────────────┬────────────────┤
+│              │ 48px Chat header             │ 40px tab strip │
+│ Left sidebar │  title centered              │ + ... max hide │
+│              │  2 toggles only              │                │
+│ Agents /     ├──────────────────────────────┤ Active surface │
+│ Projects     │ MessageScroller              │ Tabs/panes     │
+│              │                              │                │
+│              │                              │                │
+│              │ banner stack                  │                │
+│              ├──────────────────────────────┤                │
+│ Settings     │ Composer                     │                │
+└──────────────┴──────────────────────────────┴────────────────┘
+```
 
-- 右栏是一条 tab strip + 一个 active surface，不是卡片网格。
-- tab 是**实例名**：文件名、站点名、终端名、子代理名；前面带类型图标。不是固定的 `Files` / `Browser` / `Terminal` 类型名。
-- active tab 是完整的浅色 pill；非 active 只显示图标和弱化标题。
-- tab strip 右侧固定 `+`、`...`、最大化/还原、弹窗/停靠控件。
-- `+` 菜单按工具类型添加 surface：Changes、Browser、Files、Terminal、Side chat、Simulators。odela 首批为 Files、Browser、Terminal、Subagents。
-- 关闭 tab 只隐藏，不销毁 pane；重新打开保留内容。
-- tab 可以移动到右/左/上/下，`Fill and arrange`，或 `Open in new window`；右侧栏是默认位置。
-- 右栏宽度可拖拽，允许明显宽于聊天列。默认约 55%，最大约 70% 工作区；最小 360 DIP。
-- 空状态列出可添加的 surface，不使用空白卡片。
-- 窄窗改为右侧 sheet；不挤压聊天列。
+### 窗口
 
-## 输入框
+- 顶部 36px 是原生窗口拖拽区，`-webkit-app-region: drag`。
+- 主体是三列 flex：sidebar、chat、right dock；列之间只有 1px 边框，没有外层 padding、独立卡片或 gap。
+- 右侧 dock 关闭时，聊天列占满剩余宽度。
+- 右侧 dock 最大化时，sidebar 和聊天列隐藏，只保留 dock；`Restore` 还原。
 
-![输入框与 footer](reference/claude-composer.png)
+### Chat 顶栏
 
-- Composer 只有一个圆角 surface：输入区与底部工具栏共享背景、边框和圆角。
-- 输入区用透明 editor，不画背景、边框、阴影或第二层圆角；输入区与工具栏之间不画分隔线，靠间距和控件对齐分区。
-- 工具栏左侧：权限模式、附件、项目文件夹、Git 分支；右侧：模型、推理等级、发送/停止。项目上下文只在这里出现，不再单独放在输入框上方。
-- 队列、审批、目标、BTW 放在 Composer 上方，形成 banner stack，不进入 surface。
-- 聊天列宽度独立于右栏；Composer 固定在聊天列底部，不随右栏变宽。
-- 输入高度随内容（含 soft wrap）自动增长，超过上限后在 editor 内滚动；手动拖动只提高下限。
-- 运行中不显示 Agent Working 文案；思考和工作阶段按所选 Working Effect 播放（Neon 为低亮度呼吸 / 流动渐变，Paper Plane 沿 Composer 自身边框飞行），等待审批仍为琥珀色，完成/错误短暂反馈后回 idle。
-- Settings → 外观 → Agent Working Effects 提供 Neon Border / Paper Plane Orbit / None；默认 Paper Plane Orbit，选择立即生效并写入 `appearance.working_effect`。
-- Paper Plane Orbit 沿 Composer 自身的闭合边框飞行：飞机按切线旋转，尾部蓝→紫渐隐光轨；与 Neon 共用同一条边框路径，不额外画外圈轨道。飞机与光轨被裁在边框内外各数像素的带内，不会覆盖输入区、工具栏或相邻界面。
-- 动态边框只在最外层 Composer 上绘制；`ReduceMotion` 时改为静态状态色，纸飞机停在固定位置。
-- 发送为空时禁用；执行中切换为 Stop；模型和推理分别是入口，共享当前 harness 的模型目录和 reasoning 映射。
-- 附件在输入区顶部；不增加 Voice。
-- 保留 odela 的深色暖灰体系、MyGo 原生控件和当前字体；Composer dark token 使用 `#1c1c1f`、`#222225`，边框 `#38383d`。
+- 左侧：左侧栏 toggle。
+- 中间：会话标题 + 副标题，绝对居中；不随两侧按钮宽度漂移。
+- 右侧：右侧栏 toggle。
+- 只有这两个图标。状态点、`...`、上下文胶囊都不放在这里。
+- 左侧栏 toggle 固定 `PanelLeft`，右侧固定 `PanelRight`，不切换 close glyph。
 
-## odela 映射
+### Composer
 
-- `shell.Registry` 的 `Visible` 对应 tab 是否存在，`Focused` 对应 active tab。
-- shell 的 `panels` / `panelOf` 是本地布局状态，不进 workspace contract。
-- 首批 surface：`files`、`browser`、`terminal`、`subagents`。
-- 右栏 `+` 菜单只列当前未打开的 surface；全部打开时显示禁用说明。
-- 输入框的权限控件继续复用现有 approval popover；模型与推理分别复用 harness 模型目录和 thinking.set。
-- `Tree` / `Goal` / `Compact` / `Recap` / `BTW` / `Todo` 不作为输入框/头部常驻菜单暴露；输入框 toolbar 不出现 kebab。
-- Composer 的文件夹入口只负责展开 Spaces，不在 pane 内另造项目选择器；Git 分支暂为实时只读上下文。
+- 固定在聊天列底部，独立于右侧 dock 宽度。
+- 外层是单一 `InputGroup` surface；输入区、附件、上下文、模型、推理、发送/停止在同一 surface 内。
+- 附件使用 `AttachmentGroup` / `Attachment` / `AttachmentMedia` / `AttachmentActions`。
+- 上下文使用 `ContextMeter`：Button trigger + HoverCard + Progress，显示 `62% context` 和 token/window 明细。
+- 模型与推理使用两个 `DropdownMenu`，分别写 `model.set` 与 `thinking.set`。
+- 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
+- 运行中显示 `WorkingRow`（Trace status），不再放上下文百分比。
 
-## UX 原则
+## 3. 左侧栏
 
-- 操作必须有即时反馈：按钮 hover/pressed、tab active、菜单开合、发送/停止状态都在 100ms 内可见。
-- 不把低频工具挂到输入框上；输入框周围只保留输入、发送、附件、权限、模型这些高频动作。
-- 危险/不可逆动作要明确命名和恢复路径；关闭 tab 只隐藏，关闭弹窗恢复原 tab。
-- 空、加载、错误、禁用、权限受限都要有具体文案，不能用空白或“something went wrong”。
-- 菜单和 popover 打开后焦点可预测，Esc 关闭，关闭后焦点回到触发控件。
-- 键盘路径与鼠标路径一致：Tab/方向键/Enter/Esc 都能完成同一任务。
-- 不抢用户上下文：流式输出、自动滚动、后台 subagent 都不能覆盖用户正在读的位置或正在输入的内容。
-- 文案用用户语言，命名动作而不是内部实现；不显示 raw key、协议名或调试字段。
-- harness 图形标识可以保留，但不显示 OMP/Pi 文案、feature 列表或 harness 名称；聊天头部、欢迎页的文字身份用 odela，sidebar session 行保留图形标识，OMP/Pi 文字只出现在新建 space 的 agent 选择等必要配置里。
-- 所有面板共享同一套控件词汇、间距和状态色；不为单个面板另造按钮样式。
+- 宽度 280px；宽窗 300px（`min-[1180px]`）。
+- 可收起/展开；收起状态由 Chat 顶栏的 left toggle 控制。
+- 顶部 `Agents` / `Projects` 使用 shadcn `Tabs` composition（`TabsList` / `TabsTrigger`）。
+- `Agents` 按状态分组：`Blocked` → `Working` → `Done` → `Idle`。
+  - `running` → Working
+  - `failed` / `disconnected` → Blocked
+  - 当前没有独立 done 状态时，`idle` → Done
+- `Projects` 按 workspace 目录分组；同名目录用短路径消歧。
+- 每个 session 行：
+  - 左侧状态小圆点
+  - 官方 harness mark（OMP 渐变方块；Pi 彩色几何 mark）
+  - 标题、时间、model/status 次行
+  - hover 出现 session menu
+- 底部只保留 projects/running 摘要和 Settings；不放身份行。
 
-## 滚动
+## 4. 右侧 dock
 
-- 所有可滚动表面用 MyGo `Scroll` / `List` / `Table` 的 glide，不手写滚动物理。
-- 不得在每帧把 offset 钉到底部。自动跟随只在明确的新内容/发送/首次 seed 时触发；用户滚轮一离开底部就交还控制权。
-- 滚动条统一为细 overlay：track 8 DIP、thumb 4 DIP、最短 30 DIP；不显示 12 DIP 以上的常驻粗条。
-- 不让嵌套 `Scroll` 抢滚轮；确实需要嵌套时，内层到边界后把滚轮交给外层。
-- 必须验证：滚轮/触控板离开底部后不反弹、不跳回；流式新内容只在底部时跟随；拖动/键盘滚动不抖动。
+- 宽度拖拽：默认约 workspace 的 55%，最小 360px，最大 70%。
+- `< 960px` 改为 shadcn `Sheet`，不挤压聊天。
+- tab strip：实例名（README.md、网页标题、Terminal 1 等），active 是完整浅色 pill；非 active 弱化。
+- tab strip 固定控件：`+`（只列未打开 surface）、`...`（关闭其他/全部/重置宽度）、最大化/还原、隐藏右栏。
+- 关闭 tab 只隐藏，不销毁 pane；重新打开保留状态。
+- 空状态列出可添加的 surface。
+- tab strip 使用 shadcn `Tabs` composition；拖拽排序、关闭按钮和宽度手柄是 `SidePanel.tsx` / `Resizable` 的外层 composition，不自建第二个 tab primitive。
 
-## 当前实现状态
+### 右侧 surface
 
-- 四个方向都已接：右、左、上、下；右栏是默认位置，宽/高按边独立记忆。
-- Files / Terminal / Subagents 可以弹到独立窗口；Browser 仍留在主窗口，因为 WebView 生命周期绑定主窗口。
-- 未选中或关闭 tab 只隐藏 pane，不销毁资源。
+| surface | 内容 |
+| --- | --- |
+| Changes | git status、文件列表、diff、刷新、stage 操作 |
+| Files | 文件树、编辑/保存、新建/重命名/删除、预览 |
+| Browser | `WebContentsView` 原生浏览器，多标签、地址栏、历史、下载、查找、缩放 |
+| Terminal | xterm + node-pty；实际交互终端 |
+| Subagents | 子代理状态、任务、当前工具、token/context |
 
-### UI primitive 审计
+Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐藏或挂起，不能靠 CSS `z-index` 覆盖。
 
-- tabs：`sidebar`、`settings`、`browser`、`files`、右栏都走 `ui.TabsBase`。
-- 列表：模型选择、slash 命令、session tree、subagents 走虚拟 `ui.List`。
-- 树：文件树走 `ui.TreeBase`。
-- 单选：权限模式走 `ui.RadioGroup` / `ui.RadioBase`。
-- 菜单/弹层：走 `ui.Menu` / `Popover` / `PopoverBase`；没有自写点击外部关闭或 focus return。
-- 滚动：只有动态 transcript、表单、树外层等使用 `ui.Scroll`；sidebar 分组、agents、模型、slash、session tree、subagents 已走 List；没有自写 wheel 物理。
+## 5. AI Elements pattern 映射
 
-## 验证
+官方页面当前是 **patterns**，不是组件包。下表是当前 app 的落地位置；AI Elements 是 pattern composition，不创建组件空壳目录。
 
-- 1440×900、1024×768、800×700 三档。
-- tab 打开、切换、关闭、溢出、空状态、最大化、移动到下方。
-- 输入框空闲、聚焦、长文本、附件、运行中、审批中、队列。
-- 键盘 Tab / Arrow / Enter / Escape / focus return。
-- `just check`。
+| Pattern | 落点 | 组合 |
+| --- | --- | --- |
+| Chat | `SessionView` | `MessageScrollerProvider` + `MessageScroller` + `Empty`; 用户消息 `scrollAnchor`，流式时 `aria-busy` |
+| Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；复制、编辑用户消息 |
+| Prompt Input | `ChatComposer` | `form` + `InputGroup` + `InputGroupTextarea` + `InputGroupAddon`；附件在 block-start |
+| Attachment | `ChatComposer` | `InputGroupAddon align="block-start"` + `Attachment`；当前仅图片 |
+| Context | `ContextMeter` | `HoverCard` + `Progress` + `Button`；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
+| Reasoning | `ThinkingBlock` | `Trace` + `TraceCollapsible`；运行时 Thinking，完成后 Thought |
+| Chain of Thought | `ChainOfThought` | 多个工具的 `Trace` + 嵌套 `TraceCollapsible` |
+| Tool | `ChainOfThought` step | `Trace` + 分类图标 + `ToolDetails`；running / error 由 TraceLine 表达 |
+| Terminal | `ChainOfThought` shell step | `Trace` + `CodeBlock`；读取 tool result / partialResult 的 stdout 内容；交互终端仍是 xterm |
+| Stack Trace | `ToolResults` | `Trace` + 解析 app frames / internal frames + `CodeBlock` |
+| Test Results | `ToolResults` | `Trace` + suite 分组 + failed test CodeBlock；`testResults` 支持 `suite` |
+| Plan | `TodoCard` | `Trace` + `TraceCollapsible`；当前协议只有 phase 字符串，全部显示 pending |
+| Task | `TaskCard` | `Trace` + title + nested step rows；由 `SubagentCard` 的 child steps 使用 |
+| Queue | `TodoQueue` | 从 `todo` tool result 的 `details.phases` 渲染 pending / completed / abandoned 组 |
+| Message Queue | `QueueBar` | `Trace` + steering / follow-up actions |
+| Subagent | `SubagentCard` / `SubagentsPane` | `TaskCard` + child transcript；消息内联绑定 `parentToolId`，side panel 保留全局列表 |
+| Checkpoint | `CheckpointBar` | `Marker` separator + `Button`；数据源是 `session.tree`，Restore 走 `session.navigate` |
+| Sources | `SourcesBlock` | 所有带 sources 的 assistant 消息；`Trace` + 可折叠 source links |
+| Inline Citation | `InlineCitation` | `Button secondary xs` + `HoverCard`；嵌在最后一条正文里 |
+| Suggestion | `SuggestionsBar` | 横向滚动 `Button outline sm`；点击填入 composer，不自动发送 |
+| New Session | `NewSessionDialog` | shadcn `Dialog` + `ToggleGroup` + `Input`；core `session.open` 新建 |
+| Session History | `HistoryPane` | `DropdownMenu` + entry rows；restore / branch / fork / label |
+| Goal | `GoalPane` | Goal create/resume/pause/drop |
+| Recap | `RecapPane` | BTW ask/cancel/history |
+| Accounts | `SettingsDialog` | OMP auth providers / accounts |
+| Word Prediction | `ChatComposer` | debounce `predict_word`，Tab 接受 |
+| File Tree | `FileTree` | `Collapsible` + `Button` rows；folder trigger `asChild`，Chevron 按 state 旋转，选中文件 `aria-current` |
+| Confirmation | `ApprovalItem` / `UiRequestDialog` | 审批用消息流内 `Item` + `Button`；问题/表单仍用 `Dialog` |
+| Model Selector | `ModelPicker` | `InputGroupButton` + 两个 `DropdownMenu`；模型按 provider 分组，模型/推理都用 RadioGroup |
+
+### Chat
+
+`SessionView` + `ChatComposer` 是 Chat pattern 的业务落地，不复制官网 demo 的 `useChat` 数据层：
+
+- 消息流用 `MessageScrollerProvider` + `MessageScroller`；用户消息带 `scrollAnchor`，窗口 resize 后仍能定位到用户输入。
+- 空会话使用 shadcn `Empty`：`EmptyHeader` + `EmptyMedia` + `EmptyTitle` + `EmptyDescription`，不手写裸 `<p>` 空状态。
+- `MessageScrollerContent` 的 `aria-busy` 跟随当前 turn 的运行状态。
+- composer 用 `InputGroup`；`+` 直接触发隐藏 image file input，不伪造 Deep Research / Web Search 能力。
+- Enter 发送，Shift+Enter 换行；slash command 菜单打开时 Enter 优先选择命令；Cmd/Ctrl+Enter 仍可发送。
+- 所有数据来自 `WorkspaceSession` / `WorkspaceMessage` 和 core IPC，不引入客户端聊天 SDK 或 scripted transport。
+
+### Session Approval
+
+- Chat 会话菜单的审批模式使用 `DropdownMenuSub`：每次询问 / 自动接受编辑 / 完全访问。
+- 写入 `session.approval`；core 会重启 harness，切换时保持明确提示。
+- 模式能力由 harness 映射，Pi cached 模式单独隐藏。
+
+### New Session
+
+- Chat 的会话操作菜单打开 `NewSessionDialog`。
+- 使用 shadcn `Dialog` / `ToggleGroup` / `Input`，选择 OMP 或 Pi、工作目录、可选模型。
+- 调用 core `session.open`（不带 `sessionFile`）创建新 native session；创建后刷新 session list 并选中。
+- 不使用旧的 dead `SpacesList` 路径承载新会话。
+
+### Session History
+
+- 右侧 `History` tab；树节点按 parent 深度缩进。
+- 节点操作：Restore → `session.navigate`，Branch → `session.branch`，Fork → `session.fork`，Label → `session.label`。
+- `branch/fork` 按 capabilities 显示；Pi 不显示 branch。
+- 操作后刷新 tree + snapshot，并通过 `onSessionChanged` 重载当前 SessionView。
+
+### Goal
+
+- 右侧 `Goal` tab；订阅 `goal.updated`。
+- 支持 get/create/resume/pause/drop；create 支持 objective 和 token budget。
+- 没有 goal 时显示创建表单；有 goal 时显示状态、tokens 和操作。
+
+### Recap
+
+- 右侧 `Recap` tab；订阅 `btw.record` / `btw.delta`。
+- 支持 ask/cancel/history；记录不写入主 transcript。
+- 运行中显示 streaming answer，可取消。
+
+### Accounts
+
+- Settings → 账号；OMP 通过 `auth.providers` / `auth.accounts` 加载。
+- Login 打开 OMP 的 open_url；完成后刷新。
+- Logout 按 provider + credentialId 移除；Pi 没有 auth，显示空状态。
+
+### Word Prediction
+
+- `ChatComposer` 在 `wordPrediction` capability 为真时 debounce 调用 `predict_word`。
+- 预测文本显示在 composer 下方；Tab 接受并追加。
+- 运行中、空 draft、无 capability 时不请求。
+
+### Tool
+
+Tool 是 ChainOfThought 内的单步，不复制 demo 的静态 command 数据：
+
+- 每步图标按工具类别选择：Terminal / FileCode / Search / Bot / ListTodo / FlaskConical / Wrench。
+- 状态由 `TraceLine status` 和 title 的 Running / Ran / Failed 表达，不额外叠一个通用状态图标。
+- 内容由 `ToolDetails` 渲染，包括 input preview、output / partialResult、diff、test results、stack 和 media。
+- running shell 输出自动展开；失败默认展开。
+- 多个工具仍由 `ChainOfThought` 分组，避免每条工具都生成独立根节点。
+
+### Test Results
+
+Test Results 使用真实 `tool.testResults`：
+
+- `testResults` item 现在可带 `suite`；contract 已扩展为 `{suite?, name, status, durationMs?, message?}`。
+- raw `result.suites` 或 `result.testResults` 的 suite 形状会在 desktop 归一成带 suite 的扁平项。
+- 外层标题显示 `Ran N tests[, M failed][, K skipped]`。
+- 有 suite 时按 suite 嵌套，suite 标题显示 `file, N tests[, M failed]`。
+- 有失败时默认展开；failed test 默认展开，message/error 用 `CodeBlock` 显示。
+- passed / skipped 行使用 Check / CircleDashed，skipped 标题加 `Skipped`。
+- 没有 suite 的旧数据仍按扁平列表渲染，不伪造 suite。
+
+### Terminal
+
+Terminal pattern 分两层：
+
+- chat 内的 shell tool 由 `ChainOfThought` step + `ToolDetails` 展示，使用 `CodeBlock` 输出命令结果。
+- 输出优先读 `tool.result`，运行中读 `tool.partialResult`；同时兼容直接 `stdout/stderr/text` 和 OMP 的 `content[]` 结构。
+- 有运行中的 shell tool 时 Chain 自动展开，输出随 `tool.updated` 流式更新；失败 step 默认展开。
+- 命令标题使用 `toolTitle()`，包含 Running / Ran / Failed 和 command summary。
+- 交互式终端仍是右侧 `TerminalPane` 的 xterm，不复用 chat 的只读输出卡。
+- 不复制 demo 的 `data-terminal` part；真实输出来自 `Tool.partialResult/result`。
+
+### Task
+
+Task 使用可复用 `TaskCard`：
+
+- `TaskCard` 结构：`TraceCollapsible` + `TraceLine` 标题 + 嵌套 `Trace` steps。
+- 状态映射：running / done / error / pending，对应 Loader / CircleCheck / CircleAlert / Circle。
+- 当前真实 task steps 来自 subagent transcript 的 child tool parts；`SubagentCard` 把 child tool rows 作为 Task steps。
+- 没有 child tool 时使用 `currentTool` / intent 作为单步；不伪造未发生的步骤。
+- `WorkingRow` 继续作为没有 task 结构时的单行 running fallback。
+- 不复制 demo 的 `data-task` part；task 从 core subagent/transcript 数据构造。
+
+### Suggestion
+
+Suggestion 使用真实 session suggestion，不复制 demo 的假回复：
+
+- 位于 composer 上方，单行横向滚动；`Button variant="outline" size="sm"`，不换行。
+- 按钮显示 suggestion 的完整 `text`，不使用短 label 替代。
+- 点击只把 suggestion 填入 composer 并聚焦，不自动发送；用户可以改完再发。
+- 数据来自 `sessionState.suggestions`；为空时用 slash command 目录生成 fallback。
+- 没有 Replay 或 scripted reply。
+
+### Subagent
+
+Subagent 同时支持 message 内联和右侧 pane：
+
+- 数据来自 `sessionSnapshot.subagents` 和 `subagent.updated` 事件。
+- core 为每个 subagent 提供归一化 `parentToolId`；`MessageBody` 用它把 subagent 绑定回主消息中的 tool part。
+- 绑定的 tool 不再进入普通 `ChainOfThought`，改渲染 `SubagentCard`。
+- 状态映射：
+  - running → 旋转 Loader + Running
+  - completed → CircleCheck + Ran
+  - failed / aborted → CircleAlert + Failed
+  - pending → Loader + Queued
+- 展开显示 task、currentTool / intent、tokens、context 百分比。
+- core 已接 `subagent.messages`；desktop 通过 `window.odela.core.subagentMessages` 读取 child transcript，card 展开时显示 assistant/user 文本记录。
+- message part 现在可带 `toolName` / `toolArgs`；card 把 child tool parts 渲染成工具行，bash 优先展示 `command`。
+- child tool 的最终输出只在 transcript 有对应文本时显示；不伪造不存在的 stdout。
+- 右侧 `SubagentsPane` 保留为全局 live 状态列表；内联 card 和 pane 共享同一份 normalized state。
+
+### Stack Trace
+
+Stack Trace 从 `WorkspaceTool.stack` 解析，不把整段 stack 直接丢进一个 code block：
+
+- 第一行作为 error line，标题显示 `Failed: ...`。
+- `at name (file:line:column)` 解析为 frame。
+- app frame 显示 `name in file:line`，使用 `FileCode` 图标。
+- `node_modules` / `node:` frame 归到 `N framework frames`，默认折叠，内部用 `CodeBlock` 展示。
+- 当前没有 source navigation callback，所以 app frame 不做假链接；只有文本和图标。
+- 空 stack 返回 null；error line 仍保留。
+- 测试结果仍由 `TestResultsBlock` 独立渲染，不和 stack trace 混在一起。
+
+### Sources
+
+Sources 是正文后的完整来源列表，和正文里的 Inline Citation 并存：
+
+- `SourcesBlock` 从 `WorkspaceMessage.sources` 取数据，按 URL 去重，只保留 http/https。
+- 标题是 `Used N sources`，默认展开；每行显示 title，右侧 `ArrowUpRight`。
+- 链接 `target="_blank"` + `rel="noreferrer"`，并带 screen-reader 的“opens in a new tab”。
+- Inline Citation 是正文里的紧凑 chip，SourcesBlock 是完整可展开列表；两者用途不同，不互相替代。
+- 没有 sources 时不渲染；没有正文的 tool-only 消息也照样显示 SourcesBlock。
+
+### Reasoning
+
+Reasoning pattern 保持 trace 语义，不伪造耗时：
+
+- `ThinkingBlock` 运行中显示 `Thinking`，结束后显示 `Thought`。
+- 运行中默认展开；结束后收起；用户手动展开后保持。
+- 没有 reasoning part 的耗时字段，所以不显示 demo 的 `Thought for 5s`，也不根据消息时间猜时长。
+- 不显示字符数；trace 标题只保留状态。
+- 空 reasoning 只渲染标题行，不生成空折叠区。
+- 当前 `WorkspaceMessage.parts` 的 thinking part 没有 per-part streaming 状态；桌面用消息级 streaming + 是否已有正文决定 running，避免完成后仍显示 Thinking。
+
+### Queue
+
+Queue 映射到 OMP 的 `todo` 工具，而不是把消息队列混成 todo 队列：
+
+- `TodoQueue` 从 `WorkspaceTool.result.details.phases` 读取真实任务状态：
+  - `pending` / `in_progress` → “N to do”
+  - `completed` → “N completed”
+  - `abandoned` → “N abandoned”
+- 每组用 `TraceCollapsible`，内部 `Trace` + `TraceLine`；图标按状态切 Circle / CircleDot / CircleCheck / CircleSlash。
+- 只处理 `todo`（兼容 `writeTodos`）工具，且必须有 `details.phases`；否则仍走普通 tool card。
+- 有真实 todo queue 时，底部 `TodoCard` 的 phase fallback 不重复显示。
+- `QueueBar` 继续负责真正的消息队列：steering / follow-up，不伪装成 completed todo。
+
+### Attachment
+
+- 附件区在 `ChatComposer` 的 `InputGroupAddon align="block-start"`，不挂在 composer 外面。
+- 当前只接受图片（`PromptImage`）；支持 file picker、粘贴和移除，不伪造任意文件附件。
+- 空附件不占位；发送后清空。
+
+### Message Queue
+
+- `QueueBar` 只处理真实消息队列：`steering` / `followUp`。
+- 操作走 `queue.remove` / `queue.promote` / `queue.clear`；不把 TodoQueue 当消息队列。
+- 和 `TodoQueue` 的 pending/completed/abandoned 分开命名。
+
+### Prompt Input
+
+Prompt Input 按 pattern 使用 form 语义。运行中额外显示队列模式：
+
+- `form onSubmit` 负责发送，Enter / Shift+Enter 由 textarea 处理；slash command 菜单打开时 Enter 优先选命令。
+- 运行时 composer 显示“插入当前 / 下一轮”队列模式，分别发送 `streamingBehavior=steer/followUp`；Stop 单独保留。
+- QueueBar 的 remove/promote/clear 由 `capabilities.queueRemove/queuePromote/queueClear` 控制；Pi 只显示 clear。
+- 附件放在 `InputGroupAddon align="block-start"` 内，不再挂在 InputGroup 外面。
+- 当前附件只支持图片，因为 core 的 prompt 只接受 `PromptImage`；不把任意文件伪装成可发送附件。
+- `+` 直接打开文件选择器；不复制 demo 的静态 model/effort 数据，模型和推理选择仍走 `ModelPicker` 的真实 core 数据。
+- 发送按钮是 `type="submit"`；存在图片时可以只发图片，和现有 prompt 能力一致。
+
+### Plan
+
+Plan 的结构照 AI Elements，但状态不伪造：
+
+- `TodoCard` 读取 `sessionState.todoPhases`，用 `Trace` + `TraceCollapsible` + 嵌套 `Trace` 展示。
+- 标题是 `Plan`，description 显示 `N steps`。
+- 当前协议 `todoPhases: string[]` 只有阶段名，没有 `done / running / pending` 状态；所以所有步骤如实显示为 pending，不按运行中猜步骤。
+- 官方 demo 的 `data-plan` part 带 status；要支持 `CircleCheck / CircleDot / Circle` 三种图标，需要先扩展 core / contracts 的 plan 数据结构，再由 harness 提供状态。
+- 不复制 demo 的 Replay 按钮；当前 plan 来自真实 session state，不是 scripted transcript。
+
+### Model Selector
+
+Model Selector 使用真实 core 数据，不复制 demo 的静态 provider 列表：
+
+- trigger 用 `InputGroupButton size="sm" variant="outline"`，模型按钮显示当前模型，推理按钮显示 `推理 + 当前等级`。
+- 模型菜单按 `model.picker` 返回的 provider 分组，使用 `DropdownMenuRadioGroup` / `DropdownMenuRadioItem`。
+- 选择模型调用 `model.set`；选择推理等级调用 `thinking.set`。
+- 兼容 core 返回的两种模型标识：`provider/model-id` 和裸 harness model id；不靠字符串猜测显示项。
+- 打开菜单时才请求 `model.picker`；没有静态假模型列表。
+
+### Message
+
+Message pattern 的 footer 只放真实可用的动作：
+
+- `MessageBody` 渲染消息内容，`MessageActions` 渲染 `MessageFooter`。
+- “复制”使用 `navigator.clipboard`，成功后图标切到 Check，2 秒恢复。
+- 用户消息的“编辑”把原文填回 `ChatComposer`（通过 `editRequest` token），不直接修改历史消息；用户可以改完再发送。
+- 没有加 demo 的 like/dislike 和 retry：当前 core 没有反馈持久化或 regenerate API，按钮会变成假动作。需要时先补 core 能力，不在 UI 里假装成功。
+- demo 的 Markdown 渲染仍不引入；footer 不依赖 Markdown。
+
+### Inline Citation
+
+Inline Citation 不伪造 source 在正文里的字符位置：
+
+- 当前 `WorkspaceMessage.sources` 只有 url / title / snippet，没有 offset 或 anchor。
+- `InlineCitation` 把当前消息的 source 去重后，作为 `Button variant="secondary" size="xs"` 追加到最后一条 text part 的末尾。
+- 正文后仍显示 `SourcesBlock` 的完整来源列表；它是 Inline Citation 的展开列表，不是互相替代。
+- HoverCard 显示 title、snippet 和 hostname 链接；`rel="noreferrer"`、`target="_blank"`。
+- 没有正文的 tool-only 消息仍使用 `SourcesBlock`；有正文时 SourcesBlock 仍作为完整列表显示。
+- 只渲染 http/https source；非法 scheme 不生成链接。
+- 要做句子级 citation，需要协议给 source 增加 offset/anchor，不能靠字符串匹配猜位置。
+
+### File Tree
+
+File Tree 保留真实文件系统的异步展开，同时使用 AI Elements 的 composition：
+
+- 文件夹用 `Collapsible` + `CollapsibleTrigger asChild`，trigger 是 `Button variant="ghost" size="sm"`。
+- Chevron 使用 `group-data-[state=open]/folder:rotate-90`，不手动切换 ChevronDown / ChevronRight。
+- 子节点用 `ml-4` 嵌套缩进，不再用 depth 计算 padding。
+- 文件行用同一个 Button primitive；选中项 `bg-accent text-accent-foreground`，并设置 `aria-current="true"`。
+- 异步加载、reveal 自动展开、git badge、空目录和 loading 状态不变；这些是业务能力，不复制 demo 的静态 FileNode 数据。
+
+### Context
+
+Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪造：
+
+- trigger 显示 `round(percent)% context`，用 `HoverCard openDelay={10} closeDelay={100}`。
+- popover 顶部显示 `used / limit`，下面是 `Progress`。
+- Input / Output / Reasoning 三行来自最近一条 assistant message 的 `usage`，不是从百分比反推。
+- 没有 message usage 时只显示总量和进度条，隐藏明细行；不显示 0 或假数据。
+- 当前 `sessionState.contextUsage` 只有 tokens / contextWindow / percent；如果未来 core 提供 context 级 breakdown，优先用 core 数据，不再使用最近消息 usage。
+
+### Confirmation
+
+Confirmation 分两种 UI，不能把所有 `ui.request` 都塞进 modal：
+
+- `kind === "approval"`：在消息流末尾渲染 `ApprovalItem`，用 `Item variant="outline" size="sm"` + `ItemActions` + “拒绝/允许”按钮。
+- `kind === "question"` 或其他 select / ask / input / editor / form / open_url：继续用 `UiRequestDialog`。
+- 审批项不是 Trace activity；它需要用户显式回答，不能折叠进 “Thought/Researched” 里。
+- 按钮调用 `core.respondUi(..., { confirmed })`；请求在收到 `ui.resolved` 前仍然存在，core 负责 fail closed，不在 UI 层假装已批准。
+- 当前数据源是 `WorkspaceUiRequest`，不是外部 tool approval part；不新增客户端 SDK 依赖。
+- 审批项没有关闭按钮；未回答的审批不能通过关闭弹层绕过。
+
+### Checkpoint
+
+Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
+
+- demo 把 checkpoint 存在 assistant message 的 part 里，恢复只是 `setMessages(slice)`。
+- 当前协议的消息 part 只有 text / thinking / tool，没有 data-checkpoint；checkpoint 的唯一事实源是 `session.tree`。
+- `CheckpointBar` 读取树里最新的非 leaf entry，在消息流末尾用 `Marker variant="separator"` 显示 label 和 Restore。
+- Restore 调用 `session.navigate`，随后重新拉 `snapshot` 和 `tree`；不直接改桌面消息数组。
+- demo 的 “Continue” 是 scripted transcript 的下一轮；当前 app 没有假下一轮，继续操作走 composer / queue。
+- 不新增 data-checkpoint part；要支持逐消息内联 checkpoint，先改 `contracts/` 和 core 事件，而不是只在 UI 里伪造。
+
+### Chain of Thought
+
+`ChainOfThought` 是 `ChainOfThought.tsx` 的业务 composition，不复制官网 demo 的 `useChat` 数据层：
+
+- `MessageBody` 收集当前 assistant message 的 tool parts。
+- 任何 tool 都进入 `ChainOfThought`；单个 tool 显示为 1 step，多个 tool 显示为多步。`Step` 没有可展示详情时只渲染标题行。
+- 顺序是 thinking → ChainOfThought → 最终文本；tool parts 不再重复渲染。
+- 摘要：运行中 `Researching`，完成 `Researched in N steps`，失败时带 `M failed`。
+- 运行中自动展开；完成后收起；用户手动展开/收起后保持。
+- 每个 step 的标题由 `toolTitle()` 生成；内容由 `ToolDetails` 渲染 command/input、diff、output、test results、stack 和 media。
+- 失败的 step 默认展开；`TraceLine status="error"` 由工具状态映射。
+- 所有数据来自现有 `WorkspaceTool`，不新增客户端 SDK 依赖。
+
+## 6. 哪些是 shadcn/AI 组件，哪些是手写
+
+### 受保护组件（不手改）
+
+`components/ui` 下由 shadcn 安装的组件，例如：
+
+- 输入：`input-group`, `input`, `textarea`, `attachment`
+- 对话：`message`, `message-scroller`, `bubble`, `marker`
+- 展示：`trace`, `code-block`, `hover-card`, `progress`, `badge`, `item`, `empty`
+- 浮层：`dialog`, `dropdown-menu`, `popover`, `tooltip`
+- 基础：`button`, `collapsible`, `separator`, `skeleton`, `switch`, `tabs`, `resizable`
+
+它们与 `styles-vega.css`、`lib/highlighter.tsx`、`hooks/use-highlighted-code.ts` 一起由 `components.lock.json` 校验。
+
+### Feature composition（业务组合，允许）
+
+- `App.tsx`：shell 布局、sidebar 开关、右栏状态、快捷键、最大化。
+- `Sidebar.tsx`：Agents/Projects 分组、状态、harness mark、session 行。
+- `SidePanel.tsx`：右栏 tab strip、宽度拖拽、surface 切换、空状态。
+- `SessionView.tsx`：聊天状态、消息流、提交/停止、checkpoint。
+- `ChatComposer.tsx`：composer 状态、slash command、附件、模型选择、建议。
+- `ApprovalItem.tsx`：消息流内审批项；只处理 approval，问题/表单仍走 `UiRequestDialog`。
+- `InlineCitation.tsx`：正文末尾的来源 chip 与 HoverCard；`SourcesBlock` 只做无正文 fallback。
+- `MessageActions.tsx`：消息 footer 的复制/编辑动作；like/dislike/retry 未接入。
+- `TodoQueue.tsx`：从 `todo` tool details 读取真实任务状态，渲染 pending / completed / abandoned。
+- `TaskCard.tsx`：可复用的 task 标题 + 步骤卡；由 `SubagentCard` 使用。
+- `MessageBody.tsx`：消息 part → Message/Bubble/Tool/Thinking/Sources。
+- `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`QueueBar.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestDialog.tsx`。
+- `FilesPane.tsx` / `FileTree.tsx` / `FileEditor.tsx` / `ChangesPane.tsx` / `DiffView.tsx`。
+- `BrowserPane.tsx`、`TerminalPane.tsx`、`SubagentsPane.tsx`、`SettingsDialog.tsx`、`OnboardingDialog.tsx`、`SpacesList.tsx`。
+
+这些文件只能组合受保护组件、写业务状态和布局，不能复刻 primitive/focus trap/菜单关闭/滚动物理。
+
+### 手写 UI（已收敛）
+
+- `SidePanel` tab strip 已使用 shadcn `Tabs` / `TabsList` / `TabsTrigger`；关闭、拖拽和实例标题仍由业务层组合。
+- `SidePanel` 宽度拖拽已使用 shadcn `ResizablePanelGroup` / `ResizableHandle` / `ResizablePanel`。
+- `Sidebar` segmented tab 已使用 shadcn `ToggleGroup` / `ToggleGroupItem`。
+- `FileTree` 的展开结构使用 `Collapsible`；树节点与文件数据是业务 composition。
+- `CheckpointBar` 使用 shadcn `Marker` + `Button`；Restore 走真实 session tree IPC。
+- `SessionView`、`Sidebar`、`SidePanel` 等仍是业务 composition，不复制 primitive。
+- `TerminalPane` 的 tab strip 已使用 shadcn `Tabs` / `TabsList` / `TabsTrigger`；实际终端仍用 xterm，不替换成 AI Elements Terminal 的展示 pattern。AI Terminal pattern 只用在 shell 工具 trace。
+
+## 7. 主题与视觉 token
+
+当前 light 主题（`styles.css`）：
+
+| token | 值 | 用途 |
+| --- | --- | --- |
+| background | `#e9e7df` | 窗口外框 |
+| card | `#fbfaf6` | chat / 主要 surface |
+| sidebar | `#f7f5ef` | 左侧栏 |
+| secondary | `#eceae2` | active/hover 浅底 |
+| border | `#dedbd0` | 1px 分隔 |
+| muted-foreground | `#8a867c` | 次要文字 |
+| primary | `#25231e` | 主要文字/按钮 |
+
+- 字体沿用系统无衬线；代码/终端用 mono。
+- 圆角：控件 6–10px，主要 surface 12–16px；不使用大圆角卡片套卡片。
+- 阴影只用于浮层，不用于静态分栏。
+- preset 使用 `radix-vega`，`styles-vega.css` 提供 `cn-*` 组件样式。
+- 图标来自 Lucide；OMP/Pi 是官方 SVG，不能替换。
+
+## 8. 状态与数据流
+
+```txt
+core ── workspace events ──> Electron main ── contextBridge ──> renderer
+                                                       ├─ App: sessions/right dock
+                                                       └─ SessionView: transcript/tools
+```
+
+- core 持有 session、harness 进程、transcript 事实源。
+- renderer 不直接连 core；main 转发事件，token 不进入 renderer。
+- App 持有 sessions、activeSession、右侧 dock、sidebar/max 状态。
+- SessionView 持有 chat snapshot、streaming、tools、queue、ui requests、draft/images。
+- `session.tree` / `session.navigate` 用于 checkpoint 读取和 Restore。
+- `message.sources`、`tool.stack`、`tool.testResults`、`session-state.suggestions` 是新增的可选契约字段。
+- browser 原生视图由 main 管理 bounds/可见性；renderer 只发意图。
+
+## 9. 交互与可访问性
+
+- 只有两个 Chat header toggle；图标按钮都有 `aria-label` 和 title。
+- 菜单/弹层用 Radix：Esc 关闭、焦点返回触发控件。
+- tab/row 有 active 状态；关闭 tab 后保留 pane 状态。
+- 附件、suggestion、checkpoint restore、test/stack 展开都必须可键盘操作。
+- 滚动使用浏览器原生 + message scroller 的 scroll anchor；不每帧写 `scrollTop`。
+- 空、加载、错误、禁用都有具体文案。
+- `prefers-reduced-motion` 下不播放装饰动画。
+
+## 10. 响应式
+
+| 宽度 | 行为 |
+| --- | --- |
+| ≥1180 | sidebar 300px，右栏默认 460/可拖至 70% |
+| 960–1180 | sidebar 260px，右栏约 55% workspace |
+| <960 | 右栏变 sheet，不压缩聊天 |
+| 800×700 | 验证 sheet、tab 溢出、composer、空状态 |
+
+## 11. 验证
+
+- `just check`：docs/layout/component hash/contracts/Go/typecheck/Vitest。
+- `just check-components`：35 个受保护文件与 lock 一致。
+- 实际 Electron smoke：窗口、左侧栏、右侧 dock、browser 原生视图、terminal、settings。
+- 入口：`pnpm --dir apps/desktop dev` 或打包后的 `/Applications/odela.app`。

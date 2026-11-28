@@ -23,13 +23,16 @@ type wireFrame struct {
 	MaxReassembledFrameBytes  int   `json:"maxReassembledFrameBytes"`
 
 	Message               json.RawMessage `json:"message"`
+	Messages              json.RawMessage `json:"messages"`
 	MessageId             string          `json:"messageId"`
+	IsTerminal            *bool           `json:"isTerminal"`
 	AssistantMessageEvent json.RawMessage `json:"assistantMessageEvent"`
 
 	ToolCallId    string          `json:"toolCallId"`
 	ToolName      string          `json:"toolName"`
 	Intent        string          `json:"intent"`
 	Args          json.RawMessage `json:"args"`
+	Arguments     json.RawMessage `json:"arguments"`
 	PartialResult json.RawMessage `json:"partialResult"`
 	Result        json.RawMessage `json:"result"`
 	IsError       bool            `json:"isError"`
@@ -43,11 +46,52 @@ type wireFrame struct {
 	DefaultValue *string  `json:"defaultValue"`
 	Html         string   `json:"html"`
 	Url          string   `json:"url"`
+	Operation    string   `json:"operation"`
+	Content      *string  `json:"content,omitempty"`
 	Timeout      int      `json:"timeout"`
+
+	// Questions carries the extension ask dialog, which is available only
+	// after set_ask_dialog enables it. The built-in ask tool uses form.
+	Questions []wireAskQuestion `json:"questions"`
+
+	// ExtensionPath and Event identify a failing extension hook reported by
+	// extension_error frames.
+	ExtensionPath string `json:"extensionPath"`
+	Event         string `json:"event"`
+
+	// Level, Source and the notice message use the same `message` key as agent
+	// messages, so notices decode from raw (see handleNotice).
+	Level  string `json:"level"`
+	Source string `json:"source"`
+
+	// raw keeps the undecoded frame for shapes whose `message` field conflicts
+	// with the AgentMessage `message` field.
+	raw json.RawMessage
 
 	Status         string `json:"status"`
 	SessionSettled bool   `json:"sessionSettled"`
 	AgentInvoked   *bool  `json:"agentInvoked"`
+
+	// Background lifecycle frames carry their own scalar payloads. The
+	// workspace contract has no matching events, so each handler in
+	// runtime_events.go maps them onto the closest existing event or state.
+	Reason       string          `json:"reason"`
+	Action       string          `json:"action"`
+	Aborted      bool            `json:"aborted"`
+	WillRetry    bool            `json:"willRetry"`
+	Skipped      *bool           `json:"skipped"`
+	Attempt      int             `json:"attempt"`
+	MaxAttempts  int             `json:"maxAttempts"`
+	DelayMs      int             `json:"delayMs"`
+	ErrorMessage string          `json:"errorMessage"`
+	FinalError   string          `json:"finalError"`
+	From         string          `json:"from"`
+	To           string          `json:"to"`
+	Role         string          `json:"role"`
+	Rules        json.RawMessage `json:"rules"`
+	Todos        json.RawMessage `json:"todos"`
+	Configured   string          `json:"configured"`
+	Resolved     string          `json:"resolved"`
 
 	// Text is the payload of a command_output frame.
 	Text string `json:"text"`
@@ -77,9 +121,29 @@ type wireFrame struct {
 }
 
 // wireModel is the ModelInfo subset carried by get_state and config_update.
+// Some frames (retry_fallback_succeeded, cache_warming_start) carry a model
+// *string* under the same key, so both shapes decode instead of failing the
+// whole frame.
 type wireModel struct {
 	Id       string `json:"id"`
 	Provider string `json:"provider"`
+	// Raw holds the string form when the frame sends a model reference.
+	Raw string `json:"-"`
+}
+
+func (m *wireModel) UnmarshalJSON(data []byte) error {
+	var text string
+	if err := json.Unmarshal(data, &text); err == nil {
+		m.Raw = text
+		return nil
+	}
+	type modelObject wireModel
+	var object modelObject
+	if err := json.Unmarshal(data, &object); err != nil {
+		return err
+	}
+	*m = wireModel(object)
+	return nil
 }
 
 // omMessage is the OMP AgentMessage shape shared by live frames, get_messages_page
@@ -179,8 +243,18 @@ type getStateData struct {
 	SessionId               string                 `json:"sessionId"`
 	MessageCount            int                    `json:"messageCount"`
 	IsSettled               bool                   `json:"isSettled"`
+	IsCompacting            bool                   `json:"isCompacting"`
+	AutoCompactionEnabled   bool                   `json:"autoCompactionEnabled"`
+	FastModeEnabled         bool                   `json:"fastModeEnabled"`
+	FastModeActive          bool                   `json:"fastModeActive"`
+	SlowModeSupported       bool                   `json:"slowModeSupported"`
+	SlowModeEnabled         bool                   `json:"slowModeEnabled"`
+	SlowModeScope           string                 `json:"slowModeScope"`
+	SteeringMode            string                 `json:"steeringMode"`
+	FollowUpMode            string                 `json:"followUpMode"`
+	InterruptMode           string                 `json:"interruptMode"`
 	QueuedMessages          map[string]interface{} `json:"queuedMessages"`
-	TodoPhases              []string               `json:"todoPhases"`
+	TodoPhases              []json.RawMessage      `json:"todoPhases"`
 	ContextUsage            *struct {
 		Tokens        int     `json:"tokens"`
 		ContextWindow int     `json:"contextWindow"`
@@ -221,13 +295,56 @@ type outAbort struct {
 	Id   string `json:"id"`
 }
 
+// outAbortAndPrompt replaces the active run with a new prompt in one RPC
+// command. OMP acknowledges scheduling immediately and reports completion
+// through lifecycle events, so no response payload is correlated.
+type outAbortAndPrompt struct {
+	Type    string           `json:"type"`
+	Id      string           `json:"id"`
+	Message string           `json:"message"`
+	Images  []outPromptImage `json:"images,omitempty"`
+}
+
+// outSetTodos replaces the session's todo phases. OMP returns the normalized
+// phases, which the adapter mirrors into workspace state.
+type outSetTodos struct {
+	Type   string      `json:"type"`
+	Id     string      `json:"id"`
+	Phases []TodoPhase `json:"phases"`
+}
+
 type outUiResponse struct {
-	Type      string      `json:"type"`
-	Id        string      `json:"id"`
-	Value     interface{} `json:"value,omitempty"`
-	Confirmed *bool       `json:"confirmed,omitempty"`
-	Cancelled *bool       `json:"cancelled,omitempty"`
-	Data      interface{} `json:"data,omitempty"`
+	Type      string       `json:"type"`
+	Id        string       `json:"id"`
+	Value     interface{}  `json:"value,omitempty"`
+	Confirmed *bool        `json:"confirmed,omitempty"`
+	Cancelled *bool        `json:"cancelled,omitempty"`
+	Data      interface{}  `json:"data,omitempty"`
+	Answers   *[]outAnswer `json:"answers,omitempty"`
+}
+
+// wireAskQuestion is one question of an extension ask dialog. Options never
+// include an "Other" entry; hosts always offer free text.
+type wireAskQuestion struct {
+	Id          string          `json:"id"`
+	Question    string          `json:"question"`
+	Header      string          `json:"header"`
+	Options     []wireAskOption `json:"options"`
+	Multi       bool            `json:"multi"`
+	Recommended *int            `json:"recommended"`
+}
+
+type wireAskOption struct {
+	Label       string `json:"label"`
+	Description string `json:"description"`
+	Preview     string `json:"preview"`
+}
+
+// outAnswer is one answer of an ask dialog, in request question order.
+type outAnswer struct {
+	Id              string   `json:"id"`
+	SelectedOptions []string `json:"selectedOptions"`
+	CustomInput     *string  `json:"customInput,omitempty"`
 }
 
 type outGetState struct {
@@ -258,11 +375,39 @@ type outGetAvailableCommands struct {
 	Id   string `json:"id"`
 }
 
+type outQueryWire struct {
+	Type               string  `json:"type"`
+	Id                 string  `json:"id"`
+	OutputPath         *string `json:"outputPath,omitempty"`
+	CustomInstructions *string `json:"customInstructions,omitempty"`
+	SessionPath        *string `json:"sessionPath,omitempty"`
+	Cursor             *string `json:"cursor,omitempty"`
+	Limit              *int    `json:"limit,omitempty"`
+}
+
 type outGetSubagentMessages struct {
 	Type       string `json:"type"`
 	Id         string `json:"id"`
 	SubagentId string `json:"subagentId"`
 	FromByte   int    `json:"fromByte,omitempty"`
+}
+
+type outGetSubagents struct {
+	Type string `json:"type"`
+	Id   string `json:"id"`
+}
+
+type outCancelSubagent struct {
+	Type       string `json:"type"`
+	Id         string `json:"id"`
+	SubagentId string `json:"subagentId"`
+}
+
+type outSteerSubagent struct {
+	Type       string `json:"type"`
+	Id         string `json:"id"`
+	SubagentId string `json:"subagentId"`
+	Message    string `json:"message"`
 }
 
 type outSetModel struct {

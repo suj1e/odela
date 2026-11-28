@@ -17,6 +17,10 @@
     },
     "description": {
       "type": "string"
+    },
+    "preview": {
+      "type": "string",
+      "description": "Optional long-form preview shown before selection."
     }
   }
 }

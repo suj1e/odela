@@ -64,9 +64,14 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 		Commands:       true,
 		CommandOutput:  true,
 		Queue:          true,
+		Steer:          true,
+		FollowUp:       true,
+		QueueRemove:    true,
+		QueuePromote:   true,
+		QueueClear:     false,
 		ModelPicker:    true,
 		WordPrediction: true,
-		HostTools:      false,
+		HostTools:      true,
 		Subagents:      true,
 		Btw:            true,
 		Goals:          true,
@@ -76,6 +81,21 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 		Fork:           true,
 		Resume:         true,
 		Compaction:     true,
+		RuntimeControl: true,
+		Shell:          true,
+		RuntimeControls: []protocol.CommandSessionControlOp{
+			protocol.SessionControlAutoCompaction,
+			protocol.SessionControlAutoRetry,
+			protocol.SessionControlAbortRetry,
+			protocol.SessionControlFastMode,
+			protocol.SessionControlSlowMode,
+			protocol.SessionControlSteeringMode,
+			protocol.SessionControlFollowUpMode,
+			protocol.SessionControlInterruptMode,
+			protocol.SessionControlCycleModel,
+			protocol.SessionControlCycleThinking,
+			protocol.SessionControlCacheWarming,
+		},
 	}
 }
 
@@ -102,6 +122,9 @@ func (a *Adapter) Spawn(ctx context.Context, input harness.SpawnInput) (harness.
 		return nil, fmt.Errorf("omp: start %s: %w", a.config.Binary, err)
 	}
 	process := newProcess(input.SessionID, stdout, stdin, command)
+	process.cwd = input.Cwd
+	process.hostTools = input.HostTools
+	process.hostURISchemes = input.HostURISchemes
 	if err := process.handshake(ctx); err != nil {
 		_ = command.Process.Kill()
 		_ = command.Wait()

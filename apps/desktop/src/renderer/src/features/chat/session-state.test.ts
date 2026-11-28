@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest'
+import type { WorkspaceEvent, WorkspaceSnapshot } from '@shared/protocol'
+import { applyEvent, displayMessages, fromSnapshot } from './session-state'
+
+const snapshot: WorkspaceSnapshot = {
+  seq: 1,
+  session: {
+    id: 's1',
+    harnessId: 'omp',
+    cwd: '/tmp',
+    status: 'idle',
+    createdAt: '2026-01-01T00:00:00Z',
+    lastSeq: 1
+  },
+  messages: [],
+  tools: [],
+  uiRequests: []
+}
+
+function event(value: { type: string; [key: string]: unknown }): WorkspaceEvent {
+  return {
+    ...value,
+    protocolVersion: '1',
+    sessionId: 's1',
+    seq: 2
+  } as WorkspaceEvent
+}
+
+describe('session state', () => {
+  it('accumulates deltas and replaces them with the completed message', () => {
+    const started = applyEvent(fromSnapshot(snapshot), event({
+      type: 'message.delta',
+      turnId: 't1',
+      messageId: 'm1',
+      part: 'text',
+      delta: 'hel'
+    }))
+    const more = applyEvent(started, event({
+      type: 'message.delta',
+      turnId: 't1',
+      messageId: 'm1',
+      part: 'text',
+      delta: 'lo'
+    }))
+
+    expect(displayMessages(more)[0]?.message.parts[0]?.text).toBe('hello')
+
+    const done = applyEvent(more, event({
+      type: 'message.completed',
+      message: {
+        id: 'm1',
+        sessionId: 's1',
+        role: 'assistant',
+        parts: [{ id: 'p1', type: 'text', text: 'hello' }],
+        createdAt: '2026-01-01T00:00:01Z'
+      }
+    }))
+
+    expect(displayMessages(done)).toHaveLength(1)
+    expect(done.streaming).toEqual({})
+  })
+
+  it('tracks tool and UI request lifecycles', () => {
+    const withTool = applyEvent(fromSnapshot(snapshot), event({
+      type: 'tool.started',
+      tool: {
+        id: 'tool1',
+        sessionId: 's1',
+        name: 'read',
+        status: 'running',
+        startedAt: '2026-01-01T00:00:00Z'
+      }
+    }))
+    expect(withTool.tools.tool1?.status).toBe('running')
+
+    const withRequest = applyEvent(withTool, event({
+      type: 'ui.requested',
+      request: {
+        id: 'ui1',
+        sessionId: 's1',
+        method: 'confirm',
+        title: 'Run?',
+        createdAt: '2026-01-01T00:00:00Z'
+      }
+    }))
+    expect(withRequest.uiRequests).toHaveLength(1)
+
+    const resolved = applyEvent(withRequest, event({
+      type: 'ui.resolved',
+      requestId: 'ui1',
+      resolution: 'answered'
+    }))
+    expect(resolved.uiRequests).toHaveLength(0)
+  })
+})

@@ -9,7 +9,7 @@ OMP / Pi 需要直接控制 odela：打开 browser pane、导航、放内容、�
 
 ## 选项
 
-1. 只用 `mygo-automation` 的通用 UI 自动化：能点按钮，但 agent 需要先理解界面，慢且易碎。
+1. 只用通用 UI 自动化（坐标 / 元素树）：能点按钮，但 agent 需要先理解界面，慢且易碎。
 2. 只做 host tools over RPC：OMP / Pi 各接一套，其他 agent 无法复用，CLI 场景缺失。
 3. 语义 CLI + 本地 socket + `--skills` 清单：任何 agent 用 shell 调；host tools 以后复用同一套 handler。
 
@@ -66,7 +66,7 @@ OMP / Pi 需要直接控制 odela：打开 browser pane、导航、放内容、�
 
 - OMP / Pi 用 shell 就能控制 pane，不需要各自实现 UI 自动化。
 - `--skills` 只列内置命令。
-- browser pane 是唯一 WebView，按标准浏览器工作；CLI 控制 URL、页面交互和截图，不让页面拿到应用权限。
+- browser pane 是唯一的远程内容视图（`WebContentsView`），按标准浏览器工作；CLI 控制 URL、页面交互和截图，不让页面拿到应用权限。
 - 远程控制不走该 socket；M2 通过 workspace / relay，不暴露本地控制面。
 - 需要 CLI 契约测试：清单 schema、每个命令、未运行/拒绝/非法参数。
 

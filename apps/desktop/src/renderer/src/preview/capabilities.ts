@@ -1,0 +1,41 @@
+import type { WorkspaceSnapshot } from '@shared/protocol'
+
+export const previewCapabilities: NonNullable<WorkspaceSnapshot['capabilities']> = {
+  commands: true,
+  commandOutput: true,
+  queue: true,
+  steer: true,
+  followUp: true,
+  queueRemove: true,
+  queuePromote: true,
+  queueClear: false,
+  sessionTree: true,
+  branch: true,
+  fork: true,
+  goals: true,
+  btw: true,
+  auth: true,
+  modelPicker: true,
+  wordPrediction: true,
+  subagents: true,
+  hostTools: false,
+  resume: true,
+  compaction: true,
+  liveVoice: false,
+  dictation: false,
+  runtimeControl: true,
+  runtimeControls: [
+    'auto-compaction',
+    'auto-retry',
+    'abort-retry',
+    'fast-mode',
+    'slow-mode',
+    'steering-mode',
+    'follow-up-mode',
+    'interrupt-mode',
+    'cycle-model',
+    'cycle-thinking',
+    'cache-warming'
+  ],
+  shell: true
+}

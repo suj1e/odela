@@ -1,29 +1,32 @@
 #!/usr/bin/env node
-// 发布前检查：版本、必需产物、SHA256SUMS、公开下载地址假设。
+// 发布前检查：Electron 版本、electron-builder 配置、安装包、SHA256SUMS、
+// 打包进去的 core/CLI 可执行文件，以及可选的支持包内容。
 //
 // 只读检查，不构建、不签名、不上传。任何一项不满足都以非零退出并给出精确原因。
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
+import { existsSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const desktopDir = path.join(root, "apps", "desktop");
+const HOST_PLATFORM = `${process.platform}/${process.arch === "x64" ? "amd64" : process.arch}`;
 
-const RELEASE_VERSION = "0.1.0";
-const DEFAULT_PLATFORMS = ["darwin/universal", "windows/amd64", "linux/amd64"];
 const SUPPORTED = {
-  darwin: new Set(["universal", "amd64", "arm64"]),
+  darwin: new Set(["amd64", "arm64"]),
   linux: new Set(["amd64", "arm64"]),
   windows: new Set(["amd64", "arm64"]),
 };
 
 function usage() {
-  console.log(`usage: node scripts/release-check.mjs [--platform GOOS/GOARCH,...] [--out DIR]
+  console.log(`usage: node scripts/release-check.mjs [--platform GOOS/GOARCH,...] [--out DIR] [--support FILE]
 
-默认检查：${DEFAULT_PLATFORMS.join(",")}
-默认产物目录：build/package`);
+默认检查：${HOST_PLATFORM}
+默认产物目录：build/package
+--support 可选：校验 just support 生成的 tar.gz。`);
 }
 
 function parsePlatforms(value) {
@@ -40,16 +43,14 @@ function parsePlatforms(value) {
         .join(", ");
       throw new Error(`不支持的平台 ${platform}；支持：${supported}`);
     }
-    if (goos !== "darwin" && goarch === "universal") {
-      throw new Error(`只有 darwin 支持 universal：${platform}`);
-    }
   }
   return [...new Set(list)];
 }
 
 const argv = process.argv.slice(2);
-let platforms = DEFAULT_PLATFORMS;
+let platforms = [HOST_PLATFORM];
 let outDir = path.join(root, "build", "package");
+let supportFile = null;
 
 try {
   for (let i = 0; i < argv.length; i += 1) {
@@ -67,6 +68,11 @@ try {
       outDir = path.resolve(root, argv[(i += 1)]);
     } else if (arg.startsWith("--out=")) {
       outDir = path.resolve(root, arg.slice("--out=".length));
+    } else if (arg === "--support") {
+      if (i + 1 >= argv.length) throw new Error("--support 需要参数");
+      supportFile = path.resolve(root, argv[(i += 1)]);
+    } else if (arg.startsWith("--support=")) {
+      supportFile = path.resolve(root, arg.slice("--support=".length));
     } else {
       throw new Error(`未知参数 ${JSON.stringify(arg)}（见 --help）`);
     }
@@ -87,31 +93,32 @@ function warn(message) {
   warnings.push(message);
 }
 
-function expectedArtifactName(slug, version, platform) {
+const electronArch = (goarch) => (goarch === "amd64" ? "x64" : "arm64");
+
+function artifactNames(version, platform) {
   const [goos, goarch] = platform.split("/");
+  const arch = electronArch(goarch);
   if (goos === "darwin") {
-    return goarch === "universal"
-      ? `${slug}-${version}.dmg`
-      : `${slug}-${version}-${goarch}.dmg`;
+    return ["dmg", "zip"].map((ext) => `odela-${version}-mac-${arch}.${ext}`);
   }
   if (goos === "windows") {
-    return `${slug}-setup-${version}-${goarch}.exe`;
+    return [`odela-${version}-win-${arch}.exe`];
   }
-  return `${slug}-${version}-linux-${goarch}.tar.gz`;
+  return ["AppImage", "deb"].map((ext) => `odela-${version}-linux-${arch}.${ext}`);
 }
 
-// 与 package.mjs 保持一致：只认安装包与压缩包，裸可执行文件（含 bin/cored）不算。
+function platformKey(platform) {
+  return platform.split("/")[0].replace("darwin", "mac").replace("windows", "win");
+}
+
 const ARTIFACT_PATTERNS = [
   /\.dmg$/i,
-  /setup[^/]*\.exe$/i,
-  /\.msi$/i,
-  /\.tar\.gz$/i,
-  /\.tgz$/i,
   /\.zip$/i,
+  /\.exe$/i,
+  /\.msi$/i,
+  /\.appimage$/i,
   /\.deb$/i,
   /\.rpm$/i,
-  /\.pkg\.tar\.(zst|xz)$/i,
-  /\.appimage$/i,
 ];
 
 function isArtifact(name) {
@@ -147,8 +154,8 @@ function sha256(file) {
   });
 }
 
-async function checkConfig() {
-  const file = path.join(desktopDir, "mygo.json");
+async function checkPackageJson() {
+  const file = path.join(desktopDir, "package.json");
   let config;
   try {
     config = JSON.parse(await readFile(file, "utf8"));
@@ -156,85 +163,79 @@ async function checkConfig() {
     error(`${path.relative(root, file)} 无法读取或不是合法 JSON：${err.message}`);
     return null;
   }
-  if (config.version !== RELEASE_VERSION) {
-    error(`${path.relative(root, file)} version 是 ${JSON.stringify(config.version)}，M1 发布要求 ${RELEASE_VERSION}`);
+
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(config.version ?? "")) {
+    error(`${path.relative(root, file)} version 不是合法版本号：${JSON.stringify(config.version)}`);
   }
-  if (!config.slug && !config.name) {
-    error(`${path.relative(root, file)} 缺少 slug/name，无法推导产物名`);
+  if (config.name !== "odela-desktop") {
+    error(`${path.relative(root, file)} name 应为 odela-desktop，实际 ${JSON.stringify(config.name)}`);
   }
-  const updates = config.updates;
-  if (updates && typeof updates === "object" && updates.github) {
-    const repo = typeof updates.github === "string"
-      ? updates.github
-      : updates.github.repo ?? updates.github.owner;
-    if (repo && repo !== "suj1e/odela-releases") {
-      error(`mygo.json updates.github 指向 ${JSON.stringify(repo)}；公开更新/下载只能指向 suj1e/odela-releases`);
+  if (config.main !== "./out/main/index.js") {
+    error(`${path.relative(root, file)} main 应为 ./out/main/index.js`);
+  }
+  if (config.license !== "Apache-2.0") {
+    error(`${path.relative(root, file)} license 应为 Apache-2.0`);
+  }
+  if (!String(config.engines?.node ?? "").includes("22")) {
+    error(`${path.relative(root, file)} engines.node 应要求 Node 22`);
+  }
+  if (!String(config.packageManager ?? "").startsWith("pnpm@11")) {
+    error(`${path.relative(root, file)} packageManager 应为 pnpm 11，实际 ${JSON.stringify(config.packageManager)}`);
+  }
+  for (const dep of ["electron", "electron-builder", "electron-vite"]) {
+    if (!config.devDependencies?.[dep] && !config.dependencies?.[dep]) {
+      error(`${path.relative(root, file)} 缺少 ${dep} 依赖`);
     }
   }
-  return { slug: config.slug ?? config.name ?? "odela", version: config.version };
+
+  const tag = spawnSync("git", ["describe", "--tags", "--exact-match", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (tag.status === 0) {
+    const name = tag.stdout.trim();
+    if (name !== config.version && name !== `v${config.version}`) {
+      error(`HEAD tag ${name} 与 package.json version ${config.version} 不一致`);
+    }
+  } else {
+    warn(`HEAD 没有发布 tag；发布时必须 tag = ${config.version}`);
+  }
+
+  return { version: config.version };
 }
 
-// 公开下载只能来自 suj1e/odela-releases；源码仓库的 Releases 不公开。
-const SOURCE_REPO = ["github.com", "suj1e", "odela"].join("/");
-const ESCAPED_SOURCE_REPO = SOURCE_REPO.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const FORBIDDEN_RELEASE_URLS = [
-  new RegExp(`${ESCAPED_SOURCE_REPO}(?!-releases)/releases`, "i"),
-  new RegExp(`api\\.github\\.com/repos/${ESCAPED_SOURCE_REPO.slice("github.com/".length)}(?!-releases)/releases`, "i"),
-];
-const TEXT_EXTENSIONS = new Set([
-  ".md", ".json", ".jsonc", ".yaml", ".yml", ".mjs", ".cjs", ".js", ".ts",
-  ".go", ".html", ".astro", ".toml", ".txt", ".sh", ".ps1", ".xml",
-]);
-const SKIP_DIRS = new Set([".git", "build", "dist", "node_modules", ".dev", ".mygo", ".prototypes", "vendor"]);
-
-async function scanForbiddenReleaseURLs() {
-  const stack = [root];
-  let scanned = 0;
-  while (stack.length > 0) {
-    const dir = stack.pop();
-    let entries;
-    try {
-      entries = await readdir(dir, { withFileTypes: true });
-    } catch {
-      continue;
-    }
-    for (const entry of entries) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (!SKIP_DIRS.has(entry.name)) stack.push(full);
-        continue;
-      }
-      if (!entry.isFile()) continue;
-      const ext = path.extname(entry.name).toLowerCase();
-      // 有未知扩展名的不扫；无扩展名的（justfile、LICENSE 等）按文本处理。
-      if (ext && !TEXT_EXTENSIONS.has(ext)) continue;
-      let content;
-      try {
-        const info = await stat(full);
-        if (info.size > 2 * 1024 * 1024) continue;
-        content = await readFile(full, "utf8");
-      } catch {
-        continue;
-      }
-      if (content.includes("\u0000")) continue;
-      scanned += 1;
-      const lines = content.split(/\r?\n/);
-      for (let i = 0; i < lines.length; i += 1) {
-        if (FORBIDDEN_RELEASE_URLS.some((pattern) => pattern.test(lines[i]))) {
-          error(`${path.relative(root, full)}:${i + 1} 使用源码仓库 Releases 作为下载地址：${lines[i].trim()}（应使用 suj1e/odela-releases）`);
-        }
-      }
-    }
+async function checkBuilderConfig() {
+  const file = path.join(desktopDir, "electron-builder.yml");
+  let text;
+  try {
+    text = await readFile(file, "utf8");
+  } catch (err) {
+    error(`${path.relative(root, file)} 无法读取：${err.message}`);
+    return;
   }
-  return scanned;
+  const required = [
+    [/^appId:\s*org\.flooc\.odela\s*$/m, "appId org.flooc.odela"],
+    [/^productName:\s*odela\s*$/m, "productName odela"],
+    [/artifactName:\s*\$\{productName\}-\$\{version\}-\$\{os\}-\$\{arch\}\.\$\{ext\}/, "artifactName 带 os/arch/version"],
+    [/from:\s*build\/bin/, "extraResources from build/bin"],
+    [/to:\s*bin/, "extraResources to bin"],
+    [/\bdmg\b/, "macOS dmg"],
+    [/\bzip\b/, "macOS zip"],
+    [/\bnsis\b/, "Windows nsis"],
+    [/\bAppImage\b/, "Linux AppImage"],
+    [/\bdeb\b/, "Linux deb"],
+  ];
+  for (const [pattern, label] of required) {
+    if (!pattern.test(text)) error(`${path.relative(root, file)} 缺少 ${label}`);
+  }
 }
 
-async function checkArtifacts(config) {
+async function checkArtifacts(version) {
   let outInfo;
   try {
     outInfo = await stat(outDir);
   } catch {
-    error(`产物目录不存在：${path.relative(root, outDir) || "."}；先运行 node scripts/package.mjs`);
+    error(`产物目录不存在：${path.relative(root, outDir) || "."}；先运行 just package`);
     return;
   }
   if (!outInfo.isDirectory()) {
@@ -245,28 +246,44 @@ async function checkArtifacts(config) {
   const { files, dirs } = await walk(outDir);
   const onDisk = new Map();
   for (const entry of files) {
-    if (isArtifact(entry.rel)) onDisk.set(entry.rel, entry.full);
+    if (isArtifact(entry.rel) && !entry.rel.endsWith(".blockmap")) onDisk.set(entry.rel, entry.full);
   }
 
   const required = [];
   for (const platform of platforms) {
-    const name = expectedArtifactName(config.slug, config.version, platform);
-    required.push({ platform, name });
-    const found = [...onDisk.keys()].some((rel) => path.posix.basename(rel) === name);
-    if (!found) {
-      error(`缺少 ${platform} 必需产物 ${name}`);
+    for (const name of artifactNames(version, platform)) {
+      required.push({ platform, name });
+      if (![...onDisk.keys()].some((rel) => path.posix.basename(rel) === name)) {
+        error(`缺少 ${platform} 必需产物 ${name}`);
+      }
     }
   }
 
-  for (const { full, rel } of dirs.filter((entry) => entry.rel.endsWith(".app"))) {
-    const cored = path.join(full, "Contents", "Resources", "bin", "cored");
-    try {
-      const info = await stat(cored);
-      if (!info.isFile() || info.size === 0) {
-        error(`${rel} 内的 Contents/Resources/bin/cored 为空`);
+  for (const platform of platforms) {
+    const [goos] = platform.split("/");
+    const key = platformKey(platform);
+    const suffix = goos === "windows" ? ".exe" : "";
+    const roots = dirs.filter((entry) => {
+      if (entry.rel.includes("/Contents/Frameworks/")) return false;
+      if (!entry.rel.split("/").includes(key) && !entry.rel.startsWith(`${key}-`)) return false;
+      return entry.rel.endsWith(".app") || entry.rel.endsWith("-unpacked");
+    });
+    if (roots.length === 0) {
+      error(`${platform}: 找不到 .app / -unpacked 目录，无法确认 resources/bin`);
+      continue;
+    }
+    for (const entry of roots) {
+      const resources = entry.rel.endsWith(".app")
+        ? path.join(entry.full, "Contents", "Resources")
+        : path.join(entry.full, "resources");
+      for (const name of [`cored${suffix}`, `odela${suffix}`]) {
+        try {
+          const info = await stat(path.join(resources, "bin", name));
+          if (!info.isFile() || info.size === 0) error(`${entry.rel}: resources/bin/${name} 为空`);
+        } catch {
+          error(`${entry.rel}: 缺少 resources/bin/${name}`);
+        }
       }
-    } catch {
-      error(`${rel} 缺少 Contents/Resources/bin/cored（core 未随包）`);
     }
   }
 
@@ -275,7 +292,7 @@ async function checkArtifacts(config) {
   try {
     sumsText = await readFile(sumsPath, "utf8");
   } catch {
-    error(`缺少校验和文件 ${path.relative(root, sumsPath)}；先运行 node scripts/package.mjs`);
+    error(`缺少校验和文件 ${path.relative(root, sumsPath)}；先运行 just package`);
     return;
   }
 
@@ -315,9 +332,8 @@ async function checkArtifacts(config) {
       error(`SHA256SUMS 列出的 ${rel} 不是非空文件`);
       continue;
     }
-    const actual = await sha256(full);
-    if (actual !== digest) {
-      error(`${rel} 校验值不匹配：SHA256SUMS=${digest}，实际=${actual}`);
+    if ((await sha256(full)) !== digest) {
+      error(`${rel} 校验值不匹配`);
     }
   }
 
@@ -325,20 +341,133 @@ async function checkArtifacts(config) {
     if (!listed.has(rel)) error(`产物 ${rel} 未写入 SHA256SUMS`);
   }
 
-  if (onDisk.size === 0 && errors.length === 0) {
-    error(`产物目录 ${path.relative(root, outDir)} 中没有安装包或压缩包`);
-  }
+  if (onDisk.size === 0) error(`产物目录 ${path.relative(root, outDir)} 中没有安装包`);
   console.log(`release-check: 检查 ${onDisk.size} 个产物，${listed.size} 条校验和`);
-  for (const { platform, name } of required) {
-    console.log(`  ${platform} → ${name}`);
+  for (const { platform, name } of required) console.log(`  ${platform} → ${name}`);
+}
+
+// 支持包只做结构检查：必须有版本、manifest 与日志目录；令牌、transcript、
+// native session 与原始 session 文件一律不允许出现。
+async function checkSupportBundle() {
+  if (!supportFile) return;
+  if (!existsSync(supportFile)) {
+    error(`支持包不存在：${path.relative(root, supportFile)}`);
+    return;
   }
+
+  const listing = spawnSync("tar", ["-tzf", supportFile], { encoding: "utf8" });
+  if (listing.status !== 0) {
+    error(`无法读取支持包 ${path.relative(root, supportFile)}：${listing.stderr.trim()}`);
+    return;
+  }
+  const entries = listing.stdout
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\.\//, "").trim())
+    .filter(Boolean);
+
+  if (!entries.includes("version.txt")) error("支持包缺少 version.txt");
+  if (!entries.includes("manifest.json")) error("支持包缺少 manifest.json");
+
+  const forbidden = [
+    [/(^|\/)\.?[^/]*token[^/]*$/i, "token 文件"],
+    [/(^|\/)native\//i, "native session 文件"],
+    [/transcript/i, "transcript"],
+    [/\.jsonl$/i, "transcript/事件流"],
+    [/(^|\/)sessions\//i, "原始 session 文件"],
+  ];
+  for (const entry of entries) {
+    for (const [pattern, label] of forbidden) {
+      if (pattern.test(entry)) error(`支持包包含 ${label}：${entry}`);
+    }
+  }
+
+  const manifest = spawnSync("tar", ["-xOzf", supportFile, "manifest.json"], { encoding: "utf8" });
+  if (manifest.status === 0 && manifest.stdout.trim()) {
+    let parsed;
+    try {
+      parsed = JSON.parse(manifest.stdout);
+    } catch (err) {
+      error(`支持包 manifest.json 不是合法 JSON：${err.message}`);
+      return;
+    }
+    for (const key of ["userData", "logs", "coreState", "coreRun", "controlRun"]) {
+      if (typeof parsed.paths?.[key] !== "string") error(`支持包 manifest.paths.${key} 缺失`);
+    }
+    const excluded = Array.isArray(parsed.excluded) ? parsed.excluded.join(" ") : "";
+    for (const item of ["tokens", "transcripts", "native"]) {
+      if (!excluded.toLowerCase().includes(item)) {
+        error(`支持包 manifest.excluded 未声明排除 ${item}`);
+      }
+    }
+  }
+  console.log(`release-check: 支持包 ${path.basename(supportFile)} 结构通过（${entries.length} 项）`);
+}
+
+// 公开下载只能来自 suj1e/odela-releases；源码仓库的 Releases 不公开。
+const SOURCE_REPO = ["github.com", "suj1e", "odela"].join("/");
+const ESCAPED_SOURCE_REPO = SOURCE_REPO.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const FORBIDDEN_RELEASE_URLS = [
+  new RegExp(`${ESCAPED_SOURCE_REPO}(?!-releases)/releases`, "i"),
+  new RegExp(`api\\.github\\.com/repos/${ESCAPED_SOURCE_REPO.slice("github.com/".length)}(?!-releases)/releases`, "i"),
+];
+const TEXT_EXTENSIONS = new Set([
+  ".md", ".json", ".jsonc", ".yaml", ".yml", ".mjs", ".cjs", ".js", ".ts",
+  ".go", ".html", ".astro", ".toml", ".txt", ".sh", ".ps1", ".xml",
+]);
+const SKIP_DIRS = new Set([
+  ".git", "build", "dist", "dist-electron", "out", "node_modules", ".dev",
+  "vendor", "coverage", "playwright-report",
+]);
+
+async function scanForbiddenReleaseURLs() {
+  const stack = [root];
+  let scanned = 0;
+  while (stack.length > 0) {
+    const dir = stack.pop();
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!SKIP_DIRS.has(entry.name)) stack.push(full);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      const ext = path.extname(entry.name).toLowerCase();
+      if (ext && !TEXT_EXTENSIONS.has(ext)) continue;
+      let content;
+      try {
+        const info = await stat(full);
+        if (info.size > 2 * 1024 * 1024) continue;
+        content = await readFile(full, "utf8");
+      } catch {
+        continue;
+      }
+      if (content.includes("\u0000")) continue;
+      scanned += 1;
+      const lines = content.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i += 1) {
+        if (FORBIDDEN_RELEASE_URLS.some((pattern) => pattern.test(lines[i]))) {
+          error(`${path.relative(root, full)}:${i + 1} 使用源码仓库 Releases 作为下载地址：${lines[i].trim()}（应使用 suj1e/odela-releases）`);
+        }
+      }
+    }
+  }
+  return scanned;
 }
 
 async function main() {
+  let config = null;
   try {
-    const config = await checkConfig();
+    config = await checkPackageJson();
+    await checkBuilderConfig();
     const scanned = await scanForbiddenReleaseURLs();
-    if (config) await checkArtifacts(config);
+    if (config) await checkArtifacts(config.version);
+    await checkSupportBundle();
     console.log(`release-check: 扫描 ${scanned} 个文本文件，检查公开下载地址`);
   } catch (err) {
     error(`检查中断：${err.message}`);
@@ -350,7 +479,7 @@ async function main() {
     console.error(`release-check: 未通过（${errors.length} 个错误）`);
     process.exit(1);
   }
-  console.log(`release-check: 通过（版本 ${RELEASE_VERSION}，平台 ${platforms.join(",")}）`);
+  console.log(`release-check: 通过（版本 ${config?.version ?? "未知"}，平台 ${platforms.join(",")}）`);
 }
 
 await main();

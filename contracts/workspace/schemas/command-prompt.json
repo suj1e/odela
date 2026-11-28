@@ -32,6 +32,10 @@
         "$ref": "prompt-image.json"
       }
     },
+    "replace": {
+      "type": "boolean",
+      "description": "Abort the streaming turn and start this prompt as its replacement."
+    },
     "streamingBehavior": {
       "type": "string",
       "enum": ["steer", "followUp"],

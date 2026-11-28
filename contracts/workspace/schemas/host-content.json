@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/host-content.json",
+  "title": "HostContent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "text"],
+  "properties": {
+    "type": { "type": "string", "enum": ["text"] },
+    "text": { "type": "string" }
+  }
+}

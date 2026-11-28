@@ -2,20 +2,25 @@
 
 ## 约束
 
-- 桌面端是纯原生 MyGo 应用：Go 1.27+，不使用 cgo；主界面不用网页窗口、HTML/CSS/JS 前端或 Bun。
-- 唯一 WebView 是 browser pane：`ui.WebView`，默认 untrusted，不绑定应用服务。
-- 手机端走 MyGo mobile：Go 加 Swift / Kotlin 插件。
-- `relay`、`core` 是 Go 服务。
-- 跨端协议只存在于 `contracts/`。
-- `contracts/` 只有 OpenAPI + JSON Schema + examples；`apps/core`、`apps/desktop` 各自 `go.mod`；生成代码放各 app 的 `internal/protocol/`，不共享 Go 包。
+- 桌面端是 Electron 应用：Electron 45 + electron-vite 6 + React 19.3 + TypeScript；Tailwind CSS 4；shadcn/ui（new-york，Radix）；Motion 14；pnpm 11。
+- 本机构建工具链用 Node 22.12+；Electron 45 自带 Node 24，只作运行时，不要求用 Node 24 跑工具。
+- browser pane 是唯一远程内容面：Electron `WebContentsView`，独立会话分区，按 untrusted 处理，不加载 preload、不暴露 Node。
+- 终端 pane 是 utility process + `node-pty`；不把 PTY 放进主进程或 renderer。
+- `core` 与 `cli` 是 Go；core 是 headless daemon，cli 只连 desktop 的本地控制 socket。
+- 跨端协议只存在于 `contracts/`；TS 类型生成到 `apps/desktop/src/shared/protocol`，Go 类型生成到 `apps/core/internal/protocol`、`apps/cli/internal/protocol`。
+- 不保留旧桌面运行时，也不做双运行时或迁移 shim。
 
 ## 组成
 
 | 层 | 位置 | 说明 |
 | --- | --- | --- |
-| desktop | `apps/desktop` | MyGo 原生 UI；shell + 内置 panes；browser pane 用 `ui.WebView` |
-| control | desktop 本地 socket | `odela` CLI 的语义命令，见 ADR-0005 |
-| mobile | `apps/mobile` | MyGo mobile；配对与远程访问 |
+| desktop main | `apps/desktop/src/main` | 窗口、core 客户端、控制 socket、browser 宿主、文件、更新 |
+| desktop preload | `apps/desktop/src/preload` | 只通过 `contextBridge` 暴露窄 IPC 面 |
+| desktop renderer | `apps/desktop/src/renderer` | React UI；不碰 Node 与 Electron API |
+| desktop utility | `apps/desktop/src/utility` | 终端等隔离 Node 进程 |
+| control | Electron main 本地 socket | `odela` CLI 的语义命令，见 ADR-0005 |
+| cli | `apps/cli` | Go；`--skills` 与 pane / browser / files 命令 |
+| mobile | `apps/mobile` | M2；配对与远程访问 |
 | relay | `apps/relay` | 手机端跨网络中继；只转发 workspace 流量 |
 | core | `apps/core` | 网关、会话宿主、harness 适配；headless daemon，见 ADR-0006 |
 | harness | core 子进程 | OMP / Pi，由 adapter 接入 |
@@ -24,24 +29,28 @@
 ## 数据流
 
 ```txt
-odela CLI ── local socket ──> desktop
-desktop ── local IPC + token ──────┐
-                                   ├─> core ── stdio RPC ──> harness 进程
-mobile  ── relay 隧道 ─────────────┘
+odela CLI ── local control socket ──> Electron main
+renderer  ── IPC / contextBridge ────> Electron main
+Electron main ── local IPC + token ─────┐
+                                        ├─> core ── stdio RPC ──> harness 进程
+mobile  ── relay 隧道 ──────────────────┘
 ```
 
 - core 是唯一持有 session 和 harness 进程的进程；桌面窗口关闭不影响运行。
-- desktop 走本机 IPC + 0600 token，不经过 relay；relay 只服务 mobile。socket 与 token 见 ADR-0006。
+- Electron main 走本机 IPC + 0600 token，不经过 relay；relay 只服务 mobile。socket 与 token 见 ADR-0006。
+- renderer 不直接连 core；所有 workspace 事件经 main 转发，令牌留在 main。
+- browser pane 的页面内容不与应用共享会话或权限；DOM 无法覆盖原生视图，全局弹层必须先隐藏或挂起它。
 - relay 只做隧道与连接管理，不解析 OMP / Pi 帧，也不持有 session 状态。
 - harness 协议差异由 core 的 adapter 消化；上层只认 workspace 模型，见 `docs/subsystems/core.md`。
 - 跨端消息格式由 `contracts/` 定义，应用代码不得私自定义线上字段。
 
 ## 取舍
 
-- **单仓库**：四端共享契约与版本，避免协议漂移；代价是 CI 要按路径裁剪。
-- **Go 为中心**：桌面与手机共用业务逻辑；UI 层各自原生。
-- **不使用 cgo**：桌面端交叉编译简单，符合 MyGo 的构建方式；手机端是例外。
-- **纯原生 UI**：shell 全部用 Go + `ui`，启动快、内存低、不依赖 webview；browser pane 是唯一例外。
+- **单仓库**：五端共享契约与版本，避免协议漂移；代价是 CI 要按路径裁剪。
+- **TS 桌面 + Go 服务**：UI 用成熟的 React 生态与 shadcn/Radix 组件，session 与 harness 留在 Go；两套语言，靠 `contracts/` 生成的类型对齐。
+- **Electron**：一套代码覆盖 macOS / Windows / Linux，原生窗口与 Chromium 都由运行时提供；代价是包体和内存高于原生 UI。
+- **browser 用原生视图**：`WebContentsView` 才能承载真实浏览器（隔离、导航、下载、截图）；代价是它位于 DOM 之上，不能被子树覆盖。
+- **shadcn/ui + Radix + AI Elements**：组件源码进仓库，行为与可访问性由 Radix/shadcn 负责；AI 界面用 AI Elements patterns，不手搓 primitive，也不引一整套封闭组件库。组件冻结与 hash 规则见 `docs/design/component-policy.md`。
 - **shell + 内置 panes**：shell 管布局/命令/状态；chat、browser、files、terminal 是内置 pane。
 - **CLI 控制面**：agent 通过 `odela --skills` 发现能力，再用语义命令控制 pane；不靠坐标点击，也不给 CLI 开 shell。
 - **多 harness adapter**：OMP / Pi 各一个驱动，向上归一成 workspace 模型；代价是每个 harness 一套协议测试，收益是新增 harness 不动客户端。
@@ -50,10 +59,10 @@ mobile  ── relay 隧道 ─────────────┘
 
 ## 未定
 
-- browser pane 的下载、证书与外部页面权限策略。
+- browser pane 的下载、证书、权限请求与外部页面权限策略。
 - remote machines 的传输方式（直连、隧道或复用 relay）。
-- 移动端与 core 的配对协议、鉴权与端到端加密。
-- host tools 的资源所有权：哪些工具由 core 执行，哪些必须回到 desktop。
-- core 的托盘控制面、开机自启与崩溃自动重启；M1 不做，后续另写 ADR。
+- 移动端与 core 的配对协议、鉴权与端到端加密；mobile 技术栈。
+- host tools 的资源所有权：desktop 执行，core 转发；见 ADR-0009。
+- 更新的签名清单与 feed；托盘控制面、开机自启与崩溃自动重启。
 
 未定项先写 ADR，定了再更新这里。

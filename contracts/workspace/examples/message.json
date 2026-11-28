@@ -24,5 +24,12 @@
     "reasoningTokens": 120,
     "cost": 0.0021
   },
+  "sources": [
+    {
+      "url": "https://example.com/docs",
+      "title": "Example docs",
+      "snippet": "Reference used for the answer."
+    }
+  ],
   "createdAt": "2026-11-20T10:00:05Z"
 }

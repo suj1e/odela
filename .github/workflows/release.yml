@@ -1,0 +1,78 @@
+name: release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: package ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            platform: darwin/arm64
+          - os: windows-2022
+            platform: windows/amd64
+          - os: ubuntu-24.04
+            platform: linux/amd64
+    runs-on: ${{ matrix.os }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: apps/core/go.sum
+
+      - uses: taiki-e/install-action@just
+
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools rpm
+
+      - name: Install desktop dependencies and Electron native modules
+        run: just install
+
+      - name: Check
+        run: just check
+
+      - name: Package
+        run: just package -- --platform ${{ matrix.platform }}
+
+      - name: Validate artifacts
+        run: just release-check -- --platform ${{ matrix.platform }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odela-${{ strategy.job-index }}
+          path: |
+            build/package/*.dmg
+            build/package/*.zip
+            build/package/*.exe
+            build/package/*.AppImage
+            build/package/*.deb
+            build/package/SHA256SUMS
+          if-no-files-found: error

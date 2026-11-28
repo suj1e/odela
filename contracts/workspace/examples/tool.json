@@ -18,6 +18,21 @@
       }
     ]
   },
+  "stack": "Error: example failure\n    at example.ts:1:1",
+  "testResults": [
+    {
+      "name": "opens page",
+      "status": "passed",
+      "durationMs": 12,
+      "suite": "browser"
+    },
+    {
+      "name": "handles failure",
+      "status": "failed",
+      "message": "expected true",
+      "suite": "browser"
+    }
+  ],
   "startedAt": "2026-11-20T10:00:01Z",
   "completedAt": "2026-11-20T10:00:02Z"
 }

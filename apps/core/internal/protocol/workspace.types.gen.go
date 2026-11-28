@@ -218,6 +218,36 @@ func (e CommandGoalType) Valid() bool {
 	}
 }
 
+// Defines values for CommandHostToolResultType.
+const (
+	CommandTypeHostToolResult CommandHostToolResultType = "host.tool.result"
+)
+
+// Valid indicates whether the value is a known member of the CommandHostToolResultType enum.
+func (e CommandHostToolResultType) Valid() bool {
+	switch e {
+	case CommandTypeHostToolResult:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommandHostUriResultType.
+const (
+	CommandTypeHostUriResult CommandHostUriResultType = "host.uri.result"
+)
+
+// Valid indicates whether the value is a known member of the CommandHostUriResultType enum.
+func (e CommandHostUriResultType) Valid() bool {
+	switch e {
+	case CommandTypeHostUriResult:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandModelPickerType.
 const (
 	CommandTypeModelPicker CommandModelPickerType = "model.picker"
@@ -404,6 +434,66 @@ func (e CommandSessionCompactType) Valid() bool {
 	}
 }
 
+// Defines values for CommandSessionControlOp.
+const (
+	SessionControlAbortRetry     CommandSessionControlOp = "abort-retry"
+	SessionControlAutoCompaction CommandSessionControlOp = "auto-compaction"
+	SessionControlAutoRetry      CommandSessionControlOp = "auto-retry"
+	SessionControlCacheWarming   CommandSessionControlOp = "cache-warming"
+	SessionControlCycleModel     CommandSessionControlOp = "cycle-model"
+	SessionControlCycleThinking  CommandSessionControlOp = "cycle-thinking"
+	SessionControlFastMode       CommandSessionControlOp = "fast-mode"
+	SessionControlFollowUpMode   CommandSessionControlOp = "follow-up-mode"
+	SessionControlInterruptMode  CommandSessionControlOp = "interrupt-mode"
+	SessionControlSlowMode       CommandSessionControlOp = "slow-mode"
+	SessionControlSteeringMode   CommandSessionControlOp = "steering-mode"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionControlOp enum.
+func (e CommandSessionControlOp) Valid() bool {
+	switch e {
+	case SessionControlAbortRetry:
+		return true
+	case SessionControlAutoCompaction:
+		return true
+	case SessionControlAutoRetry:
+		return true
+	case SessionControlCacheWarming:
+		return true
+	case SessionControlCycleModel:
+		return true
+	case SessionControlCycleThinking:
+		return true
+	case SessionControlFastMode:
+		return true
+	case SessionControlFollowUpMode:
+		return true
+	case SessionControlInterruptMode:
+		return true
+	case SessionControlSlowMode:
+		return true
+	case SessionControlSteeringMode:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommandSessionControlType.
+const (
+	CommandTypeSessionControl CommandSessionControlType = "session.control"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionControlType enum.
+func (e CommandSessionControlType) Valid() bool {
+	switch e {
+	case CommandTypeSessionControl:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandSessionDeleteType.
 const (
 	CommandTypeSessionDelete CommandSessionDeleteType = "session.delete"
@@ -524,6 +614,57 @@ func (e CommandSessionOpenType) Valid() bool {
 	}
 }
 
+// Defines values for CommandSessionQueryOp.
+const (
+	SessionQueryBranchMessages    CommandSessionQueryOp = "branch-messages"
+	SessionQueryExport            CommandSessionQueryOp = "export"
+	SessionQueryHandoff           CommandSessionQueryOp = "handoff"
+	SessionQueryLastAssistantText CommandSessionQueryOp = "last-assistant-text"
+	SessionQueryMessages          CommandSessionQueryOp = "messages"
+	SessionQueryStats             CommandSessionQueryOp = "stats"
+	SessionQuerySubagents         CommandSessionQueryOp = "subagents"
+	SessionQuerySwitch            CommandSessionQueryOp = "switch"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionQueryOp enum.
+func (e CommandSessionQueryOp) Valid() bool {
+	switch e {
+	case SessionQueryBranchMessages:
+		return true
+	case SessionQueryExport:
+		return true
+	case SessionQueryHandoff:
+		return true
+	case SessionQueryLastAssistantText:
+		return true
+	case SessionQueryMessages:
+		return true
+	case SessionQueryStats:
+		return true
+	case SessionQuerySubagents:
+		return true
+	case SessionQuerySwitch:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommandSessionQueryType.
+const (
+	CommandTypeSessionQuery CommandSessionQueryType = "session.query"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionQueryType enum.
+func (e CommandSessionQueryType) Valid() bool {
+	switch e {
+	case CommandTypeSessionQuery:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandSessionRenameType.
 const (
 	CommandTypeSessionRename CommandSessionRenameType = "session.rename"
@@ -539,6 +680,54 @@ func (e CommandSessionRenameType) Valid() bool {
 	}
 }
 
+// Defines values for CommandSessionShellOp.
+const (
+	SessionShellAbort CommandSessionShellOp = "abort"
+	SessionShellRun   CommandSessionShellOp = "run"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionShellOp enum.
+func (e CommandSessionShellOp) Valid() bool {
+	switch e {
+	case SessionShellAbort:
+		return true
+	case SessionShellRun:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommandSessionShellType.
+const (
+	CommandTypeSessionShell CommandSessionShellType = "session.shell"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionShellType enum.
+func (e CommandSessionShellType) Valid() bool {
+	switch e {
+	case CommandTypeSessionShell:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommandSessionTodosType.
+const (
+	CommandTypeSessionTodos CommandSessionTodosType = "session.todos"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionTodosType enum.
+func (e CommandSessionTodosType) Valid() bool {
+	switch e {
+	case CommandTypeSessionTodos:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandSessionTreeType.
 const (
 	CommandTypeSessionTree CommandSessionTreeType = "session.tree"
@@ -548,6 +737,39 @@ const (
 func (e CommandSessionTreeType) Valid() bool {
 	switch e {
 	case CommandTypeSessionTree:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommandSubagentControlOp.
+const (
+	Cancel CommandSubagentControlOp = "cancel"
+	Steer  CommandSubagentControlOp = "steer"
+)
+
+// Valid indicates whether the value is a known member of the CommandSubagentControlOp enum.
+func (e CommandSubagentControlOp) Valid() bool {
+	switch e {
+	case Cancel:
+		return true
+	case Steer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommandSubagentControlType.
+const (
+	CommandTypeSubagentControl CommandSubagentControlType = "subagent.control"
+)
+
+// Valid indicates whether the value is a known member of the CommandSubagentControlType enum.
+func (e CommandSubagentControlType) Valid() bool {
+	switch e {
+	case CommandTypeSubagentControl:
 		return true
 	default:
 		return false
@@ -821,6 +1043,66 @@ const (
 func (e EventGoalUpdatedType) Valid() bool {
 	switch e {
 	case EventTypeGoalUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventHostToolCancelledType.
+const (
+	EventTypeHostToolCancelled EventHostToolCancelledType = "host.tool.cancelled"
+)
+
+// Valid indicates whether the value is a known member of the EventHostToolCancelledType enum.
+func (e EventHostToolCancelledType) Valid() bool {
+	switch e {
+	case EventTypeHostToolCancelled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventHostToolRequestedType.
+const (
+	EventTypeHostToolRequested EventHostToolRequestedType = "host.tool.requested"
+)
+
+// Valid indicates whether the value is a known member of the EventHostToolRequestedType enum.
+func (e EventHostToolRequestedType) Valid() bool {
+	switch e {
+	case EventTypeHostToolRequested:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventHostUriCancelledType.
+const (
+	EventTypeHostUriCancelled EventHostUriCancelledType = "host.uri.cancelled"
+)
+
+// Valid indicates whether the value is a known member of the EventHostUriCancelledType enum.
+func (e EventHostUriCancelledType) Valid() bool {
+	switch e {
+	case EventTypeHostUriCancelled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventHostUriRequestedType.
+const (
+	EventTypeHostUriRequested EventHostUriRequestedType = "host.uri.requested"
+)
+
+// Valid indicates whether the value is a known member of the EventHostUriRequestedType enum.
+func (e EventHostUriRequestedType) Valid() bool {
+	switch e {
+	case EventTypeHostUriRequested:
 		return true
 	default:
 		return false
@@ -1184,6 +1466,51 @@ func (e GoalStateReason) Valid() bool {
 	}
 }
 
+// Defines values for HarnessCapabilitiesRuntimeControls.
+const (
+	AbortRetry     HarnessCapabilitiesRuntimeControls = "abort-retry"
+	AutoCompaction HarnessCapabilitiesRuntimeControls = "auto-compaction"
+	AutoRetry      HarnessCapabilitiesRuntimeControls = "auto-retry"
+	CacheWarming   HarnessCapabilitiesRuntimeControls = "cache-warming"
+	CycleModel     HarnessCapabilitiesRuntimeControls = "cycle-model"
+	CycleThinking  HarnessCapabilitiesRuntimeControls = "cycle-thinking"
+	FastMode       HarnessCapabilitiesRuntimeControls = "fast-mode"
+	FollowUpMode   HarnessCapabilitiesRuntimeControls = "follow-up-mode"
+	InterruptMode  HarnessCapabilitiesRuntimeControls = "interrupt-mode"
+	SlowMode       HarnessCapabilitiesRuntimeControls = "slow-mode"
+	SteeringMode   HarnessCapabilitiesRuntimeControls = "steering-mode"
+)
+
+// Valid indicates whether the value is a known member of the HarnessCapabilitiesRuntimeControls enum.
+func (e HarnessCapabilitiesRuntimeControls) Valid() bool {
+	switch e {
+	case AbortRetry:
+		return true
+	case AutoCompaction:
+		return true
+	case AutoRetry:
+		return true
+	case CacheWarming:
+		return true
+	case CycleModel:
+		return true
+	case CycleThinking:
+		return true
+	case FastMode:
+		return true
+	case FollowUpMode:
+		return true
+	case InterruptMode:
+		return true
+	case SlowMode:
+		return true
+	case SteeringMode:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HarnessId.
 const (
 	HarnessIdOmp HarnessId = "omp"
@@ -1196,6 +1523,39 @@ func (e HarnessId) Valid() bool {
 	case HarnessIdOmp:
 		return true
 	case HarnessIdPi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HostContentType.
+const (
+	Text HostContentType = "text"
+)
+
+// Valid indicates whether the value is a known member of the HostContentType enum.
+func (e HostContentType) Valid() bool {
+	switch e {
+	case Text:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HostUriRequestOperation.
+const (
+	Read  HostUriRequestOperation = "read"
+	Write HostUriRequestOperation = "write"
+)
+
+// Valid indicates whether the value is a known member of the HostUriRequestOperation enum.
+func (e HostUriRequestOperation) Valid() bool {
+	switch e {
+	case Read:
+		return true
+	case Write:
 		return true
 	default:
 		return false
@@ -1352,6 +1712,30 @@ func (e SubagentStatus) Valid() bool {
 	}
 }
 
+// Defines values for TodoTaskStatus.
+const (
+	Abandoned  TodoTaskStatus = "abandoned"
+	Completed  TodoTaskStatus = "completed"
+	InProgress TodoTaskStatus = "in_progress"
+	Pending    TodoTaskStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the TodoTaskStatus enum.
+func (e TodoTaskStatus) Valid() bool {
+	switch e {
+	case Abandoned:
+		return true
+	case Completed:
+		return true
+	case InProgress:
+		return true
+	case Pending:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ToolStatus.
 const (
 	ToolStatusCancelled ToolStatus = "cancelled"
@@ -1370,6 +1754,27 @@ func (e ToolStatus) Valid() bool {
 	case ToolStatusFailed:
 		return true
 	case ToolStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ToolTestResultsStatus.
+const (
+	Failed  ToolTestResultsStatus = "failed"
+	Passed  ToolTestResultsStatus = "passed"
+	Skipped ToolTestResultsStatus = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the ToolTestResultsStatus enum.
+func (e ToolTestResultsStatus) Valid() bool {
+	switch e {
+	case Failed:
+		return true
+	case Passed:
+		return true
+	case Skipped:
 		return true
 	default:
 		return false
@@ -1648,6 +2053,40 @@ type CommandGoalOp string
 // CommandGoalType defines model for CommandGoal.Type.
 type CommandGoalType string
 
+// CommandHostToolResult defines model for command-host-tool-result.
+type CommandHostToolResult struct {
+	Content []HostContent `json:"content"`
+	Id      string        `json:"id"`
+	IsError *bool         `json:"isError,omitempty"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion           `json:"protocolVersion"`
+	RequestId       string                    `json:"requestId"`
+	SessionId       string                    `json:"sessionId"`
+	Type            CommandHostToolResultType `json:"type"`
+}
+
+// CommandHostToolResultType defines model for CommandHostToolResult.Type.
+type CommandHostToolResultType string
+
+// CommandHostUriResult defines model for command-host-uri-result.
+type CommandHostUriResult struct {
+	Content     *string `json:"content,omitempty"`
+	ContentType *string `json:"contentType,omitempty"`
+	Error       *string `json:"error,omitempty"`
+	Id          string  `json:"id"`
+	IsError     *bool   `json:"isError,omitempty"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion          `json:"protocolVersion"`
+	RequestId       string                   `json:"requestId"`
+	SessionId       string                   `json:"sessionId"`
+	Type            CommandHostUriResultType `json:"type"`
+}
+
+// CommandHostUriResultType defines model for CommandHostUriResult.Type.
+type CommandHostUriResultType string
+
 // CommandModelPicker List the models the live harness offers, ranked as its own picker ranks them.
 type CommandModelPicker struct {
 	Id    string `json:"id"`
@@ -1699,7 +2138,10 @@ type CommandPrompt struct {
 
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 	ProtocolVersion ProtocolVersion `json:"protocolVersion"`
-	SessionId       string          `json:"sessionId"`
+
+	// Replace Abort the streaming turn and start this prompt as its replacement.
+	Replace   *bool  `json:"replace,omitempty"`
+	SessionId string `json:"sessionId"`
 
 	// StreamingBehavior Queue this prompt against a streaming turn instead of starting a new turn.
 	StreamingBehavior *CommandPromptStreamingBehavior `json:"streamingBehavior,omitempty"`
@@ -1799,6 +2241,25 @@ type CommandSessionCompact struct {
 
 // CommandSessionCompactType defines model for CommandSessionCompact.Type.
 type CommandSessionCompactType string
+
+// CommandSessionControl Change runtime controls such as queue modes, automatic retry/compaction, fast mode, cache warming, or cycle model/thinking.
+type CommandSessionControl struct {
+	Enabled *bool                   `json:"enabled,omitempty"`
+	Id      string                  `json:"id"`
+	Mode    *string                 `json:"mode,omitempty"`
+	Op      CommandSessionControlOp `json:"op"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion           `json:"protocolVersion"`
+	SessionId       string                    `json:"sessionId"`
+	Type            CommandSessionControlType `json:"type"`
+}
+
+// CommandSessionControlOp defines model for CommandSessionControl.Op.
+type CommandSessionControlOp string
+
+// CommandSessionControlType defines model for CommandSessionControl.Type.
+type CommandSessionControlType string
 
 // CommandSessionDelete Delete a session record, cached transcript and native harness session.
 type CommandSessionDelete struct {
@@ -1922,6 +2383,28 @@ type CommandSessionOpen struct {
 // CommandSessionOpenType defines model for CommandSessionOpen.Type.
 type CommandSessionOpenType string
 
+// CommandSessionQuery Read advanced session data or export/switch a session.
+type CommandSessionQuery struct {
+	Cursor             *string               `json:"cursor,omitempty"`
+	CustomInstructions *string               `json:"customInstructions,omitempty"`
+	Id                 string                `json:"id"`
+	Limit              *int                  `json:"limit,omitempty"`
+	Op                 CommandSessionQueryOp `json:"op"`
+	OutputPath         *string               `json:"outputPath,omitempty"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion         `json:"protocolVersion"`
+	SessionId       string                  `json:"sessionId"`
+	SessionPath     *string                 `json:"sessionPath,omitempty"`
+	Type            CommandSessionQueryType `json:"type"`
+}
+
+// CommandSessionQueryOp defines model for CommandSessionQuery.Op.
+type CommandSessionQueryOp string
+
+// CommandSessionQueryType defines model for CommandSessionQuery.Type.
+type CommandSessionQueryType string
+
 // CommandSessionRename Set the display title of a session.
 type CommandSessionRename struct {
 	Id string `json:"id"`
@@ -1936,6 +2419,38 @@ type CommandSessionRename struct {
 // CommandSessionRenameType defines model for CommandSessionRename.Type.
 type CommandSessionRenameType string
 
+// CommandSessionShell Run one command in the harness-owned shell, or abort the current run.
+type CommandSessionShell struct {
+	Command *string               `json:"command,omitempty"`
+	Id      string                `json:"id"`
+	Op      CommandSessionShellOp `json:"op"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion         `json:"protocolVersion"`
+	SessionId       string                  `json:"sessionId"`
+	Type            CommandSessionShellType `json:"type"`
+}
+
+// CommandSessionShellOp defines model for CommandSessionShell.Op.
+type CommandSessionShellOp string
+
+// CommandSessionShellType defines model for CommandSessionShell.Type.
+type CommandSessionShellType string
+
+// CommandSessionTodos Replace the harness todo plan with the user's current plan.
+type CommandSessionTodos struct {
+	Id     string      `json:"id"`
+	Phases []TodoPhase `json:"phases"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion         `json:"protocolVersion"`
+	SessionId       string                  `json:"sessionId"`
+	Type            CommandSessionTodosType `json:"type"`
+}
+
+// CommandSessionTodosType defines model for CommandSessionTodos.Type.
+type CommandSessionTodosType string
+
 // CommandSessionTree Read the full session entry tree.
 type CommandSessionTree struct {
 	Id string `json:"id"`
@@ -1948,6 +2463,25 @@ type CommandSessionTree struct {
 
 // CommandSessionTreeType defines model for CommandSessionTree.Type.
 type CommandSessionTreeType string
+
+// CommandSubagentControl Cancel or steer a running harness subagent.
+type CommandSubagentControl struct {
+	Id      string                   `json:"id"`
+	Message *string                  `json:"message,omitempty"`
+	Op      CommandSubagentControlOp `json:"op"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion            `json:"protocolVersion"`
+	SessionId       string                     `json:"sessionId"`
+	SubagentId      string                     `json:"subagentId"`
+	Type            CommandSubagentControlType `json:"type"`
+}
+
+// CommandSubagentControlOp defines model for CommandSubagentControl.Op.
+type CommandSubagentControlOp string
+
+// CommandSubagentControlType defines model for CommandSubagentControl.Type.
+type CommandSubagentControlType string
 
 // CommandSubagentMessages Read a subagent transcript by its harness id and optional native session file.
 type CommandSubagentMessages struct {
@@ -2139,6 +2673,58 @@ type EventGoalUpdated struct {
 
 // EventGoalUpdatedType defines model for EventGoalUpdated.Type.
 type EventGoalUpdatedType string
+
+// EventHostToolCancelled defines model for event-host-tool-cancelled.
+type EventHostToolCancelled struct {
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion            `json:"protocolVersion"`
+	RequestId       string                     `json:"requestId"`
+	Seq             int                        `json:"seq"`
+	SessionId       string                     `json:"sessionId"`
+	Type            EventHostToolCancelledType `json:"type"`
+}
+
+// EventHostToolCancelledType defines model for EventHostToolCancelled.Type.
+type EventHostToolCancelledType string
+
+// EventHostToolRequested defines model for event-host-tool-requested.
+type EventHostToolRequested struct {
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion            `json:"protocolVersion"`
+	Request         HostToolCall               `json:"request"`
+	Seq             int                        `json:"seq"`
+	SessionId       string                     `json:"sessionId"`
+	Type            EventHostToolRequestedType `json:"type"`
+}
+
+// EventHostToolRequestedType defines model for EventHostToolRequested.Type.
+type EventHostToolRequestedType string
+
+// EventHostUriCancelled defines model for event-host-uri-cancelled.
+type EventHostUriCancelled struct {
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion           `json:"protocolVersion"`
+	RequestId       string                    `json:"requestId"`
+	Seq             int                       `json:"seq"`
+	SessionId       string                    `json:"sessionId"`
+	Type            EventHostUriCancelledType `json:"type"`
+}
+
+// EventHostUriCancelledType defines model for EventHostUriCancelled.Type.
+type EventHostUriCancelledType string
+
+// EventHostUriRequested defines model for event-host-uri-requested.
+type EventHostUriRequested struct {
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion           `json:"protocolVersion"`
+	Request         HostUriRequest            `json:"request"`
+	Seq             int                       `json:"seq"`
+	SessionId       string                    `json:"sessionId"`
+	Type            EventHostUriRequestedType `json:"type"`
+}
+
+// EventHostUriRequestedType defines model for EventHostUriRequested.Type.
+type EventHostUriRequestedType string
 
 // EventMessageCompleted Authoritative message, replacing any accumulated deltas.
 type EventMessageCompleted struct {
@@ -2421,6 +3007,9 @@ type HarnessCapabilities struct {
 	// Dictation Harness exposes draft-only speech-to-text.
 	Dictation bool `json:"dictation"`
 
+	// FollowUp Harness accepts follow-up prompts for after the running turn.
+	FollowUp *bool `json:"followUp,omitempty"`
+
 	// Fork Harness can fork a session.
 	Fork bool `json:"fork"`
 
@@ -2439,11 +3028,32 @@ type HarnessCapabilities struct {
 	// Queue Harness supports steering, follow-up and queue editing.
 	Queue bool `json:"queue"`
 
+	// QueueClear Harness can clear the whole prompt queue.
+	QueueClear *bool `json:"queueClear,omitempty"`
+
+	// QueuePromote Harness can promote one follow-up message into the steering queue.
+	QueuePromote *bool `json:"queuePromote,omitempty"`
+
+	// QueueRemove Harness can remove one queued steering or follow-up message.
+	QueueRemove *bool `json:"queueRemove,omitempty"`
+
 	// Resume Harness can resume a native session file.
 	Resume bool `json:"resume"`
 
+	// RuntimeControl Harness accepts session.control runtime mode changes.
+	RuntimeControl *bool `json:"runtimeControl,omitempty"`
+
+	// RuntimeControls Specific session.control operations the harness accepts. Clients hide controls not listed.
+	RuntimeControls *[]HarnessCapabilitiesRuntimeControls `json:"runtimeControls,omitempty"`
+
 	// SessionTree Harness exposes entries, branch, fork and tree navigation.
 	SessionTree bool `json:"sessionTree"`
+
+	// Shell Harness exposes a shell command that runs in its own context.
+	Shell *bool `json:"shell,omitempty"`
+
+	// Steer Harness accepts steering prompts while a turn is running.
+	Steer *bool `json:"steer,omitempty"`
 
 	// Subagents Harness exposes child-agent state and transcripts.
 	Subagents bool `json:"subagents"`
@@ -2452,8 +3062,40 @@ type HarnessCapabilities struct {
 	WordPrediction bool `json:"wordPrediction"`
 }
 
+// HarnessCapabilitiesRuntimeControls defines model for HarnessCapabilities.RuntimeControls.
+type HarnessCapabilitiesRuntimeControls string
+
 // HarnessId Harness adapter identifier. New adapters are additive.
 type HarnessId string
+
+// HostContent defines model for host-content.
+type HostContent struct {
+	Text string          `json:"text"`
+	Type HostContentType `json:"type"`
+}
+
+// HostContentType defines model for HostContent.Type.
+type HostContentType string
+
+// HostToolCall defines model for host-tool-call.
+type HostToolCall struct {
+	Arguments map[string]interface{} `json:"arguments"`
+	Cwd       string                 `json:"cwd"`
+	RequestId string                 `json:"requestId"`
+	ToolName  string                 `json:"toolName"`
+}
+
+// HostUriRequest defines model for host-uri-request.
+type HostUriRequest struct {
+	Content   *string                 `json:"content,omitempty"`
+	Cwd       string                  `json:"cwd"`
+	Operation HostUriRequestOperation `json:"operation"`
+	RequestId string                  `json:"requestId"`
+	Url       string                  `json:"url"`
+}
+
+// HostUriRequestOperation defines model for HostUriRequest.Operation.
+type HostUriRequestOperation string
 
 // Message Authoritative transcript message. Streaming deltas are not messages. `id` is stable across resume; the adapter synthesizes an id when the harness does not provide one.
 type Message struct {
@@ -2464,6 +3106,13 @@ type Message struct {
 	Parts     []MessagePart `json:"parts"`
 	Role      MessageRole   `json:"role"`
 	SessionId string        `json:"sessionId"`
+
+	// Sources Sources the message cites.
+	Sources *[]struct {
+		Snippet *string `json:"snippet,omitempty"`
+		Title   *string `json:"title,omitempty"`
+		Url     string  `json:"url"`
+	} `json:"sources,omitempty"`
 
 	// TurnId Turn that produced the message, when it belongs to one.
 	TurnId *string `json:"turnId,omitempty"`
@@ -2485,9 +3134,15 @@ type MessagePart struct {
 	// Text Text or thinking content for text and thinking parts.
 	Text *string `json:"text,omitempty"`
 
+	// ToolArgs Serialized tool arguments for a tool part, when available.
+	ToolArgs *string `json:"toolArgs,omitempty"`
+
 	// ToolCallId Tool call reference for tool parts.
-	ToolCallId *string         `json:"toolCallId,omitempty"`
-	Type       MessagePartType `json:"type"`
+	ToolCallId *string `json:"toolCallId,omitempty"`
+
+	// ToolName Tool name for a tool part, when the harness supplies it.
+	ToolName *string         `json:"toolName,omitempty"`
+	Type     MessagePartType `json:"type"`
 }
 
 // MessagePartType defines model for MessagePart.Type.
@@ -2588,17 +3243,55 @@ type SessionSnapshot struct {
 
 // SessionState Live harness state that is not part of the transcript, such as model, context usage and queues.
 type SessionState struct {
-	ContextUsage *struct {
+	// AutoCompactionEnabled Automatic compaction is enabled.
+	AutoCompactionEnabled *bool `json:"autoCompactionEnabled,omitempty"`
+
+	// AutoRetryEnabled Automatic retry is enabled.
+	AutoRetryEnabled *bool `json:"autoRetryEnabled,omitempty"`
+	ContextUsage     *struct {
 		ContextWindow int     `json:"contextWindow"`
 		Percent       float32 `json:"percent"`
 		Tokens        int     `json:"tokens"`
 	} `json:"contextUsage,omitempty"`
-	Model *string `json:"model,omitempty"`
+
+	// FastModeActive Fast mode is active for the current model.
+	FastModeActive *bool `json:"fastModeActive,omitempty"`
+
+	// FastModeEnabled Fast mode selector is enabled.
+	FastModeEnabled *bool `json:"fastModeEnabled,omitempty"`
+
+	// FollowUpMode Follow-up delivery mode.
+	FollowUpMode *string `json:"followUpMode,omitempty"`
+
+	// InterruptMode Interrupt behavior for steering.
+	InterruptMode *string `json:"interruptMode,omitempty"`
+
+	// IsCompacting Harness is compacting context.
+	IsCompacting *bool   `json:"isCompacting,omitempty"`
+	Model        *string `json:"model,omitempty"`
 
 	// QueuedMessages Messages queued behind the active turn.
 	QueuedMessages *map[string]interface{} `json:"queuedMessages,omitempty"`
-	ThinkingLevel  *string                 `json:"thinkingLevel,omitempty"`
-	TodoPhases     *[]string               `json:"todoPhases,omitempty"`
+
+	// SlowModeEnabled Slow mode is enabled for the active model.
+	SlowModeEnabled *bool `json:"slowModeEnabled,omitempty"`
+
+	// SlowModeScope Where the slow-mode setting lives, when supported.
+	SlowModeScope *string `json:"slowModeScope,omitempty"`
+
+	// SlowModeSupported Slow mode applies to the active model.
+	SlowModeSupported *bool `json:"slowModeSupported,omitempty"`
+
+	// SteeringMode Steering delivery mode.
+	SteeringMode *string `json:"steeringMode,omitempty"`
+
+	// Suggestions Suggested next prompts supplied by the harness or host.
+	Suggestions *[]struct {
+		Label *string `json:"label,omitempty"`
+		Text  string  `json:"text"`
+	} `json:"suggestions,omitempty"`
+	ThinkingLevel *string   `json:"thinkingLevel,omitempty"`
+	TodoPhases    *[]string `json:"todoPhases,omitempty"`
 }
 
 // SessionTree The session's entry tree and active leaf.
@@ -2623,28 +3316,47 @@ type SlashCommand struct {
 
 // Subagent Live normalized child-agent state.
 type Subagent struct {
-	Agent             string         `json:"agent"`
-	AgentSource       *string        `json:"agentSource,omitempty"`
-	Assignment        *string        `json:"assignment,omitempty"`
-	ContextTokens     *int           `json:"contextTokens,omitempty"`
-	ContextWindow     *int           `json:"contextWindow,omitempty"`
-	CurrentTool       *string        `json:"currentTool,omitempty"`
-	CurrentToolArgs   *string        `json:"currentToolArgs,omitempty"`
-	CurrentToolIntent *string        `json:"currentToolIntent,omitempty"`
-	Description       *string        `json:"description,omitempty"`
-	Detached          *bool          `json:"detached,omitempty"`
-	Id                string         `json:"id"`
-	Index             *int           `json:"index,omitempty"`
-	ParentToolCallId  *string        `json:"parentToolCallId,omitempty"`
-	SessionFile       *string        `json:"sessionFile,omitempty"`
-	Status            SubagentStatus `json:"status"`
-	Task              *string        `json:"task,omitempty"`
-	Tokens            *int           `json:"tokens,omitempty"`
-	UpdatedAt         time.Time      `json:"updatedAt"`
+	Agent             string  `json:"agent"`
+	AgentSource       *string `json:"agentSource,omitempty"`
+	Assignment        *string `json:"assignment,omitempty"`
+	ContextTokens     *int    `json:"contextTokens,omitempty"`
+	ContextWindow     *int    `json:"contextWindow,omitempty"`
+	CurrentTool       *string `json:"currentTool,omitempty"`
+	CurrentToolArgs   *string `json:"currentToolArgs,omitempty"`
+	CurrentToolIntent *string `json:"currentToolIntent,omitempty"`
+	Description       *string `json:"description,omitempty"`
+	Detached          *bool   `json:"detached,omitempty"`
+	Id                string  `json:"id"`
+	Index             *int    `json:"index,omitempty"`
+	ParentToolCallId  *string `json:"parentToolCallId,omitempty"`
+
+	// ParentToolId Workspace tool id of the tool call that launched this subagent.
+	ParentToolId *string        `json:"parentToolId,omitempty"`
+	SessionFile  *string        `json:"sessionFile,omitempty"`
+	Status       SubagentStatus `json:"status"`
+	Task         *string        `json:"task,omitempty"`
+	Tokens       *int           `json:"tokens,omitempty"`
+	UpdatedAt    time.Time      `json:"updatedAt"`
 }
 
 // SubagentStatus defines model for Subagent.Status.
 type SubagentStatus string
+
+// TodoPhase defines model for todo-phase.
+type TodoPhase struct {
+	Name  string     `json:"name"`
+	Tasks []TodoTask `json:"tasks"`
+}
+
+// TodoTask defines model for todo-task.
+type TodoTask struct {
+	Blocker *string        `json:"blocker,omitempty"`
+	Content string         `json:"content"`
+	Status  TodoTaskStatus `json:"status"`
+}
+
+// TodoTaskStatus defines model for TodoTask.Status.
+type TodoTaskStatus string
 
 // Tool Normalized tool call shown as a card in the client.
 type Tool struct {
@@ -2667,13 +3379,30 @@ type Tool struct {
 	// Result Final tool result as reported by the harness.
 	Result    *map[string]interface{} `json:"result,omitempty"`
 	SessionId string                  `json:"sessionId"`
-	StartedAt time.Time               `json:"startedAt"`
-	Status    ToolStatus              `json:"status"`
-	TurnId    *string                 `json:"turnId,omitempty"`
+
+	// Stack Stack trace or diagnostic trace reported with a failed tool.
+	Stack     *string    `json:"stack,omitempty"`
+	StartedAt time.Time  `json:"startedAt"`
+	Status    ToolStatus `json:"status"`
+
+	// TestResults Structured test results reported by a test tool.
+	TestResults *[]struct {
+		DurationMs *float32              `json:"durationMs,omitempty"`
+		Message    *string               `json:"message,omitempty"`
+		Name       string                `json:"name"`
+		Status     ToolTestResultsStatus `json:"status"`
+
+		// Suite Optional test suite/file name.
+		Suite *string `json:"suite,omitempty"`
+	} `json:"testResults,omitempty"`
+	TurnId *string `json:"turnId,omitempty"`
 }
 
 // ToolStatus defines model for Tool.Status.
 type ToolStatus string
+
+// ToolTestResultsStatus defines model for Tool.TestResults.Status.
+type ToolTestResultsStatus string
 
 // UiAnswer Method-specific answer to a workspace UI request.
 type UiAnswer struct {
@@ -2692,7 +3421,7 @@ type UiAnswer1 struct {
 
 // UiAnswer2 defines model for UiAnswer.2.
 type UiAnswer2 struct {
-	Answers map[string]string `json:"answers"`
+	Answers []UiAnswerItem `json:"answers"`
 }
 
 // UiAnswer3 defines model for UiAnswer.3.
@@ -2705,6 +3434,13 @@ type UiAnswer3 struct {
 type UiAnswer4 struct {
 	// Data Submitted HTML form values by control name.
 	Data map[string]interface{} `json:"data"`
+}
+
+// UiAnswerItem Answer to one OMP ask question.
+type UiAnswerItem struct {
+	CustomInput     *string  `json:"customInput,omitempty"`
+	Id              string   `json:"id"`
+	SelectedOptions []string `json:"selectedOptions"`
 }
 
 // UiFormField One control of a normalized HTML form routed to a workspace client.
@@ -2748,7 +3484,20 @@ type UiFormOption struct {
 type UiOption struct {
 	Description *string `json:"description,omitempty"`
 	Label       string  `json:"label"`
-	Value       string  `json:"value"`
+
+	// Preview Optional long-form preview shown before selection.
+	Preview *string `json:"preview,omitempty"`
+	Value   string  `json:"value"`
+}
+
+// UiQuestion One question in an OMP ask dialog.
+type UiQuestion struct {
+	Header      *string    `json:"header,omitempty"`
+	Id          string     `json:"id"`
+	Multiple    *bool      `json:"multiple,omitempty"`
+	Options     []UiOption `json:"options"`
+	Question    string     `json:"question"`
+	Recommended *int       `json:"recommended,omitempty"`
 }
 
 // UiRequest Question routed from the harness to a client with approval rights.
@@ -2768,6 +3517,9 @@ type UiRequest struct {
 	// Multiple Select or ask accepts more than one value.
 	Multiple *bool       `json:"multiple,omitempty"`
 	Options  *[]UiOption `json:"options,omitempty"`
+
+	// Questions Questions of an OMP extension ask dialog; present when method is ask.
+	Questions *[]UiQuestion `json:"questions,omitempty"`
 
 	// Required An answer is mandatory; an unanswered request must not be treated as consent.
 	Required *bool `json:"required,omitempty"`
@@ -3168,6 +3920,40 @@ func (t *Command) MergeCommandSubagentMessages(v CommandSubagentMessages) error 
 		return err
 	}
 	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.messages"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCommandSubagentControl returns the union data inside the Command as a CommandSubagentControl
+func (t Command) AsCommandSubagentControl() (CommandSubagentControl, error) {
+	var body CommandSubagentControl
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSubagentControl overwrites any union data inside the Command as the provided CommandSubagentControl
+func (t *Command) FromCommandSubagentControl(v CommandSubagentControl) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.control"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSubagentControl performs a merge with any union data inside the Command, using the provided CommandSubagentControl
+func (t *Command) MergeCommandSubagentControl(v CommandSubagentControl) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.control"}`))
 	if err != nil {
 		return err
 	}
@@ -3891,6 +4677,210 @@ func (t *Command) MergeCommandSessionCompact(v CommandSessionCompact) error {
 	return err
 }
 
+// AsCommandSessionControl returns the union data inside the Command as a CommandSessionControl
+func (t Command) AsCommandSessionControl() (CommandSessionControl, error) {
+	var body CommandSessionControl
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSessionControl overwrites any union data inside the Command as the provided CommandSessionControl
+func (t *Command) FromCommandSessionControl(v CommandSessionControl) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.control"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSessionControl performs a merge with any union data inside the Command, using the provided CommandSessionControl
+func (t *Command) MergeCommandSessionControl(v CommandSessionControl) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.control"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCommandSessionQuery returns the union data inside the Command as a CommandSessionQuery
+func (t Command) AsCommandSessionQuery() (CommandSessionQuery, error) {
+	var body CommandSessionQuery
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSessionQuery overwrites any union data inside the Command as the provided CommandSessionQuery
+func (t *Command) FromCommandSessionQuery(v CommandSessionQuery) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.query"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSessionQuery performs a merge with any union data inside the Command, using the provided CommandSessionQuery
+func (t *Command) MergeCommandSessionQuery(v CommandSessionQuery) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.query"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCommandSessionShell returns the union data inside the Command as a CommandSessionShell
+func (t Command) AsCommandSessionShell() (CommandSessionShell, error) {
+	var body CommandSessionShell
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSessionShell overwrites any union data inside the Command as the provided CommandSessionShell
+func (t *Command) FromCommandSessionShell(v CommandSessionShell) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.shell"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSessionShell performs a merge with any union data inside the Command, using the provided CommandSessionShell
+func (t *Command) MergeCommandSessionShell(v CommandSessionShell) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.shell"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCommandSessionTodos returns the union data inside the Command as a CommandSessionTodos
+func (t Command) AsCommandSessionTodos() (CommandSessionTodos, error) {
+	var body CommandSessionTodos
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSessionTodos overwrites any union data inside the Command as the provided CommandSessionTodos
+func (t *Command) FromCommandSessionTodos(v CommandSessionTodos) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.todos"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSessionTodos performs a merge with any union data inside the Command, using the provided CommandSessionTodos
+func (t *Command) MergeCommandSessionTodos(v CommandSessionTodos) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.todos"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCommandHostToolResult returns the union data inside the Command as a CommandHostToolResult
+func (t Command) AsCommandHostToolResult() (CommandHostToolResult, error) {
+	var body CommandHostToolResult
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandHostToolResult overwrites any union data inside the Command as the provided CommandHostToolResult
+func (t *Command) FromCommandHostToolResult(v CommandHostToolResult) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.tool.result"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandHostToolResult performs a merge with any union data inside the Command, using the provided CommandHostToolResult
+func (t *Command) MergeCommandHostToolResult(v CommandHostToolResult) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.tool.result"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCommandHostUriResult returns the union data inside the Command as a CommandHostUriResult
+func (t Command) AsCommandHostUriResult() (CommandHostUriResult, error) {
+	var body CommandHostUriResult
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandHostUriResult overwrites any union data inside the Command as the provided CommandHostUriResult
+func (t *Command) FromCommandHostUriResult(v CommandHostUriResult) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.uri.result"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandHostUriResult performs a merge with any union data inside the Command, using the provided CommandHostUriResult
+func (t *Command) MergeCommandHostUriResult(v CommandHostUriResult) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.uri.result"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t Command) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"type"`
@@ -3923,6 +4913,10 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandBtwHistory()
 	case "goal":
 		return t.AsCommandGoal()
+	case "host.tool.result":
+		return t.AsCommandHostToolResult()
+	case "host.uri.result":
+		return t.AsCommandHostUriResult()
 	case "model.picker":
 		return t.AsCommandModelPicker()
 	case "model.set":
@@ -3943,6 +4937,8 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandSessionBranch()
 	case "session.compact":
 		return t.AsCommandSessionCompact()
+	case "session.control":
+		return t.AsCommandSessionControl()
 	case "session.delete":
 		return t.AsCommandSessionDelete()
 	case "session.entries":
@@ -3959,10 +4955,18 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandSessionNavigate()
 	case "session.open":
 		return t.AsCommandSessionOpen()
+	case "session.query":
+		return t.AsCommandSessionQuery()
 	case "session.rename":
 		return t.AsCommandSessionRename()
+	case "session.shell":
+		return t.AsCommandSessionShell()
+	case "session.todos":
+		return t.AsCommandSessionTodos()
 	case "session.tree":
 		return t.AsCommandSessionTree()
+	case "subagent.control":
+		return t.AsCommandSubagentControl()
 	case "subagent.messages":
 		return t.AsCommandSubagentMessages()
 	case "thinking.set":
@@ -4664,6 +5668,142 @@ func (t *Event) MergeEventSessionSettled(v EventSessionSettled) error {
 	return err
 }
 
+// AsEventHostToolRequested returns the union data inside the Event as a EventHostToolRequested
+func (t Event) AsEventHostToolRequested() (EventHostToolRequested, error) {
+	var body EventHostToolRequested
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventHostToolRequested overwrites any union data inside the Event as the provided EventHostToolRequested
+func (t *Event) FromEventHostToolRequested(v EventHostToolRequested) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.tool.requested"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventHostToolRequested performs a merge with any union data inside the Event, using the provided EventHostToolRequested
+func (t *Event) MergeEventHostToolRequested(v EventHostToolRequested) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.tool.requested"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEventHostToolCancelled returns the union data inside the Event as a EventHostToolCancelled
+func (t Event) AsEventHostToolCancelled() (EventHostToolCancelled, error) {
+	var body EventHostToolCancelled
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventHostToolCancelled overwrites any union data inside the Event as the provided EventHostToolCancelled
+func (t *Event) FromEventHostToolCancelled(v EventHostToolCancelled) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.tool.cancelled"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventHostToolCancelled performs a merge with any union data inside the Event, using the provided EventHostToolCancelled
+func (t *Event) MergeEventHostToolCancelled(v EventHostToolCancelled) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.tool.cancelled"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEventHostUriRequested returns the union data inside the Event as a EventHostUriRequested
+func (t Event) AsEventHostUriRequested() (EventHostUriRequested, error) {
+	var body EventHostUriRequested
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventHostUriRequested overwrites any union data inside the Event as the provided EventHostUriRequested
+func (t *Event) FromEventHostUriRequested(v EventHostUriRequested) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.uri.requested"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventHostUriRequested performs a merge with any union data inside the Event, using the provided EventHostUriRequested
+func (t *Event) MergeEventHostUriRequested(v EventHostUriRequested) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.uri.requested"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEventHostUriCancelled returns the union data inside the Event as a EventHostUriCancelled
+func (t Event) AsEventHostUriCancelled() (EventHostUriCancelled, error) {
+	var body EventHostUriCancelled
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventHostUriCancelled overwrites any union data inside the Event as the provided EventHostUriCancelled
+func (t *Event) FromEventHostUriCancelled(v EventHostUriCancelled) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.uri.cancelled"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventHostUriCancelled performs a merge with any union data inside the Event, using the provided EventHostUriCancelled
+func (t *Event) MergeEventHostUriCancelled(v EventHostUriCancelled) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"host.uri.cancelled"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsEventError returns the union data inside the Event as a EventError
 func (t Event) AsEventError() (EventError, error) {
 	var body EventError
@@ -4726,6 +5866,14 @@ func (t Event) ValueByDiscriminator() (interface{}, error) {
 		return t.AsEventError()
 	case "goal.updated":
 		return t.AsEventGoalUpdated()
+	case "host.tool.cancelled":
+		return t.AsEventHostToolCancelled()
+	case "host.tool.requested":
+		return t.AsEventHostToolRequested()
+	case "host.uri.cancelled":
+		return t.AsEventHostUriCancelled()
+	case "host.uri.requested":
+		return t.AsEventHostUriRequested()
 	case "message.completed":
 		return t.AsEventMessageCompleted()
 	case "message.delta":

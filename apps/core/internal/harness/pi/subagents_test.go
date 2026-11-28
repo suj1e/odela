@@ -36,6 +36,9 @@ func TestSyncSubagentsBecomeSubagentEvents(t *testing.T) {
 	if first.Subagent.ParentToolCallId == nil || *first.Subagent.ParentToolCallId != "call-sub" {
 		t.Fatalf("parentToolCallId = %+v", first.Subagent.ParentToolCallId)
 	}
+	if first.Subagent.ParentToolId == nil || *first.Subagent.ParentToolId != "call-sub" {
+		t.Fatalf("parentToolId = %+v", first.Subagent.ParentToolId)
+	}
 	// Observation only: no transcript handle is promised.
 	if first.Subagent.SessionFile != nil {
 		t.Fatalf("sessionFile must stay unset: %+v", first.Subagent.SessionFile)

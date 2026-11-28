@@ -271,3 +271,41 @@ func TestCapabilitiesAdvertiseCommandOutput(t *testing.T) {
 		t.Fatalf("capabilities = %+v, want commands and command output", capabilities)
 	}
 }
+
+func TestAgentEndTerminalSettlesTurnAndSession(t *testing.T) {
+	lines := loadFixture(t, "omp-19.0.1-rpc-ui-session.jsonl")
+	process, input, outbound := newTestProcess(t, lines[0].Frame)
+	if err := process.Send(context.Background(), commandPrompt("p-terminal", "s-test", "final")); err != nil {
+		t.Fatalf("send prompt: %v", err)
+	}
+	_ = waitFrameType(t, outbound, "prompt")
+
+	feedLine(t, input, `{"type":"turn_end","message":{"role":"assistant","content":[],"stopReason":"stop","timestamp":1},"toolResults":[]}`)
+	feedLine(t, input, `{"type":"agent_end","messages":[],"isTerminal":false}`)
+	noEvent(t, process.Events(), 100*time.Millisecond)
+
+	feedLine(t, input, `{"type":"agent_end","messages":[],"isTerminal":true}`)
+	feedLine(t, input, `{"type":"prompt_result","id":"p-terminal","agentInvoked":true,"status":"completed","sessionSettled":true}`)
+	collected := drainUntil(t, process.Events(), func(event protocol.Event) bool {
+		return eventType(t, event) == "session.settled"
+	})
+	turns := byType(t, collected, "turn.settled")
+	if len(turns) != 1 {
+		t.Fatalf("turn.settled count = %d, events = %v", len(turns), collected)
+	}
+	settled, err := turns[0].AsEventTurnSettled()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settled.TurnId != "turn-"+process.runID+"-1" || settled.Status != protocol.TurnStatusCompleted {
+		t.Fatalf("turn.settled = %+v", settled)
+	}
+	if sessions := byType(t, collected, "session.settled"); len(sessions) != 1 {
+		t.Fatalf("session.settled count = %d", len(sessions))
+	}
+
+	// Older OMP frames must not duplicate the terminal signals.
+	feedLine(t, input, `{"type":"prompt_result","id":"p-terminal","agentInvoked":true,"status":"completed","sessionSettled":true}`)
+	feedLine(t, input, `{"type":"session_settled"}`)
+	noEvent(t, process.Events(), 150*time.Millisecond)
+}

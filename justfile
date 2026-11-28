@@ -1,21 +1,26 @@
 default:
     @just --list
 
-# 检查 Go、MyGo CLI、just、gh、Node 与平台依赖
+# 检查 Go、Node、pnpm、just、gh 与平台依赖
 doctor:
     @go version
-    @cd apps/desktop && go tool mygo doctor
     @node --version
+    @pnpm --version
     @just --version
     @gh --version | head -1
 
-# 格式化各 Go module
+# 安装 Electron 依赖，锁文件为准
+install:
+    pnpm --dir apps/desktop install --frozen-lockfile
+    pnpm --dir apps/desktop exec electron-builder install-app-deps
+
+# 格式化 Go module
 fmt:
     cd apps/core && go fmt ./...
-    cd apps/desktop && go fmt ./...
+    cd apps/cli && go fmt ./...
 
-# 唯一门禁：文档/布局/状态 → 契约 drift → Go vet/test
-check: check-docs check-layout check-doc-state _check-contracts check-go
+# 唯一门禁：文档/布局/状态 -> 契约 drift -> Go/TS 检查 -> 零旧框架引用
+check: check-docs check-layout check-components check-doc-state _check-contracts check-go check-desktop check-retired-desktop
 
 check-docs:
     node scripts/check-docs.mjs
@@ -23,11 +28,15 @@ check-docs:
 check-layout:
     node scripts/check-layout.mjs
 
+# 受保护 shadcn/AI Elements 组件 hash 校验
+check-components:
+    node scripts/check-components.mjs
+
 # 状态表与代码事实、文档里的命令/计数与 justfile、契约一致
 check-doc-state:
     node scripts/check-doc-state.mjs
 
-# 重新生成 contracts 的 Go 类型
+# 重新生成 contracts 的 Go + TypeScript 类型
 contracts:
     node scripts/contracts.mjs
 
@@ -37,15 +46,49 @@ _check-contracts:
 check-go:
     node scripts/check-go.mjs
 
-# 单测 + fake E2E；不依赖真实模型
-test:
-    node scripts/check-go.mjs
+typecheck:
+    pnpm --dir apps/desktop typecheck
 
-# 编译 core + desktop（本机平台）
-build:
-    mkdir -p build/core build/desktop
+test-desktop:
+    pnpm --dir apps/desktop test
+
+check-desktop: typecheck test-desktop
+
+check-retired-desktop:
+    node scripts/check-retired-desktop.mjs
+
+# Go 单测 + Electron 单测；不依赖真实模型
+test: check-go check-desktop
+
+build-core:
+    mkdir -p build/core
     cd apps/core && go build -o ../../build/core/cored ./cmd/cored
-    cd apps/desktop && go build -o ../../build/desktop/odela .
+
+build-cli:
+    mkdir -p build/cli
+    cd apps/cli && go build -o ../../build/cli/odela ./cmd/odela
+
+build-desktop:
+    pnpm --dir apps/desktop build
+
+build: build-core build-cli build-desktop
+
+# 启动 Electron 开发模式
+dev: dev-desktop
+
+dev-core:
+    cd apps/core && go run ./cmd/cored
+
+dev-desktop:
+    pnpm --dir apps/desktop dev
+
+# 打包后启动 Electron 做一次冒烟并截图
+smoke-desktop: build-desktop
+    pnpm --dir apps/desktop exec node scripts/smoke.mjs
+
+# Electron + CLI control socket 冒烟（需要本机 GUI）
+e2e-desktop: build
+    pnpm --dir apps/desktop exec node scripts/e2e-control.mjs
 
 # 三平台未签名安装包 + SHA256SUMS；不发布
 # 例：just package -- --platform windows/amd64
@@ -53,8 +96,8 @@ package *args:
     node scripts/package.mjs {{args}}
 
 # 校验版本、产物、校验值；不发布
-release-check:
-    node scripts/release-check.mjs
+release-check *args:
+    node scripts/release-check.mjs {{args}}
 
 # core + fake harness 的脚本化端到端
 e2e: build
@@ -64,11 +107,9 @@ e2e: build
 support:
     node scripts/support.mjs
 
-dev-core:
-    cd apps/core && go run ./cmd/cored
-
-dev-desktop:
-    cd apps/desktop && go tool mygo dev
+# 清理构建产物，不动用户数据
+clean:
+    rm -rf build apps/desktop/out apps/desktop/dist
 
 # 当前分支、未发布提交数、开放 issue
 status:

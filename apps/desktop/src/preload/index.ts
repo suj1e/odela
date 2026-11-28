@@ -1,0 +1,169 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { AppStatus, CoreEvent, OmpApi, SessionSummary, SubagentMessagesResult } from '../shared/ipc'
+import { IPC } from '../shared/ipc'
+import type { ModelPickerResult } from '../shared/chat'
+import type {
+  PromptImage,
+  WorkspaceAuthAccount,
+  WorkspaceAuthProvider,
+  WorkspaceBtwRecord,
+  WorkspaceSessionTree,
+  WorkspaceSnapshot,
+  WorkspaceUiAnswer
+} from '../shared/protocol'
+import { browserApi } from './browser'
+import { filesApi } from './files'
+import { paneApi } from './pane'
+import { spacesApi } from './spaces'
+import { terminalApi } from './terminal'
+import { updaterApi } from './updater'
+
+const api: OmpApi = {
+  platform: process.platform,
+  app: {
+    getStatus: () => ipcRenderer.invoke(IPC.appGetStatus) as Promise<AppStatus>,
+    setTheme: (theme: 'light' | 'dark' | 'system') =>
+      ipcRenderer.invoke(IPC.appSetTheme, theme) as Promise<void>,
+    onStatus: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, status: AppStatus): void => listener(status)
+      ipcRenderer.on(IPC.appStatus, handler)
+      return () => ipcRenderer.off(IPC.appStatus, handler)
+    }
+  },
+  core: {
+    listSessions: () => ipcRenderer.invoke(IPC.coreListSessions) as Promise<SessionSummary[]>,
+    openSession: (session: SessionSummary) =>
+      ipcRenderer.invoke(IPC.coreOpenSession, session) as Promise<WorkspaceSnapshot>,
+    createSession: (
+      harnessId: 'omp' | 'pi',
+      cwd: string,
+      model?: string,
+      approvalMode?: string
+    ) =>
+      ipcRenderer.invoke(
+        IPC.coreCreateSession,
+        harnessId,
+        cwd,
+        model,
+        approvalMode
+      ) as Promise<SessionSummary>,
+    snapshot: (sessionId: string) =>
+      ipcRenderer.invoke(IPC.coreSnapshot, sessionId) as Promise<WorkspaceSnapshot>,
+    prompt: (
+      sessionId: string,
+      text: string,
+      images?: PromptImage[],
+      streamingBehavior?: 'steer' | 'followUp',
+      replace?: boolean
+    ) =>
+      ipcRenderer.invoke(
+        IPC.corePrompt,
+        sessionId,
+        text,
+        images,
+        streamingBehavior,
+        replace
+      ) as Promise<void>,
+    setTodos: (sessionId: string, phases: unknown[]) =>
+      ipcRenderer.invoke(IPC.coreSetTodos, sessionId, phases) as Promise<void>,
+    abort: (sessionId: string, turnId?: string) =>
+      ipcRenderer.invoke(IPC.coreAbort, sessionId, turnId) as Promise<void>,
+    modelPicker: (sessionId: string, query?: string) =>
+      ipcRenderer.invoke(IPC.coreModelPicker, sessionId, query) as Promise<ModelPickerResult>,
+    setModel: (sessionId: string, model: string) =>
+      ipcRenderer.invoke(IPC.coreSetModel, sessionId, model) as Promise<void>,
+    setThinking: (sessionId: string, level: string) =>
+      ipcRenderer.invoke(IPC.coreSetThinking, sessionId, level) as Promise<void>,
+    tree: (sessionId: string) =>
+      ipcRenderer.invoke(IPC.coreTree, sessionId) as Promise<WorkspaceSessionTree>,
+    navigate: (sessionId: string, entryId: string) =>
+      ipcRenderer.invoke(IPC.coreNavigate, sessionId, entryId) as Promise<void>,
+    branch: (sessionId: string, entryId: string) =>
+      ipcRenderer.invoke(IPC.coreBranch, sessionId, entryId) as Promise<void>,
+    fork: (sessionId: string, entryId: string) =>
+      ipcRenderer.invoke(IPC.coreFork, sessionId, entryId) as Promise<void>,
+    label: (sessionId: string, entryId: string, label: string) =>
+      ipcRenderer.invoke(IPC.coreLabel, sessionId, entryId, label) as Promise<void>,
+    rename: (sessionId: string, title: string) =>
+      ipcRenderer.invoke(IPC.coreRename, sessionId, title) as Promise<void>,
+    setApproval: (sessionId: string, mode: string) =>
+      ipcRenderer.invoke(IPC.coreApproval, sessionId, mode) as Promise<void>,
+    sessionControl: (sessionId: string, op: string, enabled?: boolean, mode?: string) =>
+      ipcRenderer.invoke(IPC.coreSessionControl, sessionId, op, enabled, mode) as Promise<void>,
+    sessionShell: (sessionId: string, op: 'run' | 'abort', command?: string) =>
+      ipcRenderer.invoke(IPC.coreSessionShell, sessionId, op, command) as Promise<Record<string, unknown>>,
+    sessionQuery: (sessionId: string, op: string, options?: Record<string, unknown>) =>
+      ipcRenderer.invoke(IPC.coreSessionQuery, sessionId, op, options) as Promise<Record<string, unknown>>,
+    compact: (sessionId: string, customInstructions?: string) =>
+      ipcRenderer.invoke(IPC.coreCompact, sessionId, customInstructions) as Promise<void>,
+    goal: (
+      sessionId: string,
+      op: 'get' | 'create' | 'resume' | 'pause' | 'drop',
+      objective?: string,
+      tokenBudget?: number
+    ) => ipcRenderer.invoke(IPC.coreGoal, sessionId, op, objective, tokenBudget) as Promise<void>,
+    btwAsk: (sessionId: string, question: string, recordId?: string) =>
+      ipcRenderer.invoke(IPC.coreBtwAsk, sessionId, question, recordId) as Promise<void>,
+    btwCancel: (sessionId: string, recordId?: string) =>
+      ipcRenderer.invoke(IPC.coreBtwCancel, sessionId, recordId) as Promise<void>,
+    btwHistory: (sessionId: string) =>
+      ipcRenderer.invoke(IPC.coreBtwHistory, sessionId) as Promise<WorkspaceBtwRecord[]>,
+    authProviders: (sessionId: string) =>
+      ipcRenderer.invoke(IPC.coreAuthProviders, sessionId) as Promise<WorkspaceAuthProvider[]>,
+    authLogin: (sessionId: string, providerId: string) =>
+      ipcRenderer.invoke(IPC.coreAuthLogin, sessionId, providerId) as Promise<void>,
+    authAccounts: (sessionId: string, providerId?: string) =>
+      ipcRenderer.invoke(IPC.coreAuthAccounts, sessionId, providerId) as Promise<WorkspaceAuthAccount[]>,
+    authLogout: (sessionId: string, providerId: string, credentialId: number) =>
+      ipcRenderer.invoke(IPC.coreAuthLogout, sessionId, providerId, credentialId) as Promise<void>,
+    predictWord: (sessionId: string, text: string, cursor: number) =>
+      ipcRenderer.invoke(IPC.corePredictWord, sessionId, text, cursor) as Promise<string>,
+    subagentControl: (
+      sessionId: string,
+      subagentId: string,
+      op: 'cancel' | 'steer',
+      message?: string
+    ) => ipcRenderer.invoke(IPC.coreSubagentControl, sessionId, subagentId, op, message) as Promise<void>,
+    subagentMessages: (sessionId: string, subagentId: string, sessionFile?: string) =>
+      ipcRenderer.invoke(
+        IPC.coreSubagentMessages,
+        sessionId,
+        subagentId,
+        sessionFile
+      ) as Promise<SubagentMessagesResult>,
+    queueRemove: (sessionId: string, queue: 'steering' | 'followUp', message: string) =>
+      ipcRenderer.invoke(IPC.coreQueue, 'remove', sessionId, queue, message) as Promise<void>,
+    queuePromote: (sessionId: string, message: string) =>
+      ipcRenderer.invoke(IPC.coreQueue, 'promote', sessionId, undefined, message) as Promise<void>,
+    queueClear: (sessionId: string) =>
+      ipcRenderer.invoke(IPC.coreQueue, 'clear', sessionId) as Promise<void>,
+    respondUi: (
+      sessionId: string,
+      requestId: string,
+      action: 'submit' | 'cancel',
+      answer?: WorkspaceUiAnswer,
+      value?: Record<string, unknown>
+    ) =>
+      ipcRenderer.invoke(
+        IPC.coreUiResponse,
+        sessionId,
+        requestId,
+        action,
+        answer,
+        value
+      ) as Promise<void>,
+    onEvent: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: CoreEvent): void => listener(payload)
+      ipcRenderer.on(IPC.coreEvent, handler)
+      return () => ipcRenderer.off(IPC.coreEvent, handler)
+    }
+  },
+  browser: browserApi,
+  files: filesApi,
+  terminal: terminalApi,
+  pane: paneApi,
+  spaces: spacesApi,
+  updater: updaterApi
+}
+
+contextBridge.exposeInMainWorld('odela', api)

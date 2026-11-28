@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-session-control.json",
+  "title": "CommandSessionControl",
+  "description": "Change runtime controls such as queue modes, automatic retry/compaction, fast mode, cache warming, or cycle model/thinking.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId", "op"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "type": { "type": "string", "enum": ["session.control"], "x-enum-varnames": ["CommandTypeSessionControl"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "op": {
+      "type": "string",
+      "enum": [
+        "auto-compaction",
+        "auto-retry",
+        "abort-retry",
+        "fast-mode",
+        "slow-mode",
+        "steering-mode",
+        "follow-up-mode",
+        "interrupt-mode",
+        "cycle-model",
+        "cycle-thinking",
+        "cache-warming"
+      ],
+      "x-enum-varnames": [
+        "SessionControlAutoCompaction",
+        "SessionControlAutoRetry",
+        "SessionControlAbortRetry",
+        "SessionControlFastMode",
+        "SessionControlSlowMode",
+        "SessionControlSteeringMode",
+        "SessionControlFollowUpMode",
+        "SessionControlInterruptMode",
+        "SessionControlCycleModel",
+        "SessionControlCycleThinking",
+        "SessionControlCacheWarming"
+      ]
+    },
+    "enabled": { "type": "boolean" },
+    "mode": { "type": "string" }
+  }
+}

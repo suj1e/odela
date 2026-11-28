@@ -1,0 +1,427 @@
+import { useEffect, useState } from 'react'
+import { Monitor, Moon, RotateCcw, Settings2, Sun } from 'lucide-react'
+import { useTheme } from 'next-themes'
+import type { UpdaterState } from '@shared/updater'
+import type { WorkspaceAuthAccount, WorkspaceAuthProvider } from '@shared/protocol'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { Empty, EmptyTitle } from '@/components/ui/empty'
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLegend,
+  FieldSet,
+  FieldTitle
+} from '@/components/ui/field'
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
+import { Separator } from '@/components/ui/separator'
+import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+
+export interface DesktopSettings {
+  harness: 'omp' | 'pi'
+  reduceMotion: boolean
+  compact: boolean
+  turnAlerts: boolean
+  approvalAlerts: boolean
+}
+
+const DEFAULTS: DesktopSettings = {
+  harness: 'omp',
+  reduceMotion: false,
+  compact: false,
+  turnAlerts: true,
+  approvalAlerts: true
+}
+
+const STORAGE_KEY = 'odela.settings'
+
+function loadSettings(): DesktopSettings {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return DEFAULTS
+    return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<DesktopSettings>) }
+  } catch {
+    return DEFAULTS
+  }
+}
+
+export function SettingsDialog({
+  open,
+  onOpenChange,
+  version,
+  sessionId,
+  authEnabled = true
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  version: string
+  sessionId?: string
+  authEnabled?: boolean
+}): React.JSX.Element {
+  const { theme, setTheme } = useTheme()
+  const [settings, setSettings] = useState<DesktopSettings>(loadSettings)
+  const [updater, setUpdater] = useState<UpdaterState>({
+    status: 'idle',
+    version
+  })
+  const [providers, setProviders] = useState<WorkspaceAuthProvider[]>([])
+  const [accounts, setAccounts] = useState<WorkspaceAuthAccount[]>([])
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [authBusy, setAuthBusy] = useState(false)
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+  }, [settings])
+
+  async function loadAuth(): Promise<void> {
+    if (!sessionId) return
+    setAuthError(null)
+    try {
+      const [nextProviders, nextAccounts] = await Promise.all([
+        window.odela.core.authProviders(sessionId),
+        window.odela.core.authAccounts(sessionId)
+      ])
+      setProviders(nextProviders)
+      setAccounts(nextAccounts)
+    } catch (reason) {
+      setAuthError(reason instanceof Error ? reason.message : '无法读取账号')
+    }
+  }
+
+  useEffect(() => {
+    if (!open || !authEnabled || !sessionId) return
+    let active = true
+    void loadAuth()
+    const off = window.odela.core.onEvent((event) => {
+      if (!active || event.sessionId !== sessionId || event.type !== 'ui.requested') return
+      if (event.request.method === 'open_url') setAuthError('登录窗口已打开，完成后点刷新')
+    })
+    return () => {
+      active = false
+      off()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, sessionId, authEnabled])
+
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    void window.odela.updater.getStatus().then((state) => {
+      if (active) setUpdater(state)
+    })
+    const off = window.odela.updater.onStatus((state) => {
+      if (active) setUpdater(state)
+    })
+    return () => {
+      active = false
+      off()
+    }
+  }, [open])
+
+  function set<K extends keyof DesktopSettings>(key: K, value: DesktopSettings[K]): void {
+    setSettings((current) => ({ ...current, [key]: value }))
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Settings2 className="size-4" />
+            设置
+          </DialogTitle>
+          <DialogDescription>本地偏好保存在这台机器上。</DialogDescription>
+        </DialogHeader>
+
+        <Tabs defaultValue="general">
+          <TabsList>
+            <TabsTrigger value="general">常规</TabsTrigger>
+            <TabsTrigger value="appearance">外观</TabsTrigger>
+            <TabsTrigger value="alerts">提醒</TabsTrigger>
+            <TabsTrigger value="updates">更新</TabsTrigger>
+            {authEnabled ? <TabsTrigger value="accounts">账号</TabsTrigger> : null}
+          </TabsList>
+
+          <TabsContent value="general" className="pt-3">
+            <FieldGroup className="gap-4">
+              <Row title="界面语言" description="当前版本默认中文。">
+                <Badge variant="secondary">中文</Badge>
+              </Row>
+              <Separator />
+              <Row title="默认 harness" description="新会话默认使用的 agent runtime。">
+                <ToggleGroup
+                  type="single"
+                  size="sm"
+                  spacing={1}
+                  value={settings.harness}
+                  onValueChange={(value) => {
+                    if (value === 'omp' || value === 'pi') set('harness', value)
+                  }}
+                >
+                  <ToggleGroupItem value="omp" variant="outline">
+                    OMP
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="pi" variant="outline">
+                    Pi
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </Row>
+              <Separator />
+              <Row title="减少动效" description="关闭流光、弹出和过渡动画。">
+                <Switch
+                  checked={settings.reduceMotion}
+                  onCheckedChange={(value) => set('reduceMotion', value)}
+                />
+              </Row>
+            </FieldGroup>
+          </TabsContent>
+
+          <TabsContent value="appearance" className="pt-3">
+            <FieldGroup className="gap-4">
+              <Row title="主题" description="跟随系统，或固定浅色/深色。">
+                <ToggleGroup
+                  type="single"
+                  size="sm"
+                  spacing={1}
+                  value={theme ?? 'system'}
+                  onValueChange={(value) => {
+                    if (value === 'light' || value === 'dark' || value === 'system') setTheme(value)
+                  }}
+                >
+                  <ToggleGroupItem value="light" variant="outline" aria-label="浅色">
+                    <Sun data-icon="inline-start" />
+                    浅色
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="dark" variant="outline" aria-label="深色">
+                    <Moon data-icon="inline-start" />
+                    深色
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="system" variant="outline" aria-label="跟随系统">
+                    <Monitor data-icon="inline-start" />
+                    系统
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </Row>
+              <Separator />
+              <Row title="紧凑布局" description="减小 session 与文件列表的行高。">
+                <Switch
+                  checked={settings.compact}
+                  onCheckedChange={(value) => set('compact', value)}
+                />
+              </Row>
+            </FieldGroup>
+          </TabsContent>
+
+          <TabsContent value="alerts" className="pt-3">
+            <FieldGroup className="gap-4">
+              <Row title="turn 完成" description="agent 完成一轮时提醒。">
+                <Switch
+                  checked={settings.turnAlerts}
+                  onCheckedChange={(value) => set('turnAlerts', value)}
+                />
+              </Row>
+              <Separator />
+              <Row title="等待审批" description="工具需要确认时提醒。">
+                <Switch
+                  checked={settings.approvalAlerts}
+                  onCheckedChange={(value) => set('approvalAlerts', value)}
+                />
+              </Row>
+            </FieldGroup>
+          </TabsContent>
+
+          <TabsContent value="accounts" className="pt-3">
+            <FieldGroup className="gap-4">
+              <Field orientation="horizontal" className="items-start">
+                <FieldContent>
+                  <FieldTitle>OMP 账号</FieldTitle>
+                  <FieldDescription>登录状态由 OMP 管理；Pi 只显示 CLI 状态。</FieldDescription>
+                </FieldContent>
+                <Button variant="outline" size="sm" onClick={() => void loadAuth()}>刷新</Button>
+              </Field>
+              {authError ? (
+                <Alert variant="destructive">
+                  <AlertDescription>{authError}</AlertDescription>
+                </Alert>
+              ) : null}
+              {providers.length === 0 ? (
+                <Empty className="flex-none gap-1 border-0 p-3 md:p-3">
+                  <EmptyTitle className="text-xs font-normal text-muted-foreground">
+                    当前 harness 没有可用的登录 provider。
+                  </EmptyTitle>
+                </Empty>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {providers.map((provider) => (
+                    <Item key={provider.id} variant="outline" size="sm">
+                      <ItemContent>
+                        <ItemTitle>{provider.name}</ItemTitle>
+                        <ItemDescription>
+                          {provider.authenticated ? '已登录' : provider.available ? '未登录' : '不可用'}
+                        </ItemDescription>
+                      </ItemContent>
+                      <ItemActions>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={authBusy || !provider.available || !sessionId}
+                          onClick={() => {
+                            if (!sessionId) return
+                            setAuthBusy(true)
+                            setAuthError(null)
+                            void window.odela.core.authLogin(sessionId, provider.id)
+                              .then(() => loadAuth())
+                              .catch((reason: unknown) => setAuthError(reason instanceof Error ? reason.message : '登录失败'))
+                              .finally(() => setAuthBusy(false))
+                          }}
+                        >
+                          {provider.authenticated ? '重新登录' : '登录'}
+                        </Button>
+                      </ItemActions>
+                    </Item>
+                  ))}
+                </div>
+              )}
+              {accounts.length > 0 ? (
+                <FieldSet>
+                  <FieldLegend variant="label" className="text-xs text-muted-foreground">
+                    已保存的凭据
+                  </FieldLegend>
+                  <FieldGroup className="gap-2">
+                    {accounts.map((account) => (
+                      <Item key={`${account.provider}-${account.credentialId}`} variant="outline" size="sm">
+                        <ItemContent>
+                          <ItemTitle>{account.label || account.provider}</ItemTitle>
+                          <ItemDescription>{account.detail || account.type}</ItemDescription>
+                        </ItemContent>
+                        <ItemActions>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={authBusy || !sessionId}
+                            onClick={() => {
+                              if (!sessionId) return
+                              setAuthBusy(true)
+                              void window.odela.core.authLogout(sessionId, account.provider, account.credentialId)
+                                .then(() => loadAuth())
+                                .catch((reason: unknown) => setAuthError(reason instanceof Error ? reason.message : '登出失败'))
+                                .finally(() => setAuthBusy(false))
+                            }}
+                          >
+                            移除
+                          </Button>
+                        </ItemActions>
+                      </Item>
+                    ))}
+                  </FieldGroup>
+                </FieldSet>
+              ) : null}
+            </FieldGroup>
+          </TabsContent>
+
+          <TabsContent value="updates" className="pt-3">
+            <FieldGroup className="gap-4">
+              <Row title="版本" description="当前安装的桌面版本。">
+                <Badge variant="outline">{version}</Badge>
+              </Row>
+              <Separator />
+              <Row title="检查更新" description={updaterDescription(updater)}>
+                <div className="flex gap-1.5">
+                  {updater.status === 'available' ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void window.odela.updater.download()}
+                    >
+                      下载更新
+                    </Button>
+                  ) : null}
+                  {updater.status === 'downloaded' ? (
+                    <Button size="sm" onClick={() => void window.odela.updater.install()}>
+                      安装并重启
+                    </Button>
+                  ) : null}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={updater.status === 'checking' || updater.status === 'downloading'}
+                    onClick={() => void window.odela.updater.check()}
+                  >
+                    {updater.status === 'checking' ? '检查中…' : '检查更新'}
+                  </Button>
+                </div>
+              </Row>
+            </FieldGroup>
+          </TabsContent>
+        </Tabs>
+
+        <Separator />
+        <div className="flex justify-between">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-muted-foreground"
+            onClick={() => setSettings(DEFAULTS)}
+          >
+            <RotateCcw data-icon="inline-start" />
+            恢复默认
+          </Button>
+          <Button size="sm" onClick={() => onOpenChange(false)}>
+            完成
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function Row({
+  title,
+  description,
+  children
+}: {
+  title: string
+  description: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <Field orientation="horizontal">
+      <FieldContent>
+        <FieldTitle>{title}</FieldTitle>
+        <FieldDescription className="text-xs">{description}</FieldDescription>
+      </FieldContent>
+      {children}
+    </Field>
+  )
+}
+
+function updaterDescription(state: UpdaterState): string {
+  switch (state.status) {
+    case 'checking':
+      return '正在检查更新…'
+    case 'available':
+      return `发现 ${state.availableVersion ?? '新版本'}，可以下载。`
+    case 'not-available':
+      return '当前已是最新版本。'
+    case 'downloading':
+      return `下载中 ${Math.round(state.percent ?? 0)}%。`
+    case 'downloaded':
+      return '更新已下载，安装会重启应用。'
+    case 'error':
+      return state.error ?? '更新失败。'
+    default:
+      return '更新包必须签名；当前 macOS 包未签名。'
+  }
+}
