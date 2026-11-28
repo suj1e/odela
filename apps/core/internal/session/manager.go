@@ -222,6 +222,9 @@ func (m *Manager) List(cwd *string) []protocol.Session {
 	records := make([]protocol.Session, 0, len(liveSessions))
 	for _, live := range liveSessions {
 		record := live.currentRecord()
+		if record.Archived != nil && *record.Archived {
+			continue
+		}
 		if cwd != nil && record.Cwd != *cwd {
 			continue
 		}
@@ -234,6 +237,28 @@ func (m *Manager) List(cwd *string) []protocol.Session {
 		return records[i].CreatedAt.Before(records[j].CreatedAt)
 	})
 	return records
+}
+
+// Archive hides a session from the normal list while keeping its stored record
+// and native transcript.
+func (m *Manager) Archive(sessionID string) error {
+	live, err := m.live(sessionID)
+	if err != nil {
+		return err
+	}
+	live.mu.Lock()
+	archived := true
+	live.record.Archived = &archived
+	process := live.process
+	live.process = nil
+	live.record.Status = protocol.SessionStatusDisconnected
+	record := live.record
+	live.mu.Unlock()
+	if process != nil {
+		_ = process.Close(context.Background())
+	}
+	live.save(record)
+	return nil
 }
 
 // Delete stops a session and removes its stored record and transcripts.

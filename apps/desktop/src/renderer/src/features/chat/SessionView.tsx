@@ -33,6 +33,7 @@ import { QueueBar } from './QueueBar'
 import { TodoCard } from './TodoCard'
 import { todoPhasesFromTool } from './TodoQueue'
 import { ChatComposer } from './ChatComposer'
+import { UserMessageRail } from './UserMessageRail'
 import {
   applyEvent,
   displayMessages,
@@ -100,6 +101,7 @@ export function SessionView({
   }, [session.id])
 
   const messages = displayMessages(state)
+  const userMessages = messages.filter((item) => item.message.role === 'user')
   const messageGroups: { id: string; role: string; items: typeof messages }[] = []
   for (const item of messages) {
     const last = messageGroups[messageGroups.length - 1]
@@ -229,7 +231,11 @@ export function SessionView({
                   >
                     <MessageGroup className="w-full">
                       {group.items.map(({ message, streaming }) => (
-                        <Message key={message.id} align={message.role === 'user' ? 'end' : 'start'}>
+                        <Message
+                          key={message.id}
+                          align={message.role === 'user' ? 'end' : 'start'}
+                          id={message.role === 'user' ? `user-message-${message.id}` : undefined}
+                        >
                           <MessageContent>
                             <MessageBody
                               message={message}
@@ -264,6 +270,7 @@ export function SessionView({
               </MessageScrollerContent>
             </MessageScrollerViewport>
             <MessageScrollerButton />
+            <UserMessageRail messages={userMessages} />
           </MessageScroller>
         </MessageScrollerProvider>
       )}

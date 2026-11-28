@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
+  Archive,
   Folder,
   MoreVertical,
   Pencil,
@@ -73,6 +74,7 @@ export function Sidebar({
   onSelectSession,
   onRenameSession,
   onRemoveSession,
+  onArchiveSession,
   onRemoveProject,
   onNewSession,
   onSettings
@@ -82,6 +84,7 @@ export function Sidebar({
   onSelectSession: (session: SessionSummary) => void
   onRenameSession: (session: SessionSummary) => void
   onRemoveSession: (session: SessionSummary) => void
+  onArchiveSession: (session: SessionSummary) => void
   onRemoveProject: (cwd: string) => void
   onNewSession: (cwd: string) => void
   onSettings: () => void
@@ -205,7 +208,7 @@ export function Sidebar({
                               variant="ghost"
                               size="icon-xs"
                               aria-label={`${group.label} 操作`}
-                              className="text-muted-foreground"
+                              className="-mr-1 h-5 w-5 text-muted-foreground"
                             >
                               <MoreVertical />
                             </Button>
@@ -238,6 +241,7 @@ export function Sidebar({
                             active={session.id === activeSessionId}
                             onSelect={() => onSelectSession(session)}
                             onRename={() => onRenameSession(session)}
+                            onArchive={() => onArchiveSession(session)}
                             onRemove={() => onRemoveSession(session)}
                           />
                         ))}
@@ -289,12 +293,14 @@ function SessionRow({
   active,
   onSelect,
   onRename,
+  onArchive,
   onRemove
 }: {
   session: SessionSummary
   active: boolean
   onSelect: () => void
   onRename: () => void
+  onArchive: () => void
   onRemove: () => void
 }): React.JSX.Element {
   const status = STATUS[session.status]
@@ -342,6 +348,11 @@ function SessionRow({
               <Pencil />
               重命名
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onArchive}>
+              <Archive />
+              归档
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={onRemove}>
               <Trash2 />
               移除

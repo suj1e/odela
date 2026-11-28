@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Brain } from 'lucide-react'
+import { Brain, Lightbulb } from 'lucide-react'
 import {
   Trace,
   TraceCollapsible,
@@ -40,7 +40,7 @@ export function ThinkingBlock({
   const line = (
     <TraceLine status={running ? 'running' : undefined}>
       <TraceIcon>
-        <Brain />
+        {running ? <Brain /> : <Lightbulb />}
       </TraceIcon>
       <TraceTitle>{title}</TraceTitle>
     </TraceLine>

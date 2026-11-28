@@ -404,6 +404,21 @@ func (e CommandSessionApprovalType) Valid() bool {
 	}
 }
 
+// Defines values for CommandSessionArchiveType.
+const (
+	CommandTypeSessionArchive CommandSessionArchiveType = "session.archive"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionArchiveType enum.
+func (e CommandSessionArchiveType) Valid() bool {
+	switch e {
+	case CommandTypeSessionArchive:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandSessionBranchType.
 const (
 	CommandTypeSessionBranch CommandSessionBranchType = "session.branch"
@@ -2214,6 +2229,19 @@ type CommandSessionApproval struct {
 // CommandSessionApprovalType defines model for CommandSessionApproval.Type.
 type CommandSessionApprovalType string
 
+// CommandSessionArchive Archive a session so it is hidden from the normal session list while keeping its record and native transcript.
+type CommandSessionArchive struct {
+	Id string `json:"id"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion           `json:"protocolVersion"`
+	SessionId       string                    `json:"sessionId"`
+	Type            CommandSessionArchiveType `json:"type"`
+}
+
+// CommandSessionArchiveType defines model for CommandSessionArchive.Type.
+type CommandSessionArchiveType string
+
 // CommandSessionBranch Move the session leaf to an existing entry.
 type CommandSessionBranch struct {
 	EntryId string `json:"entryId"`
@@ -3184,9 +3212,12 @@ type Response struct {
 
 // Session Session record owned by core.
 type Session struct {
-	ApprovalMode *string   `json:"approvalMode,omitempty"`
-	CreatedAt    time.Time `json:"createdAt"`
-	Cwd          string    `json:"cwd"`
+	ApprovalMode *string `json:"approvalMode,omitempty"`
+
+	// Archived Archived sessions stay stored but are hidden from the normal session list.
+	Archived  *bool     `json:"archived,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+	Cwd       string    `json:"cwd"`
 
 	// HarnessId Harness adapter identifier. New adapters are additive.
 	HarnessId HarnessId `json:"harnessId"`
@@ -3750,6 +3781,40 @@ func (t *Command) MergeCommandSessionDelete(v CommandSessionDelete) error {
 		return err
 	}
 	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.delete"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCommandSessionArchive returns the union data inside the Command as a CommandSessionArchive
+func (t Command) AsCommandSessionArchive() (CommandSessionArchive, error) {
+	var body CommandSessionArchive
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSessionArchive overwrites any union data inside the Command as the provided CommandSessionArchive
+func (t *Command) FromCommandSessionArchive(v CommandSessionArchive) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.archive"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSessionArchive performs a merge with any union data inside the Command, using the provided CommandSessionArchive
+func (t *Command) MergeCommandSessionArchive(v CommandSessionArchive) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.archive"}`))
 	if err != nil {
 		return err
 	}
@@ -4933,6 +4998,8 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandQueueRemove()
 	case "session.approval":
 		return t.AsCommandSessionApproval()
+	case "session.archive":
+		return t.AsCommandSessionArchive()
 	case "session.branch":
 		return t.AsCommandSessionBranch()
 	case "session.compact":

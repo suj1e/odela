@@ -72,6 +72,10 @@ export class CoreService {
     await this.request({ type: 'session.delete', sessionId })
   }
 
+  async archiveSession(sessionId: string): Promise<void> {
+    await this.request({ type: 'session.archive', sessionId })
+  }
+
   async listSessions(cwd?: string): Promise<WorkspaceSession[]> {
     const result = await this.request<{ sessions: WorkspaceSession[] }>({
       type: 'session.list',

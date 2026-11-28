@@ -243,6 +243,7 @@ export function installPreviewMock(): void {
       listSessions: async () => sessions,
       openSession: async (session) => snapshotFor(session),
       deleteSession: noop,
+      archiveSession: noop,
       createSession: async (harnessId, cwd, model) => ({
         id: `new-${Date.now()}`,
         harnessId,
