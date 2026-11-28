@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MessageCircleDashed } from 'lucide-react'
 import type {
   PromptImage,
@@ -56,6 +56,7 @@ export function SessionView({
   const [state, setState] = useState<ChatState>(emptyChatState)
   const [editRequest, setEditRequest] = useState<{ text: string; token: number } | null>(null)
   const [loading, setLoading] = useState(true)
+  const lastEscapeAt = useRef(0)
 
   useEffect(() => {
     let cancelled = false
@@ -170,6 +171,25 @@ export function SessionView({
       }))
     }
   }
+
+  useEffect(() => {
+    const handler = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || !state.running || event.defaultPrevented) {
+        if (event.key === 'Escape') lastEscapeAt.current = 0
+        return
+      }
+      const now = Date.now()
+      if (now - lastEscapeAt.current > 450) {
+        lastEscapeAt.current = now
+        return
+      }
+      lastEscapeAt.current = 0
+      event.preventDefault()
+      void stop()
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [state.running, state.activeTurnId, state.queue.steering, state.queue.followUp, capabilities?.queueClear])
 
   async function answer(request: WorkspaceUiRequest, value: WorkspaceUiAnswer): Promise<void> {
     try {
