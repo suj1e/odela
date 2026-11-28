@@ -151,3 +151,33 @@ button {
 .dark * {
   scrollbar-color: #3a3a3f transparent;
 }
+
+
+/* Agent work is represented at the composer edge, not as a chat status row. */
+@keyframes odela-thinking-neon {
+  0%, 100% {
+    border-color: color-mix(in oklab, var(--ring) 45%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--ring) 18%, transparent),
+      0 0 14px color-mix(in oklab, var(--ring) 12%, transparent);
+  }
+  50% {
+    border-color: color-mix(in oklab, var(--primary) 55%, var(--ring));
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--primary) 28%, transparent),
+      0 0 24px color-mix(in oklab, var(--primary) 22%, transparent),
+      0 0 42px color-mix(in oklab, var(--chart-1) 16%, transparent);
+  }
+}
+
+.thinking-neon {
+  animation: odela-thinking-neon 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking-neon {
+    animation: none;
+    border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 20%, transparent);
+  }
+}

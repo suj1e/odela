@@ -267,7 +267,7 @@ export function ChatComposer({
           void send()
         }}
       >
-      <InputGroup className="min-h-0 items-end rounded-2xl border-border bg-card p-2 shadow-sm">
+      <InputGroup className={cn('min-h-0 items-end rounded-2xl border-border bg-card p-2 shadow-sm', running && 'thinking-neon')}>
         {images.length ? (
           <InputGroupAddon align="block-start" className="flex-wrap">
             {images.map((image, index) => (

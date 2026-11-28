@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Maximize2, Minimize2, MoreHorizontal, PanelRightClose, Plus, X } from 'lucide-react'
+import { MoreHorizontal, Plus, X } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -52,7 +52,6 @@ interface SidePanelProps {
   onCloseOtherTabs: () => void
   onCloseAllTabs: () => void
   onHide: () => void
-  onToggleMaximize: () => void
   onReorderTabs: (tabs: RightTab[]) => void
 }
 
@@ -79,7 +78,6 @@ export function SidePanel({
   onCloseOtherTabs,
   onCloseAllTabs,
   onHide,
-  onToggleMaximize,
   onReorderTabs
 }: SidePanelProps): React.JSX.Element {
   const [titles, setTitles] = useState<Record<RightTab, string>>(INITIAL_TITLES)
@@ -256,39 +254,6 @@ export function SidePanel({
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {!sheet ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={maximized ? '还原右侧栏' : '最大化右侧栏'}
-                    className="text-muted-foreground"
-                    onClick={onToggleMaximize}
-                  >
-                    {maximized ? <Minimize2 /> : <Maximize2 />}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  {maximized ? '还原右侧栏' : '最大化右侧栏'}
-                </TooltipContent>
-              </Tooltip>
-            ) : null}
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-muted-foreground"
-                  aria-label="隐藏右侧栏"
-                  onClick={onHide}
-                >
-                  <PanelRightClose />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">隐藏右侧栏 (⌘\)</TooltipContent>
-            </Tooltip>
           </div>
         </div>
       </Tabs>
