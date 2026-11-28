@@ -19,7 +19,6 @@ import {
 import { ContextMeter, type ContextBreakdown } from './ContextMeter'
 import { ModelPicker } from './ModelPicker'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
-import { SuggestionsBar } from './SuggestionsBar'
 import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
 
 interface ChatComposerProps {
@@ -27,7 +26,6 @@ interface ChatComposerProps {
   running: boolean
   loading: boolean
   commands: WorkspaceSlashCommand[]
-  suggestions: Array<{ text: string; label?: string }>
   contextUsage?: { tokens: number; contextWindow: number; percent: number }
   breakdown?: ContextBreakdown
   model?: string
@@ -49,7 +47,6 @@ export function ChatComposer({
   running,
   loading,
   commands,
-  suggestions,
   contextUsage,
   breakdown,
   model,
@@ -224,15 +221,6 @@ export function ChatComposer({
           event.target.value = ''
         }}
       />
-      {!draft && images.length === 0 ? (
-        <SuggestionsBar
-          suggestions={suggestions}
-          onPick={(text) => {
-            setDraft(text)
-            textareaRef.current?.focus()
-          }}
-        />
-      ) : null}
       <form
         onSubmit={(event) => {
           event.preventDefault()

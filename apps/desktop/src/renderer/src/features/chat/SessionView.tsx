@@ -4,8 +4,6 @@ import type {
   PromptImage,
   WorkspaceEvent,
   WorkspaceSession,
-  WorkspaceSessionEntry,
-  WorkspaceSessionTree,
   WorkspaceUiAnswer,
   WorkspaceUiRequest
 } from '@shared/protocol'
@@ -30,7 +28,6 @@ import {
 } from '@/components/ui/empty'
 import { ApprovalItem } from './ApprovalItem'
 import { UiRequestDialog } from './UiRequestDialog'
-import { CheckpointBar } from './CheckpointBar'
 import { CommandOutputs } from './CommandOutput'
 import { MessageBody } from './MessageBody'
 import { QueueBar } from './QueueBar'
@@ -48,7 +45,6 @@ import {
 
 export function SessionView({ session }: { session: WorkspaceSession }): React.JSX.Element {
   const [state, setState] = useState<ChatState>(emptyChatState)
-  const [checkpointTree, setCheckpointTree] = useState<WorkspaceSessionTree | null>(null)
   const [editRequest, setEditRequest] = useState<{ text: string; token: number } | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -95,35 +91,6 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
     }
   }, [session.id])
 
-  useEffect(() => {
-    let active = true
-    void window.odela.core
-      .tree(session.id)
-      .then((next) => {
-        if (active) setCheckpointTree(next)
-      })
-      .catch(() => {
-        if (active) setCheckpointTree(null)
-      })
-    return () => {
-      active = false
-    }
-  }, [session.id, state.running])
-
-  async function restoreCheckpoint(entry: WorkspaceSessionEntry): Promise<void> {
-    try {
-      await window.odela.core.navigate(session.id, entry.id)
-      const snapshot = await window.odela.core.snapshot(session.id)
-      setState(fromSnapshot(snapshot))
-      setCheckpointTree(await window.odela.core.tree(session.id))
-    } catch (reason) {
-      setState((current) => ({
-        ...current,
-        error: reason instanceof Error ? reason.message : 'restore checkpoint failed'
-      }))
-    }
-  }
-
   const messages = displayMessages(state)
   const messageGroups: { id: string; role: string; items: typeof messages }[] = []
   for (const item of messages) {
@@ -144,12 +111,6 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
   const runningTool = Object.values(state.tools).find(
     (tool) => tool.status === 'running' && !linkedSubagentToolIds.has(tool.id)
   )
-  const suggestions =
-    state.snapshot?.state?.suggestions ??
-    state.commands.slice(0, 4).map((command) => ({
-      text: `/${command.name}`,
-      label: `/${command.name}`
-    }))
   const contextUsage = state.snapshot?.state?.contextUsage
   const capabilities = state.snapshot?.capabilities
   const hasTodoQueue = Object.values(state.tools).some((tool) =>
@@ -307,12 +268,6 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
                 <MessageScrollerItem messageId="command-outputs">
                   <CommandOutputs outputs={state.commandOutputs} />
                 </MessageScrollerItem>
-                <MessageScrollerItem messageId="checkpoint">
-                  <CheckpointBar
-                    tree={checkpointTree}
-                    onRestore={(entry) => void restoreCheckpoint(entry)}
-                  />
-                </MessageScrollerItem>
                 {state.snapshot?.state?.todoPhases?.length && !hasTodoQueue ? (
                   <MessageScrollerItem messageId="todo-plan">
                     <TodoCard phases={state.snapshot.state.todoPhases} />
@@ -348,7 +303,6 @@ export function SessionView({ session }: { session: WorkspaceSession }): React.J
         running={state.running}
         loading={loading}
         commands={state.commands}
-        suggestions={suggestions}
         contextUsage={contextUsage}
         breakdown={latestUsage}
         model={currentModel}
