@@ -102,6 +102,21 @@ export function SessionView({
 
   const messages = displayMessages(state)
   const userMessages = messages.filter((item) => item.message.role === 'user')
+  const streamKey = Object.values(state.streaming)
+    .map((stream) => `${stream.text.length}:${stream.thinking.length}`)
+    .join('|')
+
+  function scrollToLatest(): void {
+    const viewport = document.querySelector<HTMLElement>('[data-slot="message-scroller-viewport"]')
+    if (!viewport) return
+    requestAnimationFrame(() => {
+      viewport.scrollTop = viewport.scrollHeight
+    })
+  }
+
+  useEffect(() => {
+    if (!loading) scrollToLatest()
+  }, [loading, messages.length, streamKey])
   const messageGroups: { id: string; role: string; items: typeof messages }[] = []
   for (const item of messages) {
     const last = messageGroups[messageGroups.length - 1]
@@ -133,6 +148,7 @@ export function SessionView({
         images.length ? images : undefined,
         streamingBehavior
       )
+      scrollToLatest()
     } catch (error) {
       setState((current) => ({
         ...current,
