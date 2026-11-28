@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-session-archive.json",
+  "title": "CommandSessionArchive",
+  "description": "Archive a session so it is hidden from the normal session list while keeping its record and native transcript.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "sessionId"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "type": {"type": "string", "enum": ["session.archive"], "x-enum-varnames": ["CommandTypeSessionArchive"]},
+    "protocolVersion": {"$ref": "protocol-version.json"},
+    "sessionId": {"type": "string", "minLength": 1}
+  }
+}

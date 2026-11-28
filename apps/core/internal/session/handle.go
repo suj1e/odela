@@ -51,6 +51,12 @@ func (m *Manager) Handle(ctx context.Context, cmd protocol.Command) protocol.Res
 			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
 		}
 		return commandResult(value.Id, m.SetApproval(ctx, value))
+	case string(protocol.CommandTypeSessionArchive):
+		value, err := cmd.AsCommandSessionArchive()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return commandResult(value.Id, m.Archive(value.SessionId))
 	case string(protocol.CommandTypeSessionDelete):
 		value, err := cmd.AsCommandSessionDelete()
 		if err != nil {

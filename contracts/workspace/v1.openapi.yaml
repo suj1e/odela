@@ -66,6 +66,7 @@ components:
         - $ref: ./schemas/command-session-rename.json
         - $ref: ./schemas/command-session-approval.json
         - $ref: ./schemas/command-session-delete.json
+        - $ref: ./schemas/command-session-archive.json
         - $ref: ./schemas/command-predict-word.json
         - $ref: ./schemas/command-prompt.json
         - $ref: ./schemas/command-abort.json
@@ -108,6 +109,7 @@ components:
           session.rename: ./schemas/command-session-rename.json
           session.approval: ./schemas/command-session-approval.json
           session.delete: ./schemas/command-session-delete.json
+          session.archive: ./schemas/command-session-archive.json
           predict.word: ./schemas/command-predict-word.json
           prompt: ./schemas/command-prompt.json
           abort: ./schemas/command-abort.json

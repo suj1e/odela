@@ -3,6 +3,7 @@ package omp
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -312,6 +313,11 @@ func responseErrorMessage(raw json.RawMessage) string {
 // handleCommandOutput forwards builtin slash-command output. OMP's frame has
 // no request id, so the active prompt supplies the correlation.
 func (p *Process) handleCommandOutput(frame *wireFrame) {
+	// OMP emits tool-registration chatter as command_output at startup. It is
+	// session bootstrap, not a user-visible command result.
+	if strings.HasPrefix(strings.TrimSpace(frame.Text), "toolCommands:") {
+		return
+	}
 	p.mu.Lock()
 	promptID := p.promptID
 	p.mu.Unlock()

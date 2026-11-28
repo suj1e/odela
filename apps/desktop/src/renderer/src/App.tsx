@@ -308,6 +308,18 @@ export function App(): React.JSX.Element {
                       setRemoveTarget(session)
                       setRemoveOpen(true)
                     }}
+                    onArchiveSession={(session) => {
+                      void window.odela.core
+                        .archiveSession(session.id)
+                        .then(() => {
+                          setSessions((current) => current.filter((item) => item.id !== session.id))
+                          if (activeSession?.id === session.id) setActiveSession(null)
+                          return refreshSessions()
+                        })
+                        .catch((error: unknown) =>
+                          toast.error(error instanceof Error ? error.message : '归档失败')
+                        )
+                    }}
                     onRemoveProject={(cwd) => {
                       setRemoveProject(cwd)
                       setRemoveProjectOpen(true)
