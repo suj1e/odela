@@ -83,9 +83,8 @@ export function MessageBody({
               key={part.id}
               variant={user ? 'muted' : 'ghost'}
               align={user ? 'end' : 'start'}
-              className={user ? 'min-w-20' : undefined}
             >
-              <BubbleContent className={user ? 'w-max max-w-full min-w-20 whitespace-pre-wrap' : undefined}>
+              <BubbleContent className={user ? 'w-fit max-w-full whitespace-pre-wrap' : undefined}>
                 {user ? (
                   part.text
                 ) : (
