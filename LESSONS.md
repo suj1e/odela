@@ -53,3 +53,10 @@
 - 事故：`f773a92`，scope / roadmap / milestones 曾各写一份范围，后果是 agent 会读到互相矛盾的结论。
 - 修复：`f773a92`，按 `docs/README.md` 的地图收敛；其他文档只链接。
 - Seen 1× (2026-11-20)
+
+**状态必须服从 OSC 7501**
+- 事故：会话侧栏自造 `Done` 分组，组内又显示 `idle`；用户看到同一会话状态不一致。用户明确要求使用标准 OSC 7501 状态。
+- 修复：`PR #34`，Agents 分组映射为 OSC 7501 的 `Working` / `Idle` / `Blocked` / `Error`，并与行内状态共用映射。
+- 做对的样子：状态值只用 OSC 7501 的 `idle` / `working` / `done` / `blocked` / `error`；需要展示细分原因时用附注，不新造并行状态；映射集中在一处并有测试。
+- Seen 1× (2026-11-29)
+
