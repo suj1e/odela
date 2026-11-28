@@ -76,6 +76,10 @@ export class CoreService {
     await this.request({ type: 'session.archive', sessionId })
   }
 
+  async markSeen(sessionId: string): Promise<void> {
+    await this.request({ type: 'session.seen', sessionId })
+  }
+
   async listSessions(cwd?: string): Promise<WorkspaceSession[]> {
     const result = await this.request<{ sessions: WorkspaceSession[] }>({
       type: 'session.list',
@@ -105,7 +109,7 @@ export class CoreService {
 
   async openSession(session: WorkspaceSession): Promise<WorkspaceSnapshot> {
     const current = await this.snapshot(session.id)
-    if (current.session.status !== 'disconnected' && current.session.status !== 'failed') {
+    if (current.session.connected) {
       return current
     }
     if (!session.nativeSessionFile) return current

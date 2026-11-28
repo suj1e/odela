@@ -14,7 +14,8 @@ const sessions: SessionSummary[] = [
     cwd: '/Users/you/Projects/payments-api',
     model: 'opus-4.6',
     title: 'Review the payments API migration',
-    status: 'running',
+    status: 'working',
+    connected: true,
     createdAt: new Date(now - 1000 * 60 * 33).toISOString(),
     lastSeq: 884,
     approvalMode: 'auto'
@@ -26,6 +27,7 @@ const sessions: SessionSummary[] = [
     model: 'gpt-5.2-codex',
     title: 'Add retry handling to checkout',
     status: 'idle',
+    connected: true,
     createdAt: new Date(now - 1000 * 60 * 60 * 3).toISOString(),
     lastSeq: 120,
     approvalMode: 'ask'
@@ -37,6 +39,7 @@ const sessions: SessionSummary[] = [
     model: 'claude-sonnet-4.6',
     title: 'Investigate iOS share sheet',
     status: 'idle',
+    connected: true,
     createdAt: new Date(now - 1000 * 60 * 60 * 27).toISOString(),
     lastSeq: 62
   },
@@ -46,7 +49,8 @@ const sessions: SessionSummary[] = [
     cwd: '/Users/you/Projects/docs',
     model: 'gemini-3-pro',
     title: 'Fix broken documentation links',
-    status: 'failed',
+    status: 'error',
+    connected: false,
     createdAt: new Date(now - 1000 * 60 * 60 * 52).toISOString(),
     lastSeq: 44
   }
@@ -206,7 +210,7 @@ function snapshotFor(session: SessionSummary): WorkspaceSnapshot {
       contextWindow: 100000,
       updatedAt: new Date(now - 1000 * 5).toISOString()
     }],
-    activeTurnId: session.status === 'running' ? 'turn-1' : undefined,
+    activeTurnId: session.status === 'working' ? 'turn-1' : undefined,
     state: {
       model: session.model,
       thinkingLevel: 'high',
@@ -244,6 +248,10 @@ export function installPreviewMock(): void {
       openSession: async (session) => snapshotFor(session),
       deleteSession: noop,
       archiveSession: noop,
+      markSeen: async (sessionId) => {
+        const session = sessions.find((item) => item.id === sessionId)
+        if (session?.status === 'done') session.status = 'idle'
+      },
       createSession: async (harnessId, cwd, model) => ({
         id: `new-${Date.now()}`,
         harnessId,
@@ -251,6 +259,7 @@ export function installPreviewMock(): void {
         model,
         title: cwd.split('/').filter(Boolean).pop() ?? 'New session',
         status: 'idle',
+        connected: true,
         createdAt: new Date().toISOString(),
         lastSeq: 0,
         approvalMode: 'always-ask'

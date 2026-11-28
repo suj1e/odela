@@ -148,6 +148,15 @@ func derefInt(value *int) int {
 	return *value
 }
 
+// MarkSeen acknowledges a done result so it becomes idle.
+func (m *Manager) MarkSeen(sessionID string) error {
+	live, err := m.live(sessionID)
+	if err != nil {
+		return err
+	}
+	return live.markSeen()
+}
+
 // Rename sets a session display title and forwards it to the harness.
 func (m *Manager) Rename(ctx context.Context, cmd protocol.CommandSessionRename) error {
 	live, err := m.live(cmd.SessionId)

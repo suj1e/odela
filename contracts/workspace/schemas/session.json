@@ -10,6 +10,7 @@
     "harnessId",
     "cwd",
     "status",
+    "connected",
     "createdAt",
     "lastSeq"
   ],
@@ -32,19 +33,7 @@
       "type": "string"
     },
     "status": {
-      "type": "string",
-      "enum": [
-        "running",
-        "idle",
-        "failed",
-        "disconnected"
-      ],
-      "x-enum-varnames": [
-        "SessionStatusRunning",
-        "SessionStatusIdle",
-        "SessionStatusFailed",
-        "SessionStatusDisconnected"
-      ]
+      "$ref": "session-status.json"
     },
     "createdAt": {
       "type": "string",
@@ -64,6 +53,13 @@
     "archived": {
       "type": "boolean",
       "description": "Archived sessions stay stored but are hidden from the normal session list."
+    },
+    "blocked": {
+      "$ref": "session-blocked.json"
+    },
+    "connected": {
+      "type": "boolean",
+      "description": "Whether core currently has a live harness process for this session."
     }
   }
 }

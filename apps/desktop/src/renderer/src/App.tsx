@@ -24,6 +24,7 @@ import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingD
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { SidePanel, RIGHT_TABS, type RightTab } from '@/features/side-panel/SidePanel'
 import { Sidebar } from '@/features/sidebar/Sidebar'
+import { useSessionEvents } from '@/features/session/useSessionEvents'
 import { projectName } from '@/lib/project-name'
 
 const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
@@ -50,6 +51,8 @@ export function App(): React.JSX.Element {
   const [newSessionCwd, setNewSessionCwd] = useState('')
   const [capabilities, setCapabilities] = useState<WorkspaceSnapshot['capabilities'] | null>(null)
   const [runtime, setRuntime] = useState<WorkspaceSnapshot['state'] | null>(null)
+
+  useSessionEvents({ activeSession, setSessions, setActiveSession })
 
   async function renameSession(): Promise<void> {
     if (!activeSession || !renameValue.trim()) return
@@ -203,28 +206,6 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     void window.odela.app.getStatus().then(setStatus)
     return window.odela.app.onStatus(setStatus)
-  }, [])
-
-  useEffect(() => {
-    const off = window.odela.core.onEvent((event) => {
-      const patch: Partial<SessionSummary> = {}
-      if (event.type === 'turn.started') patch.status = 'running'
-      else if (event.type === 'session.settled') patch.status = 'idle'
-      if (event.type === 'session.updated') {
-        if (event.title) patch.title = event.title
-        if (event.model) patch.model = event.model
-      }
-      if (Object.keys(patch).length === 0) return
-      setSessions((current) =>
-        current.map((session) =>
-          session.id === event.sessionId ? { ...session, ...patch } : session
-        )
-      )
-      setActiveSession((current) =>
-        current?.id === event.sessionId ? { ...current, ...patch } : current
-      )
-    })
-    return off
   }, [])
 
   useEffect(() => {
@@ -385,6 +366,17 @@ export function App(): React.JSX.Element {
                   <SessionView
                     key={`${activeSession.id}-${sessionRevision}`}
                     session={activeSession}
+                    onSnapshot={(snapshot) => {
+                      const next = snapshot.session
+                      setSessions((current) =>
+                        current.map((session) =>
+                          session.id === next.id ? { ...session, ...next } : session
+                        )
+                      )
+                      setActiveSession((current) =>
+                        current?.id === next.id ? { ...current, ...next } : current
+                      )
+                    }}
                     onApproval={(mode) => void setApprovalMode(mode)}
                     onSessionAction={(action) => {
                       if (action === 'info') setInspectOpen(true)

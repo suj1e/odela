@@ -37,10 +37,11 @@ import { cn } from 'cn'
 import { AddSpaceDialog } from './AddSpaceDialog'
 
 const STATUS_COLORS: Record<WorkspaceSession['status'], string> = {
-  running: 'bg-primary',
-  idle: 'bg-muted-foreground/50',
-  failed: 'bg-destructive',
-  disconnected: 'bg-muted-foreground/30'
+  working: 'bg-chart-3 animate-pulse',
+  blocked: 'bg-chart-4',
+  done: 'bg-chart-2',
+  idle: 'bg-muted-foreground/40',
+  error: 'bg-destructive'
 }
 
 export function SpacesList({

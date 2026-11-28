@@ -1,0 +1,6 @@
+{
+  "id": "cmd-seen",
+  "type": "session.seen",
+  "protocolVersion": "1",
+  "sessionId": "ses_1"
+}

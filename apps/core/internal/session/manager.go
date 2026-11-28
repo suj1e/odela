@@ -62,12 +62,15 @@ func NewManager(registry *harness.Registry, opts Options) (*Manager, error) {
 	}
 	for _, record := range records {
 		adapter, lookupErr := registry.Lookup(record.HarnessId)
+		record.Connected = false
 		if lookupErr != nil {
-			record.Status = protocol.SessionStatusFailed
+			record.Status = protocol.SessionStatusError
+			record.Blocked = nil
 			adapter = nil
-		} else {
+		} else if record.Status != protocol.SessionStatusDone {
 			// No harness process survives a core restart; the next open resumes.
-			record.Status = protocol.SessionStatusDisconnected
+			record.Status = protocol.SessionStatusBlocked
+			record.Blocked = nil
 		}
 		live := newLive(record, adapter, m.persist)
 		live.onEvent = m.broadcast
@@ -251,7 +254,9 @@ func (m *Manager) Archive(sessionID string) error {
 	live.record.Archived = &archived
 	process := live.process
 	live.process = nil
-	live.record.Status = protocol.SessionStatusDisconnected
+	live.record.Connected = false
+	live.record.Status = protocol.SessionStatusBlocked
+	live.record.Blocked = nil
 	record := live.record
 	live.mu.Unlock()
 	if process != nil {

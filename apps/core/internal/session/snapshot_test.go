@@ -40,7 +40,7 @@ func TestSnapshotAfterDisconnectHasAllEvents(t *testing.T) {
 	respond(t, manager, record.Id, pending.UiRequests[0].Id, "response-2")
 	waitFor(t, func() bool {
 		snapshot, ok := manager.Snapshot(record.Id)
-		return ok && snapshot.Session.Status == protocol.SessionStatusIdle && len(snapshot.Messages) == 2
+		return ok && snapshot.Session.Status == protocol.SessionStatusDone && len(snapshot.Messages) == 2
 	})
 
 	snapshot, ok := manager.Snapshot(record.Id)

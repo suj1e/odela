@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/session-status.json",
+  "title": "SessionStatus",
+  "description": "Session state using the OSC 7501 Program Status Protocol vocabulary.",
+  "type": "string",
+  "enum": [
+    "idle",
+    "working",
+    "done",
+    "blocked",
+    "error"
+  ],
+  "x-enum-varnames": [
+    "SessionStatusIdle",
+    "SessionStatusWorking",
+    "SessionStatusDone",
+    "SessionStatusBlocked",
+    "SessionStatusError"
+  ],
+  "x-enum-descriptions": [
+    "At rest, waiting for the user's next instruction.",
+    "Running; a turn or command is in progress.",
+    "Finished; the result is ready and has not been seen by the user yet.",
+    "Cannot continue until the user does something; see blocked.kind.",
+    "Failed and stopped."
+  ]
+}

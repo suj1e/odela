@@ -39,6 +39,9 @@ export function registerCoreIpc(
     IPC.coreSessionArchive,
     (_event, sessionId: string): Promise<void> => service().archiveSession(sessionId)
   )
+  ipcMain.handle(IPC.coreSessionSeen, (_event, sessionId: string): Promise<void> =>
+    service().markSeen(sessionId)
+  )
   ipcMain.handle(
     IPC.coreSessionDelete,
     (_event, sessionId: string): Promise<void> => service().deleteSession(sessionId)

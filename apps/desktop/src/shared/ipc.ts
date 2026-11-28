@@ -44,6 +44,7 @@ export const IPC = {
   coreOpenSession: 'core:open-session',
   coreSessionDelete: 'core:delete-session',
   coreSessionArchive: 'core:archive-session',
+  coreSessionSeen: 'core:session-seen',
   coreCreateSession: 'core:create-session',
   coreSnapshot: 'core:snapshot',
   corePrompt: 'core:prompt',
@@ -91,6 +92,7 @@ export interface OmpApi {
     openSession: (session: SessionSummary) => Promise<WorkspaceSnapshot>
     deleteSession: (sessionId: string) => Promise<void>
     archiveSession: (sessionId: string) => Promise<void>
+    markSeen: (sessionId: string) => Promise<void>
     createSession: (
       harnessId: 'omp' | 'pi',
       cwd: string,

@@ -28,7 +28,7 @@
 
 - shell + 内置 panes：shell 管布局、命令总线、焦点与生命周期；chat、browser、files、terminal 是内置 pane，subagents 是按需 surface。
 - 三列布局：左侧栏、chat、右侧 dock；Chat 顶栏只有左侧栏 toggle、居中标题、右侧栏 toggle，不放大状态点或 `...`。
-- 左侧栏：`Agents` / `Projects` 使用 shadcn `ToggleGroup`；`Agents` 按 `Blocked` / `Working` / `Done` / `Idle` 分组，`Projects` 按 workspace 目录分组；行状态用圆点，OMP/Pi 用官方品牌图形。
+- 左侧栏：`Agents` / `Projects` 使用 shadcn `ToggleGroup`；`Agents` 按 OSC 7501 的 `Working` / `Blocked` / `Done` / `Idle` / `Error` 分组，`Projects` 按 workspace 目录分组；行状态用圆点，OMP/Pi 用官方品牌图形。
 - 右侧 dock：一条 tab strip + 一个 active surface，工具以实例名显示；`+` 只列未打开的 surface，`...` 提供 tab 操作，支持最大化/还原和宽度拖拽；关闭 tab 只隐藏 pane。当前是右侧 dock，不声称四向 docking 已完成。
 - 右侧 dock 默认约 workspace 的 55%，最小 360px、最大 70%，由 shadcn `ResizablePanelGroup` 管理；窄于 960px 改为右侧 sheet。
 - 组件来源、AI Elements 完整安装、受保护目录、禁止手改与 hash 校验见 [design/component-policy.md](../design/component-policy.md)；布局和交互见 [design/ui-ux-standard.md](../design/ui-ux-standard.md)。

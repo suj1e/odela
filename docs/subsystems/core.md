@@ -200,7 +200,7 @@ apps/core/
 - `subagent.messages` 已由 desktop IPC 接到 `SubagentCard`；child tool part 带可选的 `toolName` / `toolArgs`，用于展示嵌套步骤，不把 child tool 直接暴露成 host tool。
 - 桌面关闭不结束 session；只有显式关闭或空闲回收才 dispose。
 - 同一 native session 同时只允许一个 core 持有，启动前查租约。
-- 进程异常退出：标记 session `disconnected`，保留 native 文件；下一次打开走 resume，不自动重放旧 turn。
+- 进程异常退出：标记 session `blocked` 且 `connected=false`，保留 native 文件；下一次打开走 resume，不自动重放旧 turn。
 
 ## UI 请求路由
 
@@ -232,8 +232,8 @@ apps/core/
 
 | 情况 | 行为 |
 | --- | --- |
-| harness 启动失败 | session 标记 `failed`，返回可读错误；不自动重试超过一次 |
-| 进程崩溃 | 标记 `disconnected`，保留 native 文件；恢复由用户或下一次打开触发 |
+| harness 启动失败 | session 标记 `error`，返回可读错误；不自动重试超过一次 |
+| 进程崩溃 | 标记 `blocked` 且 `connected=false`，保留 native 文件；恢复由用户或下一次打开触发 |
 | core 重启 | desktop 重连先拿 `session.snapshot`；未完成 turn 标记 aborted，不自动重放；有 native 文件的 session 走 resume |
 | token 失效 | desktop 重新读取 token 后重连；不降级为无鉴权 |
 | 帧解析失败 | 记录原始帧摘要，结束当前 turn，core 继续服务其他 session |
@@ -281,3 +281,20 @@ apps/core/
 - P0 后用 fake harness 跑：正常 turn、工具调用、UI 请求超时、进程崩溃、重连快照、core 重启 resume、token 失效重连。
 - P1/P2 本地 smoke：真实 `omp --mode rpc-ui` 与 `pi --mode rpc` 各跑一轮 prompt，确认 delta、settle、abort、resume。
 - 每次升级 harness 版本，先跑 fixture 回放与 conformance，再更新能力表。
+
+
+## 会话状态
+
+`Session.status` 直接使用 OSC 7501 Program Status Protocol 的五个值，不再有 `running` / `failed` / `disconnected`：
+
+| 状态 | 含义 | 进入条件 |
+| --- | --- | --- |
+| `working` | 正在执行 | prompt / turn.started |
+| `blocked` | 等用户处理 | approval / question；或 `connected=false` 表示进程已断 |
+| `done` | 结果完成但未查看 | 已完成 turn 后收到 `session.settled(idle)` |
+| `idle` | 空闲 | 新会话、`session.seen`、abort/shutdown |
+| `error` | 失败停止 | spawn 失败或 turn/session 错误 |
+
+- `blocked.kind` 只写 OSC 的 `permission` / `question` / `auth`；`connected` 是进程存活事实，不用来猜业务状态。
+- 客户端看到 `done` 后发 `session.seen`；core 只在 `done` 时转为 `idle`，重复确认无副作用。
+- 状态变化通过 `session.updated` 广播；`session.list` 是重连后的权威快照。

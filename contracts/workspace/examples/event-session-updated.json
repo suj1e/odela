@@ -5,5 +5,6 @@
   "sessionId": "ses_1",
   "title": "Browser check",
   "model": "example-model",
-  "thinkingLevel": "low"
+  "thinkingLevel": "low",
+  "status": "done"
 }

@@ -111,8 +111,8 @@ func TestRestartSnapshotFromTranscriptCache(t *testing.T) {
 	if !ok {
 		t.Fatal("snapshot missing after restart")
 	}
-	if after.Session.Status != protocol.SessionStatusDisconnected {
-		t.Fatalf("restored status = %q, want disconnected", after.Session.Status)
+	if after.Session.Status != protocol.SessionStatusDone || after.Session.Connected {
+		t.Fatalf("restored status = %q connected=%v, want done and disconnected", after.Session.Status, after.Session.Connected)
 	}
 	if len(after.Messages) != len(before.Messages) || len(after.Messages) == 0 {
 		t.Fatalf("restored messages = %d, want %d", len(after.Messages), len(before.Messages))

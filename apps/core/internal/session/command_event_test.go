@@ -80,7 +80,7 @@ func TestLocalCommandCompletionAndSessionUpdate(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("prompt: %v", err)
 	}
-	assertStatus(t, manager, record.Id, protocol.SessionStatusRunning)
+	assertStatus(t, manager, record.Id, protocol.SessionStatusWorking)
 
 	var completed protocol.Event
 	if err := completed.FromEventCommandCompleted(protocol.EventCommandCompleted{

@@ -15,17 +15,36 @@ func (s *liveSession) apply(event protocol.Event) {
 	case string(protocol.EventTypeTurnStarted):
 		if v, err := event.AsEventTurnStarted(); err == nil {
 			s.activeTurn = v.TurnId
-			s.record.Status = protocol.SessionStatusRunning
+			s.lastTurnStatus = ""
+			s.record.Status = protocol.SessionStatusWorking
+			s.record.Blocked = nil
 		}
 	case string(protocol.EventTypeTurnSettled):
+		if v, err := event.AsEventTurnSettled(); err == nil {
+			s.lastTurnStatus = v.Status
+		}
 		s.activeTurn = ""
 	case string(protocol.EventTypeCommandCompleted):
 		if s.activeTurn == "" {
 			s.record.Status = protocol.SessionStatusIdle
+			s.record.Blocked = nil
 		}
 	case string(protocol.EventTypeSessionSettled):
-		s.record.Status = protocol.SessionStatusIdle
+		if v, err := event.AsEventSessionSettled(); err == nil {
+			switch {
+			case v.Reason == protocol.SettleReasonError || s.lastTurnStatus == protocol.TurnStatusFailed:
+				s.record.Status = protocol.SessionStatusError
+			case v.Reason == protocol.SettleReasonIdle && s.lastTurnStatus == protocol.TurnStatusCompleted:
+				s.record.Status = protocol.SessionStatusDone
+			default:
+				s.record.Status = protocol.SessionStatusIdle
+			}
+		} else {
+			s.record.Status = protocol.SessionStatusIdle
+		}
+		s.record.Blocked = nil
 		s.activeTurn = ""
+		s.lastTurnStatus = ""
 	case string(protocol.EventTypeMessageCompleted):
 		if v, err := event.AsEventMessageCompleted(); err == nil {
 			s.messages = append(s.messages, v.Message)
@@ -57,6 +76,15 @@ func (s *liveSession) apply(event protocol.Event) {
 		}
 	case string(protocol.EventTypeSessionUpdated):
 		if v, err := event.AsEventSessionUpdated(); err == nil {
+			if v.Status != nil {
+				s.record.Status = *v.Status
+				if *v.Status != protocol.SessionStatusBlocked {
+					s.record.Blocked = nil
+				}
+			}
+			if v.Blocked != nil {
+				s.record.Blocked = v.Blocked
+			}
 			if v.Title != nil {
 				s.record.Title = v.Title
 			}
@@ -79,10 +107,25 @@ func (s *liveSession) apply(event protocol.Event) {
 	case string(protocol.EventTypeUiRequested):
 		if v, err := event.AsEventUiRequested(); err == nil {
 			s.addUIRequest(v.Request)
+			s.record.Status = protocol.SessionStatusBlocked
+			kind := protocol.SessionBlockedKindQuestion
+			if v.Request.Kind != nil && *v.Request.Kind == protocol.UiKindApproval {
+				kind = protocol.SessionBlockedKindPermission
+			}
+			message := v.Request.Title
+			s.record.Blocked = &protocol.SessionBlocked{Kind: kind, Message: &message}
 		}
 	case string(protocol.EventTypeUiResolved):
 		if v, err := event.AsEventUiResolved(); err == nil {
 			s.removeUIRequest(v.RequestId)
+			s.record.Blocked = nil
+			if !s.record.Connected {
+				s.record.Status = protocol.SessionStatusBlocked
+			} else if s.activeTurn != "" {
+				s.record.Status = protocol.SessionStatusWorking
+			} else {
+				s.record.Status = protocol.SessionStatusIdle
+			}
 		}
 	}
 }

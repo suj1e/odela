@@ -5,12 +5,19 @@
   "description": "App, pane and session state returned by `status`.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["app", "panes", "sessions"],
+  "required": [
+    "app",
+    "panes",
+    "sessions"
+  ],
   "properties": {
     "app": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["running", "version"],
+      "required": [
+        "running",
+        "version"
+      ],
       "properties": {
         "running": {
           "type": "boolean"
@@ -32,7 +39,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "status"],
+        "required": [
+          "id",
+          "status"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -47,12 +57,19 @@
           },
           "status": {
             "type": "string",
-            "enum": ["running", "idle", "failed", "disconnected"],
+            "enum": [
+              "idle",
+              "working",
+              "done",
+              "blocked",
+              "error"
+            ],
             "x-enum-varnames": [
-              "ControlStatusSessionStatusRunning",
               "ControlStatusSessionStatusIdle",
-              "ControlStatusSessionStatusFailed",
-              "ControlStatusSessionStatusDisconnected"
+              "ControlStatusSessionStatusWorking",
+              "ControlStatusSessionStatusDone",
+              "ControlStatusSessionStatusBlocked",
+              "ControlStatusSessionStatusError"
             ]
           }
         }
