@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { MoreHorizontal, Plus, X } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
@@ -20,14 +20,30 @@ import {
   SheetTitle
 } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { BrowserPane } from '@/features/browser/BrowserPane'
-import { ChangesPane } from '@/features/files/ChangesPane'
-import { FilesPane } from '@/features/files/FilesPane'
-import { HistoryPane } from '@/features/history/HistoryPane'
-import { GoalPane } from '@/features/goal/GoalPane'
-import { RecapPane } from '@/features/recap/RecapPane'
-import { SubagentsPane } from '@/features/subagents/SubagentsPane'
-import { TerminalPane } from '@/features/terminal/TerminalPane'
+const BrowserPane = lazy(() =>
+  import('@/features/browser/BrowserPane').then((module) => ({ default: module.BrowserPane }))
+)
+const ChangesPane = lazy(() =>
+  import('@/features/files/ChangesPane').then((module) => ({ default: module.ChangesPane }))
+)
+const FilesPane = lazy(() =>
+  import('@/features/files/FilesPane').then((module) => ({ default: module.FilesPane }))
+)
+const HistoryPane = lazy(() =>
+  import('@/features/history/HistoryPane').then((module) => ({ default: module.HistoryPane }))
+)
+const GoalPane = lazy(() =>
+  import('@/features/goal/GoalPane').then((module) => ({ default: module.GoalPane }))
+)
+const RecapPane = lazy(() =>
+  import('@/features/recap/RecapPane').then((module) => ({ default: module.RecapPane }))
+)
+const SubagentsPane = lazy(() =>
+  import('@/features/subagents/SubagentsPane').then((module) => ({ default: module.SubagentsPane }))
+)
+const TerminalPane = lazy(() =>
+  import('@/features/terminal/TerminalPane').then((module) => ({ default: module.TerminalPane }))
+)
 import { SidePanelEmpty } from './SidePanelEmpty'
 import { INITIAL_TITLES, RIGHT_TABS, TAB_TINT } from './tabs'
 import type { RightTab } from './types'
@@ -59,6 +75,10 @@ function Pane({ active, children }: { active: boolean; children: ReactNode }): R
   return (
     <div className={cn(active ? 'h-full min-w-0 overflow-hidden' : 'hidden')}>{children}</div>
   )
+}
+
+function PaneFallback(): React.JSX.Element {
+  return <div className="flex h-full items-center justify-center text-xs text-muted-foreground">加载中…</div>
 }
 
 export function SidePanel({
@@ -260,52 +280,68 @@ export function SidePanel({
 
       <div className={activeTab ? 'relative min-h-0 min-w-0 flex-1 overflow-hidden' : 'hidden'}>
         {mounted.includes('browser') ? (
-          <Pane active={activeTab === 'browser'}>
-            <BrowserPane
-              active={open && activeTab === 'browser'}
-              suspended={browserSuspended}
-              onTitleChange={onBrowserTitle}
-            />
-          </Pane>
+          <Suspense fallback={<PaneFallback />}>
+            <Pane active={activeTab === 'browser'}>
+              <BrowserPane
+                active={open && activeTab === 'browser'}
+                suspended={browserSuspended}
+                onTitleChange={onBrowserTitle}
+              />
+            </Pane>
+          </Suspense>
         ) : null}
         {mounted.includes('files') ? (
-          <Pane active={activeTab === 'files'}>
-            <FilesPane root={cwd} onTitleChange={onFilesTitle} />
-          </Pane>
+          <Suspense fallback={<PaneFallback />}>
+            <Pane active={activeTab === 'files'}>
+              <FilesPane root={cwd} onTitleChange={onFilesTitle} />
+            </Pane>
+          </Suspense>
         ) : null}
         {mounted.includes('changes') ? (
-          <Pane active={activeTab === 'changes'}>
-            <ChangesPane root={cwd} />
-          </Pane>
+          <Suspense fallback={<PaneFallback />}>
+            <Pane active={activeTab === 'changes'}>
+              <ChangesPane root={cwd} />
+            </Pane>
+          </Suspense>
         ) : null}
         {mounted.includes('terminal') ? (
-          <Pane active={activeTab === 'terminal'}>
-            <TerminalPane
-              root={cwd}
-              active={open && activeTab === 'terminal'}
-              onTitleChange={onTerminalTitle}
-            />
-          </Pane>
+          <Suspense fallback={<PaneFallback />}>
+            <Pane active={activeTab === 'terminal'}>
+              <TerminalPane
+                root={cwd}
+                active={open && activeTab === 'terminal'}
+                onTitleChange={onTerminalTitle}
+              />
+            </Pane>
+          </Suspense>
         ) : null}
         {mounted.includes('goal') ? (
-          <Pane active={activeTab === 'goal'}>
-            <GoalPane sessionId={sessionId} />
-          </Pane>
+          <Suspense fallback={<PaneFallback />}>
+            <Pane active={activeTab === 'goal'}>
+              <GoalPane sessionId={sessionId} />
+            </Pane>
+          </Suspense>
         ) : null}
         {mounted.includes('recap') ? (
-          <Pane active={activeTab === 'recap'}>
-            <RecapPane sessionId={sessionId} />
-          </Pane>
+          <Suspense fallback={<PaneFallback />}>
+            <Pane active={activeTab === 'recap'}>
+              <RecapPane sessionId={sessionId} />
+            </Pane>
+          </Suspense>
         ) : null}
         {mounted.includes('history') ? (
-          <Pane active={activeTab === 'history'}>
-            <HistoryPane sessionId={sessionId} onChanged={onSessionChanged} />
-          </Pane>
+          <Suspense fallback={<PaneFallback />}>
+            <Pane active={activeTab === 'history'}>
+              <HistoryPane sessionId={sessionId} onChanged={onSessionChanged} />
+            </Pane>
+          </Suspense>
         ) : null}
         {mounted.includes('subagents') ? (
-          <Pane active={activeTab === 'subagents'}>
-            <SubagentsPane sessionId={sessionId} />
-          </Pane>
+          <Suspense fallback={<PaneFallback />}>
+            <Pane active={activeTab === 'subagents'}>
+              <SubagentsPane sessionId={sessionId} />
+            </Pane>
+          </Suspense>
         ) : null}
       </div>
 

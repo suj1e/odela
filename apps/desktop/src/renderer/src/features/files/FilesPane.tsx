@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronRight,
   FilePlus2,
@@ -33,7 +33,10 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { cn } from 'cn'
 import { FileActionDialog, type FileAction } from './FileActionDialog'
-import { FileEditor } from './FileEditor'
+
+const FileEditor = lazy(() =>
+  import('./FileEditor').then((module) => ({ default: module.FileEditor }))
+)
 import { FileTree, type RevealTarget } from './FileTree'
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -395,15 +398,31 @@ export function FilesPane({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <FileEditor
-            path={selected}
-            content={content}
-            dirty={dirty}
-            meta={meta}
-            changeKind={selectedStatus?.kind ?? null}
-            opening={opening}
-            onChange={setContent}
-          />
+          {selected ? (
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                  加载编辑器…
+                </div>
+              }
+            >
+              <FileEditor
+                path={selected}
+                content={content}
+                dirty={dirty}
+                meta={meta}
+                changeKind={selectedStatus?.kind ?? null}
+                opening={opening}
+                onChange={setContent}
+              />
+            </Suspense>
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-muted-foreground">
+              <FileText className="size-5" />
+              <p className="text-sm">选择文件预览</p>
+              <p className="text-xs">选择文件打开预览；⌘/Ctrl+S 保存会写回 workspace。</p>
+            </div>
+          )}
         </div>
       </div>
 
