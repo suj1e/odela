@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 import { ChevronRight, Loader2 } from 'lucide-react'
-import { FileIcon, FolderIcon } from '@react-symbols/icons/utils'
+import { addCollection, Icon } from '@iconify/react'
+import vscodeIcons from '@iconify-json/vscode-icons/icons.json'
+import {
+  DEFAULT_FILE,
+  getIconForFile,
+  getIconForFolder,
+  getIconForOpenFolder
+} from 'vscode-icons-js'
 import { cn } from 'cn'
 import type { FileEntry, GitFileStatus } from '@shared/files'
 import { Button } from '@/components/ui/button'
@@ -12,6 +19,13 @@ import {
   CollapsibleContent,
   CollapsibleTrigger
 } from '@/components/ui/collapsible'
+
+addCollection(vscodeIcons)
+
+function iconName(file: string): string {
+  const name = file.replace(/\.svg$/, '').replace(/_/g, '-')
+  return `vscode-icons:${name}`
+}
 
 export interface RevealTarget {
   path: string
@@ -92,7 +106,12 @@ function TreeNode({
         onClick={() => onOpen(entry.path)}
       >
         <span data-icon="inline-start" className="flex size-3.5 shrink-0 items-center justify-center">
-          <FileIcon fileName={entry.name} autoAssign width={14} height={14} className="size-3.5" />
+          <Icon
+            icon={iconName(getIconForFile(entry.name) ?? DEFAULT_FILE)}
+            width={14}
+            height={14}
+            className="size-3.5"
+          />
         </span>
         <span className="min-w-0 flex-1 truncate">{entry.name}</span>
         {badge ? (
@@ -131,7 +150,14 @@ function TreeNode({
             className="size-3.5 shrink-0 transition-transform group-data-[state=open]/folder:rotate-90"
           />
           <span className="flex size-3.5 shrink-0 items-center justify-center">
-            <FolderIcon folderName={entry.name} width={14} height={14} className="size-3.5" />
+            <Icon
+              icon={iconName(
+                open ? getIconForOpenFolder(entry.name) : getIconForFolder(entry.name)
+              )}
+              width={14}
+              height={14}
+              className="size-3.5"
+            />
           </span>
           <span className="min-w-0 flex-1 truncate">{entry.name}</span>
           {loading ? <Loader2 className="size-3.5 shrink-0 animate-spin" /> : null}
