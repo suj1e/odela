@@ -1,13 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, Loader2 } from 'lucide-react'
-import { addCollection, Icon } from '@iconify/react'
-import vscodeIcons from '@iconify-json/vscode-icons/icons.json'
-import {
-  DEFAULT_FILE,
-  getIconForFile,
-  getIconForFolder,
-  getIconForOpenFolder
-} from 'vscode-icons-js'
+import { ChevronRight, FileText, Folder, Loader2 } from 'lucide-react'
+import { Icon } from '@iconify/react'
+import { iconName, loadFileIcons, type VscodeIconsApi } from './file-icons'
 import { cn } from 'cn'
 import type { FileEntry, GitFileStatus } from '@shared/files'
 import { Button } from '@/components/ui/button'
@@ -19,13 +13,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger
 } from '@/components/ui/collapsible'
-
-addCollection(vscodeIcons)
-
-function iconName(file: string): string {
-  const name = file.replace(/\.svg$/, '').replace(/_/g, '-')
-  return `vscode-icons:${name}`
-}
 
 export interface RevealTarget {
   path: string
@@ -45,6 +32,7 @@ interface FileTreeProps {
 
 interface TreeNodeProps extends FileTreeProps {
   entry: FileEntry
+  iconApi: VscodeIconsApi | null
 }
 
 function TreeNode({
@@ -56,7 +44,8 @@ function TreeNode({
   onOpen,
   onDirectory,
   onError,
-  entry
+  entry,
+  iconApi
 }: TreeNodeProps): React.JSX.Element {
   const isDirectory = entry.type === 'directory'
   const [open, setOpen] = useState(false)
@@ -106,12 +95,16 @@ function TreeNode({
         onClick={() => onOpen(entry.path)}
       >
         <span data-icon="inline-start" className="flex size-3.5 shrink-0 items-center justify-center">
-          <Icon
-            icon={iconName(getIconForFile(entry.name) ?? DEFAULT_FILE)}
-            width={14}
-            height={14}
-            className="size-3.5"
-          />
+          {iconApi ? (
+            <Icon
+              icon={iconName(iconApi.getIconForFile(entry.name) ?? iconApi.DEFAULT_FILE)}
+              width={14}
+              height={14}
+              className="size-3.5"
+            />
+          ) : (
+            <FileText className="size-3.5" />
+          )}
         </span>
         <span className="min-w-0 flex-1 truncate">{entry.name}</span>
         {badge ? (
@@ -150,14 +143,18 @@ function TreeNode({
             className="size-3.5 shrink-0 transition-transform group-data-[state=open]/folder:rotate-90"
           />
           <span className="flex size-3.5 shrink-0 items-center justify-center">
-            <Icon
-              icon={iconName(
-                open ? getIconForOpenFolder(entry.name) : getIconForFolder(entry.name)
-              )}
-              width={14}
-              height={14}
-              className="size-3.5"
-            />
+            {iconApi ? (
+              <Icon
+                icon={iconName(
+                  open ? iconApi.getIconForOpenFolder(entry.name) : iconApi.getIconForFolder(entry.name)
+                )}
+                width={14}
+                height={14}
+                className="size-3.5"
+              />
+            ) : (
+              <Folder className="size-3.5" />
+            )}
           </span>
           <span className="min-w-0 flex-1 truncate">{entry.name}</span>
           {loading ? <Loader2 className="size-3.5 shrink-0 animate-spin" /> : null}
@@ -188,6 +185,7 @@ function TreeNode({
                 onDirectory={onDirectory}
                 onError={onError}
                 entry={child}
+                iconApi={iconApi}
               />
             ))
           )}
@@ -201,6 +199,21 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
   const { root, refreshToken, onError } = props
   const [entries, setEntries] = useState<FileEntry[] | null>(null)
   const [loading, setLoading] = useState(false)
+  const [iconApi, setIconApi] = useState<VscodeIconsApi | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void loadFileIcons()
+      .then((api) => {
+        if (!cancelled) setIconApi(api)
+      })
+      .catch(() => {
+        // The generic file/folder fallback remains available.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     if (!root) {
@@ -228,7 +241,7 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
   return (
     <div className="w-full text-left p-1">
       {entries?.map((entry) => (
-        <TreeNode key={entry.path} {...props} entry={entry} />
+        <TreeNode key={entry.path} {...props} entry={entry} iconApi={iconApi} />
       ))}
       {entries && entries.length === 0 && !loading ? (
         <Empty className="gap-1 border-0 p-3 md:p-3">
