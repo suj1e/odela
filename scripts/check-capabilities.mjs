@@ -19,13 +19,17 @@ const renderer = "apps/desktop/src/renderer/src";
 
 // File tree must use the approved file-type icon stack, not a local map.
 const fileTree = await text(`${renderer}/features/files/FileTree.tsx`);
-for (const required of ["vscode-icons-js", "@iconify/react"]) {
-  if (!fileTree.includes(`from '${required}'`) && !fileTree.includes(`from "${required}"`)) {
-    fail(`features/files/FileTree.tsx must import ${required}`);
-  }
+if (!fileTree.includes(`from '@iconify/react'`) && !fileTree.includes(`from "@iconify/react"`)) {
+  fail("features/files/FileTree.tsx must import @iconify/react");
 }
 if (/\b(FILE_ICONS|EXTENSION_ICONS|LANGUAGE_ICONS)\b/.test(fileTree)) {
   fail("features/files/FileTree.tsx must not define a local file-type icon map");
+}
+const fileIcons = await text(`${renderer}/features/files/file-icons.ts`);
+for (const required of ["vscode-icons-js", "@iconify-json/vscode-icons/icons.json"]) {
+  if (!fileIcons.includes(`import('${required}')`) && !fileIcons.includes(`import("${required}")`)) {
+    fail(`features/files/file-icons.ts must lazy-load ${required}`);
+  }
 }
 
 // File language resolution must use CodeMirror's official language data.

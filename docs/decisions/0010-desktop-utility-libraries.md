@@ -44,6 +44,8 @@
 
 ## 后果
 
+- 图标数据从 renderer 首包移到 FileTree 挂载时的异步 chunk，首包减少约 3MB。
+
 - 删除本地语言表、三套 formatter、自写相对时间和文件名清洗。
 - 引入三个依赖，但各自覆盖一个明确能力；不再为同类问题新增第二套实现。
 - 后续同类手搓由 `check-capabilities` 和各子系统的 typecheck/test 拦截。
