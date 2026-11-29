@@ -1,32 +1,11 @@
-import { useEffect, useState } from 'react'
-import { ChevronDown, Loader2 } from 'lucide-react'
-import type { ModelPickerResult } from '@shared/chat'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import {
-  InputGroupButton
-} from '@/components/ui/input-group'
-import { cn } from 'cn'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
-
-const THINKING_LABELS: Record<string, string> = {
-  off: '低',
-  minimal: '低',
-  low: '低',
-  medium: '中',
-  high: '高',
-  xhigh: '极致',
-  max: '极致',
-  auto: 'Auto'
-}
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import type { ModelPickerResult, ModelPickerRow } from '@shared/chat'
+import { InputGroupButton } from '@/components/ui/input-group'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { ModelPickerPanel } from './model-picker/ModelPickerPanel'
+import { ReasoningRing } from './model-picker/ReasoningRing'
+import { levelLabel, levelsFor, modelKey, preferredLevel } from './model-picker/levels'
 
 export function ModelPicker({
   sessionId,
@@ -37,175 +16,169 @@ export function ModelPicker({
   model?: string
   thinking?: string
 }): React.JSX.Element {
-  const [modelOpen, setModelOpen] = useState(false)
-  const [thinkingOpen, setThinkingOpen] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
   const [result, setResult] = useState<ModelPickerResult | null>(null)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [level, setLevel] = useState(thinking ?? 'auto')
+  const [busy, setBusy] = useState<'model' | 'thinking' | null>(null)
+  const [chosen, setChosen] = useState<string | undefined>()
+  const [selectedSnapshot, setSelectedSnapshot] = useState<ModelPickerRow | undefined>()
+  const [perModelLevel, setPerModelLevel] = useState<Record<string, string>>({})
+  const requestSequence = useRef(0)
+  const lastSession = useRef<string | undefined>(undefined)
 
   useEffect(() => {
-    setLevel(thinking ?? 'auto')
-  }, [thinking])
-
-  useEffect(() => {
-    if (!modelOpen && !thinkingOpen) return
-    let active = true
+    setResult(null)
+    setChosen(undefined)
+    setSelectedSnapshot(undefined)
+    setPerModelLevel({})
+    setQuery('')
     setError(null)
-    void window.odela.core
-      .modelPicker(sessionId)
-      .then((next) => {
-        if (!active) return
-        setResult(next)
-        setLevel(next.thinkingLevel || thinking || 'auto')
-      })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'model picker failed')
-      })
+    lastSession.current = undefined
+  }, [sessionId])
+
+  useEffect(() => {
+    if (!open && lastSession.current === sessionId) return
+    lastSession.current = sessionId
+    const sequence = ++requestSequence.current
+    let active = true
+    const timer = setTimeout(() => {
+      setLoading(true)
+      setError(null)
+      void window.odela.core
+        .modelPicker(sessionId, query, 500)
+        .then((next) => {
+          if (!active || sequence !== requestSequence.current) return
+          setResult(next)
+        })
+        .catch((reason: unknown) => {
+          if (!active || sequence !== requestSequence.current) return
+          setError(reason instanceof Error ? reason.message : '模型加载失败')
+        })
+        .finally(() => {
+          if (active && sequence === requestSequence.current) setLoading(false)
+        })
+    }, query ? 220 : 0)
     return () => {
       active = false
+      clearTimeout(timer)
     }
-  }, [modelOpen, thinkingOpen, sessionId, thinking])
+  }, [open, query, sessionId])
 
-  const levels = result?.thinkingLevels?.length
-    ? result.thinkingLevels
-    : ['off', 'low', 'medium', 'high', 'auto']
-  const groups = new Map<string, ModelPickerResult['rows']>()
-  for (const row of result?.rows ?? []) {
-    const rows = groups.get(row.provider) ?? []
-    rows.push(row)
-    groups.set(row.provider, rows)
+  const rows = result?.rows ?? []
+  const matchedRow = rows.find((row) => {
+    const key = modelKey(row)
+    return key === chosen || key === model
+  })
+  const currentRow = matchedRow ?? (!chosen ? rows.find((row) => row.current) : undefined)
+
+  useEffect(() => {
+    if (currentRow) setSelectedSnapshot(currentRow)
+  }, [currentRow])
+
+  const selectedRow = selectedSnapshot ?? currentRow
+  const selectedKey = modelKey(selectedRow) ?? chosen ?? model
+  const selectedLevels = levelsFor(selectedRow)
+  const currentLevel = preferredLevel(selectedRow, selectedKey ? perModelLevel[selectedKey] : undefined)
+  const modelName = selectedRow?.name ?? (model ? model.split('/').at(-1) : '模型')
+  const canReason = selectedLevels.length > 0
+
+  function openChange(next: boolean): void {
+    setOpen(next)
+    if (next) {
+      setQuery('')
+      setError(null)
+    }
   }
 
-  const rowsWithProvider = [...groups.entries()].flatMap(([provider, rows]) =>
-    rows.map((row) => ({ provider, row }))
-  )
-  const modelRow = model
-    ? rowsWithProvider.find(
-        ({ provider, row }) =>
-          model === `${provider}/${row.id}` ||
-          model === row.id ||
-          model === row.name ||
-          row.id.split('/').slice(-1)[0] === model
-      )
-    : undefined
-  const currentRow = modelRow?.row ?? result?.rows.find((row) => row.current)
-  const selected = modelRow
-    ? `${modelRow.provider}/${modelRow.row.id}`
-    : model ?? (currentRow ? `${currentRow.provider}/${currentRow.id}` : undefined)
-  const shortModel = currentRow?.name ?? (model ? model.split('/').slice(-1)[0] : 'Model')
-  const provider = model?.split('/')[0] ?? currentRow?.provider
-  const dot =
-    provider === 'pi' ? 'bg-chart-3' : provider === 'omp' ? 'bg-chart-1' : 'bg-muted-foreground/60'
-
-  async function choose(provider: string, id: string): Promise<void> {
-    setBusy(true)
+  async function chooseModel(row: ModelPickerRow): Promise<void> {
+    if (busy) return
+    const key = `${row.provider}/${row.id}`
+    const remembered = perModelLevel[key]
+    const nextLevel = preferredLevel(row, remembered)
+    setBusy('model')
+    setError(null)
     try {
-      await window.odela.core.setModel(sessionId, `${provider}/${id}`)
-      setModelOpen(false)
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'set model failed')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  function chooseValue(value: string): void {
-    for (const [provider, rows] of groups) {
-      const row = rows.find((item) => `${provider}/${item.id}` === value)
-      if (row) {
-        void choose(provider, row.id)
-        return
+      await window.odela.core.setModel(sessionId, key)
+      setChosen(key)
+      setSelectedSnapshot(row)
+      if (nextLevel) {
+        setPerModelLevel((current) => ({ ...current, [key]: nextLevel }))
+        if (nextLevel !== thinking) {
+          await window.odela.core.setThinking(sessionId, nextLevel)
+        }
       }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '模型切换失败')
+    } finally {
+      setBusy(null)
     }
   }
 
-  async function commitThinking(next: string): Promise<void> {
-    setLevel(next)
+  function changeLevel(level: string): void {
+    if (!selectedKey) return
+    setPerModelLevel((current) => ({ ...current, [selectedKey]: level }))
+  }
+
+  async function commitLevel(level: string): Promise<void> {
+    if (busy || !selectedKey || selectedLevels.length === 0) return
+    const previous = perModelLevel[selectedKey] ?? selectedRow?.thinkingLevel ?? selectedLevels[0]
+    changeLevel(level)
+    setBusy('thinking')
+    setError(null)
     try {
-      await window.odela.core.setThinking(sessionId, next)
+      await window.odela.core.setThinking(sessionId, level)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'set reasoning failed')
+      setPerModelLevel((current) => {
+        const next = { ...current }
+        if (previous) next[selectedKey] = previous
+        else delete next[selectedKey]
+        return next
+      })
+      setError(reason instanceof Error ? reason.message : '推理等级切换失败')
+    } finally {
+      setBusy(null)
     }
   }
 
   return (
-    <div className="flex items-center gap-1">
-      <DropdownMenu open={modelOpen} onOpenChange={setModelOpen}>
-        <DropdownMenuTrigger asChild>
-          <InputGroupButton
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-label={`模型：${shortModel}`}
-            className="max-w-48 gap-1.5 rounded-full px-2.5 text-xs"
-          >
-            <span className={cn('size-2 shrink-0 rounded-full', dot)} />
-            <span className="truncate">{shortModel}</span>
-            <ChevronDown data-icon="inline-end" className="text-muted-foreground" />
-          </InputGroupButton>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" side="top" className="w-64">
-          {error ? (
-            <div className="p-1">
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            </div>
+    <Popover open={open} onOpenChange={openChange}>
+      <PopoverTrigger asChild>
+        <InputGroupButton
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-label={`模型：${modelName}${canReason ? `，推理：${levelLabel(currentLevel)}` : ''}`}
+          title={modelName}
+          className="max-w-56 gap-1.5 rounded-full px-2.5 text-xs"
+        >
+          <span className="truncate">{modelName}</span>
+          {canReason ? (
+            <ReasoningRing levels={selectedLevels} level={currentLevel} className="size-3.5 shrink-0 text-chart-1" />
           ) : null}
-          {!result && !error ? (
-            <div className="flex items-center gap-2 px-2 py-2 text-xs text-muted-foreground">
-              <Loader2 className="size-3.5 animate-spin" />
-              加载模型…
-            </div>
-          ) : null}
-          <DropdownMenuRadioGroup value={selected} onValueChange={chooseValue}>
-            {[...groups.entries()].map(([name, rows], index) => (
-              <DropdownMenuGroup key={name}>
-                {index > 0 ? <DropdownMenuSeparator /> : null}
-                <DropdownMenuLabel>{name}</DropdownMenuLabel>
-                {rows.map((row) => (
-                  <DropdownMenuRadioItem
-                    key={`${name}/${row.id}`}
-                    value={`${name}/${row.id}`}
-                    disabled={busy}
-                  >
-                    {row.name}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuGroup>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <DropdownMenu open={thinkingOpen} onOpenChange={setThinkingOpen}>
-        <DropdownMenuTrigger asChild>
-          <InputGroupButton
-            type="button"
-            size="sm"
-            variant="outline"
-            className="gap-1 rounded-full px-2.5 text-xs"
-            aria-label={`推理强度：${THINKING_LABELS[level] ?? level}`}
-          >
-            <span className="text-muted-foreground">推理</span>
-            <span>{THINKING_LABELS[level] ?? level}</span>
-            <ChevronDown data-icon="inline-end" />
-          </InputGroupButton>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" side="top" className="w-40">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>推理强度</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={level} onValueChange={(next) => void commitThinking(next)}>
-              {levels.map((value) => (
-                <DropdownMenuRadioItem key={value} value={value}>
-                  {THINKING_LABELS[value] ?? value}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+          <ChevronDown data-icon="inline-end" className="text-muted-foreground" />
+        </InputGroupButton>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="end" sideOffset={8} className="w-[372px] border-border p-0 shadow-xl">
+        <ModelPickerPanel
+          rows={rows}
+          query={query}
+          setQuery={setQuery}
+          loading={loading}
+          error={error}
+          total={result?.total ?? rows.length}
+          selectedKey={selectedKey}
+          selectedLevel={currentLevel}
+          selectedLevels={selectedLevels}
+          busy={busy !== null}
+          onSelect={(row) => void chooseModel(row)}
+          onClear={() => setQuery('')}
+          onLevelChange={changeLevel}
+          onLevelCommit={(level) => void commitLevel(level)}
+          levelForRow={(row) => preferredLevel(row, perModelLevel[`${row.provider}/${row.id}`])}
+        />
+      </PopoverContent>
+    </Popover>
   )
 }

@@ -1049,6 +1049,39 @@ func (e EventCommandsUpdatedType) Valid() bool {
 	}
 }
 
+// Defines values for EventCompactionPhase.
+const (
+	Ended   EventCompactionPhase = "ended"
+	Started EventCompactionPhase = "started"
+)
+
+// Valid indicates whether the value is a known member of the EventCompactionPhase enum.
+func (e EventCompactionPhase) Valid() bool {
+	switch e {
+	case Ended:
+		return true
+	case Started:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventCompactionType.
+const (
+	EventTypeCompactionUpdated EventCompactionType = "compaction.updated"
+)
+
+// Valid indicates whether the value is a known member of the EventCompactionType enum.
+func (e EventCompactionType) Valid() bool {
+	switch e {
+	case EventTypeCompactionUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EventErrorType.
 const (
 	EventTypeError EventErrorType = "error"
@@ -2620,6 +2653,23 @@ type CommandUiResponseAction string
 // CommandUiResponseType defines model for CommandUiResponse.Type.
 type CommandUiResponseType string
 
+// Compaction A harness compaction event or persisted session entry.
+type Compaction struct {
+	Aborted              *bool   `json:"aborted,omitempty"`
+	Action               *string `json:"action,omitempty"`
+	ErrorMessage         *string `json:"errorMessage,omitempty"`
+	EstimatedTokensAfter *int    `json:"estimatedTokensAfter,omitempty"`
+	FirstKeptEntryId     *string `json:"firstKeptEntryId,omitempty"`
+	Method               *string `json:"method,omitempty"`
+	Reason               *string `json:"reason,omitempty"`
+	Skipped              *bool   `json:"skipped,omitempty"`
+	Summary              *string `json:"summary,omitempty"`
+	TokensAfter          *int    `json:"tokensAfter,omitempty"`
+	TokensBefore         *int    `json:"tokensBefore,omitempty"`
+	Warning              *string `json:"warning,omitempty"`
+	WillRetry            *bool   `json:"willRetry,omitempty"`
+}
+
 // Error Stable, displayable workspace failure. Codes are public API and must not be renamed without a version bump.
 type Error struct {
 	// Code Stable machine-readable error code.
@@ -2722,6 +2772,25 @@ type EventCommandsUpdated struct {
 
 // EventCommandsUpdatedType defines model for EventCommandsUpdated.Type.
 type EventCommandsUpdatedType string
+
+// EventCompaction Harness context compaction lifecycle.
+type EventCompaction struct {
+	// Compaction A harness compaction event or persisted session entry.
+	Compaction Compaction           `json:"compaction"`
+	Phase      EventCompactionPhase `json:"phase"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion     `json:"protocolVersion"`
+	Seq             int                 `json:"seq"`
+	SessionId       string              `json:"sessionId"`
+	Type            EventCompactionType `json:"type"`
+}
+
+// EventCompactionPhase defines model for EventCompaction.Phase.
+type EventCompactionPhase string
+
+// EventCompactionType defines model for EventCompaction.Type.
+type EventCompactionType string
 
 // EventError Displayable failure in the session stream.
 type EventError struct {
@@ -3309,12 +3378,14 @@ type SessionBlockedKind string
 
 // SessionEntry One node in a harness session tree.
 type SessionEntry struct {
-	Id        string     `json:"id"`
-	Kind      string     `json:"kind"`
-	Label     *string    `json:"label,omitempty"`
-	ParentId  *string    `json:"parentId,omitempty"`
-	Text      *string    `json:"text,omitempty"`
-	Timestamp *time.Time `json:"timestamp,omitempty"`
+	// Compaction A harness compaction event or persisted session entry.
+	Compaction *Compaction `json:"compaction,omitempty"`
+	Id         string      `json:"id"`
+	Kind       string      `json:"kind"`
+	Label      *string     `json:"label,omitempty"`
+	ParentId   *string     `json:"parentId,omitempty"`
+	Text       *string     `json:"text,omitempty"`
+	Timestamp  *time.Time  `json:"timestamp,omitempty"`
 }
 
 // SessionSnapshot Complete resumable session state sent on first attach and after reconnect.
@@ -5677,6 +5748,40 @@ func (t *Event) MergeEventSessionUpdated(v EventSessionUpdated) error {
 	return err
 }
 
+// AsEventCompaction returns the union data inside the Event as a EventCompaction
+func (t Event) AsEventCompaction() (EventCompaction, error) {
+	var body EventCompaction
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventCompaction overwrites any union data inside the Event as the provided EventCompaction
+func (t *Event) FromEventCompaction(v EventCompaction) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"compaction.updated"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventCompaction performs a merge with any union data inside the Event, using the provided EventCompaction
+func (t *Event) MergeEventCompaction(v EventCompaction) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"compaction.updated"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsEventQueueUpdated returns the union data inside the Event as a EventQueueUpdated
 func (t Event) AsEventQueueUpdated() (EventQueueUpdated, error) {
 	var body EventQueueUpdated
@@ -6041,6 +6146,8 @@ func (t Event) ValueByDiscriminator() (interface{}, error) {
 		return t.AsEventCommandOutput()
 	case "commands.updated":
 		return t.AsEventCommandsUpdated()
+	case "compaction.updated":
+		return t.AsEventCompaction()
 	case "error":
 		return t.AsEventError()
 	case "goal.updated":

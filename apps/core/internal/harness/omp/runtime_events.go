@@ -33,13 +33,14 @@ import (
 
 // handleAutoCompactionStart mirrors OMP's compaction flag into workspace state.
 // The contract has no event announcing that compaction started.
-func (p *Process) handleAutoCompactionStart(_ *wireFrame) {
+func (p *Process) handleAutoCompactionStart(frame *wireFrame) {
 	p.mu.Lock()
 	if p.state == nil {
 		p.state = &protocol.SessionState{}
 	}
 	p.state.IsCompacting = new(true)
 	p.mu.Unlock()
+	p.emitCompaction(frame, protocol.Started)
 }
 
 // handleAutoCompactionEnd reports only failures. A committed compaction has no
@@ -51,6 +52,7 @@ func (p *Process) handleAutoCompactionEnd(frame *wireFrame) {
 		p.state.IsCompacting = new(false)
 	}
 	p.mu.Unlock()
+	p.emitCompaction(frame, protocol.Ended)
 
 	skipped := frame.Skipped != nil && *frame.Skipped
 	if message := strings.TrimSpace(frame.ErrorMessage); message != "" && !frame.Aborted && !skipped {

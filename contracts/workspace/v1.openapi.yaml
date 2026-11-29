@@ -164,6 +164,7 @@ components:
         - $ref: ./schemas/event-command-output.json
         - $ref: ./schemas/event-command-completed.json
         - $ref: ./schemas/event-session-updated.json
+        - $ref: ./schemas/event-compaction.json
         - $ref: ./schemas/event-queue-updated.json
         - $ref: ./schemas/event-btw-record.json
         - $ref: ./schemas/event-btw-delta.json
@@ -192,6 +193,7 @@ components:
           command.output: ./schemas/event-command-output.json
           command.completed: ./schemas/event-command-completed.json
           session.updated: ./schemas/event-session-updated.json
+          compaction.updated: ./schemas/event-compaction.json
           queue.updated: ./schemas/event-queue-updated.json
           btw.record: ./schemas/event-btw-record.json
           btw.delta: ./schemas/event-btw-delta.json

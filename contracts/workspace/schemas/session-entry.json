@@ -5,13 +5,34 @@
   "description": "One node in a harness session tree.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "kind"],
+  "required": [
+    "id",
+    "kind"
+  ],
   "properties": {
-    "id": { "type": "string", "minLength": 1 },
-    "parentId": { "type": "string" },
-    "kind": { "type": "string", "minLength": 1 },
-    "timestamp": { "type": "string", "format": "date-time" },
-    "label": { "type": "string" },
-    "text": { "type": "string" }
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parentId": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "label": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    },
+    "compaction": {
+      "$ref": "compaction.json"
+    }
   }
 }

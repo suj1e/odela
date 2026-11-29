@@ -19,8 +19,6 @@ type Config struct {
 	Binary string
 	// SessionDir maps to OMP's --session-dir. Empty leaves OMP's default.
 	SessionDir string
-	// ApprovalMode maps to --approval-mode. Defaults to "always-ask".
-	ApprovalMode string
 	// ThinkingLevel maps to --thinking. Defaults to "low".
 	ThinkingLevel string
 	// Args are appended last for local experiments and smoke tests.
@@ -36,9 +34,6 @@ type Adapter struct {
 func New(config Config) *Adapter {
 	if config.Binary == "" {
 		config.Binary = "omp"
-	}
-	if config.ApprovalMode == "" {
-		config.ApprovalMode = "always-ask"
 	}
 	if config.ThinkingLevel == "" {
 		config.ThinkingLevel = "low"
@@ -143,13 +138,6 @@ func (a *Adapter) args(input harness.SpawnInput) []string {
 	}
 	if a.config.SessionDir != "" {
 		args = append(args, "--session-dir", a.config.SessionDir)
-	}
-	approvalMode := a.config.ApprovalMode
-	if input.ApprovalMode != "" {
-		approvalMode = input.ApprovalMode
-	}
-	if approvalMode != "" {
-		args = append(args, "--approval-mode", approvalMode)
 	}
 	if a.config.ThinkingLevel != "" {
 		args = append(args, "--thinking", a.config.ThinkingLevel)

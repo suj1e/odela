@@ -54,7 +54,7 @@
 | 审批/选择/输入 | shadcn 表单控件 + Radix | Pi `extension_ui_request` → `ui.requested` → 聊天末尾卡片 → 回答回 Pi |
 | 模型切换 | shadcn `Popover` + `Command` | Pi `get_available_models` 读列表，`set_model` 切换 |
 | 推理切换 | shadcn `Popover` / `Switch` | Pi `set_thinking_level`；没有 auto |
-| 权限切换 | shadcn `Popover` / `RadioGroup` | 生成的 `tool_call` extension + `ODELA_PI_RUNTIME_MODE` |
+| 权限 | —（不注入） | Pi 标准：不做内建审批；依赖 OS/容器/project trust/用户扩展 |
 | slash 命令 | shadcn `Command` | `get_commands` → slash 菜单 |
 | 工具调用 | 工具卡 + diff 视图 | Pi `tool_execution_*` → 工具卡；可能打开 diff、Files、Browser |
 | 完成/失败 | Electron `Notification` | `agent_end` + `agent_settled` → 结束运行行、Composer 反馈、通知 |
@@ -109,12 +109,17 @@
 | `set_steering_mode` steering 策略 | ✅ 会话菜单 → 运行控制 | 会话操作 → 运行控制 |
 | `set_follow_up_mode` follow-up 策略 | ✅ 会话菜单 → 运行控制 | 会话操作 → 运行控制 |
 
+### 3.5.1 Approval and compaction boundary
+
+- odela 不注入 Pi permission extension，也不提供审批模式；Pi 按自己的 project trust / OS/容器隔离运行。用户扩展若发出 `extension_ui_request`，odela 只桥接 `confirm`/`select` 等请求，不改变 Pi 策略。
+- Pi 的 `compaction.enabled` 默认开启；odela 不覆盖默认值，只提供手动 `compact` 和运行控制里的 `set_auto_compaction`。压缩方法仍只有 Pi 的 LLM 总结路径。`compaction_start/end` 映射为 workspace `compaction.updated`；chat 时间线 marker 与 OMP 共用，tokensAfter 只有估算值时标“约”。
+
 ### 3.6 Compaction
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | `compact` 压缩 | ✅ HeaderActions 手动压缩 | Header → Compact |
-| `set_auto_compaction` 自动压缩 | ✅ 会话菜单 → 运行控制；初始值取 `get_state.autoCompactionEnabled` | 会话操作 → 运行控制 |
+| `set_auto_compaction` 自动压缩 | ✅ 会话菜单 → 运行控制；初始值取 Pi `get_state.autoCompactionEnabled` | 会话操作 → 运行控制 |
 
 ### 3.7 Retry
 
@@ -191,7 +196,7 @@
 | `queue_update` | ✅ queue chips | Queue strip |
 | `session_info_changed` | ✅ 标题 | Header / Sidebar |
 | `thinking_level_changed` | ✅ reasoning chip | Composer → Reasoning |
-| `compaction_start` / `compaction_end` | ◐ 失败提示/成功刷新；没有进度面板 | Header → Compact |
+| `compaction_start` / `compaction_end` | ✅ `compaction.updated`；失败同时 error | CompactionNotice / Header → Compact |
 | `auto_retry_start` / `auto_retry_end` | ◐ 重试中显示可重试错误；成功静默 | Running line |
 | `entry_appended` | ○ 忽略 | — |
 | `summarization_retry_scheduled` | ○ 忽略 | — |

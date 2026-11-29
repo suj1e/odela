@@ -61,6 +61,23 @@ describe('session state', () => {
     expect(done.streaming).toEqual({})
   })
 
+  it('tracks live compaction lifecycle', () => {
+    const started = applyEvent(fromSnapshot(snapshot), event({
+      type: 'compaction.updated',
+      phase: 'started',
+      compaction: { reason: 'threshold' }
+    }))
+    expect(started.liveCompaction?.phase).toBe('started')
+
+    const ended = applyEvent(started, event({
+      type: 'compaction.updated',
+      phase: 'ended',
+      compaction: { reason: 'threshold', tokensBefore: 100, tokensAfter: 20 }
+    }))
+    expect(ended.liveCompaction?.phase).toBe('ended')
+    expect(ended.liveCompaction?.compaction.tokensAfter).toBe(20)
+  })
+
   it('tracks tool and UI request lifecycles', () => {
     const withTool = applyEvent(fromSnapshot(snapshot), event({
       type: 'tool.started',

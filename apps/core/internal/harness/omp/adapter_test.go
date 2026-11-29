@@ -88,7 +88,6 @@ func TestArgsIncludeResumeAndFlags(t *testing.T) {
 	adapter := New(Config{
 		Binary:        "omp-test",
 		SessionDir:    "/tmp/sessions",
-		ApprovalMode:  "always-ask",
 		ThinkingLevel: "low",
 		Args:          []string{"--no-extensions"},
 	})
@@ -97,16 +96,14 @@ func TestArgsIncludeResumeAndFlags(t *testing.T) {
 		t.Fatal(err)
 	}
 	args := adapter.args(harness.SpawnInput{
-		Cwd:          "/tmp/work",
-		SessionFile:  sessionFile,
-		Model:        "example-model",
-		ApprovalMode: "yolo",
+		Cwd:         "/tmp/work",
+		SessionFile: sessionFile,
+		Model:       "example-model",
 	})
 	required := map[string]string{
 		"--mode":          "rpc-ui",
 		"--cwd":           "/tmp/work",
 		"--session-dir":   "/tmp/sessions",
-		"--approval-mode": "yolo",
 		"--thinking":      "low",
 		"--model":         "example-model",
 		"--resume":        sessionFile,

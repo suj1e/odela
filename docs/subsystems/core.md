@@ -108,18 +108,16 @@ adapter 的硬性要求：
 | modelPicker | ✅ | ✅ | OMP ranked picker；Pi `get_available_models` |
 | wordPrediction | ✅ | ❌ | OMP 已接；Pi 无 RPC |
 | subagents | ✅ | 观察 | Pi 从 `subagent` 工具结果与 `setWidget` 只读观察；无 wait/close/fork，也不承诺子 transcript |
-| permissions | ✅ | ✅ | OMP 原生 approval mode；Pi 用 `tool_call` extension + `ODELA_PI_RUNTIME_MODE`，切换会重启会话 |
+| permissions | ✅ | ✅ | 直接使用 harness 自有策略：OMP 不传 approval 参数；Pi 不注入 permission extension，遵循 Pi 标准 |
 | hostTools | ❌ | ❌ | 两端都未接 |
 | resume | ✅ | ✅ | native session file；Pi cwd 不匹配自动 `--fork`，fork 后刷新 native file |
-| compaction | ✅ | ✅ | OMP/Pi `compact`；desktop 手动 compact |
+| compaction | ✅ | ✅ | OMP/Pi `compact`；desktop 手动 compact；`compaction.updated` 驱动时间线 marker |
 | liveVoice / dictation | P2 | ❌ | OMP RPC 有；未接；Pi 无 |
 
 `session.snapshot.capabilities` 是客户端能力入口：false 时隐藏对应控件，不把未实现命令当 prompt 发送。Pi 的能力由 Pi 协议审计后填入，不复制 OMP 表。
 
 Pi 的权限与恢复细节：
 
-- Pi 没有原生 approval mode；adapter 生成最小 `tool_call` extension，启动时放在 session 目录旁并用 `--extension` 注入，同时写 `ODELA_PI_RUNTIME_MODE`（最后写入，覆盖继承值）。
-- `write` 映射为编辑自动、`yolo` 为完全访问，其余模式 fail closed 到逐次确认。Pi 没有 cached-approval 原语，桌面不为 Pi 显示“每次询问 + 记住”。
 - 用户 `Args` 不得覆盖 adapter 控制的 `--mode`、`--session`、`--extension`、`--model` 等参数。
 - resume 前读 native session 第一行的 `cwd`；与当前会话 cwd 不一致时改用 `--fork <file>`，fork 成功后同步 `get_state`，避免继续使用旧 native file。
 - MCP 不做 core 侧桥：Pi 1.6.0 自带 `pi mcp` / `--no-mcp`，配置读 `~/.pi/agent/mcp.json` 或项目 `.pi/mcp.json`；外部 MCP server 由 Pi 自己管理。OMP 的 host tools 只用其原生 RPC，不复制成 Pi 的 MCP 桥。

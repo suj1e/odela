@@ -113,16 +113,6 @@ export function App(): React.JSX.Element {
     }
   }
 
-  async function setApprovalMode(mode: string): Promise<void> {
-    if (!activeSession) return
-    try {
-      await window.odela.core.setApproval(activeSession.id, mode)
-      await refreshSessions()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '切换审批模式失败')
-    }
-  }
-
   async function compactSession(): Promise<void> {
     if (!activeSession) return
     try {
@@ -372,7 +362,6 @@ export function App(): React.JSX.Element {
                         current?.id === next.id ? { ...current, ...next } : current
                       )
                     }}
-                    onApproval={(mode) => void setApprovalMode(mode)}
                     onSessionAction={(action) => {
                       if (action === 'info') setInspectOpen(true)
                       else if (action === 'history' || action === 'goal' || action === 'recap') {

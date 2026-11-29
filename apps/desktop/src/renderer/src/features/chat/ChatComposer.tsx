@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, Check, ChevronDown, MoreHorizontal, Plus, ShieldCheck, Square, X } from 'lucide-react'
+import { ArrowUp, ChevronDown, Plus, Square, X } from 'lucide-react'
 import type { PromptImage, WorkspaceSlashCommand } from '@shared/protocol'
 import { cn } from 'cn'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group'
@@ -9,8 +9,6 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import {
@@ -22,7 +20,7 @@ import {
 import { ContextMeter, type ContextBreakdown } from './ContextMeter'
 import { ModelPicker } from './ModelPicker'
 import { ComposerOverflowMenu } from './ComposerOverflowMenu'
-import { APPROVAL_LABELS, APPROVAL_MODES, LOCAL_COMMANDS, type SessionAction } from './composer-options'
+import { LOCAL_COMMANDS, type SessionAction } from './composer-options'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
 import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
 import { useComposerHistory } from './useComposerHistory'
@@ -41,8 +39,6 @@ interface ChatComposerProps {
   canSteer?: boolean
   canFollowUp?: boolean
   canPredict?: boolean
-  approvalMode?: string
-  onApproval?: (mode: string) => void
   onSessionAction?: (action: SessionAction) => void
   onSend: (
     text: string,
@@ -65,8 +61,6 @@ export function ChatComposer({
   canSteer = true,
   canFollowUp = true,
   canPredict = false,
-  approvalMode,
-  onApproval,
   onSessionAction,
   onSend,
   onStop
@@ -395,46 +389,15 @@ export function ChatComposer({
               breakdown={breakdown}
             />
           ) : null}
-          {!compact ? (
-            <>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <InputGroupButton
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="gap-1 rounded-full px-2 text-[10px]"
-                    aria-label="审批模式"
-                  >
-                    <ShieldCheck data-icon="inline-start" />
-                    {APPROVAL_LABELS[approvalMode ?? 'always-ask'] ?? '审批'}
-                    <ChevronDown data-icon="inline-end" />
-                  </InputGroupButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" side="top" className="w-48">
-                  <DropdownMenuGroup>
-                    {APPROVAL_MODES.map(([mode, label]) => (
-                      <DropdownMenuItem key={mode} onSelect={() => onApproval?.(mode)}>
-                        <Check className={cn('opacity-0', approvalMode === mode && 'opacity-100')} />
-                        {label}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <ModelPicker sessionId={sessionId} model={model} thinking={thinking} />
-            </>
-          ) : (
+          {compact ? (
             <ComposerOverflowMenu
-              approvalMode={approvalMode}
               running={running}
               canQueue={canQueue}
               canSteer={canSteer}
               canFollowUp={canFollowUp}
-              onApproval={onApproval}
               onQueueMode={setQueueMode}
             />
-          )}
+          ) : null}
           <div className="ml-auto flex items-center gap-1">
             {!compact && running && canQueue ? (
               <DropdownMenu>
@@ -466,6 +429,7 @@ export function ChatComposer({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}
+            <ModelPicker sessionId={sessionId} model={model} thinking={thinking} />
             {!running || canSend ? (
               <InputGroupButton
                 type={running ? 'button' : 'submit'}

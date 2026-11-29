@@ -30,16 +30,24 @@ type treeResult struct {
 // wireEntry is the subset of one Pi session entry the workspace needs. Pi
 // entry types differ by payload, so every type-specific field is optional.
 type wireEntry struct {
-	Type       string          `json:"type"`
-	Id         string          `json:"id"`
-	ParentId   *string         `json:"parentId"`
-	Timestamp  string          `json:"timestamp"`
-	CustomType string          `json:"customType"`
-	TargetId   string          `json:"targetId"`
-	Label      string          `json:"label"`
-	Message    json.RawMessage `json:"message"`
-	Content    json.RawMessage `json:"content"`
-	Summary    string          `json:"summary"`
+	Type                 string          `json:"type"`
+	Id                   string          `json:"id"`
+	ParentId             *string         `json:"parentId"`
+	Timestamp            string          `json:"timestamp"`
+	CustomType           string          `json:"customType"`
+	TargetId             string          `json:"targetId"`
+	Label                string          `json:"label"`
+	Message              json.RawMessage `json:"message"`
+	Content              json.RawMessage `json:"content"`
+	Summary              string          `json:"summary"`
+	Reason               string          `json:"reason"`
+	Action               string          `json:"action"`
+	Method               string          `json:"method"`
+	FirstKeptEntryId     string          `json:"firstKeptEntryId"`
+	TokensBefore         int             `json:"tokensBefore"`
+	TokensAfter          int             `json:"tokensAfter"`
+	EstimatedTokensAfter int             `json:"estimatedTokensAfter"`
+	Warning              string          `json:"warning"`
 }
 
 // wireTreeNode is one node of get_tree's nested tree.
@@ -324,6 +332,19 @@ func (e wireEntry) toWorkspace() (protocol.SessionEntry, bool) {
 		Timestamp: entryTimestamp(e.Timestamp),
 		Text:      e.previewText(),
 	}
+	if kind == "compaction" {
+		entry.Compaction = &protocol.Compaction{
+			Reason:               optionalString(e.Reason),
+			Action:               optionalString(e.Action),
+			Method:               optionalString(e.Method),
+			FirstKeptEntryId:     optionalString(e.FirstKeptEntryId),
+			TokensBefore:         optionalInt(e.TokensBefore),
+			TokensAfter:          optionalInt(e.TokensAfter),
+			EstimatedTokensAfter: optionalInt(e.EstimatedTokensAfter),
+			Warning:              optionalString(e.Warning),
+			Summary:              optionalString(e.Summary),
+		}
+	}
 	if e.Type == "label" && e.Label != "" {
 		label := e.Label
 		entry.Label = &label
@@ -407,4 +428,18 @@ func leafPointer(value *string) *string {
 		return nil
 	}
 	return &trimmed
+}
+
+func optionalString(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
+}
+
+func optionalInt(value int) *int {
+	if value == 0 {
+		return nil
+	}
+	return &value
 }

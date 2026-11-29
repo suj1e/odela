@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/compaction.json",
+  "title": "Compaction",
+  "description": "A harness compaction event or persisted session entry.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reason": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string"
+    },
+    "firstKeptEntryId": {
+      "type": "string"
+    },
+    "tokensBefore": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tokensAfter": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "estimatedTokensAfter": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "warning": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "aborted": {
+      "type": "boolean"
+    },
+    "willRetry": {
+      "type": "boolean"
+    },
+    "skipped": {
+      "type": "boolean"
+    },
+    "errorMessage": {
+      "type": "string"
+    }
+  }
+}

@@ -57,9 +57,9 @@ func (p *Process) handleFrame(frame *wireFrame) {
 		p.handleExtensionError(frame)
 	case "notice":
 		p.handleNotice(frame)
-	case "auto_compaction_start":
+	case "auto_compaction_start", "manual_compaction_start":
 		p.handleAutoCompactionStart(frame)
-	case "auto_compaction_end":
+	case "auto_compaction_end", "manual_compaction_end":
 		p.handleAutoCompactionEnd(frame)
 	case "auto_retry_start":
 		p.handleAutoRetryStart(frame)

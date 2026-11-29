@@ -13,18 +13,16 @@ import (
 )
 
 // Config configures the Pi adapter. Zero values use the production defaults.
+// Pi owns approval and compaction policy; odela does not inject either.
 type Config struct {
 	// Binary is the Pi executable. Defaults to "pi".
 	Binary string
-	// SessionDir maps to Pi's --session-dir. Empty leaves Pi's default. The
-	// generated permission extension is written to its parent directory.
+	// SessionDir maps to Pi's --session-dir. Empty leaves Pi's default.
 	SessionDir string
-	// Environment overlays the host environment for the Pi process. Adapter
-	// owned variables (the permission runtime mode) are written last.
+	// Environment overlays the host environment for the Pi process.
 	Environment map[string]string
 	// Args are appended for local experiments. Reserved flags that would
-	// replace the adapter's session, model, mode or permission extension are
-	// rejected by Spawn.
+	// replace the adapter's session, model, or protocol mode are rejected.
 	Args []string
 }
 

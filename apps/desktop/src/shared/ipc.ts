@@ -108,7 +108,7 @@ export interface OmpApi {
       replace?: boolean
     ) => Promise<void>
     abort: (sessionId: string, turnId?: string) => Promise<void>
-    modelPicker: (sessionId: string, query?: string) => Promise<ModelPickerResult>
+    modelPicker: (sessionId: string, query?: string, limit?: number) => Promise<ModelPickerResult>
     setModel: (sessionId: string, model: string) => Promise<void>
     setThinking: (sessionId: string, level: string) => Promise<void>
     tree: (sessionId: string) => Promise<WorkspaceSessionTree>

@@ -74,8 +74,8 @@ const api: OmpApi = {
       ipcRenderer.invoke(IPC.coreSetTodos, sessionId, phases) as Promise<void>,
     abort: (sessionId: string, turnId?: string) =>
       ipcRenderer.invoke(IPC.coreAbort, sessionId, turnId) as Promise<void>,
-    modelPicker: (sessionId: string, query?: string) =>
-      ipcRenderer.invoke(IPC.coreModelPicker, sessionId, query) as Promise<ModelPickerResult>,
+    modelPicker: (sessionId: string, query?: string, limit?: number) =>
+      ipcRenderer.invoke(IPC.coreModelPicker, sessionId, query, limit) as Promise<ModelPickerResult>,
     setModel: (sessionId: string, model: string) =>
       ipcRenderer.invoke(IPC.coreSetModel, sessionId, model) as Promise<void>,
     setThinking: (sessionId: string, level: string) =>

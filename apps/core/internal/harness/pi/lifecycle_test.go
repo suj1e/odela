@@ -4,6 +4,8 @@ import (
 	"io"
 	"strings"
 	"testing"
+
+	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
 func TestExtensionErrorMapsToWorkspaceError(t *testing.T) {
@@ -65,12 +67,18 @@ func TestAutoRetryFinalFailureReportsError(t *testing.T) {
 func TestCompactionOnlyRefreshesStateOnSuccess(t *testing.T) {
 	process, collector := newWritableProcess(t)
 	feed(t, process, `{"type":"manual_compaction_start","reason":"manual"}`)
-	if events := drain(process); len(events) != 0 {
-		t.Fatalf("compaction start emitted %d events", len(events))
+	startEvents := drain(process)
+	assertEventTypes(t, startEvents, []string{"compaction.updated"})
+	started, err := startEvents[0].AsEventCompaction()
+	if err != nil || started.Phase != protocol.Started {
+		t.Fatalf("compaction start = %+v, %v", started, err)
 	}
 	feed(t, process, `{"type":"auto_compaction_end","reason":"threshold","result":{"summary":"s"},"aborted":false,"willRetry":false}`)
-	if events := drain(process); len(events) != 0 {
-		t.Fatalf("successful compaction emitted %d events", len(events))
+	endEvents := drain(process)
+	assertEventTypes(t, endEvents, []string{"compaction.updated"})
+	ended, err := endEvents[0].AsEventCompaction()
+	if err != nil || ended.Phase != protocol.Ended || ended.Compaction.Summary == nil {
+		t.Fatalf("compaction end = %+v, %v", ended, err)
 	}
 	var sawState bool
 	for _, frame := range collector.frames(t) {
@@ -87,8 +95,8 @@ func TestCompactionFailureReportsError(t *testing.T) {
 	process, _ := newWritableProcess(t)
 	feed(t, process, `{"type":"compaction_end","reason":"overflow","aborted":false,"errorMessage":"Context overflow recovery failed: boom"}`)
 	events := drain(process)
-	assertEventTypes(t, events, []string{"error"})
-	failure, err := events[0].AsEventError()
+	assertEventTypes(t, events, []string{"compaction.updated", "error"})
+	failure, err := events[1].AsEventError()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +108,10 @@ func TestCompactionFailureReportsError(t *testing.T) {
 func TestAbortedCompactionIsNotAnError(t *testing.T) {
 	process, _ := newWritableProcess(t)
 	feed(t, process, `{"type":"compaction_end","reason":"manual","aborted":true}`)
-	if events := drain(process); len(events) != 0 {
-		t.Fatalf("aborted compaction emitted %d events", len(events))
+	events := drain(process)
+	assertEventTypes(t, events, []string{"compaction.updated"})
+	ended, err := events[0].AsEventCompaction()
+	if err != nil || ended.Compaction.Aborted == nil || !*ended.Compaction.Aborted {
+		t.Fatalf("aborted compaction = %+v, %v", ended, err)
 	}
 }

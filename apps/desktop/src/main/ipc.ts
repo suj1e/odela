@@ -75,8 +75,8 @@ export function registerCoreIpc(
   )
   ipcMain.handle(
     IPC.coreModelPicker,
-    (_event, sessionId: string, query?: string): Promise<ModelPickerResult> =>
-      service().modelPicker(sessionId, query)
+    (_event, sessionId: string, query?: string, limit?: number): Promise<ModelPickerResult> =>
+      service().modelPicker(sessionId, query, limit)
   )
   ipcMain.handle(IPC.coreSetModel, (_event, sessionId: string, model: string): Promise<void> =>
     service().setModel(sessionId, model)

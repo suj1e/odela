@@ -53,10 +53,10 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | 输入后发送 | Composer 编辑器 + shadcn `Button` | renderer 经 main 发 workspace `prompt` → core → OMP `prompt`；成功后清空草稿并进入工作态 |
 | 运行中停止 | Composer `Button` | workspace `abort` → OMP `abort`；运行行和 Composer 动效停止 |
 | 附件/图片 | Electron `dialog` / `clipboard` + renderer 缩略图 | 选择或粘贴 → workspace `prompt.images` → OMP `prompt.images` |
-| 审批/选择/输入 | shadcn 表单控件 + Radix | OMP `extension_ui_request` → `ui.requested` → 聊天末尾卡片 → 回答回 OMP |
+| 审批/选择/输入 | shadcn 表单控件 + Radix | OMP `extension_ui_request` → `ui.requested` → `ApprovalItem` / `UiRequestDialog` → 回答回 OMP |
 | 模型切换 | shadcn `Popover` + `Command` | OMP `get_model_picker` 读列表，`set_model` 切换；界面更新 model chip |
 | 推理切换 | shadcn `Popover` / `Switch` | OMP `set_thinking_level`；界面更新 reasoning chip |
-| 权限切换 | shadcn `Popover` / `RadioGroup` | 改 OMP 启动参数 `--approval-mode`，重启 session |
+| 权限 | —（不注入） | 不传 `--approval-mode`，使用 OMP 自身配置/默认值；UI 不提供模式切换 |
 | slash 命令 | shadcn `Command` | OMP 命令目录 → slash 菜单；输出和完成状态进聊天 |
 | 工具调用 | 工具卡 + diff 视图 | OMP `tool_execution_*` → 工具卡；可能打开 diff、Files、Browser |
 | 完成/失败 | Electron `Notification` | `prompt_result` / `session_settled` → 结束运行行、Composer 反馈、系统通知 |
@@ -122,9 +122,14 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | `set_follow_up_mode` follow-up 策略 | ✅ 运行控制 | 会话操作 → 运行控制 |
 | `set_interrupt_mode` interrupt 策略 | ✅ 运行控制 | 会话操作 → 运行控制 |
 | `compact` 压缩 | ✅ Header 会话菜单 | Header → 会话操作 |
-| `set_auto_compaction` 自动压缩 | ✅ 运行控制 | 会话操作 → 运行控制 |
+| `set_auto_compaction` 自动压缩 | ✅ 运行控制；初始值取 `get_state.autoCompactionEnabled` | 会话操作 → 运行控制 |
 | `set_auto_retry` 自动重试 | ✅ 运行控制 | 会话操作 → 运行控制 |
 | `abort_retry` 停止重试 | ✅ 运行控制 | 会话操作 → 运行控制 |
+
+### 3.4.1 审批与自动压缩边界
+
+- 审批：odela 不传 `--approval-mode`，也不在 UI 提供模式切换；OMP 使用自己的 config/default（默认 `yolo`）。OMP 的 `select`/`confirm` 仍由 adapter 转成 `ui.requested`：`confirm` 用消息流内 `ApprovalItem`，`select` 用 `UiRequestDialog`；UI 只负责显示和回答，不决定 tier/policy。没有审批缓存、受限目录、安全检查的 odela 侧 UI。
+- 压缩：OMP `compaction.enabled` 默认开启；odela 不覆盖该默认值。桌面只提供手动 `compact` 和运行控制里的 `set_auto_compaction`；压缩方法、阈值、mid-turn/idle/autoContinue 均由 OMP 管理，odela 不复制策略。`auto_compaction_start/end` 映射为 workspace `compaction.updated`；chat 用时间线 `CompactionNotice` 展示状态，历史从 session tree 的 `compaction` entry 重建。
 
 ### 3.5 Shell
 
@@ -218,7 +223,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 
 | 事件 | odela | UI 组件 |
 |---|---|---|
-| `auto_compaction_start` / `auto_compaction_end` | ◐ state.isCompacting + 刷新；失败报错，成功静默 | 会话状态 |
+| `auto_compaction_start` / `auto_compaction_end` / `manual_compaction_*` | ✅ `compaction.updated` + state.isCompacting；失败同时 error | CompactionNotice / 会话状态 |
 | `auto_retry_start` / `auto_retry_end` | ◐ 重试中可重试错误；耗尽才失败 | Running line / 错误条 |
 | `retry_fallback_applied` / `retry_fallback_succeeded` | ◐ applied 进 command.output；succeeded 刷新模型 | 聊天 / 会话状态 |
 | `model_changed` / `thinking_level_changed` | ✅ get_state 后发 session.updated | Composer |

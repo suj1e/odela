@@ -59,7 +59,7 @@
 - 外层是单一 `InputGroup` surface；输入区、附件、上下文、模型、推理、发送/停止在同一 surface 内。
 - 附件使用 `AttachmentGroup` / `Attachment` / `AttachmentMedia` / `AttachmentActions`。
 - 上下文使用 `ContextMeter`：Button trigger + HoverCard + Progress，显示 `62% context` 和 token/window 明细。
-- 模型与推理使用两个 `DropdownMenu`，分别写 `model.set` 与 `thinking.set`。
+- 模型与推理合并为一个 `Popover`：搜索 + 可滚模型列表 + 固定在底部的推理能量轨道；模型写 `model.set`，推理写 `thinking.set`。触发器位于发送按钮左侧。
 - 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
 - 运行中输入框边缘显示紫色渐变呼吸描边，不使用纯色常亮边框。
 
@@ -151,7 +151,8 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Word Prediction | `ChatComposer` | debounce `predict_word`，Tab 接受 |
 | File Tree | `FileTree` | `Collapsible` + `Button` rows；folder trigger `asChild`，Chevron 按 state 旋转，选中文件 `aria-current` |
 | Confirmation | `ApprovalItem` / `UiRequestDialog` | 审批用消息流内 `Item` + `Button`；问题/表单仍用 `Dialog` |
-| Model Selector | `ModelPicker` | `InputGroupButton` + 两个 `DropdownMenu`；模型按 provider 分组，模型/推理都用 RadioGroup |
+| Compaction | `CompactionNotice` / `CompactionDialog` | 聊天时间线内紧凑分隔行；点击打开压缩详情，不生成 assistant/system 消息 |
+| Model Selector | `ModelPicker` | `InputGroupButton` + `Popover` + `Command` + Radix Slider；模型按 provider 分组，推理轨道按模型自己的 `thinking` 动态生成 |
 
 ### Chat
 
@@ -164,6 +165,8 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示竖线光标；工具/thinking 等待、报错或输出结束后隐藏，避免和三点打字波同时出现。
 - assistant 的 thinking、subagent、todo、tool trace 按 `parts` 出现顺序渲染；正文统一收在 trace 之后，避免新 thinking 被错误插到已折叠工具前面。
 - 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在最后一条 trace 之后、正文之前显示三点“等待下一步”，避免折叠块之间被误读为卡住。
+- 压缩用时间线内的 `CompactionNotice`：进行中显示 spinner，结束后显示 token 前后变化；点击用 `CompactionDialog` 查看 reason、method/action、summary、warning/error。
+- 压缩历史从 session tree 的 `compaction` entry 重建，不把 summary 伪装成 assistant 消息。
 - 回复完成后若该条 assistant 消息起点不可见，滚到消息起点；目标包含 thinking/tool 卡片，不只定位正文。
 - composer 用 `InputGroup`；`+` 直接触发隐藏 image file input，不伪造 Deep Research / Web Search 能力。
 - Enter 发送，Shift+Enter 换行；slash command 菜单打开时 Enter 优先选择命令；Cmd/Ctrl+Enter 仍可发送。
@@ -171,9 +174,9 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 
 ### Session Approval
 
-- Chat 会话菜单的审批模式使用 `DropdownMenuSub`：每次询问 / 自动接受编辑 / 完全访问。
-- 写入 `session.approval`；core 会重启 harness，切换时保持明确提示。
-- 模式能力由 harness 映射，Pi cached 模式单独隐藏。
+- odela 是 GUI 壳子，不提供审批模式切换，也不替 harness 选择审批策略。
+- OMP 不传 `--approval-mode`，使用 OMP 自身配置/默认值；Pi 不注入自定义 permission extension，遵循 Pi 的标准 OS/容器/扩展策略。
+- 若 harness 仍发出 `extension_ui_request`，`confirm` 用消息流内 `ApprovalItem`，`select` 用 `UiRequestDialog`；未回答不自动放行。
 
 ### New Session
 
@@ -370,11 +373,13 @@ Plan 的结构照 AI Elements，但状态不伪造：
 
 Model Selector 使用真实 core 数据，不复制 demo 的静态 provider 列表：
 
-- trigger 用 `InputGroupButton size="sm" variant="outline"`，模型按钮显示当前模型，推理按钮显示 `推理 + 当前等级`。
-- 模型菜单按 `model.picker` 返回的 provider 分组，使用 `DropdownMenuRadioGroup` / `DropdownMenuRadioItem`。
-- 选择模型调用 `model.set`；选择推理等级调用 `thinking.set`。
-- 兼容 core 返回的两种模型标识：`provider/model-id` 和裸 harness model id；不靠字符串猜测显示项。
-- 打开菜单时才请求 `model.picker`；没有静态假模型列表。
+- trigger 用 `InputGroupButton size="sm" variant="outline"`，显示当前模型名 + 推理等级环；省略时 hover 显示完整模型名。
+- 面板用 `Popover` + `Command`：搜索、按 provider 分组的可滚列表，底部推理轨道固定不随列表滚动。
+- 每个模型的 `thinking` 独立决定档位数量、吸附点和标签；绝不使用全局 `thinkingLevels`。
+- 只有模型 `thinking` 包含 `auto` 才显示自动档；`thinking` 为空时置灰并说明不支持调节。
+- 模型行显示该模型自己的 `thinkingLevel`；切换模型后按目标模型重新确定等级并调用 `model.set` / `thinking.set`。
+- 搜索走 `model.picker` 的 query；打开或搜索时请求真实 catalog，没有静态假模型列表。
+- 推理轨道保留持续粒子、彗星和 knob glow 动效，不接 reduced-motion 兜底。
 
 ### Message
 

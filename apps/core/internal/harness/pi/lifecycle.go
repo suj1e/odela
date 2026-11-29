@@ -79,15 +79,16 @@ func (p *Process) handleAutoRetryEnd(frame *wireFrame) {
 	p.emitError(protocol.ErrorCodeInternal, "Pi retries exhausted: "+message, false, p.currentTurnID())
 }
 
-// handleCompactionStart has no workspace event: compaction is routine and the
-// contract has no status/notice surface for it. Documented contract gap.
-func (p *Process) handleCompactionStart(frame *wireFrame) {}
+func (p *Process) handleCompactionStart(frame *wireFrame) {
+	p.emitCompaction(frame, protocol.Started)
+}
 
 // handleCompactionEnd reports only failures. Success and abort refresh state
 // so context usage reflects the committed compaction without inventing a
 // success event. Pi 1.6 names these frames compaction_start/compaction_end
 // with a reason; older auto_/manual_ prefixes are accepted for compatibility.
 func (p *Process) handleCompactionEnd(frame *wireFrame) {
+	p.emitCompaction(frame, protocol.Ended)
 	if message := strings.TrimSpace(frame.ErrorMessage); message != "" && !frame.Aborted {
 		p.emitError(protocol.ErrorCodeInternal, message, false, p.currentTurnID())
 	}

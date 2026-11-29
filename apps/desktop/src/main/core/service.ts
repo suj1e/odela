@@ -148,11 +148,12 @@ export class CoreService {
     await this.request({ type: 'abort', sessionId, ...(turnId ? { turnId } : {}) })
   }
 
-  async modelPicker(sessionId: string, query?: string): Promise<ModelPickerResult> {
+  async modelPicker(sessionId: string, query?: string, limit?: number): Promise<ModelPickerResult> {
     return this.request<ModelPickerResult>({
       type: 'model.picker',
       sessionId,
-      ...(query ? { query } : {})
+      ...(query ? { query } : {}),
+      ...(limit ? { limit } : {})
     })
   }
 

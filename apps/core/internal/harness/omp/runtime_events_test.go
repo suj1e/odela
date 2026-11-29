@@ -28,13 +28,38 @@ func TestAutoCompactionStartAndEnd(t *testing.T) {
 	process, input, outbound := newCompactTestProcess(t)
 
 	feedLine(t, input, `{"type":"auto_compaction_start","reason":"threshold","action":"remote"}`)
+	startEvents := drainUntil(t, process.Events(), func(event protocol.Event) bool {
+		return eventType(t, event) == "compaction.updated"
+	})
+	if len(startEvents) != 1 {
+		t.Fatalf("compaction start events = %v", startEvents)
+	}
+	started, err := startEvents[0].AsEventCompaction()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if started.Phase != protocol.Started || started.Compaction.Reason == nil || *started.Compaction.Reason != "threshold" {
+		t.Fatalf("compaction start = %+v", started)
+	}
 	waitFor(t, func() bool {
 		state := process.State()
 		return state != nil && state.IsCompacting != nil && *state.IsCompacting
 	})
-	noEvent(t, process.Events(), 100*time.Millisecond)
 
 	feedLine(t, input, `{"type":"auto_compaction_end","action":"remote","result":{"summary":"condensed"},"aborted":false,"willRetry":false}`)
+	endEvents := drainUntil(t, process.Events(), func(event protocol.Event) bool {
+		return eventType(t, event) == "compaction.updated"
+	})
+	if len(endEvents) != 1 {
+		t.Fatalf("compaction end events = %v", endEvents)
+	}
+	ended, err := endEvents[0].AsEventCompaction()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ended.Phase != protocol.Ended || ended.Compaction.Summary == nil || *ended.Compaction.Summary != "condensed" {
+		t.Fatalf("compaction end = %+v", ended)
+	}
 	if sent := waitFrameType(t, outbound, "get_state"); sent == nil {
 		t.Fatal("committed compaction did not refresh state")
 	}
@@ -42,8 +67,6 @@ func TestAutoCompactionStartAndEnd(t *testing.T) {
 		state := process.State()
 		return state != nil && state.IsCompacting != nil && !*state.IsCompacting
 	})
-	// A committed compaction has no workspace success event.
-	noEvent(t, process.Events(), 100*time.Millisecond)
 }
 
 func TestAutoCompactionFailureSurfacesError(t *testing.T) {
@@ -55,6 +78,9 @@ func TestAutoCompactionFailureSurfacesError(t *testing.T) {
 	events := drainUntil(t, process.Events(), func(event protocol.Event) bool {
 		return eventType(t, event) == "error"
 	})
+	if len(events) != 3 || eventType(t, events[0]) != "compaction.updated" || eventType(t, events[1]) != "compaction.updated" {
+		t.Fatalf("compaction failure events = %v", events)
+	}
 	failure, err := events[len(events)-1].AsEventError()
 	if err != nil {
 		t.Fatal(err)
@@ -74,6 +100,19 @@ func TestSkippedCompactionIsNotAnError(t *testing.T) {
 	process, input, outbound := newCompactTestProcess(t)
 
 	feedLine(t, input, `{"type":"auto_compaction_end","action":"context-full","aborted":false,"willRetry":false,"skipped":true,"errorMessage":"nothing to compact"}`)
+	events := drainUntil(t, process.Events(), func(event protocol.Event) bool {
+		return eventType(t, event) == "compaction.updated"
+	})
+	if len(events) != 1 {
+		t.Fatalf("skipped compaction events = %v", events)
+	}
+	ended, err := events[0].AsEventCompaction()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ended.Compaction.Skipped == nil || !*ended.Compaction.Skipped {
+		t.Fatalf("skipped compaction = %+v", ended)
+	}
 	_ = waitFrameType(t, outbound, "get_state")
 	noEvent(t, process.Events(), 150*time.Millisecond)
 }

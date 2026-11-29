@@ -5,7 +5,6 @@ import {
   History,
   MoreHorizontal,
   Pencil,
-  ShieldCheck,
   Sparkles
 } from 'lucide-react'
 import type { SessionSummary } from '@shared/ipc'
@@ -34,7 +33,6 @@ export function SessionMenu({
   onNew,
   onRename,
   onCompact,
-  onApproval,
   onControl,
   onHistory,
   onInfo
@@ -45,7 +43,6 @@ export function SessionMenu({
   onNew: () => void
   onRename: () => void
   onCompact: () => void
-  onApproval: (mode: string) => void
   onControl: (op: string, enabled?: boolean, mode?: string) => void
   onHistory: () => void
   onInfo: () => void
@@ -210,31 +207,6 @@ export function SessionMenu({
             </DropdownMenuSub>
           </DropdownMenuGroup>
         ) : null}
-        <DropdownMenuGroup>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <ShieldCheck />
-              审批模式
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-48">
-              <DropdownMenuGroup>
-                {[
-                  ['always-ask', '每次询问'],
-                  ['write', '自动接受编辑'],
-                  ['yolo', '完全访问']
-                ].map(([mode, label]) => (
-                  <DropdownMenuItem key={mode} onSelect={() => onApproval(mode)}>
-                    <Check
-                      className={session?.approvalMode === mode ? 'opacity-100' : 'opacity-0'}
-                    />
-                    {label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem onSelect={onHistory}>
             <History />

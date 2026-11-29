@@ -37,6 +37,9 @@ import type { SessionAction } from './composer-options'
 import { UserMessageRail } from './UserMessageRail'
 import { SessionLoading } from './SessionLoading'
 import { TypingWave } from './TypingWave'
+import { CompactionNotice } from './CompactionNotice'
+import { buildTimeline, type TimelineGroup } from './timeline'
+import { useCompactionEntries } from './useCompactionEntries'
 import {
   applyEvent,
   displayMessages,
@@ -47,18 +50,17 @@ import {
 
 export function SessionView({
   session,
-  onApproval,
   onSessionAction,
   onSnapshot
 }: {
   session: WorkspaceSession
-  onApproval?: (mode: string) => void
   onSessionAction?: (action: SessionAction) => void
   onSnapshot?: (snapshot: WorkspaceSnapshot) => void
 }): React.JSX.Element {
   const [state, setState] = useState<ChatState>(emptyChatState)
   const [loading, setLoading] = useState(true)
   const [awaitingReply, setAwaitingReply] = useState(false)
+  const historicalCompactions = useCompactionEntries(session.id)
   const awaitingAssistantIds = useRef<Set<string>>(new Set())
   const previousRunning = useRef(false)
   const lastEscapeAt = useRef(0)
@@ -203,12 +205,13 @@ export function SessionView({
   useEffect(() => {
     if (awaitingReply) scrollToLatest()
   }, [awaitingReply])
-  const messageGroups: { id: string; role: string; items: typeof messages }[] = []
+  const messageGroups: TimelineGroup[] = []
   for (const item of messages) {
     const last = messageGroups[messageGroups.length - 1]
     if (last && last.role === item.message.role) last.items.push(item)
     else messageGroups.push({ id: item.message.id, role: item.message.role, items: [item] })
   }
+  const timeline = buildTimeline(messageGroups, historicalCompactions)
   const approval = state.uiRequests.find((item) => item.kind === 'approval') ?? null
   const dialogRequest = state.uiRequests.find((item) => item.kind !== 'approval') ?? null
   const currentModel = state.snapshot?.state?.model ?? state.snapshot?.session.model
@@ -351,40 +354,66 @@ export function SessionView({
                     </Empty>
                   </MessageScrollerItem>
                 ) : null}
-                {messageGroups.map((group) => (
-                  <MessageScrollerItem
-                    key={group.id}
-                    messageId={group.id}
-                  >
-                    <MessageGroup className="w-full">
-                      {group.items.map(({ message, streaming, streamingText, streamingThinking, thinkingDuration }) => (
-                        <Message
-                          key={message.id}
-                          align={message.role === 'user' ? 'end' : 'start'}
-                          id={
-                            message.role === 'user'
-                              ? `user-message-${message.id}`
-                              : `assistant-message-${message.id}`
-                          }
-                        >
-                          <MessageContent>
-                            <MessageBody
-                              message={message}
-                              tools={state.tools}
-                              subagents={state.subagents}
-                              running={state.running && streaming}
-                              streamingText={Boolean(state.running && !state.error && streamingText)}
-                              streamingThinking={Boolean(state.running && !state.error && streamingThinking)}
-                              waitingForNextStep={waitingForNextStep && message.id === activeAssistant?.message.id}
-                              thinkingDuration={thinkingDuration}
-                              sessionId={session.id}
-                            />
-                          </MessageContent>
-                        </Message>
-                      ))}
-                    </MessageGroup>
+                {timeline.map((item) => {
+                  if (item.kind === 'compaction') {
+                    return (
+                      <MessageScrollerItem
+                        key={`compaction-${item.entry.id}`}
+                        messageId={`compaction-${item.entry.id}`}
+                      >
+                        <CompactionNotice
+                          phase="ended"
+                          compaction={item.entry.compaction!}
+                          timestamp={item.entry.timestamp}
+                        />
+                      </MessageScrollerItem>
+                    )
+                  }
+                  const { group } = item
+                  return (
+                    <MessageScrollerItem key={group.id} messageId={group.id}>
+                      <MessageGroup className="w-full">
+                        {group.items.map(
+                          ({ message, streaming, streamingText, streamingThinking, thinkingDuration }) => (
+                            <Message
+                              key={message.id}
+                              align={message.role === 'user' ? 'end' : 'start'}
+                              id={
+                                message.role === 'user'
+                                  ? `user-message-${message.id}`
+                                  : `assistant-message-${message.id}`
+                              }
+                            >
+                              <MessageContent>
+                                <MessageBody
+                                  message={message}
+                                  tools={state.tools}
+                                  subagents={state.subagents}
+                                  running={state.running && streaming}
+                                  streamingText={Boolean(state.running && !state.error && streamingText)}
+                                  streamingThinking={Boolean(
+                                    state.running && !state.error && streamingThinking
+                                  )}
+                                  waitingForNextStep={waitingForNextStep && message.id === activeAssistant?.message.id}
+                                  thinkingDuration={thinkingDuration}
+                                  sessionId={session.id}
+                                />
+                              </MessageContent>
+                            </Message>
+                          )
+                        )}
+                      </MessageGroup>
+                    </MessageScrollerItem>
+                  )
+                })}
+                {state.liveCompaction ? (
+                  <MessageScrollerItem messageId={`live-compaction-${state.liveCompaction.seq}`}>
+                    <CompactionNotice
+                      phase={state.liveCompaction.phase}
+                      compaction={state.liveCompaction.compaction}
+                    />
                   </MessageScrollerItem>
-                ))}
+                ) : null}
                 {approval ? (
                   <MessageScrollerItem messageId={`approval-${approval.id}`}>
                     <ApprovalItem
@@ -444,8 +473,6 @@ export function SessionView({
         canSteer={capabilities?.steer ?? true}
         canFollowUp={capabilities?.followUp ?? true}
         canPredict={capabilities?.wordPrediction ?? false}
-        approvalMode={state.snapshot?.session.approvalMode}
-        onApproval={onApproval}
         onSessionAction={onSessionAction}
         onSend={send}
         onStop={stop}

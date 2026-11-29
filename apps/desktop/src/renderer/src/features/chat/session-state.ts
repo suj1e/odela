@@ -1,4 +1,5 @@
 import type {
+  WorkspaceCompaction,
   WorkspaceEvent,
   WorkspaceMessage,
   WorkspaceSlashCommand,
@@ -23,6 +24,12 @@ export interface StreamingMessage {
   activePart?: 'text' | 'thinking'
 }
 
+export interface LiveCompaction {
+  phase: 'started' | 'ended'
+  compaction: WorkspaceCompaction
+  seq: number
+}
+
 export interface ChatState {
   snapshot: WorkspaceSnapshot | null
   messages: WorkspaceMessage[]
@@ -38,6 +45,7 @@ export interface ChatState {
   running: boolean
   activeTurnId?: string
   error?: string
+  liveCompaction?: LiveCompaction | null
 }
 
 export const emptyChatState: ChatState = {
@@ -52,7 +60,8 @@ export const emptyChatState: ChatState = {
   uiRequests: [],
   commands: [],
   queue: { steering: [], followUp: [] },
-  running: false
+  running: false,
+  liveCompaction: null
 }
 
 export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
@@ -73,7 +82,8 @@ export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
     queue: { steering: [], followUp: [] },
     running: Boolean(snapshot.activeTurnId),
     activeTurnId: snapshot.activeTurnId,
-    error: undefined
+    error: undefined,
+    liveCompaction: null
   }
 }
 
@@ -92,6 +102,16 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
   switch (event.type) {
     case 'session.snapshot':
       return fromSnapshot(event.snapshot)
+
+    case 'compaction.updated':
+      return {
+        ...state,
+        liveCompaction: {
+          phase: event.phase,
+          compaction: event.compaction,
+          seq: event.seq
+        }
+      }
 
     case 'turn.started':
       return {

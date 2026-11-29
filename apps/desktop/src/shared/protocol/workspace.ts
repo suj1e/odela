@@ -43,7 +43,7 @@ export interface components {
          * Event
          * @description Discriminated workspace event union, ordered by `seq`.
          */
-        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-subagent-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
+        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-subagent-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-compaction"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
         /**
          * ProtocolVersion
          * @description Workspace protocol version carried by every command, response and event frame.
@@ -835,6 +835,25 @@ export interface components {
             active: boolean;
         };
         /**
+         * Compaction
+         * @description A harness compaction event or persisted session entry.
+         */
+        compaction: {
+            reason?: string;
+            action?: string;
+            method?: string;
+            firstKeptEntryId?: string;
+            tokensBefore?: number;
+            tokensAfter?: number;
+            estimatedTokensAfter?: number;
+            warning?: string;
+            summary?: string;
+            aborted?: boolean;
+            willRetry?: boolean;
+            skipped?: boolean;
+            errorMessage?: string;
+        };
+        /**
          * SessionEntry
          * @description One node in a harness session tree.
          */
@@ -846,6 +865,7 @@ export interface components {
             timestamp?: string;
             label?: string;
             text?: string;
+            compaction?: components["schemas"]["compaction"];
         };
         /**
          * SessionTree
@@ -1505,6 +1525,23 @@ export interface components {
             thinkingLevel?: string;
             status?: components["schemas"]["session-status"];
             blocked?: components["schemas"]["session-blocked"];
+        };
+        /**
+         * EventCompaction
+         * @description Harness context compaction lifecycle.
+         */
+        "event-compaction": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "compaction.updated";
+            protocolVersion: components["schemas"]["protocol-version"];
+            seq: number;
+            sessionId: string;
+            /** @enum {string} */
+            phase: "started" | "ended";
+            compaction: components["schemas"]["compaction"];
         };
         /**
          * EventQueueUpdated
