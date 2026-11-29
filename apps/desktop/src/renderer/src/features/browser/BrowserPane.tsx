@@ -2,122 +2,104 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
-  Camera,
-  Globe2,
-  Plus,
-  RotateCw,
-  Search,
-  X
+  ArrowUpRight,
+  Bot,
+  RotateCw
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { normalizeInputUrl } from '@shared/browser'
-import type {
-  BrowserDownload,
-  BrowserFindResult,
-  BrowserHistoryEntry,
-  BrowserTab
-} from '@shared/browser'
+import type { BrowserTab } from '@shared/browser'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group'
-import { DownloadsPopover, FindBar, HistoryPopover } from './BrowserOverlays'
-import { BrowserZoomMenu } from './BrowserZoomMenu'
-
-const ZOOM_PRESETS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as const
+import { cn } from 'cn'
 
 export function BrowserPane({
   active,
   suspended = false,
+  agentControlled = false,
   onTitleChange
 }: {
   active: boolean
   suspended?: boolean
+  agentControlled?: boolean
   onTitleChange?: (title: string) => void
 }): React.JSX.Element {
-  const [tabs, setTabs] = useState<BrowserTab[]>([])
-  const [activeId, setActiveId] = useState<string | null>(null)
+  const [tab, setTab] = useState<BrowserTab | null>(null)
   const [address, setAddress] = useState('')
-  const [zoom, setZoom] = useState(1)
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [historyEntries, setHistoryEntries] = useState<BrowserHistoryEntry[]>([])
-  const [downloadsOpen, setDownloadsOpen] = useState(false)
-  const [downloads, setDownloads] = useState<BrowserDownload[]>([])
-  const [zoomOpen, setZoomOpen] = useState(false)
-  const [findOpen, setFindOpen] = useState(false)
-  const [findQuery, setFindQuery] = useState('')
-  const [findResult, setFindResult] = useState<BrowserFindResult | null>(null)
-  const [status, setStatus] = useState<string | null>(null)
-
   const contentRef = useRef<HTMLDivElement>(null)
-  const findInputRef = useRef<HTMLInputElement>(null)
+  const tabIdRef = useRef<string | null>(null)
   const addressFocused = useRef(false)
   const created = useRef(false)
-  const findSequence = useRef(0)
-  const findTimer = useRef<number | undefined>(undefined)
-  const statusTimer = useRef<number | undefined>(undefined)
-
-  const activeTab = tabs.find((tab) => tab.id === activeId) ?? null
-  const overlayOpen = historyOpen || downloadsOpen || zoomOpen
-  const presetZoom = ZOOM_PRESETS.find((preset) => Math.abs(preset - zoom) < 0.01)
-  const findTotal = findResult?.matches.length ?? 0
-  const findActive = findResult && findResult.activeMatch >= 0 ? findResult.activeMatch + 1 : 0
+  const closeTimer = useRef<number | undefined>(undefined)
 
   function reportError(error: unknown): void {
-    setStatus(error instanceof Error ? error.message : '操作失败')
+    toast.error(error instanceof Error ? error.message : '浏览器操作失败')
   }
 
   useEffect(() => {
-    let fallback = 'Browser'
-    if (activeTab?.url) {
-      try {
-        fallback = new URL(activeTab.url).hostname || 'Browser'
-      } catch {
-        fallback = 'Browser'
-      }
-    }
-    onTitleChange?.(activeTab?.title.trim() || fallback)
-  }, [activeTab?.title, activeTab?.url, onTitleChange])
-
-  useEffect(() => {
-    const offUpdated = window.odela.browser.onUpdated((next) => {
-      setTabs(next)
-      const current = next.find((tab) => tab.active)
-      if (current) {
-        setActiveId(current.id)
-        if (!addressFocused.current) setAddress(current.url)
-      }
+    window.clearTimeout(closeTimer.current)
+    const offUpdated = window.odela.browser.onUpdated((tabs) => {
+      const own = tabIdRef.current
+        ? (tabs.find((candidate) => candidate.id === tabIdRef.current) ?? null)
+        : null
+      if (!own) return
+      setTab(own)
+      if (!addressFocused.current) setAddress(own.url)
     })
-    const offDownloads = window.odela.browser.onDownloads(setDownloads)
 
     if (!created.current) {
       created.current = true
       void window.odela.browser
         .create()
-        .then((next) => {
-          setTabs(next)
-          const current = next.find((tab) => tab.active) ?? next[0]
-          setActiveId(current?.id ?? null)
-          setAddress(current?.url ?? '')
+        .then((tabs) => {
+          const own = tabs.find((candidate) => candidate.active) ?? tabs.at(-1) ?? null
+          tabIdRef.current = own?.id ?? null
+          setTab(own)
+          setAddress(own?.url ?? '')
         })
         .catch(reportError)
     }
 
     return () => {
       offUpdated()
-      offDownloads()
+      const id = tabIdRef.current
+      if (!id) return
+      closeTimer.current = window.setTimeout(() => {
+        void window.odela.browser.close(id).catch(() => undefined)
+        tabIdRef.current = null
+      }, 0)
     }
   }, [])
 
   useEffect(() => {
+    if (!tab || (!tab.title && !tab.url)) return
+    let fallback = 'Browser'
+    if (tab.url) {
+      try {
+        fallback = new URL(tab.url).hostname || 'Browser'
+      } catch {
+        fallback = 'Browser'
+      }
+    }
+    onTitleChange?.(tab.title.trim() || fallback)
+  }, [onTitleChange, tab?.title, tab?.url])
+
+  useEffect(() => {
     const element = contentRef.current
-    if (!element) return
+    const id = tabIdRef.current
+    if (!element || !id) return
 
     const update = (): void => {
       const rect = element.getBoundingClientRect()
-      void window.odela.browser.setBounds({
-        x: Math.round(rect.left),
-        y: Math.round(rect.top),
-        width: Math.round(rect.width),
-        height: Math.round(rect.height)
-      })
+      void window.odela.browser
+        .setTabBounds(id, {
+          x: Math.round(rect.left),
+          y: Math.round(rect.top),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height)
+        })
+        .catch(reportError)
     }
 
     const observer = new ResizeObserver(update)
@@ -129,186 +111,39 @@ export function BrowserPane({
       observer.disconnect()
       window.removeEventListener('resize', update)
     }
-  }, [activeId])
+  }, [active, tab?.id])
 
   useEffect(() => {
-    void window.odela.browser.setVisible(active && !suspended && !overlayOpen)
-  }, [active, activeId, overlayOpen, suspended])
-
-  useEffect(
-    () => () => {
-      void window.odela.browser.setVisible(false)
-      clearTimeout(findTimer.current)
-      clearTimeout(statusTimer.current)
-    },
-    []
-  )
-
-  useEffect(() => {
-    if (!activeId) return
-    void window.odela.browser.getZoom(activeId).then(setZoom).catch(reportError)
-  }, [activeId])
-
-  useEffect(() => {
-    findSequence.current += 1
-    setFindResult(null)
-  }, [activeId])
-
-  useEffect(() => {
-    if (!findOpen) return
-    findInputRef.current?.focus()
-    findInputRef.current?.select()
-  }, [findOpen])
-
-  useEffect(() => {
-    if (!findOpen || !activeId) return
-    const tabId = activeId
-    return () => {
-      void window.odela.browser.stopFind(tabId).catch(() => undefined)
-    }
-  }, [findOpen, activeId])
-
-  useEffect(() => {
-    if (!active) return
-    const handler = (event: KeyboardEvent): void => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
-        event.preventDefault()
-        setFindOpen(true)
-      }
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [active])
-
-  useEffect(() => {
-    if (!historyOpen) return
-    void window.odela.browser.history(100).then(setHistoryEntries).catch(reportError)
-  }, [historyOpen])
-
-  useEffect(() => {
-    if (!downloadsOpen) return
-    void window.odela.browser.downloads().then(setDownloads).catch(reportError)
-  }, [downloadsOpen])
-
-  useEffect(() => {
-    if (!status) return
-    clearTimeout(statusTimer.current)
-    statusTimer.current = setTimeout(() => setStatus(null), 4000)
-    return () => {
-      clearTimeout(statusTimer.current)
-    }
-  }, [status])
+    const id = tabIdRef.current
+    if (!id) return
+    if (active) void window.odela.browser.select(id).catch(reportError)
+    void window.odela.browser.setTabVisible(id, active && !suspended).catch(reportError)
+  }, [active, suspended, tab?.id])
 
   function navigate(): void {
+    if (!tab) return
     const url = normalizeInputUrl(address)
     if (!url) {
-      setStatus('仅支持 http/https 地址')
+      toast.error('仅支持 http/https 地址')
       return
     }
-    if (activeTab) {
-      void window.odela.browser.navigate(activeTab.id, url).then(() => setAddress(url)).catch(reportError)
-    } else {
-      void window.odela.browser.create(url).then(setTabs).catch(reportError)
-    }
+    window.odela.browser.navigate(tab.id, url).then(() => setAddress(url)).catch(reportError)
   }
 
-  function newTab(): void {
-    void window.odela.browser.create().then(setTabs).catch(reportError)
-  }
-
-  function closeTab(id: string): void {
-    void window.odela.browser.close(id).then(setTabs).catch(reportError)
-  }
-
-  function applyFind(query: string, findNext: boolean, forward = true): void {
-    if (!activeId) return
-    if (!query) {
-      findSequence.current += 1
-      setFindResult({ matches: [], activeMatch: -1 })
-      void window.odela.browser.stopFind(activeId).catch(() => undefined)
-      return
-    }
-
-    const sequence = (findSequence.current += 1)
-    void window.odela.browser
-      .find(activeId, query, { findNext, forward })
-      .then((result) => {
-        if (findSequence.current === sequence) setFindResult(result)
-      })
-      .catch(reportError)
-  }
-
-  function changeFindQuery(value: string): void {
-    setFindQuery(value)
-    clearTimeout(findTimer.current)
-    findTimer.current = setTimeout(() => applyFind(value, false), 120)
-  }
-
-  function stepFind(forward: boolean): void {
-    if (!findQuery) return
-    clearTimeout(findTimer.current)
-    applyFind(findQuery, true, forward)
-  }
-
-  function closeFind(): void {
-    clearTimeout(findTimer.current)
-    findSequence.current += 1
-    setFindOpen(false)
-    setFindQuery('')
-    setFindResult(null)
-    if (activeId) void window.odela.browser.stopFind(activeId).catch(() => undefined)
-  }
-
-  function applyZoom(factor: number): void {
-    if (!activeTab) return
-    void window.odela.browser.setZoom(activeTab.id, factor).then(setZoom).catch(reportError)
-  }
-
-  function capture(): void {
-    if (!activeTab) return
-    void window.odela.browser
-      .screenshot(activeTab.id)
-      .then((shot) => setStatus(`截图已保存：${shot.path}`))
-      .catch(reportError)
-  }
-
-  function openHistoryEntry(entry: BrowserHistoryEntry): void {
-    setHistoryOpen(false)
-    if (activeTab) {
-      setAddress(entry.url)
-      void window.odela.browser.navigate(activeTab.id, entry.url).catch(reportError)
-    } else {
-      void window.odela.browser.create(entry.url).then(setTabs).catch(reportError)
-    }
-  }
-
-  function clearHistory(): void {
-    void window.odela.browser
-      .clearHistory()
-      .then(() => setHistoryEntries([]))
-      .catch(reportError)
-  }
-
-  function openDownload(id: string): void {
-    void window.odela.browser.openDownload(id).catch(reportError)
-  }
-
-  function clearDownloads(): void {
-    void window.odela.browser
-      .clearDownloads()
-      .then(() => setDownloads([]))
-      .catch(reportError)
+  function openExternal(): void {
+    if (!tab?.url) return
+    void window.odela.files.openExternal(tab.url).catch(reportError)
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background">
-      <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border px-2">
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2">
         <Button
           variant="ghost"
           size="icon-sm"
           aria-label="后退"
-          disabled={!activeTab?.canGoBack}
-          onClick={() => activeTab && void window.odela.browser.back(activeTab.id)}
+          disabled={!tab?.canGoBack}
+          onClick={() => tab && void window.odela.browser.back(tab.id).catch(reportError)}
         >
           <ArrowLeft />
         </Button>
@@ -316,8 +151,8 @@ export function BrowserPane({
           variant="ghost"
           size="icon-sm"
           aria-label="前进"
-          disabled={!activeTab?.canGoForward}
-          onClick={() => activeTab && void window.odela.browser.forward(activeTab.id)}
+          disabled={!tab?.canGoForward}
+          onClick={() => tab && void window.odela.browser.forward(tab.id).catch(reportError)}
         >
           <ArrowRight />
         </Button>
@@ -325,12 +160,13 @@ export function BrowserPane({
           variant="ghost"
           size="icon-sm"
           aria-label="刷新"
-          disabled={!activeTab}
-          onClick={() => activeTab && void window.odela.browser.reload(activeTab.id)}
+          disabled={!tab}
+          onClick={() => tab && void window.odela.browser.reload(tab.id).catch(reportError)}
         >
-          <RotateCw />
+          <RotateCw className={cn(tab?.loading && 'animate-spin')} />
         </Button>
-        <InputGroup className="h-7 flex-1">
+
+        <InputGroup className="h-8 flex-1">
           <InputGroupInput
             value={address}
             onChange={(event) => setAddress(event.target.value)}
@@ -344,116 +180,33 @@ export function BrowserPane({
               if (event.key === 'Enter') navigate()
             }}
             placeholder="https://"
-            className="h-7 rounded-md px-2 text-xs"
+            className="h-8 rounded-lg px-2.5 text-xs"
             aria-label="地址"
           />
         </InputGroup>
-        <Button variant="ghost" size="icon-sm" aria-label="新标签" onClick={newTab}>
-          <Plus />
+
+        {agentControlled ? (
+          <Badge
+            variant="outline"
+            className="h-8 shrink-0 gap-1.5 rounded-lg px-2 text-[11px] font-normal text-muted-foreground"
+            title="此标签页由 agent 控制"
+          >
+            <Bot className="size-3.5" />
+            agent
+          </Badge>
+        ) : null}
+
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="在外部浏览器打开"
+          title="在外部浏览器打开"
+          disabled={!tab?.url}
+          onClick={openExternal}
+        >
+          <ArrowUpRight />
         </Button>
       </div>
-
-      <div className="flex h-8 shrink-0 items-center gap-1 border-b border-border px-2">
-        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-          {tabs.map((tab) => (
-            <div
-              key={tab.id}
-              className="group flex h-6 max-w-40 min-w-0 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground data-[active=true]:bg-muted data-[active=true]:text-foreground"
-              data-active={tab.id === activeId}
-            >
-              <Globe2 className="size-3 shrink-0" />
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                className="h-5 min-w-0 flex-1 justify-start truncate rounded-sm px-0 text-left text-xs font-normal hover:bg-transparent"
-                title={tab.title || tab.url}
-                onClick={() => void window.odela.browser.select(tab.id).then(setTabs).catch(reportError)}
-              >
-                {tab.title || tab.url || 'New tab'}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                className="size-5 rounded-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                aria-label="关闭标签"
-                onClick={() => closeTab(tab.id)}
-              >
-                <X />
-              </Button>
-            </div>
-          ))}
-        </div>
-
-        {status && (
-          <span
-            className="hidden max-w-40 truncate text-[10px] text-muted-foreground sm:inline-block"
-            title={status}
-          >
-            {status}
-          </span>
-        )}
-
-        <div className="flex shrink-0 items-center gap-0.5">
-          <Button
-            variant={findOpen ? 'secondary' : 'ghost'}
-            size="icon-xs"
-            aria-label="页面内查找"
-            title="页面内查找 (⌘F)"
-            onClick={() => (findOpen ? closeFind() : setFindOpen(true))}
-          >
-            <Search />
-          </Button>
-
-          <HistoryPopover
-            open={historyOpen}
-            onOpenChange={setHistoryOpen}
-            entries={historyEntries}
-            onClear={clearHistory}
-            onOpen={openHistoryEntry}
-          />
-
-          <DownloadsPopover
-            open={downloadsOpen}
-            onOpenChange={setDownloadsOpen}
-            downloads={downloads}
-            onClear={clearDownloads}
-            onOpen={openDownload}
-          />
-
-          <BrowserZoomMenu
-            open={zoomOpen}
-            onOpenChange={setZoomOpen}
-            zoom={zoom}
-            presetZoom={presetZoom}
-            disabled={!activeTab}
-            onApply={applyZoom}
-          />
-
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label="截图"
-            title="截图"
-            disabled={!activeTab}
-            onClick={capture}
-          >
-            <Camera />
-          </Button>
-        </div>
-      </div>
-
-      {findOpen ? (
-        <FindBar
-          inputRef={findInputRef}
-          query={findQuery}
-          result={findResult}
-          onChange={changeFindQuery}
-          onStep={stepFind}
-          onClose={closeFind}
-        />
-      ) : null}
 
       <div ref={contentRef} className="relative min-h-0 flex-1 bg-background" />
     </div>

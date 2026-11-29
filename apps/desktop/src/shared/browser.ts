@@ -109,6 +109,8 @@ export interface BrowserApi {
   select: (id: string) => Promise<BrowserTab[]>
   setBounds: (bounds: BrowserBounds) => Promise<void>
   setVisible: (visible: boolean) => Promise<void>
+  setTabBounds: (id: string, bounds: BrowserBounds) => Promise<void>
+  setTabVisible: (id: string, visible: boolean) => Promise<void>
   navigate: (id: string, url: string) => Promise<void>
   back: (id: string) => Promise<void>
   forward: (id: string) => Promise<void>
@@ -140,6 +142,8 @@ export const BROWSER_IPC = {
   select: 'browser:select',
   bounds: 'browser:bounds',
   visible: 'browser:visible',
+  tabBounds: 'browser:tab-bounds',
+  tabVisible: 'browser:tab-visible',
   navigate: 'browser:navigate',
   back: 'browser:back',
   forward: 'browser:forward',

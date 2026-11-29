@@ -11,18 +11,24 @@ import {
   writeFile
 } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import type {
-  FileContent,
-  FileEntry,
-  FileMetadata,
-  GitDiff,
-  GitDiffRequest,
-  GitStatus
+import {
+  FILES_SEARCH_LIMIT,
+  imageMimeType,
+  type FileContent,
+  type FileEntry,
+  type FileImage,
+  type FileMetadata,
+  type GitDiff,
+  type GitDiffRequest,
+  type GitStatus
 } from '../../shared/files'
 import { readGitDiff, readGitStatus } from './git'
 
 const MAX_READ_BYTES = 2 * 1024 * 1024
 const MAX_WRITE_BYTES = 5 * 1024 * 1024
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024
+const MAX_SEARCH_RESULTS = FILES_SEARCH_LIMIT
+const MAX_SEARCH_ENTRIES = 10000
 const HIDDEN: Record<string, true> = {
   '.git': true,
   node_modules: true,
@@ -100,6 +106,23 @@ export class FilesService {
     await writeFile(target, content, 'utf8')
   }
 
+  async readImage(root: string, path: string): Promise<FileImage> {
+    const mime = imageMimeType(path)
+    if (!mime) throw new Error('unsupported image type')
+    const base = await this.#allowedRoot(root)
+    const target = await this.#safePath(base, path)
+    const info = await stat(target)
+    if (!info.isFile()) throw new Error('not a file')
+    if (info.size > MAX_IMAGE_BYTES) throw new Error('image is too large to preview')
+
+    const data = await readFile(target)
+    return {
+      path,
+      mime,
+      dataUrl: `data:${mime};base64,${data.toString('base64')}`
+    }
+  }
+
   async metadata(root: string, path: string): Promise<FileMetadata> {
     const base = await this.#allowedRoot(root)
     const lexical = this.#resolvePath(base, path)
@@ -145,6 +168,62 @@ export class FilesService {
     const info = await lstat(target)
     if (info.isDirectory()) await rmdir(target)
     else await unlink(target)
+  }
+
+  async search(root: string, query: string): Promise<FileEntry[]> {
+    const base = await this.#allowedRoot(root)
+    const needle = query.trim().toLocaleLowerCase()
+    if (!needle) return []
+
+    const results: FileEntry[] = []
+    const queue: string[] = ['']
+    let visited = 0
+
+    while (queue.length > 0 && results.length < MAX_SEARCH_RESULTS && visited < MAX_SEARCH_ENTRIES) {
+      const directory = queue.shift() ?? ''
+      const target = join(base, ...directory.split('/').filter(Boolean))
+      let entries
+      try {
+        entries = await readdir(target, { withFileTypes: true })
+      } catch {
+        continue
+      }
+
+      for (const entry of entries) {
+        if (visited >= MAX_SEARCH_ENTRIES || results.length >= MAX_SEARCH_RESULTS) break
+        visited += 1
+        if (HIDDEN[entry.name] || entry.isSymbolicLink()) continue
+
+        const path = directory ? `${directory}/${entry.name}` : entry.name
+        if (entry.isDirectory()) queue.push(path)
+        if (!path.toLocaleLowerCase().includes(needle)) continue
+
+        if (entry.isDirectory()) {
+          results.push({ name: entry.name, path, type: 'directory' })
+          continue
+        }
+        if (!entry.isFile()) continue
+
+        const info = await stat(join(target, entry.name)).catch(() => null)
+        results.push({
+          name: entry.name,
+          path,
+          type: 'file',
+          ...(info ? { size: info.size, modifiedAt: info.mtimeMs } : {})
+        })
+      }
+    }
+
+    return results.sort((left, right) => {
+      if (left.type !== right.type) return left.type === 'directory' ? -1 : 1
+      return left.path.localeCompare(right.path)
+    })
+  }
+
+  /** Resolve a workspace-relative path for Electron's reveal action. */
+  async absolutePath(root: string, path: string): Promise<string> {
+    const base = await this.#allowedRoot(root)
+    return path ? this.#safePath(base, path) : base
   }
 
   async gitStatus(root: string): Promise<GitStatus> {

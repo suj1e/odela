@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy, Pencil } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MessageFooter } from '@/components/ui/message'
 import {
@@ -10,12 +10,10 @@ import {
 
 export function MessageActions({
   text,
-  user,
-  onEdit
+  user
 }: {
   text: string
   user: boolean
-  onEdit?: (text: string) => void
 }): React.JSX.Element | null {
   const [copied, setCopied] = useState(false)
 
@@ -36,11 +34,6 @@ export function MessageActions({
       <MessageAction label={copied ? '已复制' : '复制'} onClick={copy}>
         {copied ? <Check /> : <Copy />}
       </MessageAction>
-      {user && onEdit ? (
-        <MessageAction label="编辑" onClick={() => onEdit(text)}>
-          <Pencil />
-        </MessageAction>
-      ) : null}
     </MessageFooter>
   )
 }

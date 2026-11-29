@@ -27,12 +27,14 @@
 ## UI 形态
 
 - shell + 内置 panes：shell 管布局、命令总线、焦点与生命周期；chat、browser、files、terminal 是内置 pane，subagents 是按需 surface。
-- 三列布局：左侧栏、chat、右侧 dock；Chat 顶栏只有左侧栏 toggle、居中标题、右侧栏 toggle，不放大状态点或 `...`。
+- 三列布局：左侧栏、chat、右侧 dock；Chat 顶栏只有左侧栏 toggle、居中会话标题 + 所在文件夹名、右侧栏 toggle，不显示 harness/model/状态，不放大状态点或 `...`。
 - 文件树图标使用官方 `vscode-icons`：`vscode-icons-js` 只做文件/目录到图标名的映射，`@iconify-json/vscode-icons` 提供图标数据，`@iconify/react` 渲染；lucide 只做通用动作图标，不维护手写扩展名映射。
 - 语言识别、字节/相对时间格式化和下载文件名清洗分别使用 CodeMirror language-data、pretty-bytes/Intl、filenamify；文件树图标数据和右侧 pane 按需加载；见 ADR-0010。
-- 左侧栏：`Agents` / `Projects` 使用 shadcn `ToggleGroup`；`Agents` 按 OSC 7501 的 `Working` / `Blocked` / `Done` / `Idle` / `Error` 分组，`Projects` 按 workspace 目录分组；行状态用圆点，OMP/Pi 用官方品牌图形。
-- 右侧 dock：一条 tab strip + 一个 active surface，工具以实例名显示；`+` 只列未打开的 surface，`...` 提供 tab 操作，支持最大化/还原和宽度拖拽；关闭 tab 只隐藏 pane。当前是右侧 dock，不声称四向 docking 已完成。
-- 右侧 dock 默认约 workspace 的 55%，最小 360px、最大 70%，由 shadcn `ResizablePanelGroup` 管理；窄于 960px 改为右侧 sheet。
+- 左侧栏：`Agents` / `Projects` 使用 shadcn `ToggleGroup`；`Agents` 状态分组和 `Projects` 项目分组都使用 `Collapsible`，可独立展开/收起；`Agents` 按 OSC 7501 的 `Working` / `Blocked` / `Done` / `Idle` / `Error` 分组，`Projects` 按 workspace 目录分组；行状态用圆点，OMP/Pi 用官方品牌图形；会话行只显示标题、harness 图标和状态点，不再显示 model/status 文案；working 时右侧操作槽显示转圈，hover/focus 切回会话菜单。
+- 从空白 tab 打开工具时，已打开则跳转，未打开则原地替换当前空白 tab，不额外新增；Changes / Files 重新激活时自动刷新；Browser / Terminal 保持页面或终端状态不重载。
+- Changes：右栏只显示整栏文件清单；点击文件打开居中 shadcn `Dialog`，支持上一个/下一个、自动换行、全部/已暂存切换；窄右栏不做列表 + diff 双栏。
+- 右侧 dock：所有标签页（含多个空白新标签页）在同一条隐藏滚动条的横向滚动行里；每个 tab 占固定 148×34px 槽位，切换不移动其他 tab，相邻 tab 间最多 1px 分隔线；超长标题省略，hover 通过 title 显示完整标题、surface 类型和快捷键；只有 active tab 绘制完整胶囊（边框/背景/右侧关闭按钮），quiet tab 无胶囊、只显示 muted 图标和标题；`+` 紧贴最后一个 tab，每次追加一个新的空白标签页并激活；最后一个普通 tab 关闭时原地替换为新空白 tab，右栏保持打开；只有关闭最后的新空白 tab 才关闭右侧 dock；支持最大化/还原和宽度拖拽。最大化保留 sidebar，只隐藏 chat。当前是右侧 dock，不声称四向 docking 已完成。
+- 布局采用嵌套 `ResizablePanelGroup`：外层 sidebar + workspace，内层 chat + 右侧 dock；右侧展开/收起/拖拽只改变内层 chat 宽度，不重排 sidebar。sidebar 默认约 20%、最小 220px、最大 360px；chat 默认 70%、右栏默认 30%（均相对 workspace）；窄于 960px 改为右侧 sheet。
 - 组件来源、AI Elements 完整安装、受保护目录、禁止手改与 hash 校验见 [design/component-policy.md](../design/component-policy.md)；布局和交互见 [design/ui-ux-standard.md](../design/ui-ux-standard.md)。
 - AI 界面：Chat、Message、Prompt Input、Context、Reasoning、Chain of Thought、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Inline Citation、Stack Trace、Test Results、Suggestion 等 patterns 已接入；其余 patterns 使用同一套 shadcn 基础组件 composition。
 - session tree/checkpoint：desktop main/preload 暴露 `session.tree` 与 `session.navigate`；checkpoint 条用 Marker + Restore，数据来自 harness session tree。
@@ -42,21 +44,30 @@
 - OMP 的 `ask` 表单在 chat 内用 shadcn 表单控件渲染；提交以 `ui.response` 的 `data` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。
 - 界面默认中文；文案、空状态、加载、错误、禁用都要有具体文案。
+- Chat Markdown 表格的展开操作使用居中 Dialog，不使用 Streamdown 的全屏表格浮层。
+- Chat 行内数学启用 `singleDollarTextMath`；用户消息用 KaTeX 只渲染公式片段，其余文本保持原样。
+- 用户消息和 assistant 消息底部只保留复制；不提供消息编辑按钮。
+- composer 空输入按 ArrowUp/ArrowDown 遍历当前会话已发送的用户 prompt 历史，ArrowDown 回到原草稿。
+- 会话加载用脉冲球；发送后等待首个 assistant part 时在消息流底部只显示三点打字波，不在工具执行期重复。
+- assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示 1.5px 竖线光标；工具/thinking 等待、报错或输出结束后隐藏。
+- assistant trace 按 part 顺序渲染，正文在 trace 之后；工具/thinking 交接且没有活动 spinner、审批或流式文本时，在最后一条 trace 之后、正文之前显示三点“等待下一步”。
+- Assistant 回复完成时，若消息起点不可见则滚到该条 assistant 消息起点；目标包含 thinking/tool 卡片，不只定位正文。
+- working 时 composer 使用紫色渐变描边 + 呼吸光，不使用纯色常亮边框。
 
 ## Browser pane
 
 - 唯一远程内容面：Electron `WebContentsView`，由 main 创建和管理；renderer 只发显示、隐藏、移动、加载等意图。
-- 每个标签页一个 view，只显示当前页；历史、下载记录由 main 持久化。
-- 按标准浏览器做：多标签、地址栏、前进/后退/刷新、历史、下载、查找、缩放、页面交互。
+- 每个顶层 Browser tab 对应一个 `WebContentsView` 页面；可以同时存在多个 Browser tab，每个只显示自己的页面，不需要内部 tab strip。
+- toolbar 为单行：后退、前进、刷新、地址栏、agent 状态徽标、外部打开。agent 徽标是纯状态；agent 触发 pane 打开或控制已有 Browser tab 时标记该顶层 tab。
 - 安全默认：独立 session 分区、`contextIsolation` 开启、`nodeIntegration` 关闭、不加载应用 preload；页面拿不到应用服务、权限或秘密。
 - 导航只允许 `http/https`；地址栏输入先在 main 校验；`window.open` 与下载由 main 明确处理。
 - 原生视图位于 DOM 之上：全局模态、命令面板、菜单打开时，main 必须隐藏或挂起 browser view；不能靠 CSS `z-index` 覆盖。
-- 页面内查找、缩放、截图（`capturePage`）由 main 完成；renderer 只展示结果。
+- 页面查找、缩放、截图（`capturePage`）能力仍在 main；当前 Browser toolbar 原型按设计图只展示导航、地址栏、agent 状态和外部打开。
 - 缺失或崩溃时只影响该 pane；给出可读错误与重开入口，不退回其他运行模式。
 
 ## Terminal pane
 
-- 当前实现：Electron main 持有 `node-pty`，renderer 用 xterm.js；main 转发数据、resize 与 exit。终端 tab strip 用 shadcn `Tabs`，xterm 只负责终端渲染与输入。
+- 每个顶层 Terminal tab 对应一个 `node-pty` + xterm 实例；可以同时开多个 Terminal tab，无内部 tab strip。main 转发数据、resize 与 exit，关闭顶层 tab 即结束该终端进程。
 - 后续隔离：把 pty 移到 utility process，main 只做监督；接口保持不变。
 - 关闭 pane 时结束进程；异常退出给出退出码与原因。
 - 终端 I/O 不进 core 的 workspace transcript；需要给 agent 看的内容由 harness 工具产生。
@@ -94,5 +105,5 @@
 - 启动冒烟：开窗、打开/切换/关闭 pane、退出。
 - core 冒烟：desktop 拉起 core、关窗重开 attach、core 重启后恢复 session。
 - browser pane 冒烟：打开外部页面、导航、点击/填表、截图、关闭；打开全局模态验证视图被隐藏/挂起。
-- files pane 冒烟：打开文件、编辑、保存、看 diff；保存失败有可读错误。
+- files pane 冒烟：搜索、打开文件、Markdown/Mermaid 预览与源码切换、相对图片、相对链接、编辑、保存、撤销、图片预览、在文件管理器中显示；保存失败有可读错误。
 - 需真机跑的平台见 `docs/milestones/m1.md` 的 P1 列表。

@@ -93,6 +93,52 @@ describe('session state', () => {
     }))
     expect(resolved.uiRequests).toHaveLength(0)
   })
+  it('marks only an actively appending text stream for the caret', () => {
+    const thinking = applyEvent(fromSnapshot(snapshot), event({
+      type: 'message.delta',
+      turnId: 't1',
+      messageId: 'm-caret',
+      part: 'thinking',
+      delta: 'reasoning'
+    }))
+    expect(displayMessages(thinking)[0]?.streamingText).toBe(false)
+    expect(displayMessages(thinking)[0]?.streamingThinking).toBe(true)
+
+    const thinkingTool = applyEvent(thinking, event({
+      type: 'tool.started',
+      tool: {
+        id: 'tool-thinking',
+        sessionId: 's1',
+        name: 'read',
+        status: 'running',
+        startedAt: '2026-01-01T00:00:00Z'
+      }
+    }))
+    expect(displayMessages(thinkingTool)[0]?.streamingThinking).toBe(false)
+
+    const text = applyEvent(thinking, event({
+      type: 'message.delta',
+      turnId: 't1',
+      messageId: 'm-caret',
+      part: 'text',
+      delta: 'answer'
+    }))
+    expect(displayMessages(text)[0]?.streamingText).toBe(true)
+    expect(displayMessages(text)[0]?.streamingThinking).toBe(false)
+
+    const tool = applyEvent(text, event({
+      type: 'tool.started',
+      tool: {
+        id: 'tool-caret',
+        sessionId: 's1',
+        name: 'read',
+        status: 'running',
+        startedAt: '2026-01-01T00:00:00Z'
+      }
+    }))
+    expect(displayMessages(tool)[0]?.streamingText).toBe(false)
+  })
+
   it('records thinking duration when the answer starts', () => {
     const thinking = applyEvent(fromSnapshot(snapshot), event({
       type: 'message.delta',

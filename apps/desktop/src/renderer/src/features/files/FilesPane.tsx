@@ -1,43 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ChevronRight,
-  FilePlus2,
-  FileText,
-  Folder,
-  FolderPlus,
-  PanelLeft,
-  Pencil,
-  RefreshCw,
-  Save,
-  Trash2
-} from 'lucide-react'
-import type { FileMetadata, GitStatus } from '@shared/files'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { imageMimeType, type FileImage, type FileMetadata, type GitStatus } from '@shared/files'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { cn } from 'cn'
-import { FileActionDialog, type FileAction } from './FileActionDialog'
-
-const FileEditor = lazy(() =>
-  import('./FileEditor').then((module) => ({ default: module.FileEditor }))
-)
+import { FilesEditorArea } from './FilesEditorArea'
+import { FilesWorkspaceEmpty } from './FilesEmpty'
+import { FilesToolbar } from './FilesToolbar'
 import { FileTree, type RevealTarget } from './FileTree'
+import { previewKind, type FileViewMode, type PreviewKind } from './file-preview'
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback
@@ -49,28 +18,35 @@ function directoryOf(path: string): string {
 
 export function FilesPane({
   root,
+  active = false,
   onTitleChange
 }: {
   root: string
+  active?: boolean
   onTitleChange?: (title: string) => void
 }): React.JSX.Element {
   const [selected, setSelected] = useState<string | null>(null)
   const [content, setContent] = useState('')
   const [saved, setSaved] = useState('')
+  const [savedNotice, setSavedNotice] = useState(false)
   const [focusDir, setFocusDir] = useState('')
   const [reveal, setReveal] = useState<RevealTarget | null>(null)
   const [refreshToken, setRefreshToken] = useState(0)
+  const [treeReset, setTreeReset] = useState(0)
   const [status, setStatus] = useState<GitStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [opening, setOpening] = useState(false)
   const [meta, setMeta] = useState<FileMetadata | null>(null)
-  const openRequest = useRef(0)
-  const paneRef = useRef<HTMLDivElement>(null)
+  const [image, setImage] = useState<FileImage | null>(null)
+  const [viewModes, setViewModes] = useState<Record<PreviewKind, FileViewMode>>({
+    markdown: 'source',
+    mermaid: 'preview',
+    svg: 'preview'
+  })
   const [treeOpen, setTreeOpen] = useState(true)
-  const [wide, setWide] = useState(true)
-  const [discardOpen, setDiscardOpen] = useState(false)
-  const [fileAction, setFileAction] = useState<{ kind: FileAction; path: string } | null>(null)
-  const pendingAction = useRef<(() => void) | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const openRequest = useRef(0)
+  const previousActive = useRef(active)
 
   const dirty = content !== saved
   const statusByPath = useMemo(
@@ -79,16 +55,23 @@ export function FilesPane({
     [status]
   )
   const selectedStatus = selected ? statusByPath.get(selected) : undefined
-
+  const selectedPreviewKind = selected ? previewKind(selected) : null
+  const selectedViewMode: FileViewMode = selectedPreviewKind
+    ? viewModes[selectedPreviewKind]
+    : 'source'
+  const breadcrumbPath = selected ?? focusDir
+  const rootName = root.split('/').filter(Boolean).pop() ?? root
   useEffect(() => {
     openRequest.current += 1
     setSelected(null)
     setContent('')
     setSaved('')
+    setSavedNotice(false)
     setFocusDir('')
     setReveal(null)
     setError(null)
     setMeta(null)
+    setImage(null)
     setOpening(false)
   }, [root])
 
@@ -96,24 +79,6 @@ export function FilesPane({
     const name = selected?.split('/').filter(Boolean).pop()
     onTitleChange?.(name ?? 'Files')
   }, [onTitleChange, selected])
-
-  useEffect(() => {
-    const element = paneRef.current
-    if (!element) return
-    const update = (): void => setWide(element.getBoundingClientRect().width >= 560)
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    update()
-    return () => observer.disconnect()
-  }, [root])
-
-  useEffect(() => {
-    if (!selected) {
-      setTreeOpen(true)
-      return
-    }
-    if (!wide) setTreeOpen(false)
-  }, [selected, wide])
 
   useEffect(() => {
     if (!root) {
@@ -134,25 +99,13 @@ export function FilesPane({
     }
   }, [root, refreshToken])
 
-  function guard(action: () => void): void {
-    if (content === saved) {
-      action()
-      return
-    }
-    pendingAction.current = action
-    setDiscardOpen(true)
-  }
-
-  function cancelDiscard(): void {
-    pendingAction.current = null
-    setDiscardOpen(false)
-  }
-
-  function discardAndContinue(): void {
-    const action = pendingAction.current
-    pendingAction.current = null
-    setDiscardOpen(false)
-    action?.()
+  function clearSelection(): void {
+    setSelected(null)
+    setContent('')
+    setSaved('')
+    setSavedNotice(false)
+    setMeta(null)
+    setImage(null)
   }
 
   async function openNow(path: string): Promise<void> {
@@ -160,12 +113,47 @@ export function FilesPane({
     openRequest.current = request
     setOpening(true)
     try {
+      const kind = previewKind(path)
+      if (kind === 'svg') {
+        const [file, info] = await Promise.all([
+          window.odela.files.read(root, path),
+          window.odela.files.metadata(root, path).catch(() => null)
+        ])
+        if (request !== openRequest.current) return
+        setSelected(file.path)
+        setImage(null)
+        setContent(file.content)
+        setSaved(file.content)
+        setSavedNotice(false)
+        setMeta(info)
+        setFocusDir(directoryOf(path))
+        setError(null)
+        return
+      }
+
+      if (imageMimeType(path)) {
+        const picture = await window.odela.files.readImage(root, path)
+        const info = await window.odela.files.metadata(root, picture.path).catch(() => null)
+        if (request !== openRequest.current) return
+        setSelected(picture.path)
+        setImage(picture)
+        setContent('')
+        setSaved('')
+        setSavedNotice(false)
+        setMeta(info)
+        setFocusDir(directoryOf(path))
+        setError(null)
+        return
+      }
+
       const file = await window.odela.files.read(root, path)
       const info = await window.odela.files.metadata(root, file.path).catch(() => null)
       if (request !== openRequest.current) return
       setSelected(file.path)
+      setImage(null)
       setContent(file.content)
       setSaved(file.content)
+      setSavedNotice(false)
       setMeta(info)
       setFocusDir(directoryOf(path))
       setError(null)
@@ -178,14 +166,22 @@ export function FilesPane({
 
   function open(path: string): void {
     if (path === selected) return
-    guard(() => void openNow(path))
+    void openNow(path)
+  }
+
+  function revealDirectory(path: string): void {
+    clearSelection()
+    setFocusDir(path)
+    setTreeReset((token) => token + 1)
+    setReveal((current) => ({ path, token: (current?.token ?? 0) + 1 }))
   }
 
   async function save(): Promise<void> {
-    if (!selected || !dirty) return
+    if (!selected || (image && !previewKind(selected)) || !dirty) return
     try {
       await window.odela.files.write(root, selected, content)
       setSaved(content)
+      setSavedNotice(true)
       setError(null)
       setMeta(await window.odela.files.metadata(root, selected).catch(() => null))
       setRefreshToken((token) => token + 1)
@@ -195,69 +191,91 @@ export function FilesPane({
   }
 
   async function refreshNow(): Promise<void> {
+    if (refreshing) return
+    setRefreshing(true)
     setRefreshToken((token) => token + 1)
-    if (!selected) return
     try {
-      const file = await window.odela.files.read(root, selected)
-      setContent(file.content)
-      setSaved(file.content)
+      if (selected) {
+        const path = selected
+        const request = openRequest.current + 1
+        openRequest.current = request
+        if (previewKind(path) === 'svg') {
+          const [file, info] = await Promise.all([
+            dirty ? null : window.odela.files.read(root, path),
+            window.odela.files.metadata(root, path).catch(() => null)
+          ])
+          if (request !== openRequest.current) return
+          setImage(null)
+          setMeta(info)
+          if (file) {
+            setContent(file.content)
+            setSaved(file.content)
+            setSavedNotice(false)
+          }
+        } else if (imageMimeType(path)) {
+          const picture = await window.odela.files.readImage(root, path)
+          if (request !== openRequest.current) return
+          setImage(picture)
+          setMeta(await window.odela.files.metadata(root, path).catch(() => null))
+        } else if (!dirty) {
+          const file = await window.odela.files.read(root, path)
+          if (request !== openRequest.current) return
+          setContent(file.content)
+          setSaved(file.content)
+          setSavedNotice(false)
+          setMeta(await window.odela.files.metadata(root, path).catch(() => null))
+        }
+      }
       setError(null)
     } catch (refreshError) {
-      setSelected(null)
-      setContent('')
-      setSaved('')
       setError(errorMessage(refreshError, '无法刷新文件'))
+    } finally {
+      setTimeout(() => setRefreshing(false), 450)
     }
   }
 
-  function requestRefresh(): void {
-    guard(() => void refreshNow())
-  }
-
-  function fileActionDone(target?: string): void {
-    const action = fileAction
-    setFileAction(null)
-    setRefreshToken((token) => token + 1)
-    if (!action) return
-    if (action.kind === 'delete') {
-      if (selected === action.path) {
-        setSelected(null)
-        setContent('')
-        setSaved('')
-      }
-      setFocusDir(directoryOf(action.path))
+  useEffect(() => {
+    if (!active) {
+      previousActive.current = false
       return
     }
-    if (!target) return
-    if (action.kind === 'create-directory') {
-      setFocusDir(target)
-      setReveal((current) => ({ path: target, token: (current?.token ?? 0) + 1 }))
-      return
+    if (previousActive.current) return
+    previousActive.current = true
+    void refreshNow()
+    // refreshNow is intentionally read from the current activation render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active])
+
+  async function revealSelection(): Promise<void> {
+    try {
+      await window.odela.files.reveal(root, selected ?? focusDir)
+    } catch (revealError) {
+      setError(errorMessage(revealError, '无法在文件管理器中显示'))
     }
-    void openNow(target)
   }
 
-  function navigate(path: string): void {
-    setFocusDir(path)
-    setReveal((current) => ({ path, token: (current?.token ?? 0) + 1 }))
+  function changeViewMode(mode: FileViewMode): void {
+    if (!selectedPreviewKind) return
+    setViewModes((current) => ({ ...current, [selectedPreviewKind]: mode }))
   }
 
-  const breadcrumbPath = selected ?? focusDir
-  const segments = breadcrumbPath ? breadcrumbPath.split('/') : []
-  const rootName = root.split('/').filter(Boolean).pop() ?? root
-  const rootBadge = status?.isRepo ? status.files.length : 0
-
-  if (!root) {
-    return (
-      <div className="p-4 text-sm text-muted-foreground">
-        先选择左侧一个会话，Files 会使用该会话的 workspace。
-      </div>
-    )
+  async function openExternal(url: string): Promise<void> {
+    try {
+      await window.odela.files.openExternal(url)
+    } catch (externalError) {
+      setError(errorMessage(externalError, '无法打开链接'))
+    }
   }
+
+  function changeContent(next: string): void {
+    setContent(next)
+    setSavedNotice(false)
+  }
+
+  if (!root) return <FilesWorkspaceEmpty />
 
   return (
     <div
-      ref={paneRef}
       className="flex h-full w-full min-w-0 flex-col overflow-hidden"
       onKeyDown={(event) => {
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
@@ -266,111 +284,20 @@ export function FilesPane({
         }
       }}
     >
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border px-2">
-        <nav className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto text-xs text-muted-foreground">
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="h-auto max-w-32 shrink-0 gap-1 rounded px-1 py-0.5 text-xs font-normal"
-            onClick={() => navigate('')}
-          >
-            <Folder data-icon="inline-start" />
-            <span className="max-w-32 truncate">{rootName}</span>
-          </Button>
-          {segments.map((segment, index) => {
-            const path = segments.slice(0, index + 1).join('/')
-            const last = index === segments.length - 1
-            if (last && selected) {
-              return (
-                <span key={path} className="flex shrink-0 items-center gap-0.5">
-                  <ChevronRight className="size-3 shrink-0" />
-                  <FileText className="size-3.5 shrink-0" />
-                  <span className="max-w-48 truncate text-foreground">{segment}</span>
-                </span>
-              )
-            }
-            return (
-              <span key={path} className="flex shrink-0 items-center gap-0.5">
-                <ChevronRight className="size-3 shrink-0" />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  className="h-auto max-w-48 truncate rounded px-1 py-0.5 text-xs font-normal"
-                  onClick={() => navigate(path)}
-                >
-                  {segment}
-                </Button>
-              </span>
-            )
-          })}
-        </nav>
-        {rootBadge > 0 ? (
-          <Badge variant="secondary" className="shrink-0 text-[10px]">
-            {rootBadge} 变更
-          </Badge>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={treeOpen ? '隐藏文件树' : '显示文件树'}
-          title={treeOpen ? '隐藏文件树' : '显示文件树'}
-          onClick={() => setTreeOpen((open) => !open)}
-        >
-          <PanelLeft />
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="新建">
-              <FilePlus2 />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuGroup>
-              <DropdownMenuItem onSelect={() => setFileAction({ kind: 'create-file', path: focusDir })}>
-                <FilePlus2 />
-                新建文件
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => setFileAction({ kind: 'create-directory', path: focusDir })}
-              >
-                <FolderPlus />
-                新建文件夹
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem
-                disabled={!selected}
-                onSelect={() => selected && setFileAction({ kind: 'rename', path: selected })}
-              >
-                <Pencil />
-                重命名
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={!selected}
-                onSelect={() => selected && setFileAction({ kind: 'delete', path: selected })}
-              >
-                <Trash2 />
-                删除
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Button variant="ghost" size="icon-sm" aria-label="刷新" onClick={requestRefresh}>
-          <RefreshCw />
-        </Button>
-        <Button
-          size="sm"
-          className="h-7 gap-1.5 px-2 text-xs"
-          disabled={!dirty}
-          onClick={() => void save()}
-        >
-          <Save data-icon="inline-start" />
-          保存
-        </Button>
-      </div>
+      <FilesToolbar
+        rootName={rootName}
+        path={breadcrumbPath}
+        previewKind={selectedPreviewKind}
+        viewMode={selectedViewMode}
+        onViewModeChange={changeViewMode}
+        treeOpen={treeOpen}
+        refreshing={refreshing}
+        onRoot={() => revealDirectory('')}
+        onNavigate={revealDirectory}
+        onToggleTree={() => setTreeOpen((open) => !open)}
+        onRefresh={() => void refreshNow()}
+        onReveal={() => void revealSelection()}
+      />
 
       {error ? (
         <Alert variant="destructive" className="rounded-none border-x-0 border-t-0">
@@ -379,10 +306,29 @@ export function FilesPane({
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1">
-        <div
+        <div className="flex min-w-0 flex-1 flex-col">
+          <FilesEditorArea
+            path={selected}
+            content={content}
+            dirty={dirty}
+            savedNotice={savedNotice}
+            meta={meta}
+            image={image}
+            previewKind={selectedPreviewKind}
+            viewMode={selectedViewMode}
+            root={root}
+            onOpenFile={open}
+            onOpenExternal={(url) => void openExternal(url)}
+            changeKind={selectedStatus?.kind ?? null}
+            opening={opening}
+            onChange={changeContent}
+          />
+        </div>
+
+        <aside
           className={cn(
-            'shrink-0 overflow-y-auto border-r border-border',
-            treeOpen ? 'w-52' : 'hidden'
+            'h-full w-[305px] flex-[0_0_305px] overflow-hidden border-l border-border bg-muted/20',
+            !treeOpen && 'hidden'
           )}
         >
           <FileTree
@@ -390,75 +336,14 @@ export function FilesPane({
             selected={selected}
             statusByPath={statusByPath}
             refreshToken={refreshToken}
+            searchReset={treeReset}
             reveal={reveal}
             onOpen={open}
             onDirectory={setFocusDir}
             onError={setError}
           />
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          {selected ? (
-            <Suspense
-              fallback={
-                <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                  加载编辑器…
-                </div>
-              }
-            >
-              <FileEditor
-                path={selected}
-                content={content}
-                dirty={dirty}
-                meta={meta}
-                changeKind={selectedStatus?.kind ?? null}
-                opening={opening}
-                onChange={setContent}
-              />
-            </Suspense>
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-muted-foreground">
-              <FileText className="size-5" />
-              <p className="text-sm">选择文件预览</p>
-              <p className="text-xs">选择文件打开预览；⌘/Ctrl+S 保存会写回 workspace。</p>
-            </div>
-          )}
-        </div>
+        </aside>
       </div>
-
-      {fileAction ? (
-        <FileActionDialog
-          root={root}
-          action={fileAction.kind}
-          path={fileAction.path}
-          onClose={() => setFileAction(null)}
-          onDone={fileActionDone}
-        />
-      ) : null}
-
-      <Dialog
-        open={discardOpen}
-        onOpenChange={(open) => {
-          if (!open) cancelDiscard()
-        }}
-      >
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>放弃未保存的修改？</DialogTitle>
-            <DialogDescription>
-              {selected ?? '当前文件'} 有未保存的修改，继续后会丢失这些修改。
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={cancelDiscard}>
-              取消
-            </Button>
-            <Button variant="destructive" onClick={discardAndContinue}>
-              放弃修改
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

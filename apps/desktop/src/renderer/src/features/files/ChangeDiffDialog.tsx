@@ -1,0 +1,225 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  WrapText,
+  X
+} from 'lucide-react'
+import { cn } from 'cn'
+import type { GitDiff, GitFileStatus } from '@shared/files'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { DiffView } from './DiffView'
+import { gitBadge } from './git-display'
+
+interface ChangeDiffDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  root: string
+  files: GitFileStatus[]
+  selectedPath: string | null
+  onSelectPath: (path: string) => void
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback
+}
+
+function basename(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1)
+}
+
+function diffStats(text: string | undefined): { added: number; removed: number } | null {
+  if (!text) return null
+  let added = 0
+  let removed = 0
+  for (const line of text.split('\n')) {
+    if (line.startsWith('+++') || line.startsWith('---')) continue
+    if (line.startsWith('+')) added += 1
+    else if (line.startsWith('-')) removed += 1
+  }
+  return { added, removed }
+}
+
+export function ChangeDiffDialog({
+  open,
+  onOpenChange,
+  root,
+  files,
+  selectedPath,
+  onSelectPath
+}: ChangeDiffDialogProps): React.JSX.Element | null {
+  const [staged, setStaged] = useState(false)
+  const [wrap, setWrap] = useState(false)
+  const [diff, setDiff] = useState<GitDiff | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const selectedIndex = files.findIndex((file) => file.path === selectedPath)
+  const selectedFile = selectedIndex >= 0 ? files[selectedIndex] : null
+  const badge = selectedFile ? gitBadge(selectedFile.kind) : null
+  const stats = useMemo(() => diffStats(diff?.text), [diff?.text])
+  const hasPrevious = selectedIndex > 0
+  const hasNext = selectedIndex >= 0 && selectedIndex < files.length - 1
+
+  useEffect(() => {
+    setStaged(false)
+  }, [selectedPath])
+
+  useEffect(() => {
+    if (!open || !root || !selectedFile) {
+      setDiff(null)
+      setError(null)
+      setLoading(false)
+      return
+    }
+    let cancelled = false
+    setLoading(true)
+    setDiff(null)
+    setError(null)
+    window.odela.files
+      .gitDiff(root, {
+        path: selectedFile.path,
+        staged: staged && !selectedFile.untracked,
+        untracked: selectedFile.untracked
+      })
+      .then((next) => {
+        if (!cancelled) setDiff(next)
+      })
+      .catch((diffError: unknown) => {
+        if (!cancelled) setError(errorMessage(diffError, '无法读取 diff'))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [open, root, selectedFile, staged])
+
+  if (!selectedFile || !badge) return null
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        className="flex h-[min(80vh,760px)] w-[min(92vw,960px)] max-w-[min(92vw,960px)] flex-col gap-0 overflow-hidden bg-background p-0 sm:max-w-[min(92vw,960px)]"
+      >
+        <DialogHeader className="shrink-0 gap-0 border-b border-border bg-background px-4 py-3 text-left">
+          <div className="flex min-w-0 items-center gap-2">
+            <Badge variant="outline" className={cn('w-5 justify-center px-0 font-mono', badge.tone)}>
+              {badge.letter}
+            </Badge>
+            <DialogTitle className="min-w-0 flex-1 truncate text-sm font-semibold">
+              {basename(selectedFile.path)}
+            </DialogTitle>
+            {loading ? (
+              <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />
+            ) : stats ? (
+              <Badge variant="secondary" className="shrink-0 gap-1 font-mono text-[10px]">
+                <span className="text-chart-2">+{stats.added}</span>
+                <span className="text-destructive">−{stats.removed}</span>
+              </Badge>
+            ) : null}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="上一个文件"
+              title="上一个文件"
+              disabled={!hasPrevious}
+              onClick={() => onSelectPath(files[selectedIndex - 1]?.path ?? selectedFile.path)}
+            >
+              <ChevronLeft />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="下一个文件"
+              title="下一个文件"
+              disabled={!hasNext}
+              onClick={() => onSelectPath(files[selectedIndex + 1]?.path ?? selectedFile.path)}
+            >
+              <ChevronRight />
+            </Button>
+            <Button
+              variant={wrap ? 'secondary' : 'ghost'}
+              size="icon-sm"
+              aria-label={wrap ? '关闭自动换行' : '自动换行'}
+              aria-pressed={wrap}
+              title={wrap ? '关闭自动换行' : '自动换行'}
+              onClick={() => setWrap((current) => !current)}
+            >
+              <WrapText />
+            </Button>
+            <DialogClose asChild>
+              <Button variant="ghost" size="icon-sm" aria-label="关闭 diff">
+                <X />
+              </Button>
+            </DialogClose>
+          </div>
+          <div className="mt-1 flex min-w-0 items-center gap-2">
+            <DialogDescription
+              className="min-w-0 flex-1 truncate font-mono text-[11px]"
+              title={selectedFile.path}
+            >
+              {selectedFile.path}
+            </DialogDescription>
+            {selectedFile.untracked ? (
+              <Badge variant="outline" className="shrink-0 text-[10px]">
+                未跟踪
+              </Badge>
+            ) : selectedFile.staged ? (
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                spacing={0}
+                value={staged ? 'staged' : 'all'}
+                onValueChange={(value) => {
+                  if (value) setStaged(value === 'staged')
+                }}
+              >
+                <ToggleGroupItem value="all">全部</ToggleGroupItem>
+                <ToggleGroupItem value="staged">已暂存</ToggleGroupItem>
+              </ToggleGroup>
+            ) : null}
+          </div>
+        </DialogHeader>
+
+        {error ? (
+          <Alert variant="destructive" className="m-3 shrink-0">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
+        {diff?.truncated ? (
+          <div className="shrink-0 border-b border-border px-4 py-1 text-[10px] text-muted-foreground">
+            diff 过长，已截断显示。
+          </div>
+        ) : null}
+        {loading ? (
+          <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            读取 diff…
+          </div>
+        ) : diff?.text ? (
+          <DiffView text={diff.text} wrap={wrap} />
+        ) : (
+          <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-center text-xs text-muted-foreground">
+            没有可显示的差异（二进制文件或内容未变化）。
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}

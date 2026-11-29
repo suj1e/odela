@@ -58,6 +58,8 @@ const KEY_CODES: Record<string, string> = {
 interface TabState {
   id: string
   view: WebContentsView
+  bounds: BrowserBounds
+  visible: boolean
 }
 
 interface FoundInPageResultLike {
@@ -156,11 +158,11 @@ export class BrowserHost {
     contents.on('did-start-loading', () => this.onUpdate())
     contents.on('did-stop-loading', () => this.onUpdate())
 
-    this.#tabs.set(id, { id, view })
+    this.#tabs.set(id, { id, view, bounds: this.#bounds, visible: false })
     this.#window.contentView.addChildView(view)
     this.#activeId = id
     view.setBounds(this.#bounds)
-    view.setVisible(this.#visible)
+    view.setVisible(false)
 
     if (url && isWebUrl(url)) void contents.loadURL(url)
     this.onUpdate()
@@ -177,7 +179,6 @@ export class BrowserHost {
 
     if (this.#activeId === id) {
       this.#activeId = this.#tabs.keys().next().value ?? null
-      this.#applyActive()
     }
     this.onUpdate()
   }
@@ -185,7 +186,6 @@ export class BrowserHost {
   selectTab(id: string): void {
     if (!this.#tabs.has(id)) return
     this.#activeId = id
-    this.#applyActive()
     this.onUpdate()
   }
 
@@ -197,6 +197,20 @@ export class BrowserHost {
   setVisible(visible: boolean): void {
     this.#visible = visible
     this.#activeView()?.setVisible(visible)
+  }
+
+  setTabBounds(id: string, bounds: BrowserBounds): void {
+    const tab = this.#tabs.get(id)
+    if (!tab) return
+    tab.bounds = bounds
+    tab.view.setBounds(bounds)
+  }
+
+  setTabVisible(id: string, visible: boolean): void {
+    const tab = this.#tabs.get(id)
+    if (!tab) return
+    tab.visible = visible
+    tab.view.setVisible(visible)
   }
 
   navigate(id: string, url: string): void {
@@ -378,14 +392,6 @@ export class BrowserHost {
 
   #activeView(): WebContentsView | undefined {
     return this.#activeId ? this.#tabs.get(this.#activeId)?.view : undefined
-  }
-
-  #applyActive(): void {
-    for (const [id, tab] of this.#tabs) {
-      const active = id === this.#activeId
-      tab.view.setBounds(this.#bounds)
-      tab.view.setVisible(active && this.#visible)
-    }
   }
 
   #contents(id: string): WebContents {

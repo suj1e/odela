@@ -1,17 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { MoreHorizontal, Plus, X } from 'lucide-react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { CircleDot, Maximize2, Minimize2, Plus, X } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import {
   Sheet,
   SheetContent,
@@ -19,7 +10,6 @@ import {
   SheetHeader,
   SheetTitle
 } from '@/components/ui/sheet'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 const BrowserPane = lazy(() =>
   import('@/features/browser/BrowserPane').then((module) => ({ default: module.BrowserPane }))
 )
@@ -45,17 +35,22 @@ const TerminalPane = lazy(() =>
   import('@/features/terminal/TerminalPane').then((module) => ({ default: module.TerminalPane }))
 )
 import { SidePanelEmpty } from './SidePanelEmpty'
-import { INITIAL_TITLES, RIGHT_TABS, TAB_TINT } from './tabs'
-import type { RightTab } from './types'
+import { RIGHT_TABS } from './tabs'
+import type { RightTab, SidePanelTab } from './types'
+
+const TAB_CAPSULE = 'flex h-[34px] w-full min-w-0 items-center gap-2 rounded-[12px] px-3 text-[13px] transition-colors'
+const TAB_SLOT = 'group relative flex h-[34px] w-[148px] shrink-0 items-center'
+const TAB_ACTIVE = 'border border-foreground/30 bg-card text-foreground'
+const TAB_QUIET = 'text-foreground/70 hover:text-foreground'
 
 export { RIGHT_TABS } from './tabs'
-export type { RightTab } from './types'
+export type { RightTab, SidePanelTab } from './types'
 
 interface SidePanelProps {
   open: boolean
   sheet: boolean
-  tabs: RightTab[]
-  activeTab: RightTab | null
+  tabs: SidePanelTab[]
+  activeTab: string | null
   maximized: boolean
   browserSuspended: boolean
   cwd: string
@@ -63,12 +58,12 @@ interface SidePanelProps {
   onSessionChanged: () => void
   allowedTabs?: RightTab[]
   onOpenTab: (id: RightTab) => void
-  onSelectTab: (id: RightTab) => void
-  onCloseTab: (id: RightTab) => void
-  onCloseOtherTabs: () => void
-  onCloseAllTabs: () => void
+  onNewTab: () => void
+  onSelectTab: (key: string) => void
+  onCloseTab: (key: string) => void
   onHide: () => void
-  onReorderTabs: (tabs: RightTab[]) => void
+  onToggleMaximize: () => void
+  onReorderTabs: (tabs: SidePanelTab[]) => void
 }
 
 function Pane({ active, children }: { active: boolean; children: ReactNode }): React.JSX.Element {
@@ -80,7 +75,6 @@ function Pane({ active, children }: { active: boolean; children: ReactNode }): R
 function PaneFallback(): React.JSX.Element {
   return <div className="flex h-full items-center justify-center text-xs text-muted-foreground">加载中…</div>
 }
-
 export function SidePanel({
   open,
   sheet,
@@ -93,259 +87,219 @@ export function SidePanel({
   onSessionChanged,
   allowedTabs,
   onOpenTab,
+  onNewTab,
   onSelectTab,
   onCloseTab,
-  onCloseOtherTabs,
-  onCloseAllTabs,
   onHide,
+  onToggleMaximize,
   onReorderTabs
 }: SidePanelProps): React.JSX.Element {
-  const [titles, setTitles] = useState<Record<RightTab, string>>(INITIAL_TITLES)
-  const [mounted, setMounted] = useState<RightTab[]>(() => tabs)
-  const [dragTab, setDragTab] = useState<RightTab | null>(null)
+  const [titles, setTitles] = useState<Record<string, string>>({})
+  const [dragKey, setDragKey] = useState<string | null>(null)
   const tabsRef = useRef<HTMLDivElement>(null)
 
-  const setTitle = useCallback((id: RightTab, title: string) => {
-    setTitles((current) => (current[id] === title ? current : { ...current, [id]: title }))
+  const setTitle = useCallback((key: string, title: string) => {
+    setTitles((current) => (current[key] === title ? current : { ...current, [key]: title }))
   }, [])
-
-  const onFilesTitle = useCallback((title: string) => setTitle('files', title), [setTitle])
-  const onBrowserTitle = useCallback((title: string) => setTitle('browser', title), [setTitle])
-  const onTerminalTitle = useCallback((title: string) => setTitle('terminal', title), [setTitle])
-
-  useEffect(() => {
-    setMounted((current) => {
-      const missing = tabs.filter((tab) => !current.includes(tab))
-      return missing.length === 0 ? current : [...current, ...missing]
-    })
-  }, [tabs])
 
   useEffect(() => {
     const container = tabsRef.current
     if (!container) return
     const active = container.querySelector<HTMLElement>('[data-active="true"]')
     active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (active && active === active.parentElement?.lastElementChild) {
+      container
+        .querySelector<HTMLElement>('button[aria-label="新建标签页"]')
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
   }, [activeTab, open, tabs])
 
-  const availableTabs = RIGHT_TABS.filter(
-    (tab) => !tabs.includes(tab.id) && (!allowedTabs || allowedTabs.includes(tab.id))
+  const visibleTabs = RIGHT_TABS.filter(
+    (tab) => !allowedTabs || allowedTabs.includes(tab.id)
   )
 
-  function tabMeta(id: RightTab): (typeof RIGHT_TABS)[number] {
-    return RIGHT_TABS.find((tab) => tab.id === id) ?? RIGHT_TABS[0]
+  function tabMeta(kind: RightTab): (typeof RIGHT_TABS)[number] {
+    return RIGHT_TABS.find((tab) => tab.id === kind) ?? RIGHT_TABS[0]
   }
+
+  const activeKind = tabs.find((tab) => tab.key === activeTab)?.kind ?? null
+  const activeTool = activeKind && activeKind !== 'new' ? activeKind : null
 
   const body = (
     <>
       <Tabs
         value={activeTab ?? ''}
         onValueChange={(value) => {
-          if (value) onSelectTab(value as RightTab)
+          if (value) onSelectTab(value)
         }}
         className="contents"
       >
-        <div className="flex h-10 shrink-0 items-center border-b border-border bg-muted/60 pr-1 pl-1.5">
+        <div className="flex h-[58px] shrink-0 items-center border-b border-border bg-background pr-2 pl-2.5">
           <div
             ref={tabsRef}
-            className="flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none]"
+            className="no-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto overflow-y-hidden"
           >
-            <TabsList className="h-auto w-full min-w-0 justify-start gap-0.5 overflow-x-auto bg-transparent p-0 [scrollbar-width:none]">
-              {tabs.map((id) => {
-                const { label, icon: Icon, shortcut } = tabMeta(id)
-                const title = titles[id] || label
-                const active = activeTab === id
+            <TabsList variant="line" className="h-auto w-max shrink-0 items-center justify-start gap-0 rounded-none bg-transparent p-0">
+              {tabs.map((tab, index) => {
+                const active = activeTab === tab.key
+                const isNew = tab.kind === 'new'
+                const meta = tab.kind === 'new' ? null : tabMeta(tab.kind)
+                const title = isNew ? '新标签页' : titles[tab.key] || tab.title || meta!.label
+                const Icon = isNew ? CircleDot : meta!.icon
+                const tooltip = isNew ? title : `${title} · ${meta!.label} (${meta!.shortcut})`
                 return (
-                  <div
-                    key={id}
-                    draggable
-                    data-active={active}
-                    onDragStart={(event) => {
-                      setDragTab(id)
-                      event.dataTransfer.effectAllowed = 'move'
-                    }}
-                    onDragOver={(event) => event.preventDefault()}
-                    onDrop={(event) => {
-                      event.preventDefault()
-                      if (!dragTab || dragTab === id) {
-                        setDragTab(null)
-                        return
-                      }
-                      const from = tabs.indexOf(dragTab)
-                      const to = tabs.indexOf(id)
-                      if (from >= 0 && to >= 0) {
-                        const next = [...tabs]
-                        const [moved] = next.splice(from, 1)
-                        next.splice(to, 0, moved)
-                        onReorderTabs(next)
-                      }
-                      setDragTab(null)
-                    }}
-                    onDragEnd={() => setDragTab(null)}
-                    className={cn(
-                      'group flex h-7 max-w-[180px] shrink-0 items-center rounded-lg border transition-colors',
-                      active
-                        ? 'border-border bg-card text-foreground shadow-sm'
-                        : 'border-transparent text-muted-foreground hover:bg-accent hover:text-foreground',
-                      dragTab === id && 'opacity-45'
-                    )}
-                  >
-                    <TabsTrigger
-                      value={id}
-                      title={`${title} · ${label} (${shortcut})`}
-                      className="h-full min-w-0 flex-none gap-1.5 rounded-md border-0 bg-transparent px-0 pr-1 pl-2.5 text-muted-foreground shadow-none data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+                  <Fragment key={tab.key}>
+                    {index > 0 && tabs[index - 1].key !== activeTab && !active ? (
+                      <span aria-hidden className="h-4 w-px shrink-0 bg-muted-foreground/40" />
+                    ) : null}
+                    <div
+                      draggable
+                      data-active={active}
+                      onDragStart={(event) => {
+                        setDragKey(tab.key)
+                        event.dataTransfer.effectAllowed = 'move'
+                      }}
+                      onDragOver={(event) => event.preventDefault()}
+                      onDrop={(event) => {
+                        event.preventDefault()
+                        if (!dragKey || dragKey === tab.key) {
+                          setDragKey(null)
+                          return
+                        }
+                        const from = tabs.findIndex((item) => item.key === dragKey)
+                        const to = tabs.findIndex((item) => item.key === tab.key)
+                        if (from >= 0 && to >= 0) {
+                          const next = [...tabs]
+                          const [moved] = next.splice(from, 1)
+                          next.splice(to, 0, moved)
+                          onReorderTabs(next)
+                        }
+                        setDragKey(null)
+                      }}
+                      onDragEnd={() => setDragKey(null)}
+                      className={cn(TAB_SLOT, dragKey === tab.key && 'opacity-45')}
                     >
-                      <Icon className={cn('shrink-0', active ? TAB_TINT[id] : 'text-muted-foreground')} />
-                      <span className="truncate text-[12px] font-medium">{title}</span>
-                    </TabsTrigger>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`关闭 ${title}`}
-                      className="mr-1 size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-accent focus-visible:opacity-100"
-                      onClick={() => onCloseTab(id)}
-                    >
-                      <X />
-                    </Button>
-                  </div>
+                      <div className={cn(TAB_CAPSULE, active ? TAB_ACTIVE : TAB_QUIET)}>
+                        <TabsTrigger
+                          value={tab.key}
+                          title={tooltip}
+                          className="h-full min-w-0 flex-1 justify-start gap-2 rounded-none border-0 bg-transparent px-0 py-0 text-inherit shadow-none outline-none after:hidden focus-visible:ring-0 focus-visible:outline-none data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent"
+                        >
+                          <Icon className="shrink-0" />
+                          <span className={cn('truncate text-[13px]', active ? 'font-semibold' : 'font-medium')}>
+                            {title}
+                          </span>
+                        </TabsTrigger>
+                        {active ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={`关闭 ${title}`}
+                            className="ml-auto size-4 shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
+                            onClick={() => onCloseTab(tab.key)}
+                          >
+                            <X />
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                  </Fragment>
                 )
               })}
             </TabsList>
+
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="新建标签页"
+              title="新建标签页"
+              className="ml-1 h-[34px] w-8 shrink-0 text-muted-foreground hover:bg-accent"
+              onClick={onNewTab}
+            >
+              <Plus />
+            </Button>
           </div>
 
-          <div className="ml-1 flex shrink-0 items-center gap-0.5">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="打开工具"
-                  title="打开工具"
-                  className="shrink-0 text-muted-foreground hover:bg-accent"
-                >
-                  <Plus />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" side="bottom" className="w-56">
-                {availableTabs.length > 0 ? (
-                  <DropdownMenuGroup>
-                    {availableTabs.map(({ id, label, icon: Icon, shortcut }) => (
-                      <DropdownMenuItem key={id} onSelect={() => onOpenTab(id)}>
-                        <Icon />
-                        <span>{label}</span>
-                        <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuGroup>
-                ) : (
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-                      所有工具已打开
-                    </DropdownMenuLabel>
-                  </DropdownMenuGroup>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="标签页操作"
-                  title="标签页操作"
-                  className="text-muted-foreground"
-                >
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" side="bottom" className="w-52">
-                <DropdownMenuGroup>
-                  <DropdownMenuItem
-                    disabled={!activeTab || tabs.length < 2}
-                    onSelect={onCloseOtherTabs}
-                  >
-                    关闭其他标签页
-                  </DropdownMenuItem>
-                  <DropdownMenuItem disabled={tabs.length === 0} onSelect={onCloseAllTabs}>
-                    关闭全部标签页
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
+          <div className="ml-1 flex shrink-0 items-center gap-0.5 self-center">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={maximized ? '还原右侧栏' : '最大化右侧栏'}
+              title={maximized ? '还原' : '最大化'}
+              className="h-[30px] w-8 shrink-0 text-muted-foreground"
+              onClick={onToggleMaximize}
+            >
+              {maximized ? <Minimize2 /> : <Maximize2 />}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="关闭右侧栏"
+              title="关闭"
+              className="h-[30px] w-8 shrink-0 text-muted-foreground"
+              onClick={onHide}
+            >
+              <X />
+            </Button>
           </div>
         </div>
       </Tabs>
 
-      <div className={activeTab ? 'relative min-h-0 min-w-0 flex-1 overflow-hidden' : 'hidden'}>
-        {mounted.includes('browser') ? (
-          <Suspense fallback={<PaneFallback />}>
-            <Pane active={activeTab === 'browser'}>
-              <BrowserPane
-                active={open && activeTab === 'browser'}
-                suspended={browserSuspended}
-                onTitleChange={onBrowserTitle}
-              />
+      <div className={activeTool ? 'relative min-h-0 min-w-0 flex-1 overflow-hidden' : 'hidden'}>
+        {tabs.map((tab) => {
+          if (tab.kind === 'new') return null
+          const active = activeTab === tab.key
+          return (
+            <Pane key={tab.key} active={active}>
+              {tab.kind === 'browser' ? (
+                <Suspense fallback={<PaneFallback />}>
+                  <BrowserPane
+                    active={open && active}
+                    suspended={browserSuspended}
+                    agentControlled={tab.agentControlled}
+                    onTitleChange={(title) => setTitle(tab.key, title)}
+                  />
+                </Suspense>
+              ) : tab.kind === 'files' ? (
+                <Suspense fallback={<PaneFallback />}>
+                  <FilesPane
+                    root={cwd}
+                    active={open && active}
+                    onTitleChange={(title) => setTitle(tab.key, title)}
+                  />
+                </Suspense>
+              ) : tab.kind === 'changes' ? (
+                <Suspense fallback={<PaneFallback />}>
+                  <ChangesPane root={cwd} active={open && active} />
+                </Suspense>
+              ) : tab.kind === 'terminal' ? (
+                <Suspense fallback={<PaneFallback />}>
+                  <TerminalPane root={cwd} active={open && active} />
+                </Suspense>
+              ) : tab.kind === 'goal' ? (
+                <Suspense fallback={<PaneFallback />}>
+                  <GoalPane sessionId={sessionId} />
+                </Suspense>
+              ) : tab.kind === 'recap' ? (
+                <Suspense fallback={<PaneFallback />}>
+                  <RecapPane sessionId={sessionId} />
+                </Suspense>
+              ) : tab.kind === 'history' ? (
+                <Suspense fallback={<PaneFallback />}>
+                  <HistoryPane sessionId={sessionId} onChanged={onSessionChanged} />
+                </Suspense>
+              ) : tab.kind === 'subagents' ? (
+                <Suspense fallback={<PaneFallback />}>
+                  <SubagentsPane sessionId={sessionId} />
+                </Suspense>
+              ) : null}
             </Pane>
-          </Suspense>
-        ) : null}
-        {mounted.includes('files') ? (
-          <Suspense fallback={<PaneFallback />}>
-            <Pane active={activeTab === 'files'}>
-              <FilesPane root={cwd} onTitleChange={onFilesTitle} />
-            </Pane>
-          </Suspense>
-        ) : null}
-        {mounted.includes('changes') ? (
-          <Suspense fallback={<PaneFallback />}>
-            <Pane active={activeTab === 'changes'}>
-              <ChangesPane root={cwd} />
-            </Pane>
-          </Suspense>
-        ) : null}
-        {mounted.includes('terminal') ? (
-          <Suspense fallback={<PaneFallback />}>
-            <Pane active={activeTab === 'terminal'}>
-              <TerminalPane
-                root={cwd}
-                active={open && activeTab === 'terminal'}
-                onTitleChange={onTerminalTitle}
-              />
-            </Pane>
-          </Suspense>
-        ) : null}
-        {mounted.includes('goal') ? (
-          <Suspense fallback={<PaneFallback />}>
-            <Pane active={activeTab === 'goal'}>
-              <GoalPane sessionId={sessionId} />
-            </Pane>
-          </Suspense>
-        ) : null}
-        {mounted.includes('recap') ? (
-          <Suspense fallback={<PaneFallback />}>
-            <Pane active={activeTab === 'recap'}>
-              <RecapPane sessionId={sessionId} />
-            </Pane>
-          </Suspense>
-        ) : null}
-        {mounted.includes('history') ? (
-          <Suspense fallback={<PaneFallback />}>
-            <Pane active={activeTab === 'history'}>
-              <HistoryPane sessionId={sessionId} onChanged={onSessionChanged} />
-            </Pane>
-          </Suspense>
-        ) : null}
-        {mounted.includes('subagents') ? (
-          <Suspense fallback={<PaneFallback />}>
-            <Pane active={activeTab === 'subagents'}>
-              <SubagentsPane sessionId={sessionId} />
-            </Pane>
-          </Suspense>
-        ) : null}
+          )
+        })}
       </div>
 
-      {!activeTab ? <SidePanelEmpty availableTabs={availableTabs} onOpenTab={onOpenTab} /> : null}
+        {!activeTool ? <SidePanelEmpty tabs={visibleTabs} onOpenTab={onOpenTab} /> : null}
     </>
   )
 

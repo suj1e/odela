@@ -1,34 +1,49 @@
 import { cjk } from '@streamdown/cjk'
 import { code } from '@streamdown/code'
-import { math } from '@streamdown/math'
 import { mermaid } from '@streamdown/mermaid'
 import { Streamdown } from 'streamdown'
 import type { WorkspaceMessage, WorkspaceSubagent, WorkspaceTool } from '@shared/protocol'
 import { Bubble, BubbleContent, BubbleGroup } from '@/components/ui/bubble'
 import { InlineCitations } from './InlineCitation'
 import { MessageActions } from './MessageActions'
-import { TodoQueue, isTodoTool, todoPhasesFromTool } from './TodoQueue'
+import { TodoQueue, isTodoTool, todoPhasesFromTool, type TodoPhase } from './TodoQueue'
 import { SubagentCard } from './SubagentCard'
 import { SourcesBlock } from './SourcesBlock'
 import { ThinkingBlock } from './ThinkingBlock'
 import { ChainOfThought } from './ChainOfThought'
+import { ChatTable } from './ChatTable'
+import { UserMessageText } from './UserMessageText'
+import { TypingWave } from './TypingWave'
+import { mathPlugin } from '@/lib/streamdown-math'
+
+type MessagePart = NonNullable<WorkspaceMessage['parts']>[number]
+
+type MessageSegment =
+  | { kind: 'thinking'; part: MessagePart }
+  | { kind: 'tools'; tools: WorkspaceTool[] }
+  | { kind: 'subagents'; entries: Array<{ tool: WorkspaceTool; subagent: WorkspaceSubagent }> }
+  | { kind: 'todo'; phases: TodoPhase[] }
 
 export function MessageBody({
   message,
   tools,
   subagents,
   running,
+  streamingText,
+  streamingThinking = false,
+  waitingForNextStep = false,
   thinkingDuration,
-  sessionId,
-  onEdit
+  sessionId
 }: {
   message: WorkspaceMessage
   tools: Record<string, WorkspaceTool>
   subagents: WorkspaceSubagent[]
   running: boolean
+  streamingText: boolean
+  streamingThinking?: boolean
+  waitingForNextStep?: boolean
   thinkingDuration?: number
   sessionId: string
-  onEdit?: (text: string) => void
 }): React.JSX.Element {
   const user = message.role === 'user'
   const parts = message.parts ?? []
@@ -46,57 +61,66 @@ export function MessageBody({
     linked.push(subagent)
     subagentsByTool.set(key, linked)
   }
-  const linkedSubagents = toolItems.flatMap((tool) =>
-    (subagentsByTool.get(tool.id) ?? []).map((subagent) => ({ tool, subagent }))
-  )
-  const linkedToolIds = new Set(linkedSubagents.map(({ tool }) => tool.id))
-  const chainTools = (todoPhases ? toolItems.filter((tool) => !isTodoTool(tool)) : toolItems).filter(
-    (tool) => !linkedToolIds.has(tool.id)
-  )
-  const answering = parts.some((part) => part.type === 'text' && Boolean(part.text?.trim()))
+  const thinkingParts = parts.filter((part) => part.type === 'thinking')
   const textParts = parts.filter((part) => part.type === 'text')
+  const lastThinkingId = thinkingParts.at(-1)?.id
+  const lastTextId = textParts.at(-1)?.id
   const messageText = textParts.map((part) => part.text ?? '').join('\n\n').trim()
+  const segments = buildSegments(parts, tools, subagentsByTool, todoPhases)
 
   return (
     <>
-      {parts
-        .filter((part) => part.type === 'thinking')
-        .map((part) => (
-          <ThinkingBlock
-            key={part.id}
-            text={part.text ?? ''}
-            running={running && !answering}
-            duration={thinkingDuration}
-          />
-        ))}
-      {linkedSubagents.map(({ subagent }) => (
-        <SubagentCard key={subagent.id} sessionId={sessionId} subagent={subagent} />
-      ))}
-      {todoPhases ? <TodoQueue phases={todoPhases} streaming={running} /> : null}
-      {chainTools.length > 0 ? (
-        <ChainOfThought
-          key={`chain-${message.id}`}
-          tools={chainTools}
-          running={running}
-          answering={answering}
-        />
-      ) : null}
+      {segments.map((segment) => {
+        switch (segment.kind) {
+          case 'thinking':
+            return (
+              <ThinkingBlock
+                key={segment.part.id}
+                text={segment.part.text ?? ''}
+                running={running && streamingThinking && segment.part.id === lastThinkingId}
+                streaming={streamingThinking && segment.part.id === lastThinkingId}
+                duration={thinkingDuration}
+              />
+            )
+          case 'subagents':
+            return segment.entries.map(({ subagent }) => (
+              <SubagentCard key={subagent.id} sessionId={sessionId} subagent={subagent} />
+            ))
+          case 'todo':
+            return <TodoQueue key="todo" phases={segment.phases} streaming={running} />
+          case 'tools':
+            return (
+              <ChainOfThought
+                key={`chain-${segment.tools[0]?.id ?? message.id}`}
+                tools={segment.tools}
+              />
+            )
+        }
+      })}
+      {waitingForNextStep ? <WaitingTrace /> : null}
       {textParts.length > 0 ? (
         <BubbleGroup className="w-full">
-          {textParts.map((part, index) => (
+          {textParts.map((part) => (
             <Bubble
               key={part.id}
+              id={user ? undefined : `assistant-text-${message.id}-${part.id}`}
               variant={user ? 'muted' : 'ghost'}
               align={user ? 'end' : 'start'}
               className={user ? undefined : 'w-full'}
             >
               <BubbleContent className={user ? 'w-fit max-w-full whitespace-pre-wrap' : 'w-full'}>
                 {user ? (
-                  part.text
+                  <UserMessageText text={part.text ?? ''} />
                 ) : (
-                  <Streamdown plugins={{ cjk, code, math, mermaid }}>{part.text ?? ''}</Streamdown>
+                  <Streamdown
+                    components={{ table: ChatTable }}
+                    plugins={{ cjk, code, math: mathPlugin, mermaid }}
+                    data-streaming-caret={streamingText && part.id === lastTextId ? '' : undefined}
+                  >
+                    {part.text ?? ''}
+                  </Streamdown>
                 )}
-                {!user && index === textParts.length - 1 && sources.length > 0 ? (
+                {!user && part.id === lastTextId && sources.length > 0 ? (
                   <InlineCitations sources={sources} />
                 ) : null}
               </BubbleContent>
@@ -105,8 +129,70 @@ export function MessageBody({
         </BubbleGroup>
       ) : null}
       {!user && sources.length > 0 ? <SourcesBlock sources={sources} /> : null}
-      <MessageActions text={messageText} user={user} {...(user && onEdit ? { onEdit } : {})} />
+      <MessageActions text={messageText} user={user} />
     </>
+  )
+}
+
+function buildSegments(
+  parts: MessagePart[],
+  tools: Record<string, WorkspaceTool>,
+  subagentsByTool: Map<string, WorkspaceSubagent[]>,
+  todoPhases: TodoPhase[] | null
+): MessageSegment[] {
+  const segments: MessageSegment[] = []
+  let toolParts: WorkspaceTool[] = []
+  let todoRendered = false
+
+  const flushTools = (): void => {
+    if (toolParts.length === 0) return
+    segments.push({ kind: 'tools', tools: toolParts })
+    toolParts = []
+  }
+
+  for (const part of parts) {
+    if (part.type === 'text') continue
+    if (part.type === 'thinking') {
+      flushTools()
+      segments.push({ kind: 'thinking', part })
+      continue
+    }
+    if (part.type !== 'tool' || !part.toolCallId) continue
+    const tool = tools[part.toolCallId]
+    if (!tool) continue
+
+    if (todoPhases && isTodoTool(tool)) {
+      flushTools()
+      if (!todoRendered) {
+        segments.push({ kind: 'todo', phases: todoPhases })
+        todoRendered = true
+      }
+      continue
+    }
+
+    const linked = subagentsByTool.get(tool.id)
+    if (linked?.length) {
+      flushTools()
+      segments.push({
+        kind: 'subagents',
+        entries: linked.map((subagent) => ({ tool, subagent }))
+      })
+      continue
+    }
+
+    toolParts.push(tool)
+  }
+
+  flushTools()
+  if (todoPhases && !todoRendered) segments.push({ kind: 'todo', phases: todoPhases })
+  return segments
+}
+
+function WaitingTrace(): React.JSX.Element {
+  return (
+    <div className="flex min-h-4 items-center py-1" data-waiting="true">
+      <TypingWave label="等待下一步" className="py-0" />
+    </div>
   )
 }
 

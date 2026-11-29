@@ -1,29 +1,26 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
+import { undo, undoDepth } from '@codemirror/commands'
+import { EditorView } from '@codemirror/view'
 import { useTheme } from 'next-themes'
-import { FileText, Loader2 } from 'lucide-react'
+import { Undo2 } from 'lucide-react'
 import { cn } from 'cn'
 import type { LanguageSupport } from '@codemirror/language'
 import type { FileMetadata, GitChangeKind } from '@shared/files'
-import { Badge } from '@/components/ui/badge'
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from '@/components/ui/empty'
+import { Button } from '@/components/ui/button'
 import { formatBytes } from '@/lib/format'
 import { languageFor } from './file-language'
 import { gitBadge } from './git-display'
 
 interface FileEditorProps {
-  path: string | null
+  path: string
   content: string
   dirty: boolean
+  savedNotice: boolean
   meta: FileMetadata | null
   changeKind: GitChangeKind | null
-  opening: boolean
+  preview?: ReactNode
+  showUndo?: boolean
   onChange: (value: string) => void
 }
 
@@ -31,14 +28,18 @@ export function FileEditor({
   path,
   content,
   dirty,
+  savedNotice,
   meta,
   changeKind,
-  opening,
+  preview,
+  showUndo = true,
   onChange
 }: FileEditorProps): React.JSX.Element {
   const { resolvedTheme } = useTheme()
   const language = useMemo(() => (path ? languageFor(path) : null), [path])
   const [extensions, setExtensions] = useState<LanguageSupport[]>([])
+  const [canUndo, setCanUndo] = useState(false)
+  const viewRef = useRef<EditorView | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -53,58 +54,93 @@ export function FileEditor({
       cancelled = true
     }
   }, [language])
-
-  if (!path) {
-    return (
-      <Empty className="min-h-0 flex-1 border-0">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            {opening ? <Loader2 className="animate-spin" /> : <FileText />}
-          </EmptyMedia>
-          <EmptyTitle className="text-sm">
-            {opening ? '打开文件…' : '选择文件预览'}
-          </EmptyTitle>
-          <EmptyDescription className="text-xs">
-            选择文件打开预览；⌘/Ctrl+S 保存会写回 workspace。
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    )
-  }
+  useEffect(() => {
+    if (preview) return
+    const view = viewRef.current
+    if (!view) return
+    const frame = requestAnimationFrame(() => view.requestMeasure())
+    return () => cancelAnimationFrame(frame)
+  }, [preview])
 
   const badge = changeKind ? gitBadge(changeKind) : null
+  const editorExtensions = useMemo(
+    () => [...extensions, EditorView.lineWrapping],
+    [extensions]
+  )
+  const status = dirty ? '未保存' : savedNotice ? '已保存' : null
+
+  function undoChange(): void {
+    const view = viewRef.current
+    if (!view) return
+    undo(view)
+    view.focus()
+  }
 
   return (
     <>
-      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border px-3">
-        <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate text-xs">{path}</span>
-        {meta ? (
-          <span className="shrink-0 text-[10px] text-muted-foreground">
-            {formatBytes(meta.size)}
-          </span>
-        ) : null}
-        {badge ? (
-          <span
-            className={cn('shrink-0 font-mono text-[10px] font-semibold', badge.tone)}
-            title={badge.label}
-          >
-            {badge.letter}
-          </span>
-        ) : null}
-        {dirty ? (
-          <Badge variant="secondary" className="text-[10px]">
-            未保存
-          </Badge>
-        ) : null}
+      <div className="flex h-[38px] flex-[0_0_38px] items-center gap-2 border-b border-border px-4 text-[11px]">
+        <span className="shrink-0 text-[11px] text-foreground/80">
+          {language?.name ?? '纯文本'}
+        </span>
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          {meta ? (
+            <span className="shrink-0 text-[11px] text-muted-foreground">
+              {formatBytes(meta.size)}
+            </span>
+          ) : null}
+          {badge ? (
+            <span
+              className={cn('shrink-0 font-mono text-[10px] font-semibold', badge.tone)}
+              title={badge.label}
+            >
+              {badge.letter}
+            </span>
+          ) : null}
+          {status ? (
+            <span
+              className={cn(
+                'shrink-0 text-[11px]',
+                status === '未保存' ? 'text-chart-3' : 'text-muted-foreground'
+              )}
+            >
+              {status}
+            </span>
+          ) : null}
+          {canUndo && showUndo ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="h-6 gap-1 px-[7px] text-[11px]"
+              title="撤销上一步修改（⌘Z / Ctrl+Z）"
+              onClick={undoChange}
+            >
+              <Undo2 data-icon="inline-start" />
+              撤销
+            </Button>
+          ) : null}
+        </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-hidden [&_.cm-editor]:h-full [&_.cm-scroller]:overflow-auto">
+      <div
+        className={cn(
+          'min-h-0 flex-1 overflow-hidden bg-card [&>div]:h-full [&_.cm-activeLine]:!bg-muted/30 [&_.cm-activeLineGutter]:!bg-muted/30 [&_.cm-content]:font-mono [&_.cm-content]:text-[13px] [&_.cm-editor]:h-full [&_.cm-editor]:!bg-transparent [&_.cm-gutters]:border-0 [&_.cm-gutters]:!bg-transparent [&_.cm-scroller]:overflow-auto',
+          preview && 'hidden'
+        )}
+      >
         <CodeMirror
           value={content}
           height="100%"
           theme={resolvedTheme === 'light' ? 'light' : 'dark'}
-          extensions={extensions}
+          extensions={editorExtensions}
           onChange={onChange}
+          onCreateEditor={(view) => {
+            viewRef.current = view
+            setCanUndo(undoDepth(view.state) > 0)
+          }}
+          onUpdate={(update) => {
+            const next = undoDepth(update.state) > 0
+            setCanUndo((current) => (current === next ? current : next))
+          }}
           basicSetup={{
             lineNumbers: true,
             foldGutter: true,
@@ -112,6 +148,7 @@ export function FileEditor({
           }}
         />
       </div>
+      {preview}
     </>
   )
 }

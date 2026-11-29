@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -159,6 +159,50 @@ describe('filesystem operations', () => {
       path: 'alias.txt',
       type: 'symlink'
     })
+  })
+
+  it('searches the workspace recursively without following symlinks', async () => {
+    await mkdir(join(workspace, 'src', 'payments'), { recursive: true })
+    await mkdir(join(workspace, 'node_modules'))
+    await writeFile(join(workspace, 'src', 'payments', 'refund.ts'), 'refund')
+    await writeFile(join(workspace, 'README.md'), 'readme')
+    await writeFile(join(workspace, 'node_modules', 'refund.js'), 'hidden')
+    await symlink(join(outside, 'secret.txt'), join(workspace, 'secret-link'))
+
+    const results = await service.search(workspace, 'refund')
+    expect(results.map((entry) => entry.path)).toEqual(['src/payments/refund.ts'])
+    expect(await service.absolutePath(workspace, 'src/payments/refund.ts')).toBe(
+      await realpath(join(workspace, 'src', 'payments', 'refund.ts'))
+    )
+    await expect(service.absolutePath(workspace, '../outside/secret.txt')).rejects.toThrow(
+      /escapes workspace/
+    )
+  })
+
+  it('returns directories and files for a workspace search', async () => {
+    await mkdir(join(workspace, 'src'))
+    await writeFile(join(workspace, 'src', 'index.ts'), 'index')
+
+    const results = await service.search(workspace, 'src')
+    expect(results).toMatchObject([
+      { path: 'src', type: 'directory' },
+      { path: 'src/index.ts', type: 'file' }
+    ])
+  })
+
+  it('reads supported images as data URLs and rejects other files', async () => {
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z1WQAAAAASUVORK5CYII=',
+      'base64'
+    )
+    await writeFile(join(workspace, 'icon.png'), png)
+    await writeFile(join(workspace, 'notes.txt'), 'hello')
+
+    expect(await service.readImage(workspace, 'icon.png')).toMatchObject({
+      path: 'icon.png',
+      mime: 'image/png'
+    })
+    await expect(service.readImage(workspace, 'notes.txt')).rejects.toThrow(/unsupported image/)
   })
 
   it('reports a clean status for a workspace that is not a git repository', async () => {

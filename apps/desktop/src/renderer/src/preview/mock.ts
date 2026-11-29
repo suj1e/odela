@@ -1,12 +1,11 @@
 import type { OmpApi, SessionSummary } from '@shared/ipc'
 import type { WorkspaceSnapshot } from '@shared/protocol'
 import type { FileEntry } from '@shared/files'
-import { filesFor } from './files'
+import { filesFor, previewImage, searchFiles } from './files'
 import { previewCapabilities } from './capabilities'
 import { sessionQueryMock } from './sessionQueryMock'
 
 const now = Date.now()
-
 const sessions: SessionSummary[] = [
   {
     id: 's-payments',
@@ -228,7 +227,6 @@ function snapshotFor(session: SessionSummary): WorkspaceSnapshot {
     ]
   }
 }
-
 const noop = async (): Promise<void> => {}
 const noopOff = (): (() => void) => () => {}
 
@@ -373,8 +371,7 @@ export function installPreviewMock(): void {
       ],
       close: async () => [],
       select: async () => [],
-      setBounds: noop,
-      setVisible: noop,
+      setBounds: noop, setVisible: noop, setTabBounds: noop, setTabVisible: noop,
       navigate: noop,
       back: noop,
       forward: noop,
@@ -409,6 +406,8 @@ export function installPreviewMock(): void {
             : 'export function charge(amount, currency) {\n  return ledger.post({ amount, currency })\n}\n'
       }),
       write: noop,
+      readImage: async (_root, path) => previewImage(path),
+      openExternal: noop,
       metadata: async (_root, path) => ({
         path,
         name: path.split('/').pop() ?? path,
@@ -421,6 +420,8 @@ export function installPreviewMock(): void {
       createDirectory: noop,
       rename: noop,
       remove: noop,
+      search: async (_root, query) => searchFiles(query),
+      reveal: noop,
       gitStatus: async () => ({
         isRepo: true,
         branch: 'feature/payments-migration',

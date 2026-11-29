@@ -13,10 +13,12 @@ import {
 export function ThinkingBlock({
   text,
   running = false,
+  streaming = false,
   duration
 }: {
   text: string
   running?: boolean
+  streaming?: boolean
   duration?: number
 }): React.JSX.Element {
   const [open, setOpen] = useState<boolean>()
@@ -39,6 +41,7 @@ export function ThinkingBlock({
         <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
         <TraceCollapsibleContent className="text-xs whitespace-pre-wrap">
           {text}
+          {streaming ? <span className="session-stream-caret" aria-hidden /> : null}
         </TraceCollapsibleContent>
       </TraceCollapsible>
     </Trace>

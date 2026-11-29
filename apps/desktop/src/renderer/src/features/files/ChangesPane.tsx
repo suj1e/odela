@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -8,33 +8,42 @@ import {
   RefreshCw
 } from 'lucide-react'
 import { cn } from 'cn'
-import type { GitDiff, GitStatus } from '@shared/files'
+import type { GitStatus } from '@shared/files'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { ChangeDiffDialog } from './ChangeDiffDialog'
 import { ChangesList } from './ChangesList'
-import { DiffView } from './DiffView'
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback
 }
 
-export function ChangesPane({ root }: { root: string }): React.JSX.Element {
+export function ChangesPane({
+  root,
+  active = false
+}: {
+  root: string
+  active?: boolean
+}): React.JSX.Element {
   const [status, setStatus] = useState<GitStatus | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
-  const [staged, setStaged] = useState(false)
-  const [diff, setDiff] = useState<GitDiff | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
   const [loadingStatus, setLoadingStatus] = useState(false)
-  const [loadingDiff, setLoadingDiff] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const previousActive = useRef(active)
+
+  useEffect(() => {
+    if (active && !previousActive.current) setReloadToken((token) => token + 1)
+    previousActive.current = active
+  }, [active])
 
   useEffect(() => {
     setStatus(null)
     setSelected(null)
-    setStaged(false)
-    setDiff(null)
+    setDetailOpen(false)
     setError(null)
   }, [root])
 
@@ -62,63 +71,15 @@ export function ChangesPane({ root }: { root: string }): React.JSX.Element {
     }
   }, [root, reloadToken])
 
-  const selectedFile = useMemo(
-    () => status?.files.find((file) => file.path === selected) ?? null,
-    [status, selected]
-  )
-
   useEffect(() => {
     if (!status) return
     if (selected && status.files.some((file) => file.path === selected)) return
     setSelected(status.files[0]?.path ?? null)
-  }, [status, selected])
+  }, [selected, status])
 
   useEffect(() => {
-    setStaged(false)
-  }, [selected])
-
-  useEffect(() => {
-    if (!root || !selected || !selectedFile) {
-      setDiff(null)
-      return
-    }
-    let cancelled = false
-    setLoadingDiff(true)
-    window.odela.files
-      .gitDiff(root, {
-        path: selected,
-        staged: staged && !selectedFile.untracked,
-        untracked: selectedFile.untracked
-      })
-      .then((next) => {
-        if (cancelled) return
-        setDiff(next)
-        setError(null)
-      })
-      .catch((diffError: unknown) => {
-        if (cancelled) return
-        setDiff(null)
-        setError(errorMessage(diffError, '无法读取 diff'))
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingDiff(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [root, selected, selectedFile, staged])
-
-  const stats = useMemo(() => {
-    if (!diff) return null
-    let added = 0
-    let removed = 0
-    for (const line of diff.text.split('\n')) {
-      if (line.startsWith('+++') || line.startsWith('---')) continue
-      if (line.startsWith('+')) added += 1
-      else if (line.startsWith('-')) removed += 1
-    }
-    return { added, removed }
-  }, [diff])
+    if (status && (!status.isRepo || status.files.length === 0)) setDetailOpen(false)
+  }, [status])
 
   if (!root) {
     return (
@@ -196,74 +157,23 @@ export function ChangesPane({ root }: { root: string }): React.JSX.Element {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col">
           <ChangesList
             files={status.files}
             selected={selected}
             onSelect={(path) => {
               setSelected(path)
-              setStaged(false)
+              setDetailOpen(true)
             }}
           />
-
-          <div className="flex min-w-0 flex-1 flex-col">
-            {selectedFile ? (
-              <>
-                <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border px-3">
-                  <span className="min-w-0 flex-1 truncate text-xs">{selectedFile.path}</span>
-                  {loadingDiff ? (
-                    <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
-                  ) : null}
-                  {stats ? (
-                    <span className="shrink-0 font-mono text-[10px]">
-                      <span className="text-chart-2">+{stats.added}</span>{' '}
-                      <span className="text-destructive">−{stats.removed}</span>
-                    </span>
-                  ) : null}
-                  {selectedFile.untracked ? (
-                    <Badge variant="outline" className="text-[10px]">
-                      未跟踪
-                    </Badge>
-                  ) : selectedFile.staged ? (
-                    <div className="flex shrink-0 items-center gap-0.5">
-                      <Button
-                        size="xs"
-                        variant={staged ? 'ghost' : 'secondary'}
-                        onClick={() => setStaged(false)}
-                      >
-                        全部
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant={staged ? 'secondary' : 'ghost'}
-                        onClick={() => setStaged(true)}
-                      >
-                        已暂存
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
-                {diff?.truncated ? (
-                  <div className="border-b border-border px-3 py-1 text-[10px] text-muted-foreground">
-                    diff 过长，已截断显示。
-                  </div>
-                ) : null}
-                {diff && diff.text ? (
-                  <DiffView text={diff.text} />
-                ) : (
-                  <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-center text-xs text-muted-foreground">
-                    {loadingDiff
-                      ? '读取 diff…'
-                      : '没有可显示的差异（二进制文件或内容未变化）。'}
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-center text-xs text-muted-foreground">
-                选择左侧文件查看 diff。
-              </div>
-            )}
-          </div>
+          <ChangeDiffDialog
+            open={detailOpen}
+            onOpenChange={setDetailOpen}
+            root={root}
+            files={status.files}
+            selectedPath={selected}
+            onSelectPath={setSelected}
+          />
         </div>
       )}
     </div>

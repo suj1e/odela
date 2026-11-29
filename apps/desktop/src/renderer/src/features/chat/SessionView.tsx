@@ -18,7 +18,6 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport
 } from '@/components/ui/message-scroller'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Empty,
   EmptyDescription,
@@ -34,7 +33,10 @@ import { QueueBar } from './QueueBar'
 import { TodoCard } from './TodoCard'
 import { todoPhasesFromTool } from './TodoQueue'
 import { ChatComposer } from './ChatComposer'
+import type { SessionAction } from './composer-options'
 import { UserMessageRail } from './UserMessageRail'
+import { SessionLoading } from './SessionLoading'
+import { TypingWave } from './TypingWave'
 import {
   applyEvent,
   displayMessages,
@@ -42,8 +44,6 @@ import {
   fromSnapshot,
   type ChatState
 } from './session-state'
-
-export type SessionAction = 'info' | 'history' | 'compact' | 'goal' | 'recap'
 
 export function SessionView({
   session,
@@ -57,8 +57,10 @@ export function SessionView({
   onSnapshot?: (snapshot: WorkspaceSnapshot) => void
 }): React.JSX.Element {
   const [state, setState] = useState<ChatState>(emptyChatState)
-  const [editRequest, setEditRequest] = useState<{ text: string; token: number } | null>(null)
   const [loading, setLoading] = useState(true)
+  const [awaitingReply, setAwaitingReply] = useState(false)
+  const awaitingAssistantIds = useRef<Set<string>>(new Set())
+  const previousRunning = useRef(false)
   const lastEscapeAt = useRef(0)
 
   useEffect(() => {
@@ -107,6 +109,38 @@ export function SessionView({
 
   const messages = displayMessages(state)
   const userMessages = messages.filter((item) => item.message.role === 'user')
+  const activeAssistant = [...messages]
+    .reverse()
+    .find((item) => item.message.role === 'assistant')
+  const hasActiveText = Object.values(state.streaming).some(
+    (stream) => stream.activePart === 'text'
+  )
+  const hasActiveThinking = Object.values(state.streaming).some(
+    (stream) => stream.activePart === 'thinking'
+  )
+  const hasRunningTool = Object.values(state.tools).some((tool) => tool.status === 'running')
+  const hasRunningSubagent = state.subagents.some((subagent) => subagent.status === 'running')
+  const waitingForNextStep = Boolean(
+    state.running &&
+      !state.error &&
+      !awaitingReply &&
+      state.uiRequests.length === 0 &&
+      activeAssistant &&
+      !hasActiveText &&
+      !hasActiveThinking &&
+      !hasRunningTool &&
+      !hasRunningSubagent
+  )
+  const promptHistory = userMessages
+    .map(({ message }) =>
+      (message.parts ?? [])
+        .filter((part) => part.type === 'text')
+        .map((part) => part.text ?? '')
+        .join('\n')
+        .trim()
+    )
+    .filter(Boolean)
+    .reverse()
   const streamKey = Object.values(state.streaming)
     .map((stream) => `${stream.text.length}:${stream.thinking.length}`)
     .join('|')
@@ -122,6 +156,53 @@ export function SessionView({
   useEffect(() => {
     if (!loading) scrollToLatest()
   }, [loading, messages.length, streamKey])
+
+  useEffect(() => {
+    const wasRunning = previousRunning.current
+    previousRunning.current = state.running
+    if (!wasRunning || state.running || loading) return
+    if (state.error) return
+
+    const lastAssistant = [...messages]
+      .reverse()
+      .find((item) => item.message.role === 'assistant')
+    if (!lastAssistant) return
+
+    const messageId = `assistant-message-${lastAssistant.message.id}`
+    const frame = requestAnimationFrame(() => {
+      const viewport = document.querySelector<HTMLElement>(
+        '[data-slot="message-scroller-viewport"]'
+      )
+      const message = document.getElementById(messageId)
+      if (!viewport || !message) return
+      const viewportRect = viewport.getBoundingClientRect()
+      const messageRect = message.getBoundingClientRect()
+      if (messageRect.top >= viewportRect.top) return
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      viewport.scrollTo({
+        top: Math.max(0, viewport.scrollTop + messageRect.top - viewportRect.top - 24),
+        behavior: reduced ? 'auto' : 'smooth'
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [loading, messages, state.error, state.running])
+
+  useEffect(() => {
+    if (!awaitingReply) return
+    if (state.error) {
+      setAwaitingReply(false)
+      return
+    }
+    const hasNewAssistant = messages.some(
+      (item) =>
+        item.message.role === 'assistant' && !awaitingAssistantIds.current.has(item.message.id)
+    )
+    if (hasNewAssistant) setAwaitingReply(false)
+  }, [awaitingReply, messages, state.error])
+
+  useEffect(() => {
+    if (awaitingReply) scrollToLatest()
+  }, [awaitingReply])
   const messageGroups: { id: string; role: string; items: typeof messages }[] = []
   for (const item of messages) {
     const last = messageGroups[messageGroups.length - 1]
@@ -146,6 +227,12 @@ export function SessionView({
     streamingBehavior?: 'steer' | 'followUp'
   ): Promise<void> {
     if (!text && images.length === 0) return
+    awaitingAssistantIds.current = new Set(
+      messages
+        .filter((item) => item.message.role === 'assistant')
+        .map((item) => item.message.id)
+    )
+    setAwaitingReply(true)
     try {
       await window.odela.core.prompt(
         session.id,
@@ -155,6 +242,7 @@ export function SessionView({
       )
       scrollToLatest()
     } catch (error) {
+      setAwaitingReply(false)
       setState((current) => ({
         ...current,
         error: error instanceof Error ? error.message : 'prompt failed'
@@ -239,10 +327,7 @@ export function SessionView({
       ) : null}
 
       {loading ? (
-        <div className="mx-8 mt-6 grid gap-3">
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="h-24 w-full max-w-2xl" />
-        </div>
+        <SessionLoading />
       ) : (
         <MessageScrollerProvider autoScroll>
           <MessageScroller>
@@ -270,14 +355,17 @@ export function SessionView({
                   <MessageScrollerItem
                     key={group.id}
                     messageId={group.id}
-                    scrollAnchor={group.role === 'user'}
                   >
                     <MessageGroup className="w-full">
-                      {group.items.map(({ message, streaming, thinkingDuration }) => (
+                      {group.items.map(({ message, streaming, streamingText, streamingThinking, thinkingDuration }) => (
                         <Message
                           key={message.id}
                           align={message.role === 'user' ? 'end' : 'start'}
-                          id={message.role === 'user' ? `user-message-${message.id}` : undefined}
+                          id={
+                            message.role === 'user'
+                              ? `user-message-${message.id}`
+                              : `assistant-message-${message.id}`
+                          }
                         >
                           <MessageContent>
                             <MessageBody
@@ -285,9 +373,11 @@ export function SessionView({
                               tools={state.tools}
                               subagents={state.subagents}
                               running={state.running && streaming}
+                              streamingText={Boolean(state.running && !state.error && streamingText)}
+                              streamingThinking={Boolean(state.running && !state.error && streamingThinking)}
+                              waitingForNextStep={waitingForNextStep && message.id === activeAssistant?.message.id}
                               thinkingDuration={thinkingDuration}
                               sessionId={session.id}
-                              onEdit={(text) => setEditRequest({ text, token: Date.now() })}
                             />
                           </MessageContent>
                         </Message>
@@ -309,6 +399,13 @@ export function SessionView({
                 {state.snapshot?.state?.todoPhases?.length && !hasTodoQueue ? (
                   <MessageScrollerItem messageId="todo-plan">
                     <TodoCard phases={state.snapshot.state.todoPhases} />
+                  </MessageScrollerItem>
+                ) : null}
+                {awaitingReply ? (
+                  <MessageScrollerItem messageId="awaiting-reply">
+                    <div className="flex py-2">
+                      <TypingWave />
+                    </div>
                   </MessageScrollerItem>
                 ) : null}
               </MessageScrollerContent>
@@ -339,6 +436,7 @@ export function SessionView({
         running={state.running}
         loading={loading}
         commands={state.commands}
+        history={promptHistory}
         contextUsage={contextUsage}
         breakdown={latestUsage}
         model={currentModel}
@@ -349,7 +447,6 @@ export function SessionView({
         approvalMode={state.snapshot?.session.approvalMode}
         onApproval={onApproval}
         onSessionAction={onSessionAction}
-        editRequest={editRequest}
         onSend={send}
         onStop={stop}
       />

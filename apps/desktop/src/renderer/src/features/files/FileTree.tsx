@@ -1,205 +1,38 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, FileText, Folder, Loader2 } from 'lucide-react'
-import { Icon } from '@iconify/react'
-import { iconName, loadFileIcons, type VscodeIconsApi } from './file-icons'
-import { cn } from 'cn'
+import { Search } from 'lucide-react'
 import type { FileEntry, GitFileStatus } from '@shared/files'
-import { Button } from '@/components/ui/button'
 import { Empty, EmptyTitle } from '@/components/ui/empty'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Skeleton } from '@/components/ui/skeleton'
-import { gitBadge } from './git-display'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger
-} from '@/components/ui/collapsible'
+import { FileSearchResults } from './FileSearchResults'
+import { TreeNode } from './FileTreeNode'
+import { loadFileIcons, type VscodeIconsApi } from './file-icons'
 
 export interface RevealTarget {
   path: string
   token: number
 }
 
-interface FileTreeProps {
+export interface FileTreeProps {
   root: string
   selected: string | null
   statusByPath: Map<string, GitFileStatus>
   refreshToken: number
+  searchReset: number
   reveal: RevealTarget | null
   onOpen: (path: string) => void
   onDirectory: (path: string) => void
   onError: (message: string) => void
 }
 
-interface TreeNodeProps extends FileTreeProps {
-  entry: FileEntry
-  iconApi: VscodeIconsApi | null
-}
-
-function TreeNode({
-  root,
-  selected,
-  statusByPath,
-  refreshToken,
-  reveal,
-  onOpen,
-  onDirectory,
-  onError,
-  entry,
-  iconApi
-}: TreeNodeProps): React.JSX.Element {
-  const isDirectory = entry.type === 'directory'
-  const [open, setOpen] = useState(false)
-  const [children, setChildren] = useState<FileEntry[] | null>(null)
-  const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    if (!reveal || !isDirectory) return
-    if (reveal.path === entry.path || reveal.path.startsWith(`${entry.path}/`)) setOpen(true)
-  }, [reveal, isDirectory, entry.path])
-
-  useEffect(() => {
-    if (!open || !isDirectory) return
-    let cancelled = false
-    setLoading(true)
-    window.odela.files
-      .list(root, entry.path)
-      .then((next) => {
-        if (!cancelled) setChildren(next)
-      })
-      .catch((loadError: unknown) => {
-        if (!cancelled) onError(loadError instanceof Error ? loadError.message : '无法读取目录')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [open, isDirectory, root, entry.path, refreshToken, onError])
-
-  const status = statusByPath.get(entry.path)
-  const badge = status ? gitBadge(status.kind) : null
-  const activeDirectory = isDirectory && reveal?.path === entry.path
-
-  if (!isDirectory) {
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        aria-current={selected === entry.path ? 'true' : undefined}
-        className={cn(
-          'h-7 w-full justify-start gap-1.5 px-2 text-left text-xs font-normal text-muted-foreground hover:bg-muted hover:text-foreground',
-          selected === entry.path && 'bg-accent text-accent-foreground'
-        )}
-        onClick={() => onOpen(entry.path)}
-      >
-        <span data-icon="inline-start" className="flex size-3.5 shrink-0 items-center justify-center">
-          {iconApi ? (
-            <Icon
-              icon={iconName(iconApi.getIconForFile(entry.name) ?? iconApi.DEFAULT_FILE)}
-              width={14}
-              height={14}
-              className="size-3.5"
-            />
-          ) : (
-            <FileText className="size-3.5" />
-          )}
-        </span>
-        <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-        {badge ? (
-          <span
-            className={cn('w-3 shrink-0 text-center font-mono text-[10px] font-semibold', badge.tone)}
-            title={badge.label}
-          >
-            {badge.letter}
-          </span>
-        ) : null}
-      </Button>
-    )
-  }
-
-  return (
-    <Collapsible
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        if (next) onDirectory(entry.path)
-      }}
-      className="group/folder"
-    >
-      <CollapsibleTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className={cn(
-            'h-7 w-full justify-start gap-1.5 px-2 text-left text-xs font-normal text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted',
-            activeDirectory && 'text-foreground'
-          )}
-        >
-          <ChevronRight
-            data-icon="inline-start"
-            className="size-3.5 shrink-0 transition-transform group-data-[state=open]/folder:rotate-90"
-          />
-          <span className="flex size-3.5 shrink-0 items-center justify-center">
-            {iconApi ? (
-              <Icon
-                icon={iconName(
-                  open ? iconApi.getIconForOpenFolder(entry.name) : iconApi.getIconForFolder(entry.name)
-                )}
-                width={14}
-                height={14}
-                className="size-3.5"
-              />
-            ) : (
-              <Folder className="size-3.5" />
-            )}
-          </span>
-          <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-          {loading ? <Loader2 className="size-3.5 shrink-0 animate-spin" /> : null}
-          {badge ? (
-            <span
-              className={cn('w-3 shrink-0 text-center font-mono text-[10px] font-semibold', badge.tone)}
-              title={badge.label}
-            >
-              {badge.letter}
-            </span>
-          ) : null}
-        </Button>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className="ml-4 flex flex-col">
-          {children === null ? null : children.length === 0 ? (
-            <p className="py-1 text-[10px] text-muted-foreground">空目录</p>
-          ) : (
-            children.map((child) => (
-              <TreeNode
-                key={child.path}
-                root={root}
-                selected={selected}
-                statusByPath={statusByPath}
-                refreshToken={refreshToken}
-                reveal={reveal}
-                onOpen={onOpen}
-                onDirectory={onDirectory}
-                onError={onError}
-                entry={child}
-                iconApi={iconApi}
-              />
-            ))
-          )}
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
-  )
-}
-
 export function FileTree(props: FileTreeProps): React.JSX.Element {
-  const { root, refreshToken, onError } = props
+  const { root, refreshToken, searchReset, onError } = props
   const [entries, setEntries] = useState<FileEntry[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [iconApi, setIconApi] = useState<VscodeIconsApi | null>(null)
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<FileEntry[] | null>(null)
+  const [searching, setSearching] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -214,6 +47,11 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    setQuery('')
+    setResults(null)
+  }, [root, searchReset])
 
   useEffect(() => {
     if (!root) {
@@ -238,23 +76,88 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
     }
   }, [root, refreshToken, onError])
 
+  useEffect(() => {
+    const needle = query.trim()
+    if (!needle) {
+      setResults(null)
+      setSearching(false)
+      return
+    }
+
+    let cancelled = false
+    setResults(null)
+    setSearching(true)
+    const timer = setTimeout(() => {
+      window.odela.files
+        .search(root, needle)
+        .then((next) => {
+          if (!cancelled) setResults(next)
+        })
+        .catch((searchError: unknown) => {
+          if (!cancelled) {
+            setResults([])
+            onError(searchError instanceof Error ? searchError.message : '无法搜索文件')
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setSearching(false)
+        })
+    }, 150)
+
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [root, query, refreshToken, onError])
+
   return (
-    <div className="w-full text-left p-1">
-      {entries?.map((entry) => (
-        <TreeNode key={entry.path} {...props} entry={entry} iconApi={iconApi} />
-      ))}
-      {entries && entries.length === 0 && !loading ? (
-        <Empty className="gap-1 border-0 p-3 md:p-3">
-          <EmptyTitle className="text-xs font-normal text-muted-foreground">空目录</EmptyTitle>
-        </Empty>
-      ) : null}
-      {loading && !entries ? (
-        <div className="flex flex-col gap-2 px-2 py-2">
-          <Skeleton className="h-3 w-full" />
-          <Skeleton className="h-3 w-4/5" />
-          <Skeleton className="h-3 w-2/3" />
-        </div>
-      ) : null}
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0 px-3 pt-3 pb-2">
+        <InputGroup className="h-[34px] rounded-lg border-border bg-card">
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput
+            value={query}
+            aria-label="搜索文件"
+            placeholder="搜索"
+            className="text-[13px]"
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setQuery('')
+            }}
+          />
+        </InputGroup>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-0.5 pb-4">
+        {query.trim() ? (
+          <FileSearchResults
+            results={results}
+            searching={searching}
+            selected={props.selected}
+            iconApi={iconApi}
+            statusByPath={props.statusByPath}
+            onOpen={props.onOpen}
+          />
+        ) : entries?.map((entry) => (
+          <TreeNode key={entry.path} {...props} entry={entry} iconApi={iconApi} />
+        ))}
+        {!query.trim() && entries && entries.length === 0 && !loading ? (
+          <Empty className="gap-1 border-0 p-3 md:p-3">
+            <EmptyTitle className="text-xs font-normal text-muted-foreground">空目录</EmptyTitle>
+          </Empty>
+        ) : null}
+        {!query.trim() && loading && !entries ? (
+          <div className="flex flex-col gap-2 px-2 py-2">
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-4/5" />
+            <Skeleton className="h-3 w-2/3" />
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }

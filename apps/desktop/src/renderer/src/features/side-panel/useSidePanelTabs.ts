@@ -1,0 +1,136 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { RIGHT_TABS, TAB_INSTANCE_POLICY } from './tabs'
+import type { RightTab, SidePanelTab } from './types'
+
+const INITIAL_BLANK_TAB: SidePanelTab = { key: 'new-1', kind: 'new' }
+
+interface SidePanelTabsOptions {
+  rightOpen: boolean
+  setRightOpen: (open: boolean) => void
+  hideRightPanel: () => void
+}
+
+export function useSidePanelTabs({
+  rightOpen,
+  setRightOpen,
+  hideRightPanel
+}: SidePanelTabsOptions): {
+  tabs: SidePanelTab[]
+  activeTab: string | null
+  setTabs: React.Dispatch<React.SetStateAction<SidePanelTab[]>>
+  setActiveTab: React.Dispatch<React.SetStateAction<string | null>>
+  openTab: (kind: RightTab, options?: { agent?: boolean }) => void
+  focusOrOpenTab: (kind: RightTab, agent?: boolean) => void
+  newTab: () => void
+  closeTab: (key: string) => void
+} {
+  const [tabs, setTabs] = useState<SidePanelTab[]>(() => [INITIAL_BLANK_TAB])
+  const [activeTab, setActiveTab] = useState<string | null>(INITIAL_BLANK_TAB.key)
+  const newTabSeq = useRef(2)
+  const instanceSeq = useRef<Partial<Record<RightTab, number>>>({})
+
+  const nextInstance = useCallback((kind: RightTab): SidePanelTab => {
+    const index = (instanceSeq.current[kind] ?? 0) + 1
+    instanceSeq.current[kind] = index
+    const label = RIGHT_TABS.find((tab) => tab.id === kind)?.label ?? kind
+    return { key: `${kind}-${index}`, kind, title: `${label} ${index}` }
+  }, [])
+
+  useEffect(() => {
+    if (tabs.length === 0) {
+      if (activeTab !== null) setActiveTab(null)
+      if (rightOpen) hideRightPanel()
+      return
+    }
+    if (activeTab && tabs.some((tab) => tab.key === activeTab)) return
+    setActiveTab(tabs[0]?.key ?? null)
+  }, [activeTab, hideRightPanel, rightOpen, tabs])
+
+  const openTab = useCallback(
+    (kind: RightTab, options?: { agent?: boolean }) => {
+      const multi = TAB_INSTANCE_POLICY[kind] === 'multi'
+      if (!multi) {
+        const existing = tabs.find((tab) => tab.kind === kind)
+        if (existing) {
+          setActiveTab(existing.key)
+          setRightOpen(true)
+          return
+        }
+      }
+
+      const active = tabs.find((tab) => tab.key === activeTab)
+      if (active?.kind === 'new') {
+        const next =
+          multi
+            ? { ...nextInstance(kind), ...(options?.agent ? { agentControlled: true } : {}) }
+            : { key: kind, kind, ...(options?.agent ? { agentControlled: true } : {}) }
+        setTabs((current) => current.map((tab) => (tab.key === active.key ? next : tab)))
+        setActiveTab(next.key)
+        setRightOpen(true)
+        return
+      }
+
+      const next = multi
+        ? { ...nextInstance(kind), ...(options?.agent ? { agentControlled: true } : {}) }
+        : { key: kind, kind, ...(options?.agent ? { agentControlled: true } : {}) }
+      setTabs((current) => [...current, next])
+      setActiveTab(next.key)
+      setRightOpen(true)
+    },
+    [activeTab, nextInstance, setRightOpen, tabs]
+  )
+
+  // Pane events (agent/CLI) focus an existing instance first; only user
+  // selection through openTab applies the multi-instance policy.
+  const focusOrOpenTab = useCallback(
+    (kind: RightTab, agent = false) => {
+      const existing = tabs.find((tab) => tab.kind === kind)
+      if (existing) {
+        setActiveTab(existing.key)
+        if (agent && !existing.agentControlled) {
+          setTabs((current) =>
+            current.map((tab) => (tab.key === existing.key ? { ...tab, agentControlled: true } : tab))
+          )
+        }
+        setRightOpen(true)
+        return
+      }
+      openTab(kind, { agent })
+    },
+    [openTab, setRightOpen, tabs]
+  )
+
+  const newTab = useCallback(() => {
+    const key = `new-${newTabSeq.current++}`
+    setTabs((current) => [...current, { key, kind: 'new' }])
+    setActiveTab(key)
+    setRightOpen(true)
+  }, [setRightOpen])
+
+  const closeTab = useCallback(
+    (key: string) => {
+      const index = tabs.findIndex((tab) => tab.key === key)
+      if (index < 0) return
+      const closing = tabs[index]
+      const next = tabs.filter((tab) => tab.key !== key)
+      if (next.length === 0 && closing?.kind !== 'new') {
+        const blank: SidePanelTab = { key: `new-${newTabSeq.current++}`, kind: 'new' }
+        setTabs([blank])
+        setActiveTab(blank.key)
+        setRightOpen(true)
+        return
+      }
+      setTabs(next)
+      if (activeTab !== key) return
+      if (next.length === 0) {
+        setActiveTab(null)
+        hideRightPanel()
+        return
+      }
+      setActiveTab(next[Math.min(index, next.length - 1)]?.key ?? null)
+    },
+    [activeTab, hideRightPanel, tabs]
+  )
+
+  return { tabs, activeTab, setTabs, setActiveTab, openTab, focusOrOpenTab, newTab, closeTab }
+}

@@ -1,0 +1,157 @@
+import { Code2, Eye, Folder, PanelRight, RefreshCw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { cn } from 'cn'
+
+interface BreadcrumbPart {
+  name: string
+  path: string
+}
+
+function pathParts(path: string): BreadcrumbPart[] {
+  if (!path) return []
+  const segments = path.split('/').filter(Boolean)
+  return segments.map((name, index) => ({
+    name,
+    path: segments.slice(0, index + 1).join('/')
+  }))
+}
+
+interface FilesToolbarProps {
+  rootName: string
+  path: string
+  previewKind: import('./file-preview').PreviewKind | null
+  viewMode: import('./file-preview').FileViewMode
+  onViewModeChange: (mode: import('./file-preview').FileViewMode) => void
+  treeOpen: boolean
+  refreshing: boolean
+  onRoot: () => void
+  onNavigate: (path: string) => void
+  onToggleTree: () => void
+  onRefresh: () => void
+  onReveal: () => void
+}
+
+export function FilesToolbar({
+  rootName,
+  path,
+  previewKind,
+  viewMode,
+  onViewModeChange,
+  treeOpen,
+  refreshing,
+  onRoot,
+  onNavigate,
+  onToggleTree,
+  onRefresh,
+  onReveal
+}: FilesToolbarProps): React.JSX.Element {
+  const parts = pathParts(path)
+
+  return (
+    <header className="flex h-[58px] flex-[0_0_58px] items-center gap-[10px] border-b border-border pr-[14px] pl-[22px]">
+      <nav
+        aria-label="文件路径"
+        className="flex min-w-0 flex-1 items-center gap-[7px] overflow-x-auto text-sm [scrollbar-width:none]"
+      >
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="h-auto shrink-0 p-0 text-sm font-normal text-foreground hover:bg-transparent"
+          onClick={onRoot}
+        >
+          <span className="truncate">{rootName}</span>
+        </Button>
+        {parts.map((part, index) => {
+          const last = index === parts.length - 1
+          return (
+            <span key={part.path} className="flex shrink-0 items-center gap-[7px]">
+              <span className="text-muted-foreground/60">›</span>
+              {last ? (
+                <span className="max-w-48 truncate text-foreground">{part.name}</span>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  className="h-auto max-w-48 truncate p-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+                  onClick={() => onNavigate(part.path)}
+                >
+                  {part.name}
+                </Button>
+              )}
+            </span>
+          )
+        })}
+      </nav>
+
+      <div className="flex shrink-0 items-center gap-1">
+        {previewKind ? (
+          <ToggleGroup
+            type="single"
+            value={viewMode}
+            onValueChange={(value) => {
+              if (value === 'source' || value === 'preview') onViewModeChange(value)
+            }}
+            spacing={0}
+            variant="outline"
+            size="sm"
+            aria-label="文件视图"
+            className="h-[30px] rounded-full border border-input bg-muted/20 p-0.5"
+          >
+            <ToggleGroupItem
+              value="preview"
+              aria-label="预览"
+              title="预览"
+              className="h-[24px] w-7 rounded-full p-0 data-[state=on]:bg-card"
+            >
+              <Eye />
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="source"
+              aria-label="源码"
+              title="源码"
+              className="h-[24px] w-7 rounded-full p-0 data-[state=on]:bg-card"
+            >
+              <Code2 />
+            </ToggleGroupItem>
+          </ToggleGroup>
+        ) : null}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="h-[30px] w-8 rounded-lg"
+          aria-label="刷新文件树和 Git 状态"
+          title="刷新文件树和 Git 状态"
+          onClick={onRefresh}
+        >
+          <RefreshCw className={cn(refreshing && 'animate-spin')} />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="h-[30px] w-8 rounded-lg"
+          aria-label={treeOpen ? '隐藏文件树' : '显示文件树'}
+          title={treeOpen ? '隐藏文件树' : '显示文件树'}
+          onClick={onToggleTree}
+        >
+          <PanelRight />
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 gap-[7px] rounded-[9px] border-border bg-card px-[11px] text-[13px]"
+          title="在文件管理器中显示"
+          onClick={onReveal}
+        >
+          <Folder data-icon="inline-start" />
+          打开
+        </Button>
+      </div>
+    </header>
+  )
+}

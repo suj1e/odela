@@ -15,10 +15,10 @@ import {
  * every line is rendered verbatim and classified by its leading marker.
  */
 function lineClass(text: string): string | null {
-  if (text.startsWith('@@')) return 'bg-secondary text-secondary-foreground'
+  if (text.startsWith('@@')) return 'text-muted-foreground'
   if (text.startsWith('+++') || text.startsWith('---')) return 'text-muted-foreground'
-  if (text.startsWith('+')) return 'bg-chart-2/10 text-chart-2'
-  if (text.startsWith('-')) return 'bg-destructive/10 text-destructive'
+  if (text.startsWith('+')) return 'text-chart-2'
+  if (text.startsWith('-')) return 'text-destructive'
   if (
     text.startsWith('diff --git') ||
     text.startsWith('index ') ||
@@ -70,15 +70,20 @@ const diffHighlighter = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations }
 )
 
-export function DiffView({ text }: { text: string }): React.JSX.Element {
+export function DiffView({ text, wrap = false }: { text: string; wrap?: boolean }): React.JSX.Element {
   const { resolvedTheme } = useTheme()
   const extensions = useMemo(
-    () => [diffHighlighter, EditorState.readOnly.of(true), EditorView.editable.of(false), EditorView.lineWrapping],
-    []
+    () => [
+      diffHighlighter,
+      EditorState.readOnly.of(true),
+      EditorView.editable.of(false),
+      ...(wrap ? [EditorView.lineWrapping] : [])
+    ],
+    [wrap]
   )
 
   return (
-    <div className="min-h-0 flex-1 overflow-hidden [&_.cm-editor]:h-full [&_.cm-scroller]:overflow-auto">
+    <div className="min-h-0 flex-1 overflow-hidden bg-background [&>div]:h-full [&_.cm-content]:font-mono [&_.cm-content]:text-[12px] [&_.cm-editor]:h-full [&_.cm-editor]:!bg-transparent [&_.cm-gutters]:border-0 [&_.cm-gutters]:!bg-transparent [&_.cm-scroller]:overflow-auto">
       <CodeMirror
         value={text}
         height="100%"

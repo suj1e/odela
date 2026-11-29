@@ -17,19 +17,15 @@ import {
 import { ToolDetails, ToolGlyph, toolHasDetails, toolStatus, toolTitle } from './ToolDetails'
 
 export function ChainOfThought({
-  tools,
-  running,
-  answering
+  tools
 }: {
   tools: WorkspaceTool[]
-  running: boolean
-  answering: boolean
 }): React.JSX.Element | null {
   const [open, setOpen] = useState<boolean>()
   if (tools.length === 0) return null
 
   const hasRunning = tools.some((tool) => toolStatus(tool) === 'running')
-  const active = (running && !answering) || hasRunning
+  const active = hasRunning
   const failed = tools.filter((tool) => toolStatus(tool) === 'error').length
   const status = active ? 'running' : failed > 0 ? 'error' : undefined
   const title = active
