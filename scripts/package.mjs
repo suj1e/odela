@@ -30,7 +30,9 @@ const SUPPORTED = {
   linux: new Set(["amd64", "arm64"]),
   windows: new Set(["amd64", "arm64"]),
 };
-const HOST_PLATFORM = `${process.platform}/${process.arch === "x64" ? "amd64" : process.arch}`;
+// process.platform 用 win32，Go 的 GOOS 用 windows。
+const HOST_GOOS = process.platform === "win32" ? "windows" : process.platform;
+const HOST_PLATFORM = `${HOST_GOOS}/${process.arch === "x64" ? "amd64" : process.arch}`;
 
 function usage() {
   console.log(`usage: node scripts/package.mjs [--platform GOOS/GOARCH] [--out DIR]
@@ -203,7 +205,7 @@ async function buildGo(dir, target, ldflags) {
 // electron-builder 的镜像目录会保留 .app / -unpacked，用来确认两个可执行文件
 // 真的进了 resources/bin。
 async function checkPackagedBinaries() {
-  const binaries = ["cored", `odela${exeSuffix}`];
+  const binaries = [`cored${exeSuffix}`, `odela${exeSuffix}`];
   const { dirs } = await walk(outDir);
   const roots = dirs.filter((entry) => {
     if (entry.rel.includes("/Contents/Frameworks/")) return false;
@@ -263,7 +265,10 @@ try {
   console.log(`package: core → ${path.relative(root, coreTarget)}`);
   console.log(`package: cli  → ${path.relative(root, cliTarget)}`);
 
-  run("pnpm", ["--dir", desktopDir, "rebuild"], { cwd: root });
+  // node-pty 1.1 用 N-API，prebuilds/ 下的二进制跨 Electron ABI 可用，所以不跑
+  // electron-builder install-app-deps：它会强制 node-gyp 从源码编译，Windows 上还要求
+  // 本机装了 Spectre 缓解库（MSB8040）。Linux 没有 prebuilds，由 node-pty 自己的
+  // install 脚本在 pnpm install 时编译。
   run("pnpm", ["--dir", desktopDir, "build"], { cwd: root });
 
   const platformFlag = { darwin: "--mac", windows: "--win", linux: "--linux" }[goos];

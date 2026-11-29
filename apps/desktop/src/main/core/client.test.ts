@@ -3,6 +3,7 @@ import { createServer, type Server, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { socketListenPath } from '../named-pipe'
 import { CoreClient, CoreRequestError } from './client'
 
 const cleanups: Array<() => Promise<void> | void> = []
@@ -15,7 +16,7 @@ async function startFakeCore(
   onFrame: (frame: Record<string, unknown>, socket: Socket) => void
 ): Promise<{ path: string; close: () => Promise<void> }> {
   const dir = await mkdtemp(join(tmpdir(), 'odela-core-test-'))
-  const path = join(dir, 'core.sock')
+  const path = socketListenPath('odela-core', join(dir, 'core.sock'))
   const server: Server = createServer((socket) => {
     let buffer = ''
     let authenticated = false

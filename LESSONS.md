@@ -60,3 +60,8 @@
 - 做对的样子：状态值只用 OSC 7501 的 `idle` / `working` / `done` / `blocked` / `error`；需要展示细分原因时用附注，不新造并行状态；映射集中在一处并有测试。
 - Seen 1× (2026-11-29)
 
+**Windows 打包链要端到端跑通，不能只看 CI 绿**
+- 事故：2026-11-29 本机 `just package` 连挂四次：`process.platform` 直接拼成 `GOOS=win32`；`apps/cli` 缺 go-winio 导致 Windows 构建失败；electron-builder 强制 node-gyp 编译 node-pty 触发 MSB8040（缺 Spectre 缓解库）；`checkPackagedBinaries` 把 `cored.exe` 误报为缺失；装好后 `launch.ts` 只找无扩展名的 `cored`，core 没起来，界面看着能开但没有会话。
+- 修复：`scripts/package.mjs` 把 `win32` 映射成 `windows`、按 `cored${exeSuffix}` 校验；`apps/cli/go.mod` 补 `github.com/Microsoft/go-winio`；`electron-builder.yml` 设 `npmRebuild: false` 并从 `just install` 去掉 `install-app-deps`（node-pty 1.1 是 N-API + prebuilds，Linux 由自身 install 脚本编译）；`launch.ts` 在 Windows 同时尝试 `cored.exe` 与 `cored`。
+- 做对的样子：`just package` 后用 setup 静默安装，确认 `resources/bin/cored.exe` 被桌面端起、`core.log` 出现 listening、会话列表有真实数据，再算装好。
+- Seen 1× (2026-11-29)

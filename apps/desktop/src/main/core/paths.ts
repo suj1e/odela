@@ -1,7 +1,7 @@
 import { app } from 'electron'
-import { createHash } from 'node:crypto'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { socketListenPath } from '../named-pipe'
 
 export interface CorePaths {
   runDir: string
@@ -47,11 +47,6 @@ function coreStateDir(): string {
   return join(configHome, 'odela', 'core')
 }
 
-function windowsPipeName(socketPath: string): string {
-  const digest = createHash('sha256').update(socketPath).digest('hex').slice(0, 16)
-  return `\\\\.\\pipe\\odela-core-${digest}`
-}
-
 export function resolveCorePaths(): CorePaths {
   const runDir = coreRunDir()
   const socketPath = join(runDir, 'core.sock')
@@ -61,7 +56,7 @@ export function resolveCorePaths(): CorePaths {
     runDir,
     socketPath,
     tokenPath,
-    connectPath: process.platform === 'win32' ? windowsPipeName(socketPath) : socketPath,
+    connectPath: socketListenPath('odela-core', socketPath),
     stateDir: coreStateDir(),
     logPath: join(app.getPath('userData'), 'logs', 'core.log')
   }

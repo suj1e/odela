@@ -16,8 +16,7 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run --passWithNoTests",
-    "rebuild": "electron-builder install-app-deps",
-    "package": "electron-builder install-app-deps && electron-vite build && electron-builder"
+    "package": "electron-vite build && electron-builder"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

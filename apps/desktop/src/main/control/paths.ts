@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { socketListenPath } from '../named-pipe'
 
 export interface ControlPaths {
   runDir: string
@@ -26,11 +26,6 @@ function controlUserDataDir(): string {
   return join(home, 'Library', 'Application Support', 'odela')
 }
 
-function controlPipeName(socketPath: string): string {
-  const digest = createHash('sha256').update(socketPath).digest('hex').slice(0, 16)
-  return `\\\\.\\pipe\\odela-control-${digest}`
-}
-
 export function resolveControlPaths(): ControlPaths {
   const runDir = join(controlUserDataDir(), 'run')
   const socketPath = join(runDir, 'control.sock')
@@ -40,6 +35,6 @@ export function resolveControlPaths(): ControlPaths {
     runDir,
     socketPath,
     tokenPath,
-    listenPath: process.platform === 'win32' ? controlPipeName(socketPath) : socketPath
+    listenPath: socketListenPath('odela-control', socketPath)
   }
 }
