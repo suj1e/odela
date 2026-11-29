@@ -19,6 +19,8 @@ export interface StreamingMessage {
   text: string
   thinking: string
   turnId: string
+  /** The part currently appending tokens. Tool/UI waits suspend stream indicators. */
+  activePart?: 'text' | 'thinking'
 }
 
 export interface ChatState {
@@ -73,6 +75,15 @@ export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
     activeTurnId: snapshot.activeTurnId,
     error: undefined
   }
+}
+
+function suspendStream(
+  streaming: Record<string, StreamingMessage>
+): Record<string, StreamingMessage> {
+  if (!Object.values(streaming).some((stream) => stream.activePart !== undefined)) return streaming
+  return Object.fromEntries(
+    Object.entries(streaming).map(([id, stream]) => [id, { ...stream, activePart: undefined }])
+  )
 }
 
 export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
@@ -132,6 +143,7 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
           ...state.streaming,
           [event.messageId]: {
             ...current,
+            activePart: event.part,
             [event.part]:
               event.part === 'text'
                 ? current.text + event.delta
@@ -166,11 +178,16 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
     case 'tool.started':
     case 'tool.updated':
     case 'tool.completed':
-      return { ...state, tools: { ...state.tools, [event.tool.id]: event.tool } }
+      return {
+        ...state,
+        streaming: suspendStream(state.streaming),
+        tools: { ...state.tools, [event.tool.id]: event.tool }
+      }
 
     case 'ui.requested':
       return {
         ...state,
+        streaming: suspendStream(state.streaming),
         uiRequests: state.uiRequests.some((request) => request.id === event.request.id)
           ? state.uiRequests
           : [...state.uiRequests, event.request]
@@ -245,6 +262,8 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
 export interface DisplayMessage {
   message: WorkspaceMessage
   streaming: boolean
+  streamingText: boolean
+  streamingThinking: boolean
   thinkingDuration?: number
 }
 
@@ -254,6 +273,8 @@ export function displayMessages(state: ChatState): DisplayMessage[] {
     .filter(([id]) => !known.has(id))
     .map(([id, stream]) => ({
       streaming: true,
+      streamingText: stream.activePart === 'text',
+      streamingThinking: stream.activePart === 'thinking',
       thinkingDuration: state.thinkingDurations[id],
       message: {
         id,
@@ -276,6 +297,8 @@ export function displayMessages(state: ChatState): DisplayMessage[] {
       .map((message) => ({
         message,
         streaming: false,
+        streamingText: false,
+        streamingThinking: false,
         thinkingDuration: state.thinkingDurations[message.id]
       })),
     ...pending

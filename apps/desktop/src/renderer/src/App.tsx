@@ -23,6 +23,8 @@ import { SessionView } from '@/features/chat/SessionView'
 import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingDialog'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { SidePanel, RIGHT_TABS, type RightTab } from '@/features/side-panel/SidePanel'
+import { useSidePanelTabs } from '@/features/side-panel/useSidePanelTabs'
+import { useRightDockLayout } from '@/features/side-panel/useRightDockLayout'
 import { Sidebar } from '@/features/sidebar/Sidebar'
 import { useSessionEvents } from '@/features/session/useSessionEvents'
 import { projectName } from '@/lib/project-name'
@@ -34,9 +36,25 @@ export function App(): React.JSX.Element {
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [activeSession, setActiveSession] = useState<SessionSummary | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [rightOpen, setRightOpen] = useState(true)
-  const [rightTabs, setRightTabs] = useState<RightTab[]>(['files'])
-  const [rightTab, setRightTab] = useState<RightTab | null>('files')
+  const [rightOpen, setRightOpen] = useState(false)
+  const {
+    sidebarPanelRef,
+    chatPanelRef,
+    rightPanelRef,
+    rightMaximized,
+    toggleRightMaximized,
+    hideRightPanel
+  } = useRightDockLayout(rightOpen, setRightOpen)
+  const {
+    tabs: rightTabs,
+    activeTab: rightTab,
+    setTabs: setRightTabs,
+    setActiveTab: setRightTab,
+    openTab: openRightTab,
+    focusOrOpenTab,
+    newTab: createNewTab,
+    closeTab: closeRightTab
+  } = useSidePanelTabs({ rightOpen, setRightOpen, hideRightPanel })
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const [sessionRevision, setSessionRevision] = useState(0)
@@ -151,8 +169,9 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (!capabilities) return
     const allowed = new Set(allowedTabs)
-    setRightTabs((current) => current.filter((tab) => allowed.has(tab)))
-    setRightTab((current) => (current && allowed.has(current) ? current : (allowedTabs[0] ?? null)))
+    setRightTabs((current) =>
+      current.filter((tab) => tab.kind === 'new' || allowed.has(tab.kind))
+    )
   }, [capabilities])
 
   const refreshSessions = useCallback(async (): Promise<void> => {
@@ -164,44 +183,20 @@ export function App(): React.JSX.Element {
     setSessionRevision((value) => value + 1)
   }, [])
 
-  const openRightTab = useCallback((id: RightTab) => {
-    setRightTabs((tabs) => (tabs.includes(id) ? tabs : [...tabs, id]))
-    setRightTab(id)
-    setRightOpen(true)
-  }, [])
-
-  const closeRightTab = useCallback(
-    (id: RightTab) => {
-      const index = rightTabs.indexOf(id)
-      const next = rightTabs.filter((tab) => tab !== id)
-      setRightTabs(next)
-      if (rightTab !== id) return
-      setRightTab(next[Math.min(index, next.length - 1)] ?? null)
-    },
-    [rightTabs, rightTab]
-  )
-
-  const closeOtherTabs = useCallback(() => {
-    if (rightTab) setRightTabs([rightTab])
-  }, [rightTab])
-
-  const closeAllTabs = useCallback(() => {
-    setRightTabs([])
-    setRightTab(null)
-  }, [])
-
-  const hideRightPanel = useCallback(() => {
-    setRightOpen(false)
-  }, [])
-
   const toggleRightPanel = useCallback(() => {
     if (rightOpen) {
       hideRightPanel()
       return
     }
+    if (rightTabs.length === 0) {
+      createNewTab()
+      return
+    }
     setRightOpen(true)
-    if (!rightTab || !rightTabs.includes(rightTab)) setRightTab(rightTabs[0] ?? null)
-  }, [hideRightPanel, rightOpen, rightTab, rightTabs])
+    if (!rightTab || !rightTabs.some((tab) => tab.key === rightTab)) {
+      setRightTab(rightTabs[0]?.key ?? null)
+    }
+  }, [createNewTab, hideRightPanel, rightOpen, rightTab, rightTabs])
 
   useEffect(() => {
     void window.odela.app.getStatus().then(setStatus)
@@ -236,7 +231,7 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     const offOpen = window.odela.pane.onOpen((event) => {
       if (event.pane === 'chat') return
-      openRightTab(event.pane)
+      focusOrOpenTab(event.pane, true)
     })
     const offClose = window.odela.pane.onClose((event) => {
       if (event.pane === 'chat') return
@@ -246,7 +241,7 @@ export function App(): React.JSX.Element {
       offOpen()
       offClose()
     }
-  }, [hideRightPanel, openRightTab])
+  }, [focusOrOpenTab, hideRightPanel])
 
   useEffect(() => {
     const handler = (event: KeyboardEvent): void => {
@@ -281,7 +276,7 @@ export function App(): React.JSX.Element {
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
             {sidebarOpen ? (
               <>
-                <ResizablePanel id="sidebar" defaultSize={280} minSize={220} maxSize={360}>
+                <ResizablePanel id="sidebar" panelRef={sidebarPanelRef} defaultSize="20" minSize={220} maxSize={360}>
                   <Sidebar
                     sessions={sessions}
                     activeSessionId={activeSession?.id ?? null}
@@ -322,9 +317,11 @@ export function App(): React.JSX.Element {
               </>
             ) : null}
 
-            <ResizablePanel id="chat" minSize={360}>
+            <ResizablePanel id="workspace" defaultSize="80" minSize={0}>
+              <ResizablePanelGroup orientation="horizontal" className="h-full min-h-0 min-w-0">
+                <ResizablePanel id="chat" panelRef={chatPanelRef} defaultSize="70" minSize={rightMaximized ? 0 : 360} collapsible collapsedSize={0}>
               <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-card">
-                <header className="relative flex h-12 shrink-0 items-center border-b border-border px-3">
+                <header className="relative flex h-[58px] shrink-0 items-center border-b border-border px-3">
                   <div className="flex min-w-0 items-center">
                     <Button
                       variant="ghost"
@@ -343,9 +340,7 @@ export function App(): React.JSX.Element {
                       {activeSession?.title || activeSession?.cwd || 'odela'}
                     </h1>
                     <p className="max-w-full truncate text-[10px] text-muted-foreground">
-                      {activeSession
-                        ? `${projectName(activeSession.cwd)} / ${activeSession.harnessId} · ${activeSession.model ?? activeSession.status}`
-                        : 'local workspace'}
+                      {activeSession ? projectName(activeSession.cwd) : 'local workspace'}
                     </p>
                   </div>
 
@@ -401,32 +396,34 @@ export function App(): React.JSX.Element {
               </section>
             </ResizablePanel>
 
-            {rightOpen ? (
-              <>
-                <ResizableHandle />
-                <ResizablePanel id="right" defaultSize={400} minSize={320} maxSize={560}>
+                {rightOpen ? (
+                  <>
+                    <ResizableHandle />
+                    <ResizablePanel id="right" panelRef={rightPanelRef} defaultSize="30" minSize={360} maxSize={rightMaximized ? "100" : "70"}>
                   <SidePanel
                     open={rightOpen}
                     sheet={false}
                     tabs={rightTabs}
                     activeTab={rightTab}
-                    maximized={false}
+                    maximized={rightMaximized}
                     browserSuspended={settingsOpen || onboardingOpen}
                     cwd={activeSession?.cwd ?? ''}
                     sessionId={activeSession?.id ?? ''}
                     onOpenTab={openRightTab}
+                    onNewTab={createNewTab}
                     onSelectTab={setRightTab}
                     onCloseTab={closeRightTab}
-                    onCloseOtherTabs={closeOtherTabs}
-                    onCloseAllTabs={closeAllTabs}
                     onHide={hideRightPanel}
+                    onToggleMaximize={toggleRightMaximized}
                     onReorderTabs={setRightTabs}
                     onSessionChanged={() => void refreshSessions()}
                     allowedTabs={allowedTabs}
                   />
-                </ResizablePanel>
-              </>
-            ) : null}
+                    </ResizablePanel>
+                  </>
+                ) : null}
+              </ResizablePanelGroup>
+            </ResizablePanel>
           </ResizablePanelGroup>
         </main>
 

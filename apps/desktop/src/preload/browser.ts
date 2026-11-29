@@ -24,6 +24,10 @@ export const browserApi: BrowserApi = {
     ipcRenderer.invoke(BROWSER_IPC.bounds, bounds) as Promise<void>,
   setVisible: (visible: boolean) =>
     ipcRenderer.invoke(BROWSER_IPC.visible, visible) as Promise<void>,
+  setTabBounds: (id: string, bounds: BrowserBounds) =>
+    ipcRenderer.invoke(BROWSER_IPC.tabBounds, id, bounds) as Promise<void>,
+  setTabVisible: (id: string, visible: boolean) =>
+    ipcRenderer.invoke(BROWSER_IPC.tabVisible, id, visible) as Promise<void>,
   navigate: (id: string, url: string) =>
     ipcRenderer.invoke(BROWSER_IPC.navigate, id, url) as Promise<void>,
   back: (id: string) => ipcRenderer.invoke(BROWSER_IPC.back, id) as Promise<void>,

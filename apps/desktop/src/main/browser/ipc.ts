@@ -40,6 +40,12 @@ export function registerBrowserIpc(getHost: () => BrowserHost | null): void {
   ipcMain.handle(BROWSER_IPC.visible, (_event, visible: boolean): void => {
     host().setVisible(visible)
   })
+  ipcMain.handle(BROWSER_IPC.tabBounds, (_event, id: string, bounds: BrowserBounds): void => {
+    host().setTabBounds(id, bounds)
+  })
+  ipcMain.handle(BROWSER_IPC.tabVisible, (_event, id: string, visible: boolean): void => {
+    host().setTabVisible(id, visible)
+  })
   ipcMain.handle(BROWSER_IPC.navigate, (_event, id: string, url: string): void => {
     host().navigate(id, url)
   })

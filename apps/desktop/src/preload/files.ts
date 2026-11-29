@@ -3,6 +3,7 @@ import type {
   FileContent,
   FileEntry,
   FileMetadata,
+  FileImage,
   FilesApi,
   GitDiff,
   GitDiffRequest,
@@ -17,6 +18,9 @@ export const filesApi: FilesApi = {
     ipcRenderer.invoke(FILES_IPC.write, root, path, content) as Promise<void>,
   metadata: (root, path) =>
     ipcRenderer.invoke(FILES_IPC.metadata, root, path) as Promise<FileMetadata>,
+  readImage: (root, path) =>
+    ipcRenderer.invoke(FILES_IPC.readImage, root, path) as Promise<FileImage>,
+  openExternal: (url) => ipcRenderer.invoke(FILES_IPC.openExternal, url) as Promise<void>,
   createFile: (root, path) =>
     ipcRenderer.invoke(FILES_IPC.createFile, root, path) as Promise<void>,
   createDirectory: (root, path) =>
@@ -24,6 +28,8 @@ export const filesApi: FilesApi = {
   rename: (root, from, to) =>
     ipcRenderer.invoke(FILES_IPC.rename, root, from, to) as Promise<void>,
   remove: (root, path) => ipcRenderer.invoke(FILES_IPC.remove, root, path) as Promise<void>,
+  search: (root, query) => ipcRenderer.invoke(FILES_IPC.search, root, query) as Promise<FileEntry[]>,
+  reveal: (root, path) => ipcRenderer.invoke(FILES_IPC.reveal, root, path) as Promise<void>,
   gitStatus: (root) => ipcRenderer.invoke(FILES_IPC.gitStatus, root) as Promise<GitStatus>,
   gitDiff: (root, request?: GitDiffRequest) =>
     ipcRenderer.invoke(FILES_IPC.gitDiff, root, request) as Promise<GitDiff>

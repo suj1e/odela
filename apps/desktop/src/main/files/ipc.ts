@@ -1,5 +1,5 @@
-import { ipcMain } from 'electron'
-import type { FileContent, FileEntry, FileMetadata, GitDiff, GitDiffRequest, GitStatus } from '../../shared/files'
+import { ipcMain, shell } from 'electron'
+import type { FileContent, FileEntry, FileImage, FileMetadata, GitDiff, GitDiffRequest, GitStatus } from '../../shared/files'
 import { FILES_IPC } from '../../shared/files'
 import type { FilesService } from './service'
 
@@ -38,6 +38,27 @@ export function registerFilesIpc(service: FilesService): void {
     FILES_IPC.remove,
     (_event, root: string, path: string): Promise<void> => service.remove(root, path)
   )
+  ipcMain.handle(
+    FILES_IPC.readImage,
+    (_event, root: string, path: string): Promise<FileImage> => service.readImage(root, path)
+  )
+  ipcMain.handle(
+    FILES_IPC.search,
+    (_event, root: string, query: string): Promise<FileEntry[]> => service.search(root, query)
+  )
+  ipcMain.handle(
+    FILES_IPC.reveal,
+    async (_event, root: string, path: string): Promise<void> => {
+      shell.showItemInFolder(await service.absolutePath(root, path))
+    }
+  )
+  ipcMain.handle(FILES_IPC.openExternal, async (_event, url: string): Promise<void> => {
+    const target = new URL(url)
+    if (target.protocol !== 'http:' && target.protocol !== 'https:') {
+      throw new Error('unsupported link protocol')
+    }
+    await shell.openExternal(target.toString())
+  })
   ipcMain.handle(
     FILES_IPC.gitStatus,
     (_event, root: string): Promise<GitStatus> => service.gitStatus(root)

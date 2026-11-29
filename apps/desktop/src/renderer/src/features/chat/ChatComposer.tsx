@@ -22,25 +22,18 @@ import {
 import { ContextMeter, type ContextBreakdown } from './ContextMeter'
 import { ModelPicker } from './ModelPicker'
 import { ComposerOverflowMenu } from './ComposerOverflowMenu'
-import { APPROVAL_LABELS, APPROVAL_MODES } from './composer-options'
+import { APPROVAL_LABELS, APPROVAL_MODES, LOCAL_COMMANDS, type SessionAction } from './composer-options'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
 import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
-
-const LOCAL_COMMANDS: WorkspaceSlashCommand[] = [
-  { name: 'info', description: '打开会话信息', source: 'odela' },
-  { name: 'history', description: '打开会话历史', source: 'odela' },
-  { name: 'compact', description: '压缩当前上下文', source: 'odela' },
-  { name: 'goal', description: '打开 Goal', source: 'odela' },
-  { name: 'recap', description: '打开 Recap', source: 'odela' }
-]
-
-type SessionAction = 'info' | 'history' | 'compact' | 'goal' | 'recap'
+import { useComposerHistory } from './useComposerHistory'
+import { useComposerPrediction } from './useComposerPrediction'
 
 interface ChatComposerProps {
   sessionId: string
   running: boolean
   loading: boolean
   commands: WorkspaceSlashCommand[]
+  history: string[]
   contextUsage?: { tokens: number; contextWindow: number; percent: number }
   breakdown?: ContextBreakdown
   model?: string
@@ -51,7 +44,6 @@ interface ChatComposerProps {
   approvalMode?: string
   onApproval?: (mode: string) => void
   onSessionAction?: (action: SessionAction) => void
-  editRequest?: { text: string; token: number } | null
   onSend: (
     text: string,
     images: PromptImage[],
@@ -65,6 +57,7 @@ export function ChatComposer({
   running,
   loading,
   commands,
+  history,
   contextUsage,
   breakdown,
   model,
@@ -75,7 +68,6 @@ export function ChatComposer({
   approvalMode,
   onApproval,
   onSessionAction,
-  editRequest,
   onSend,
   onStop
 }: ChatComposerProps): React.JSX.Element {
@@ -85,11 +77,33 @@ export function ChatComposer({
   const [slashIndex, setSlashIndex] = useState(0)
   const [slashDismissed, setSlashDismissed] = useState(false)
   const [queueMode, setQueueMode] = useState<'steer' | 'followUp'>('followUp')
-  const [prediction, setPrediction] = useState('')
   const [compact, setCompact] = useState(false)
   const composerRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const { prediction, clearPrediction } = useComposerPrediction({
+    canPredict,
+    draft,
+    loading,
+    running,
+    sending,
+    sessionId
+  })
+  const {
+    historyIndex,
+    recall: recallHistory,
+    reset: resetHistory
+  } = useComposerHistory({
+    draft,
+    history,
+    onRecall: () => {
+      clearPrediction()
+      setSlashDismissed(false)
+    },
+    sessionId,
+    setDraft,
+    textareaRef
+  })
 
   useEffect(() => {
     const element = composerRef.current
@@ -100,35 +114,6 @@ export function ChatComposer({
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
-
-  useEffect(() => {
-    if (!editRequest) return
-    setDraft(editRequest.text)
-    setSlashIndex(0)
-    requestAnimationFrame(() => textareaRef.current?.focus())
-  }, [editRequest])
-
-  useEffect(() => {
-    if (!canPredict || running || !draft.trim() || draft.startsWith('/')) {
-      setPrediction('')
-      return
-    }
-    let active = true
-    const timer = setTimeout(() => {
-      void window.odela.core
-        .predictWord(sessionId, draft, draft.length)
-        .then((suffix) => {
-          if (active) setPrediction(suffix)
-        })
-        .catch(() => {
-          if (active) setPrediction('')
-        })
-    }, 250)
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
-  }, [canPredict, draft, running, sessionId])
 
   const allCommands = [...LOCAL_COMMANDS, ...commands]
   const slashContext = slashDismissed ? null : parseSlashContext(draft, allCommands)
@@ -175,7 +160,8 @@ export function ChatComposer({
 
   function chooseCommand(name: string): void {
     setDraft(`/${name} `)
-    setPrediction('')
+    clearPrediction()
+    resetHistory()
     setSlashIndex(0)
     setSlashDismissed(false)
     textareaRef.current?.focus()
@@ -183,7 +169,8 @@ export function ChatComposer({
 
   function chooseSubcommand(command: string, name: string): void {
     setDraft(`/${command} ${name} `)
-    setPrediction('')
+    clearPrediction()
+    resetHistory()
     setSlashIndex(0)
     setSlashDismissed(true)
     textareaRef.current?.focus()
@@ -221,13 +208,16 @@ export function ChatComposer({
     if (local && !images.length) {
       onSessionAction?.(local)
       setDraft('')
+      clearPrediction()
+      resetHistory()
       setSlashDismissed(false)
       return
     }
     if ((!text && images.length === 0) || (running && !canQueue)) return
     setSending(true)
     setDraft('')
-    setPrediction('')
+    clearPrediction()
+    resetHistory()
     setSlashDismissed(false)
     const outgoing = images
     setImages([])
@@ -297,6 +287,7 @@ export function ChatComposer({
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value)
+            resetHistory()
             setSlashIndex(0)
             setSlashDismissed(false)
           }}
@@ -312,8 +303,15 @@ export function ChatComposer({
             if (event.nativeEvent.isComposing) return
             if (event.key === 'Tab' && prediction) {
               event.preventDefault()
-              setDraft((current) => current + prediction)
-              setPrediction('')
+              const next = draft + prediction
+              setDraft(next)
+              clearPrediction()
+              resetHistory()
+              requestAnimationFrame(() => {
+                const textarea = textareaRef.current
+                textarea?.focus()
+                textarea?.setSelectionRange(next.length, next.length)
+              })
               return
             }
             if (slashContext) {
@@ -347,13 +345,32 @@ export function ChatComposer({
                 return
               }
             }
+            if (!slashContext && !event.altKey && !event.metaKey && !event.ctrlKey) {
+              const textarea = event.currentTarget
+              const atStart = textarea.selectionStart === 0 && textarea.selectionEnd === 0
+              if (
+                event.key === 'ArrowUp' &&
+                (historyIndex >= 0 || !draft.trim() || atStart)
+              ) {
+                if (recallHistory(-1)) {
+                  event.preventDefault()
+                  return
+                }
+              }
+              if (event.key === 'ArrowDown' && historyIndex >= 0) {
+                if (recallHistory(1)) {
+                  event.preventDefault()
+                  return
+                }
+              }
+            }
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault()
               void send()
             }
           }}
         />
-        {prediction ? (
+        {prediction && draft.trim() ? (
           <div className="flex items-center gap-1.5 px-2 pb-1 text-[11px] text-muted-foreground">
             <Kbd>Tab</Kbd>
             接受预测：{prediction}

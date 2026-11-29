@@ -1,6 +1,21 @@
 import { Bot, Folder, GitCompare, Globe2, History, MessageSquareQuote, Target, TerminalSquare } from 'lucide-react'
 import type { RightTab } from './types'
 
+
+export type TabInstancePolicy = 'single' | 'multi'
+
+/** Browser and Terminal are document-like instances; all other surfaces are singletons. */
+export const TAB_INSTANCE_POLICY: Record<RightTab, TabInstancePolicy> = {
+  changes: 'single',
+  browser: 'multi',
+  files: 'single',
+  terminal: 'multi',
+  subagents: 'single',
+  history: 'single',
+  goal: 'single',
+  recap: 'single'
+}
+
 export const RIGHT_TABS: Array<{
   id: RightTab
   label: string

@@ -11,7 +11,7 @@ interface ChangesListProps {
 
 export function ChangesList({ files, selected, onSelect }: ChangesListProps): React.JSX.Element {
   return (
-    <div className="w-52 shrink-0 overflow-y-auto border-r border-border p-1">
+    <div className="min-h-0 flex-1 overflow-y-auto p-1">
       {files.map((file) => {
         const badge = gitBadge(file.kind)
         const name = file.path.slice(file.path.lastIndexOf('/') + 1)
@@ -23,7 +23,8 @@ export function ChangesList({ files, selected, onSelect }: ChangesListProps): Re
             key={file.path}
             type="button"
             variant="ghost"
-            title={badge.label}
+            title={`${file.path} · ${badge.label}`}
+            aria-haspopup="dialog"
             className={cn(
               'h-auto w-full justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal hover:bg-muted',
               selected === file.path && 'bg-muted'

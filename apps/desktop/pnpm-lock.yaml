@@ -8,12 +8,18 @@ importers:
 
   .:
     dependencies:
+      '@codemirror/commands':
+        specifier: ^6.11.2
+        version: 6.11.2
       '@codemirror/language':
         specifier: ^6.13.1
         version: 6.13.1
       '@codemirror/language-data':
         specifier: ^6.5.2
         version: 6.5.2
+      '@codemirror/view':
+        specifier: ^6.44.1
+        version: 6.44.1
       '@iconify-json/vscode-icons':
         specifier: ^1.2.100
         version: 1.2.100
@@ -62,6 +68,9 @@ importers:
       filenamify:
         specifier: ^7.0.3
         version: 7.0.3
+      katex:
+        specifier: ^0.16.47
+        version: 0.16.47
       lucide-react:
         specifier: ^1.81.0
         version: 1.81.0(@types/react@19.3.3)(react@19.3.1)

@@ -1,4 +1,4 @@
-import { PanelRight } from 'lucide-react'
+import { CircleDot } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -13,26 +13,26 @@ import { RIGHT_TABS, TAB_TINT } from './tabs'
 import type { RightTab } from './types'
 
 export function SidePanelEmpty({
-  availableTabs,
+  tabs,
   onOpenTab
 }: {
-  availableTabs: typeof RIGHT_TABS
+  tabs: typeof RIGHT_TABS
   onOpenTab: (id: RightTab) => void
 }): React.JSX.Element {
   return (
     <Empty className="min-h-0 flex-1 border-0 px-6">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <PanelRight />
+          <CircleDot />
         </EmptyMedia>
-        <EmptyTitle className="text-[13px]">右栏没有打开的面板</EmptyTitle>
+        <EmptyTitle className="text-[13px]">新标签页</EmptyTitle>
         <EmptyDescription className="max-w-[260px] text-[11px] leading-5">
-          从下面添加一个工具，或按 ⌘\ 隐藏右栏。
+          选择一个工具开始。
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent className="max-w-[320px]">
         <div className="grid w-full grid-cols-2 gap-1.5">
-          {availableTabs.map(({ id, label, icon: Icon }) => (
+          {tabs.map(({ id, label, icon: Icon }) => (
             <Button
               key={id}
               type="button"

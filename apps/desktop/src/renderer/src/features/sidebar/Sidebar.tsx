@@ -3,6 +3,7 @@ import {
   Archive,
   ChevronRight,
   Folder,
+  LoaderCircle,
   MoreVertical,
   Pencil,
   Plus,
@@ -42,7 +43,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { HarnessMark } from './HarnessMark'
-import { timeAgo } from '@/lib/time'
 
 type SidebarTab = 'agents' | 'projects'
 
@@ -184,30 +184,27 @@ export function Sidebar({
             <div className="h-full w-full min-w-0 overflow-x-hidden overflow-y-auto">
               <div className="flex w-full max-w-full min-w-0 flex-col gap-1 overflow-x-hidden pb-2">
                 {groups.map((group) => {
-                  const collapsed = tab === 'projects' && Boolean(collapsedGroups[group.key])
+                  const groupStateKey = `${tab}:${group.key}`
+                  const collapsed = Boolean(collapsedGroups[groupStateKey])
                   return (
                   <SidebarGroup key={group.key} className="w-full min-w-0 gap-0 p-0">
                     <Collapsible
                       open={!collapsed}
                       onOpenChange={(open) => {
-                        if (tab === 'projects') {
-                          setCollapsedGroups((current) => ({ ...current, [group.key]: !open }))
-                        }
+                        setCollapsedGroups((current) => ({ ...current, [groupStateKey]: !open }))
                       }}
                     >
                     <SidebarGroupLabel className="h-8 gap-2 px-2 text-[11px] font-semibold tracking-[0.01em] text-muted-foreground">
-                      {tab === 'projects' ? (
-                        <CollapsibleTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon-xs"
-                            className="-ml-1 h-5 w-5 text-muted-foreground"
-                            aria-label={collapsed ? `展开 ${group.label}` : `收起 ${group.label}`}
-                          >
-                            <ChevronRight className={cn('transition-transform', !collapsed && 'rotate-90')} />
-                          </Button>
-                        </CollapsibleTrigger>
-                      ) : null}
+                      <CollapsibleTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          className="-ml-1 h-5 w-5 text-muted-foreground"
+                          aria-label={collapsed ? `展开 ${group.label}` : `收起 ${group.label}`}
+                        >
+                          <ChevronRight className={cn('transition-transform', !collapsed && 'rotate-90')} />
+                        </Button>
+                      </CollapsibleTrigger>
                       {tab === 'agents' ? (
                         <span
                           className={cn('size-1.5 shrink-0 rounded-full', group.dot ?? 'bg-muted-foreground/40')}
@@ -329,6 +326,7 @@ function SessionRow({
   onRemove: () => void
 }): React.JSX.Element {
   const status = STATUS[session.status]
+  const working = session.status === 'working'
   const rowRef = useRef<HTMLLIElement>(null)
 
   useEffect(() => {
@@ -340,31 +338,30 @@ function SessionRow({
       <SidebarMenuButton
         isActive={active}
         onClick={onSelect}
-        className="h-auto w-full min-w-0 items-start gap-2 rounded-xl px-2 py-2"
+        className="h-9 w-full min-w-0 items-center gap-2 rounded-xl px-2 pr-7"
       >
-        <span className={cn('mt-2 size-1.5 shrink-0 rounded-full', status.dot)} />
+        <span className={cn('size-1.5 shrink-0 rounded-full', status.dot)} />
         <HarnessBadge harness={session.harnessId} />
-        <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-          <span className="flex w-full min-w-0 items-baseline gap-2">
-            <span className="min-w-0 flex-1 truncate text-[15px] leading-5 font-medium tracking-[-0.01em]">
-              {sessionLabel(session)}
-            </span>
-            <span className="shrink-0 text-[11px] font-normal text-muted-foreground">
-              {timeAgo(session.createdAt)}
-            </span>
-          </span>
-          <span className="flex w-full min-w-0 items-center gap-1.5 text-[12px] font-normal text-muted-foreground">
-            <span className="min-w-0 truncate">{session.model || session.harnessId}</span>
-            <span aria-hidden>·</span>
-            <span>{status.label}</span>
-          </span>
+        <span className="min-w-0 flex-1 truncate text-[14px] leading-5 font-medium tracking-[-0.01em]">
+          {sessionLabel(session)}
         </span>
       </SidebarMenuButton>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <SidebarMenuAction aria-label="session 操作">
-            <MoreVertical />
+          <SidebarMenuAction
+            aria-label={working ? '正在运行，打开会话操作' : 'session 操作'}
+            aria-busy={working || undefined}
+            title={working ? '正在运行 · 打开会话操作' : 'session 操作'}
+          >
+            {working ? (
+              <>
+                <LoaderCircle className="animate-spin group-hover/menu-item:hidden group-focus-within/menu-item:hidden motion-reduce:animate-none" />
+                <MoreVertical className="hidden group-hover/menu-item:block group-focus-within/menu-item:block" />
+              </>
+            ) : (
+              <MoreVertical />
+            )}
           </SidebarMenuAction>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" side="right">
@@ -393,7 +390,7 @@ function HarnessBadge({ harness }: { harness: SessionSummary['harnessId'] }): Re
   const pi = harness === 'pi'
   return (
     <span
-      className="mt-0.5 flex size-5 shrink-0 items-center justify-center"
+      className="flex size-5 shrink-0 items-center justify-center"
       title={pi ? 'Pi' : 'OMP'}
       aria-label={pi ? 'Pi' : 'OMP'}
     >

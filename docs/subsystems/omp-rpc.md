@@ -158,6 +158,8 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | `get_logout_accounts` / `logout`（扩展） | ✅ Settings → 账号 | Settings → 账号 |
 | `predict_word` 下一词预测（扩展） | ✅ Composer Tab 接受预测 | Composer |
 
+> OMP 19.3 RPC 没有 next-message prediction；`composer.predictions` 只在交互式 Composer 内运行（upstream #18452 closed as not planned）。odela 只接 `predict_word`，不在 host 侧重造下一句预测。
+
 ### 3.8 Host 和扩展 UI
 
 | 能力 | odela | UI 组件 |

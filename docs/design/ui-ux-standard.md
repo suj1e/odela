@@ -24,7 +24,7 @@
 ┌──────────────────────────────────────────────────────────────┐
 │ 36px window drag strip                                      │
 ├──────────────┬──────────────────────────────┬────────────────┤
-│              │ 48px Chat header             │ 40px tab strip │
+│              │ 58px Chat header             │ 58px tab strip │
 │ Left sidebar │  title centered              │ + ... max hide │
 │              │  2 toggles only              │                │
 │ Agents /     ├──────────────────────────────┤ Active surface │
@@ -42,12 +42,13 @@
 - 顶部 36px 是原生窗口拖拽区，`-webkit-app-region: drag`。
 - 主体是三列 flex：sidebar、chat、right dock；列之间只有 1px 边框，没有外层 padding、独立卡片或 gap。
 - 右侧 dock 关闭时，聊天列占满剩余宽度。
-- 右侧 dock 最大化时，sidebar 和聊天列隐藏，只保留 dock；`Restore` 还原。
+- 右侧 dock 最大化时保留 sidebar、隐藏聊天列，dock 占满剩余宽度；`Restore` 还原。
+- Chat 顶栏 toggle 与右栏 tab strip 的标题、关闭、`+`、最大化、隐藏图标共用同一垂直中心线，不靠 `mb-*` 或 `self-end` 各自偏置。
 
 ### Chat 顶栏
 
 - 左侧：左侧栏 toggle。
-- 中间：会话标题 + 副标题，绝对居中；不随两侧按钮宽度漂移。
+- 中间：会话标题 + 所在文件夹名，绝对居中；不随两侧按钮宽度漂移；不显示 harness 名、model 或状态。
 - 右侧：右侧栏 toggle。
 - 只有这两个图标。状态点、`...`、上下文胶囊都不放在这里。
 - 左侧栏 toggle 固定 `PanelLeft`，右侧固定 `PanelRight`，不切换 close glyph。
@@ -60,7 +61,7 @@
 - 上下文使用 `ContextMeter`：Button trigger + HoverCard + Progress，显示 `62% context` 和 token/window 明细。
 - 模型与推理使用两个 `DropdownMenu`，分别写 `model.set` 与 `thinking.set`。
 - 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
-- 运行中显示 `WorkingRow`（Trace status），不再放上下文百分比。
+- 运行中输入框边缘显示紫色渐变呼吸描边，不使用纯色常亮边框。
 
 ## 3. 左侧栏
 
@@ -76,29 +77,43 @@
 - 每个 session 行：
   - 左侧状态小圆点
   - 官方 harness mark（OMP 渐变方块；Pi 彩色几何 mark）
-  - 标题、时间、model/status 次行
+  - 标题；不显示时间、model 或 status 文案
+  - working 时右侧操作槽显示转圈；hover/focus 切回 `MoreVertical`，保留会话菜单入口
   - hover 出现 session menu
 - 底部只保留 projects/working 摘要和 Settings；不放身份行。
 
 ## 4. 右侧 dock
 
-- 宽度拖拽：默认约 workspace 的 55%，最小 360px，最大 70%。
+- 采用嵌套 `ResizablePanelGroup`：外层 left sidebar + workspace，内层 chat + right dock；右侧展开/收起/拖拽只重排 chat，不改变 sidebar。左栏默认约 20%、最小 220px、最大 360px；内层 chat 默认 70%、右栏默认 30%，右栏最小 360px、最大 70%（均相对 workspace）。
 - `< 960px` 改为 shadcn `Sheet`，不挤压聊天。
-- tab strip：实例名（README.md、网页标题、Terminal 1 等），active 是完整浅色 pill；非 active 弱化。
-- tab strip 固定控件：`+`（只列未打开 surface）、`...`（关闭其他/全部/重置宽度）、最大化/还原、隐藏右栏。
-- 关闭 tab 只隐藏，不销毁 pane；重新打开保留状态。
-- 空状态列出可添加的 surface。
-- tab strip 使用 shadcn `Tabs` composition；拖拽排序、关闭按钮和宽度手柄是 `SidePanel.tsx` / `Resizable` 的外层 composition，不自建第二个 tab primitive。
+- tab strip：所有标签页（新标签页、Files、Changes、Browser、Terminal 等）都在同一条横向滚动行里，没有固定入口；每个 tab 占固定 148×34px 槽位，切换激活态不移动其他 tab；相邻 tab 之间不留 gap，分隔线本身只占 1px。
+- 横向滚动条隐藏；激活 tab 变化时滚动到该 tab，若它是最后一个同时把 `+` 滚入视野。
+- tab 标题超长时用 `truncate` 显示省略号；`title` 提供完整标题、surface 类型和快捷键，hover 可查看。
+- active tab 在槽位内绘制完整胶囊：12px 圆角、12px 横向内边距、关闭按钮固定右侧；quiet tab 不套胶囊，只显示 muted 图标和标题。
+
+- active tab 全圆角，不再与内容区连成浏览器式页签；相邻 quiet tab 之间用一条细竖线分组，激活 tab 两侧不画线。
+- 视觉边框和背景只能由外层 tab 容器绘制一次；`TabsTrigger` 不得再叠背景、边框、阴影、focus ring 或下划线，避免双层轮廓。
+- 新标签页是普通可关闭标签页，空白 surface 列出所有可打开工具；可以同时存在多个新标签页。
+- 从空白标签页打开工具时：普通工具已打开则跳到已有 tab，未打开则原地替换当前空白 tab；Browser / Terminal 例外，每次都创建新的顶层实例。
+- 只有 active tab 显示关闭按钮，关闭按钮固定在胶囊右侧内边距处；quiet tab 先点击激活再关闭。
+- `+` 紧贴最后一个 tab 的右侧，每次点击追加一个新的空白标签页并激活；它随 tab 行一起横向滚动。
+- 关闭 tab 只移除该 tab；最后一个普通 tab 关闭时原地替换为新空白 tab，右栏保持打开；只有关闭最后的新空白 tab 才关闭右侧 dock。
+- 空状态直接列出全部可用工具。
+- tab strip 使用 shadcn `Tabs` composition；拖拽排序和关闭按钮是 `SidePanel.tsx` 的外层 composition，不自建 tab primitive。
 
 ### 右侧 surface
 
 | surface | 内容 |
 | --- | --- |
-| Changes | git status、文件列表、diff、刷新、stage 操作 |
-| Files | 文件树、编辑/保存、新建/重命名/删除、预览 |
-| Browser | `WebContentsView` 原生浏览器，多标签、地址栏、历史、下载、查找、缩放 |
-| Terminal | xterm + node-pty；实际交互终端 |
+| Changes | git status、整栏文件清单；点击文件打开居中 Diff Dialog（上一个/下一个、自动换行、全部/已暂存切换） |
+| Files | 文件树（搜索）、编辑器/预览切换、编辑/保存/撤销、图片预览、刷新、在文件管理器中显示；不提供文件/文件夹操作入口 |
+| Browser | 每个顶层 tab 一个网页；单行 toolbar：后退/前进/刷新、地址栏、agent 状态、外部打开；无内部 tab strip |
+| Terminal | 每个顶层 tab 一个 xterm + node-pty 终端；无内部 tab strip |
 | Subagents | 子代理状态、任务、当前工具、token/context |
+
+Changes / Files 在重新激活时自动刷新数据；Browser / Terminal 保持当前页面和会话，不因切 tab 重载。
+
+Changes 不在窄右栏里做文件列表 + diff 双栏；列表是唯一主视图，详情通过 shadcn `Dialog` 覆盖窗口，详情宽度不受右栏宽度限制。
 
 Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐藏或挂起，不能靠 CSS `z-index` 覆盖。
 
@@ -109,7 +124,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Pattern | 落点 | 组合 |
 | --- | --- | --- |
 | Chat | `SessionView` | `MessageScrollerProvider` + `MessageScroller` + `Empty`; 用户消息 `scrollAnchor`，流式时 `aria-busy` |
-| Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；复制、编辑用户消息 |
+| Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；用户和 assistant 消息只提供复制 |
 | Prompt Input | `ChatComposer` | `form` + `InputGroup` + `InputGroupTextarea` + `InputGroupAddon`；附件在 block-start |
 | Attachment | `ChatComposer` | `InputGroupAddon align="block-start"` + `Attachment`；当前仅图片 |
 | Context | `ContextMeter` | `HoverCard` + `Progress` + `Button`；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
@@ -145,6 +160,11 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - 消息流用 `MessageScrollerProvider` + `MessageScroller`；用户消息带 `scrollAnchor`，窗口 resize 后仍能定位到用户输入。
 - 空会话使用 shadcn `Empty`：`EmptyHeader` + `EmptyMedia` + `EmptyTitle` + `EmptyDescription`，不手写裸 `<p>` 空状态。
 - `MessageScrollerContent` 的 `aria-busy` 跟随当前 turn 的运行状态。
+- 输入框空时按 ArrowUp/ArrowDown 在已发送的用户 prompt 历史中移动；ArrowUp 取更旧，ArrowDown 取更新或恢复原草稿。
+- assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示竖线光标；工具/thinking 等待、报错或输出结束后隐藏，避免和三点打字波同时出现。
+- assistant 的 thinking、subagent、todo、tool trace 按 `parts` 出现顺序渲染；正文统一收在 trace 之后，避免新 thinking 被错误插到已折叠工具前面。
+- 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在最后一条 trace 之后、正文之前显示三点“等待下一步”，避免折叠块之间被误读为卡住。
+- 回复完成后若该条 assistant 消息起点不可见，滚到消息起点；目标包含 thinking/tool 卡片，不只定位正文。
 - composer 用 `InputGroup`；`+` 直接触发隐藏 image file input，不伪造 Deep Research / Web Search 能力。
 - Enter 发送，Shift+Enter 换行；slash command 菜单打开时 Enter 优先选择命令；Cmd/Ctrl+Enter 仍可发送。
 - 所有数据来自 `WorkspaceSession` / `WorkspaceMessage` 和 core IPC，不引入客户端聊天 SDK 或 scripted transport。
@@ -192,6 +212,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - `ChatComposer` 在 `wordPrediction` capability 为真时 debounce 调用 `predict_word`。
 - 预测文本显示在 composer 下方；Tab 接受并追加。
 - 运行中、空 draft、无 capability 时不请求。
+- OMP RPC 19.3 只暴露 `predict_word`；TUI 的“回复后预测下一句”没有 RPC，见 `subsystems/omp-rpc.md`，桌面不伪造。
 
 ### Tool
 
@@ -296,7 +317,7 @@ Reasoning pattern 保持 trace 语义，不伪造耗时：
 - 没有 reasoning part 的耗时字段，所以不显示 demo 的 `Thought for 5s`，也不根据消息时间猜时长。
 - 不显示字符数；trace 标题只保留状态。
 - 空 reasoning 只渲染标题行，不生成空折叠区。
-- 当前 `WorkspaceMessage.parts` 的 thinking part 没有 per-part streaming 状态；桌面用消息级 streaming + 是否已有正文决定 running，避免完成后仍显示 Thinking。
+- `activePart` 区分 text / thinking 流式状态；tool 或 UI 等待会同时挂起两种光标，thinking 结束后不再持续显示 running。
 
 ### Queue
 
@@ -361,7 +382,7 @@ Message pattern 的 footer 只放真实可用的动作：
 
 - `MessageBody` 渲染消息内容，`MessageActions` 渲染 `MessageFooter`。
 - “复制”使用 `navigator.clipboard`，成功后图标切到 Check，2 秒恢复。
-- 用户消息的“编辑”把原文填回 `ChatComposer`（通过 `editRequest` token），不直接修改历史消息；用户可以改完再发送。
+- 用户消息和 assistant 消息都只提供复制；不提供编辑按钮。
 - 没有加 demo 的 like/dislike 和 retry：当前 core 没有反馈持久化或 regenerate API，按钮会变成假动作。需要时先补 core 能力，不在 UI 里假装成功。
 - demo 的 Markdown 渲染仍不引入；footer 不依赖 Markdown。
 
@@ -455,7 +476,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - `ChatComposer.tsx`：composer 状态、slash command、附件、模型选择、建议。
 - `ApprovalItem.tsx`：消息流内审批项；只处理 approval，问题/表单仍走 `UiRequestDialog`。
 - `InlineCitation.tsx`：正文末尾的来源 chip 与 HoverCard；`SourcesBlock` 只做无正文 fallback。
-- `MessageActions.tsx`：消息 footer 的复制/编辑动作；like/dislike/retry 未接入。
+- `MessageActions.tsx`：消息 footer 的复制动作；编辑、like/dislike/retry 未接入。
 - `TodoQueue.tsx`：从 `todo` tool details 读取真实任务状态，渲染 pending / completed / abandoned。
 - `TaskCard.tsx`：可复用的 task 标题 + 步骤卡；由 `SubagentCard` 使用。
 - `MessageBody.tsx`：消息 part → Message/Bubble/Tool/Thinking/Sources。
