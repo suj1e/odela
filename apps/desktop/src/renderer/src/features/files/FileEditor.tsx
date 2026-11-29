@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { useTheme } from 'next-themes'
 import { FileText, Loader2 } from 'lucide-react'
 import { cn } from 'cn'
+import type { LanguageSupport } from '@codemirror/language'
 import type { FileMetadata, GitChangeKind } from '@shared/files'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -12,7 +13,8 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty'
-import { formatSize, languageFor } from './file-language'
+import { formatBytes } from '@/lib/format'
+import { languageFor } from './file-language'
 import { gitBadge } from './git-display'
 
 interface FileEditorProps {
@@ -35,10 +37,22 @@ export function FileEditor({
   onChange
 }: FileEditorProps): React.JSX.Element {
   const { resolvedTheme } = useTheme()
-  const extensions = useMemo(() => {
-    const language = path ? languageFor(path) : null
-    return language ? [language] : []
-  }, [path])
+  const language = useMemo(() => (path ? languageFor(path) : null), [path])
+  const [extensions, setExtensions] = useState<LanguageSupport[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    setExtensions([])
+    if (!language) return
+
+    void language.load().then((support) => {
+      if (!cancelled) setExtensions([support])
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [language])
 
   if (!path) {
     return (
@@ -67,7 +81,7 @@ export function FileEditor({
         <span className="min-w-0 flex-1 truncate text-xs">{path}</span>
         {meta ? (
           <span className="shrink-0 text-[10px] text-muted-foreground">
-            {formatSize(meta.size)}
+            {formatBytes(meta.size)}
           </span>
         ) : null}
         {badge ? (

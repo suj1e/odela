@@ -42,6 +42,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { HarnessMark } from './HarnessMark'
+import { timeAgo } from '@/lib/time'
 
 type SidebarTab = 'agents' | 'projects'
 
@@ -457,12 +458,4 @@ function sessionLabel(session: SessionSummary): string {
   return project === 'Root' ? `Root · ${session.id.slice(-4)}` : `${project} · ${session.id.slice(-4)}`
 }
 
-function timeAgo(value: string): string {
-  const seconds = Math.max(1, Math.round((Date.now() - new Date(value).getTime()) / 1000))
-  if (seconds < 60) return `${seconds}s`
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `${minutes}m`
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours}h`
-  return `${Math.round(hours / 24)}d`
-}
+

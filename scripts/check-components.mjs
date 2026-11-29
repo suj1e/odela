@@ -13,8 +13,6 @@ const protectedDirs = [
   "apps/desktop/src/renderer/src/components/ui",
 ];
 const protectedFiles = [
-  "apps/desktop/src/renderer/src/hooks/use-highlighted-code.ts",
-  "apps/desktop/src/renderer/src/lib/highlighter.tsx",
   "apps/desktop/src/renderer/src/lib/utils.ts",
   "apps/desktop/src/renderer/src/styles-vega.css",
 ];

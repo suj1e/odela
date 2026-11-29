@@ -1,23 +1,16 @@
-import type { Extension } from '@codemirror/state'
-import { javascript } from '@codemirror/lang-javascript'
-import { json } from '@codemirror/lang-json'
-import { markdown } from '@codemirror/lang-markdown'
-import { python } from '@codemirror/lang-python'
+import { languages } from '@codemirror/language-data'
+import { LanguageDescription } from '@codemirror/language'
 
-export function languageFor(path: string): Extension | null {
-  const extension = path.split('.').pop()?.toLowerCase()
-  if (!extension) return null
-  if (['js', 'jsx', 'ts', 'tsx'].includes(extension)) {
-    return javascript({ typescript: extension.startsWith('ts'), jsx: extension.endsWith('x') })
-  }
-  if (extension === 'json') return json()
-  if (['md', 'mdx'].includes(extension)) return markdown()
-  if (['py', 'pyi'].includes(extension)) return python()
-  return null
-}
+/**
+ * Resolve a filename to a CodeMirror language description. MDX and PYI are
+ * aliases for the official Markdown and Python descriptions, which do not
+ * list those extensions themselves.
+ */
+export function languageFor(path: string): LanguageDescription | null {
+  const lower = path.toLowerCase()
+  let filename = path
+  if (lower.endsWith('.mdx')) filename = `${path.slice(0, -4)}.md`
+  else if (lower.endsWith('.pyi')) filename = `${path.slice(0, -4)}.py`
 
-export function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return LanguageDescription.matchFilename(languages, filename)
 }

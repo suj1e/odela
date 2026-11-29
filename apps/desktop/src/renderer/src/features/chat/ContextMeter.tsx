@@ -5,6 +5,7 @@ import {
   HoverCardTrigger
 } from '@/components/ui/hover-card'
 import { Progress } from '@/components/ui/progress'
+import { formatCompactNumber } from '@/lib/format'
 
 export interface ContextBreakdown {
   inputTokens?: number
@@ -46,7 +47,7 @@ export function ContextMeter({
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="font-medium">Context</span>
             <span className="text-muted-foreground tabular-nums">
-              {formatTokens(used)} / {formatTokens(limit)}
+              {formatCompactNumber(used)} / {formatCompactNumber(limit)}
             </span>
           </div>
           <Progress value={value} aria-label="Context used" />
@@ -55,7 +56,7 @@ export function ContextMeter({
               {rows.map((row) => (
                 <div key={row.label} className="flex justify-between gap-3">
                   <span className="text-muted-foreground">{row.label}</span>
-                  <span className="tabular-nums">{formatTokens(row.value)}</span>
+                  <span className="tabular-nums">{formatCompactNumber(row.value)}</span>
                 </div>
               ))}
             </div>
@@ -66,8 +67,4 @@ export function ContextMeter({
   )
 }
 
-function formatTokens(value?: number): string {
-  if (value === undefined) return '—'
-  if (value < 1000) return String(value)
-  return `${(value / 1000).toFixed(1).replace(/\.0$/, '')}k`
-}
+
