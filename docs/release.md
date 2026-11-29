@@ -27,7 +27,7 @@
 
 - `.github/workflows/ci.yml`：PR/main 上运行 `just check` 与 `just build`。
 - `.github/workflows/release.yml`：手动或 tag 触发，矩阵为 macOS arm64、Windows x64、Linux x64；每个 runner 自己打包并上传产物。
-- 每个平台先 `just install`（含 Electron native module rebuild），再 `just check`、`just package -- --platform <goos/arch>`、`just release-check -- --platform <goos/arch>`。
+- 每个平台先 `just install`（node-pty 用 prebuilds，Linux 无 prebuilds 时由它自己的 install 脚本源码编译），再 `just check`、`just package -- --platform <goos/arch>`、`just release-check -- --platform <goos/arch>`。
 - Windows/Linux 不能在 macOS 上交叉打包；必须使用对应 runner。
 - 当前 macOS 产物未签名、未公证；`CSC_IDENTITY_AUTO_DISCOVERY=false`。签名、公证、更新 feed 的 secrets 和步骤在接入时补充。
 

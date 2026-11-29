@@ -13,7 +13,9 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const desktopDir = path.join(root, "apps", "desktop");
-const HOST_PLATFORM = `${process.platform}/${process.arch === "x64" ? "amd64" : process.arch}`;
+// process.platform 用 win32，Go 的 GOOS 用 windows。
+const HOST_GOOS = process.platform === "win32" ? "windows" : process.platform;
+const HOST_PLATFORM = `${HOST_GOOS}/${process.arch === "x64" ? "amd64" : process.arch}`;
 
 const SUPPORTED = {
   darwin: new Set(["amd64", "arm64"]),

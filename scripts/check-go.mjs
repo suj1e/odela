@@ -21,7 +21,7 @@ async function walk(dir) {
     if (entry.isDirectory()) {
       if (!skipDirs.has(entry.name)) await walk(full);
     } else if (entry.name === "go.mod") {
-      modules.push(path.relative(root, dir) || ".");
+      modules.push(path.relative(root, dir).split(path.sep).join("/") || ".");
     }
   }
 }

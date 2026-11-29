@@ -40,9 +40,14 @@ function coreBinaryCandidates(): string[] {
   const candidates: string[] = []
   if (process.env.ODELA_CORED) candidates.push(process.env.ODELA_CORED)
 
-  candidates.push(join(process.resourcesPath, 'bin', 'cored'))
-  candidates.push(join(app.getAppPath(), '..', '..', 'build', 'core', 'cored'))
-  candidates.push(join(process.cwd(), 'build', 'core', 'cored'))
+  // package.mjs 在 Windows 产出 cored.exe；`just build-core` 的 -o 是字面路径，
+  // 可能叫 cored，所以两个都试。
+  const names = process.platform === 'win32' ? ['cored.exe', 'cored'] : ['cored']
+  for (const name of names) {
+    candidates.push(join(process.resourcesPath, 'bin', name))
+    candidates.push(join(app.getAppPath(), '..', '..', 'build', 'core', name))
+    candidates.push(join(process.cwd(), 'build', 'core', name))
+  }
   return candidates
 }
 

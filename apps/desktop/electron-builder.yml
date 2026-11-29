@@ -4,6 +4,10 @@ appId: org.flooc.odela
 productName: odela
 copyright: Copyright © 2026 odela
 
+# node-pty 1.1 是 N-API + prebuilds，跨 Electron ABI 可用；禁止 electron-builder
+# 再跑 node-gyp 从源码编译（Windows 会要求 Spectre 缓解库而失败）。
+npmRebuild: false
+
 directories:
   output: ../../build/package
   buildResources: resources

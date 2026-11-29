@@ -6,6 +6,8 @@ import { emptyGitStatus, gitStatusFromError, parseGitStatus } from './git-parse'
 const MAX_GIT_OUTPUT = 64 * 1024 * 1024
 const MAX_DIFF_CHARS = 1_500_000
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+// os.devNull is `\\.\nul` on Windows; git --no-index only accepts NUL.
+const NULL_DEVICE = process.platform === 'win32' ? 'NUL' : devNull
 
 interface GitResult {
   code: number
@@ -52,7 +54,7 @@ export async function readGitDiff(root: string, request: GitDiffRequest = {}): P
       '--no-ext-diff',
       '--no-textconv',
       '--',
-      devNull,
+      NULL_DEVICE,
       path
     ])
     // `--no-index` exits with 1 when the files differ.

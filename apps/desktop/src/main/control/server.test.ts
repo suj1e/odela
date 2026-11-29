@@ -3,6 +3,7 @@ import { connect, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { socketListenPath } from '../named-pipe'
 import type { ControlPaths } from './paths'
 import { ControlServer } from './server'
 
@@ -20,7 +21,7 @@ async function testPaths(): Promise<ControlPaths> {
     runDir,
     socketPath,
     tokenPath: join(runDir, 'control.token'),
-    listenPath: socketPath
+    listenPath: socketListenPath('odela-control', socketPath)
   }
 }
 

@@ -12,7 +12,6 @@ doctor:
 # 安装 Electron 依赖，锁文件为准
 install:
     pnpm --dir apps/desktop install --frozen-lockfile
-    pnpm --dir apps/desktop exec electron-builder install-app-deps
 
 # 格式化 Go module
 fmt:
