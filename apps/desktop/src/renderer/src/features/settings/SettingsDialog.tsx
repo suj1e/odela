@@ -28,34 +28,12 @@ import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-
-export interface DesktopSettings {
-  harness: 'omp' | 'pi'
-  reduceMotion: boolean
-  compact: boolean
-  turnAlerts: boolean
-  approvalAlerts: boolean
-}
-
-const DEFAULTS: DesktopSettings = {
-  harness: 'omp',
-  reduceMotion: false,
-  compact: false,
-  turnAlerts: true,
-  approvalAlerts: true
-}
-
-const STORAGE_KEY = 'odela.settings'
-
-function loadSettings(): DesktopSettings {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return DEFAULTS
-    return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<DesktopSettings>) }
-  } catch {
-    return DEFAULTS
-  }
-}
+import {
+  DEFAULT_SETTINGS,
+  type DesktopSettings,
+  loadSettings,
+  SETTINGS_STORAGE_KEY
+} from './settings'
 
 export function SettingsDialog({
   open,
@@ -82,7 +60,7 @@ export function SettingsDialog({
   const [authBusy, setAuthBusy] = useState(false)
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
   }, [settings])
 
   async function loadAuth(): Promise<void> {
@@ -373,7 +351,7 @@ export function SettingsDialog({
             variant="ghost"
             size="sm"
             className="gap-1.5 text-muted-foreground"
-            onClick={() => setSettings(DEFAULTS)}
+            onClick={() => setSettings(DEFAULT_SETTINGS)}
           >
             <RotateCcw data-icon="inline-start" />
             恢复默认

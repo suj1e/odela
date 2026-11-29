@@ -11,8 +11,6 @@
     "apps/desktop/src/renderer/src/components/ui"
   ],
   "protectedFiles": [
-    "apps/desktop/src/renderer/src/hooks/use-highlighted-code.ts",
-    "apps/desktop/src/renderer/src/lib/highlighter.tsx",
     "apps/desktop/src/renderer/src/lib/utils.ts",
     "apps/desktop/src/renderer/src/styles-vega.css"
   ],
@@ -57,8 +55,6 @@
     "apps/desktop/src/renderer/src/components/ui/toggle.tsx": "sha256:85dd3df956416b8cc4250a9614430d6c3e799e389c12a1fc246170aaa244c21d",
     "apps/desktop/src/renderer/src/components/ui/tooltip.tsx": "sha256:fc4380a53b7c847ff3d692c320f8d889eaaf3d6878dcba1da926ec4ab3a7c037",
     "apps/desktop/src/renderer/src/components/ui/trace.tsx": "sha256:cb56c628760299e3ca2fbfaf8487b11bc011ebd2167be9affe798837899ab9f3",
-    "apps/desktop/src/renderer/src/hooks/use-highlighted-code.ts": "sha256:52c87d08f21b66b45ae7b724c9e1bd20694dd86ff75ee03e9ff35aa7af5461e0",
-    "apps/desktop/src/renderer/src/lib/highlighter.tsx": "sha256:ab3cfd4e09735bf90735e851dfe5bc4f17151f3f36b9d4d55e9cd809b1aa2b9c",
     "apps/desktop/src/renderer/src/lib/utils.ts": "sha256:b31f5f709ed7d2c32daa516aca38d706852efc09dc400a457c1f0d59535937ed",
     "apps/desktop/src/renderer/src/styles-vega.css": "sha256:10fa07bd61b429ae2c14c572ba9975f6e991d68a04f8fec7e354a062597e0d4e"
   }

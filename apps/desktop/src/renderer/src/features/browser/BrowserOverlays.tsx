@@ -10,6 +10,7 @@ import { Empty, EmptyTitle } from '@/components/ui/empty'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText } from '@/components/ui/input-group'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { formatBytes } from '@/lib/format'
 
 const DOWNLOAD_STATE_LABEL: Record<BrowserDownload['state'], string> = {
   progressing: '下载中',
@@ -18,18 +19,7 @@ const DOWNLOAD_STATE_LABEL: Record<BrowserDownload['state'], string> = {
   interrupted: '已中断'
 }
 
-function formatBytes(value: number): string {
-  if (!Number.isFinite(value) || value <= 0) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB'] as const
-  let size = value
-  let unit = 0
-  while (size >= 1024 && unit < units.length - 1) {
-    size /= 1024
-    unit += 1
-  }
-  const label = size < 10 && unit > 0 ? size.toFixed(1) : String(Math.round(size))
-  return `${label} ${units[unit]}`
-}
+
 
 export function HistoryPopover({
   open,

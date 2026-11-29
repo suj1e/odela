@@ -9,6 +9,13 @@ describe('sanitizeFilename', () => {
     expect(sanitizeFilename('.hidden')).toBe('hidden')
   })
 
+  it('handles Windows reserved names and trailing characters', () => {
+    expect(sanitizeFilename('CON')).toBe('CON_')
+    expect(sanitizeFilename('aux.txt')).toBe('aux_.txt')
+    expect(sanitizeFilename('foo.')).toBe('foo')
+    expect(sanitizeFilename('foo ')).toBe('foo')
+  })
+
   it('falls back for empty names and caps length', () => {
     expect(sanitizeFilename('')).toBe('download')
     expect(sanitizeFilename('///')).toBe('download')

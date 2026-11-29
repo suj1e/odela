@@ -1,24 +1,23 @@
 import { existsSync } from 'node:fs'
-import { extname, isAbsolute, join, relative, resolve } from 'node:path'
+import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path'
+import filenamify from 'filenamify'
 
 const MAX_FILENAME_LENGTH = 120
 const FALLBACK_FILENAME = 'download'
 
 /** Keeps downloads inside the app-managed directory with a boring filename. */
 export function sanitizeFilename(input: string): string {
-  const base = input.split(/[\\/]/).pop() ?? ''
-  const cleaned = base
-    .replace(/[\u0000-\u001f\u007f<>:"/\\|?*]+/g, '_')
-    .replace(/\s+/g, ' ')
-    .replace(/^\.+/, '')
+  const base = basename(input.replace(/\\/g, '/'))
+  if (!base.trim()) return FALLBACK_FILENAME
+
+  const cleaned = filenamify(base, {
+    replacement: '_',
+    maxLength: MAX_FILENAME_LENGTH
+  })
     .trim()
+    .replace(/^\.+/, '')
 
-  if (!cleaned) return FALLBACK_FILENAME
-  if (cleaned.length <= MAX_FILENAME_LENGTH) return cleaned
-
-  const extension = extname(cleaned).slice(0, 12)
-  const stem = cleaned.slice(0, MAX_FILENAME_LENGTH - extension.length)
-  return `${stem}${extension}`
+  return cleaned || FALLBACK_FILENAME
 }
 
 export function uniqueFilePath(

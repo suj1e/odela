@@ -20,7 +20,7 @@ fmt:
     cd apps/cli && go fmt ./...
 
 # 唯一门禁：文档/布局/状态 -> 契约 drift -> Go/TS 检查 -> 零旧框架引用
-check: check-docs check-layout check-components check-doc-state _check-contracts check-go check-desktop check-retired-desktop
+check: check-docs check-layout check-components check-doc-state check-capabilities _check-contracts check-go check-desktop check-retired-desktop
 
 check-docs:
     node scripts/check-docs.mjs
@@ -53,6 +53,9 @@ test-desktop:
     pnpm --dir apps/desktop test
 
 check-desktop: typecheck test-desktop
+
+check-capabilities:
+    node scripts/check-capabilities.mjs
 
 check-retired-desktop:
     node scripts/check-retired-desktop.mjs
