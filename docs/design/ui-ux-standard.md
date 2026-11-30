@@ -67,7 +67,7 @@
 - 外层是单一 `InputGroup` surface；输入区、附件、上下文、模型、推理、发送/停止在同一 surface 内。
 - 附件使用 `AttachmentGroup` / `Attachment` / `AttachmentMedia` / `AttachmentActions`。
 - 上下文使用 `ContextMeter`：Button trigger + HoverCard + Progress，显示 `62% context` 和 token/window 明细。
-- 模型与推理合并为一个 `Popover`：搜索 + 可滚模型列表 + 固定在底部的推理能量轨道；模型写 `model.set`，推理写 `thinking.set`。触发器位于发送按钮左侧。
+- 模型与推理合并为一个 `Dialog`：18×7 周期表 + 搜索 + 详情井 + 离散推理滑块；模型写 `model.set`，推理写 `thinking.set`。触发器位于发送按钮左侧，显示模型名与文字等级。
 - 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
 - 运行中输入框边缘显示紫色渐变呼吸描边，不使用纯色常亮边框。
 
@@ -160,7 +160,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | File Tree | `FileTree` | `Collapsible` + `Button` rows；folder trigger `asChild`，Chevron 按 state 旋转，选中文件 `aria-current` |
 | Confirmation | `ApprovalItem` / `UiRequestDialog` | 审批用消息流内 `Item` + `Button`；问题/表单仍用 `Dialog` |
 | Compaction | `CompactionNotice` / `CompactionDialog` | 聊天时间线内紧凑分隔行；点击打开压缩详情，不生成 assistant/system 消息 |
-| Model Selector | `ModelPicker` | `InputGroupButton` + `Popover` + `Command` + Radix Slider；模型按 provider 分组，推理轨道按模型自己的 `thinking` 动态生成 |
+| Model Selector | `ModelPicker` | `InputGroupButton` + `Dialog` + 18×7 周期表 + 详情井 + Radix Slider；PixiJS 只做效果层 |
 
 ### Chat
 
@@ -382,13 +382,18 @@ Plan 的结构照 AI Elements，但状态不伪造：
 
 Model Selector 使用真实 core 数据，不复制 demo 的静态 provider 列表：
 
-- trigger 用 `InputGroupButton size="sm" variant="outline"`，显示当前模型名 + 推理等级环；省略时 hover 显示完整模型名。
-- 面板用 `Popover` + `Command`：搜索、按 provider 分组的可滚列表，底部推理轨道固定不随列表滚动。
-- 每个模型的 `thinking` 独立决定档位数量、吸附点和标签；绝不使用全局 `thinkingLevels`。
-- 只有模型 `thinking` 包含 `auto` 才显示自动档；`thinking` 为空时置灰并说明不支持调节。
-- 模型行显示该模型自己的 `thinkingLevel`；切换模型后按目标模型重新确定等级并调用 `model.set` / `thinking.set`。
-- 搜索走 `model.picker` 的 query；打开或搜索时请求真实 catalog，没有静态假模型列表。
-- 推理轨道保留持续粒子、彗星和 knob glow 动效，不接 reduced-motion 兜底。
+- trigger 用 `InputGroupButton size="sm" variant="outline"`：模型名 + 文字等级，例如 `Opus 4.6 · 中`；没有推理档位时只显示模型名。不再用环作为主显示。
+- 面板用 `Dialog`，主体是 18×7 周期表；槽位由 `provider/id` 的 FNV-1a 哈希决定，冲突线性探测，模型集稳定时槽位稳定。
+- 盲格可见但不可聚焦、不可点击；只点亮真实模型。超过 126 个模型时表格只放前 126 个，并提示用搜索查找其余模型。
+- 搜索在本地过滤已加载 catalog，非匹配格变暗但不移动；匹配数显示在标题栏。打开时请求真实 `model.picker`（空 query），没有静态假模型列表。
+- 点击模型立即切换，面板保持打开；悬停只预览详情，不写状态。切换失败回滚选中态并显示原因。
+- 详情井显示名称、provider/id、角色、上下文超限和 badge；右侧是离散推理滑块，左侧「推理等级」，右侧文字值。
+- 每个模型的 `thinking` 独立决定档位数量、吸附点和标签；绝不使用全局 `thinkingLevels`。只有 `thinking` 包含 `auto` 才显示自动档；无档位时显示“不支持调节”。
+- 滑块来源显示「已记住 / 会话当前 / 模型默认」；拖动预览，松手提交；点击轨道、键盘左右键都可提交；失败回滚并内联报错。
+- 切换模型后按目标模型重新确定等级并调用 `model.set` / `thinking.set`。
+- 周期表键盘：roving tabindex；方向键移动、Home/End 到行首行尾、Enter/Space 切换、Esc 关闭。
+- PixiJS 只负责聚光、粒子、冲击波和滑轨拖尾；canvas `aria-hidden` 且不接指针，DOM 是唯一交互面。初始化失败或 WebGL 丢失时保留 CSS 动效。
+- `prefers-reduced-motion` 或设置「减少动效」时关闭 Pixi ticker 和装饰动画。
 
 ### Message
 

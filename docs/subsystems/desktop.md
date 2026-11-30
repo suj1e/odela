@@ -40,7 +40,7 @@
 - session tree/checkpoint：desktop main/preload 暴露 `session.tree` 与 `session.navigate`；checkpoint 条用 Marker + Restore，数据来自 harness session tree。
 - workspace 契约新增可选 `message.sources`、`tool.stack`、`tool.testResults`、`session-state.suggestions`；客户端在字段存在时渲染 Sources / Inline Citation / Stack Trace / Test Results / Suggestion。
 - composer 是单一 surface；上下文用量使用 AI Elements Context pattern（HoverCard + Progress）放在 composer 工具栏，不在 chat header 另做胶囊。
-- composer 不提供审批模式控件；审批/压缩策略由 harness 拥有。模型选择使用合并 Popover（搜索 + 列表 + 按模型动态生成的推理能量轨道，触发器位于发送按钮左侧），写 `model.set` / `thinking.set`；不支持模型目录的 harness 回退为手动输入 model id。
+- composer 不提供审批模式控件；审批/压缩策略由 harness 拥有。模型选择使用 18×7 周期表 Dialog（搜索 + 详情井 + 按模型动态生成的离散推理滑块，触发器位于发送按钮左侧），写 `model.set` / `thinking.set`；PixiJS 仅作效果层；不支持模型目录的 harness 回退为手动输入 model id。
 - OMP 的 `ask` 表单在 chat 内用 shadcn 表单控件渲染；提交以 `ui.response` 的 `data` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。
 - 界面默认中文；文案、空状态、加载、错误、禁用都要有具体文案。

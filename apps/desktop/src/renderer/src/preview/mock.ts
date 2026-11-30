@@ -4,6 +4,7 @@ import type { FileEntry } from '@shared/files'
 import { filesFor, previewImage, searchFiles } from './files'
 import { previewCapabilities } from './capabilities'
 import { sessionQueryMock } from './sessionQueryMock'
+import { previewModelPicker } from './models'
 
 const now = Date.now()
 const sessions: SessionSummary[] = [
@@ -267,34 +268,7 @@ export function installPreviewMock(): void {
       prompt: noop,
       setTodos: noop,
       abort: noop,
-      modelPicker: async () => ({
-        rows: [
-          {
-            provider: 'magpie',
-            id: 'auto/deepseek-v4.1-flash',
-            name: 'DeepSeek V4.1 Flash · routing group',
-            role: 'Fast general work',
-            current: true
-          },
-          {
-            provider: 'magpie',
-            id: 'auto/opus-4.6',
-            name: 'Opus 4.6',
-            role: 'Deep code review'
-          },
-          {
-            provider: 'magpie',
-            id: 'auto/gpt-5.2-codex',
-            name: 'GPT-5.2 Codex',
-            role: 'Code and tools'
-          }
-        ],
-        recent: 1,
-        total: 3,
-        thinkingLevels: ['off', 'low', 'medium', 'high', 'xhigh'],
-        thinkingLevel: 'high',
-        auto: false
-      }),
+      modelPicker: async () => previewModelPicker,
       setModel: noop,
       setThinking: noop,
       tree: async () => ({
