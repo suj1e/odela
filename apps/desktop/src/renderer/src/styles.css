@@ -540,6 +540,10 @@ html[data-density="compact"] [data-compact-row] {
   background: var(--background);
 }
 
+.model-picker-dialog [data-slot="dialog-close"] {
+  z-index: 2;
+}
+
 .model-picker-dialog[data-state="open"] {
   animation: model-picker-dialog-in 230ms var(--model-ease-out) both;
 }
@@ -970,7 +974,7 @@ html[data-density="compact"] [data-compact-row] {
   position: absolute;
   inset: 0 auto 0 0;
   overflow: hidden;
-  border-radius: 14px 0 0 14px;
+  border-radius: 999px;
   background: linear-gradient(90deg, #4d93f8 0%, #9333ea 100%);
   transition: width 180ms var(--model-spring);
 }

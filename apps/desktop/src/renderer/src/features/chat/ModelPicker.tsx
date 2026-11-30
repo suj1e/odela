@@ -5,7 +5,6 @@ import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle
@@ -468,11 +467,6 @@ export function ModelPicker({
             {table.overflow.length > 0 ? (
               <span className="model-picker-hints">共 {rows.length} 个</span>
             ) : null}
-            <DialogClose asChild>
-              <Button type="button" size="sm" variant="outline" className="ml-auto">
-                完成
-              </Button>
-            </DialogClose>
           </footer>
         </div>
       </DialogContent>
