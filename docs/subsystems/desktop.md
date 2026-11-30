@@ -52,7 +52,7 @@
 - assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示 1.5px 竖线光标；工具/thinking 等待、报错或输出结束后隐藏。
 - assistant trace 按 part 顺序渲染，正文在 trace 之后；工具/thinking 交接且没有活动 spinner、审批或流式文本时，在正文与引用之后显示三点“等待下一步”（单条光带从左到右扫过三点，不跳动）。
 - Assistant 回复完成时，若消息起点不可见则滚到该条 assistant 消息起点；目标包含 thinking/tool 卡片，不只定位正文。
-- working 时 composer 使用紫色渐变描边 + 呼吸光，不使用纯色常亮边框。
+- working 时 composer 使用紫色渐变描边 + 呼吸光，不使用纯色常亮边框；非运行态聚焦时只用 1px 淡紫描边，不再叠加 3px focus ring。
 
 ## Browser pane
 

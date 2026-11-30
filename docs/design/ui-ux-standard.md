@@ -358,6 +358,7 @@ Prompt Input 按 pattern 使用 form 语义。运行中额外显示队列模式�
 - 当前附件只支持图片，因为 core 的 prompt 只接受 `PromptImage`；不把任意文件伪装成可发送附件。
 - `+` 直接打开文件选择器；不复制 demo 的静态 model/effort 数据，模型和推理选择仍走 `ModelPicker` 的真实 core 数据。
 - 发送按钮是 `type="submit"`；存在图片时可以只发图片，和现有 prompt 能力一致。
+- composer 聚焦时只把 1px 边框换成淡紫（亮色 `chart-1` 混 border，暗色 `chart-4`），不显示 3px focus ring；运行态描边由 `thinking-neon` 接管。
 
 ### Plan
 
