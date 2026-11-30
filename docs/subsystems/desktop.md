@@ -46,11 +46,11 @@
 - 界面默认中文；文案、空状态、加载、错误、禁用都要有具体文案。
 - Chat Markdown 表格的展开操作使用居中 Dialog，不使用 Streamdown 的全屏表格浮层。
 - Chat 行内数学启用 `singleDollarTextMath`；用户消息用 KaTeX 只渲染公式片段，其余文本保持原样。
-- 用户消息和 assistant 消息底部只保留复制；不提供消息编辑按钮。
+- 用户消息底部保留复制；assistant 每轮只在最后一段正文底部显示一个复制（常显，运行中不出现，复制该段正文）；不提供消息编辑按钮。
 - composer 空输入按 ArrowUp/ArrowDown 遍历当前会话已发送的用户 prompt 历史，ArrowDown 回到原草稿。
 - 会话加载用脉冲球；发送后等待首个 assistant part 时在消息流底部只显示三点打字波，不在工具执行期重复。
 - assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示 1.5px 竖线光标；工具/thinking 等待、报错或输出结束后隐藏。
-- assistant trace 按 part 顺序渲染，正文在 trace 之后；工具/thinking 交接且没有活动 spinner、审批或流式文本时，在最后一条 trace 之后、正文之前显示三点“等待下一步”（单条光带从左到右扫过三点，不跳动）。
+- assistant trace 按 part 顺序渲染，正文在 trace 之后；工具/thinking 交接且没有活动 spinner、审批或流式文本时，在正文与引用之后显示三点“等待下一步”（单条光带从左到右扫过三点，不跳动）。
 - Assistant 回复完成时，若消息起点不可见则滚到该条 assistant 消息起点；目标包含 thinking/tool 卡片，不只定位正文。
 - working 时 composer 使用紫色渐变描边 + 呼吸光，不使用纯色常亮边框。
 
