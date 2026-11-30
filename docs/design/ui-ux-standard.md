@@ -66,7 +66,7 @@
 - 固定在聊天列底部，独立于右侧 dock 宽度。
 - 外层是单一 `InputGroup` surface；输入区、附件、上下文、模型、推理、发送/停止在同一 surface 内。
 - 附件使用 `AttachmentGroup` / `Attachment` / `AttachmentMedia` / `AttachmentActions`。
-- 上下文使用 `ContextMeter`：Button trigger + HoverCard + Progress，显示 `62% context` 和 token/window 明细。
+- 上下文使用 `ContextMeter`：Button trigger + 居中 `Dialog` + WebGL2 水试管 + Progress，显示 `62% context` 和 token/window 明细；试管只做视觉，不承载数据交互。
 - 模型与推理先打开紧凑 `Popover`：当前模型 + 短列表 + 离散推理滑块 +「浏览全部模型」；完整目录再打开 `Dialog` 的 18×7 周期表。模型写 `model.set`，推理写 `thinking.set`。触发器位于发送按钮左侧，显示模型名与文字等级。
 - 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
 - 运行中输入框边缘显示紫色渐变呼吸描边，不使用纯色常亮边框。
@@ -135,7 +135,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；用户消息提供复制，assistant 每轮只在最后一段正文提供复制 |
 | Prompt Input | `ChatComposer` | `form` + `InputGroup` + `InputGroupTextarea` + `InputGroupAddon`；附件在 block-start |
 | Attachment | `ChatComposer` | `InputGroupAddon align="block-start"` + `Attachment`；当前仅图片 |
-| Context | `ContextMeter` | `HoverCard` + `Progress` + `Button`；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
+| Context | `ContextMeter` | `Dialog` + `Progress` + `Button` + 独立 WebGL2 水试管；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
 | Reasoning | `ThinkingBlock` | `Trace` + `TraceCollapsible`；运行时 Thinking，完成后 Thought |
 | Chain of Thought | `ChainOfThought` | 多个工具的 `Trace` + 嵌套 `TraceCollapsible` |
 | Tool | `ChainOfThought` step | `Trace` + 分类图标 + `ToolDetails`；running / error 由 TraceLine 表达 |
@@ -389,6 +389,7 @@ Model Selector 分两层，使用真实 core 数据，不复制 demo 的静态 p
 - 搜索在本地过滤已加载 catalog，非匹配格变暗但不移动；匹配数显示在标题栏。打开时请求真实 `model.picker`（空 query），没有静态假模型列表。
 - 点击模型立即切换，面板保持打开；悬停只预览详情，不写状态。切换失败回滚选中态并显示原因。
 - 滑块轨道 28px、圆钮 28px、命中区 44px；轨道用 Prism 的 22 颗确定性 DOM 星尘、energy 渐变覆盖层和到达档位刻度（3px，已到达亮白）。星尘/渐变由 CSS/DOM 完成，不塞进 Pixi；拖动时关闭圆钮过渡，点击/键盘换档使用弹簧过渡。
+- 快速拖动时轨道填充必须保持 999px 圆角：填充层同时设置 `border-radius` 与 `clip-path: inset(0 round 999px)`，`pointerdown` 同步写 `data-dragging` 禁止宽度 transition；不要只依赖 React 状态，否则首帧会露出方角。
 - 详情井显示名称、provider/id、角色、上下文超限和 badge；选中行额外显示当前会话上下文窗口；右侧是离散推理滑块，左侧「推理等级」，右侧文字值。
 - 每个模型的 `thinking` 独立决定档位数量、吸附点和标签；绝不使用全局 `thinkingLevels`。只有 `thinking` 包含 `auto` 才显示自动档；无档位时显示“不支持调节”。
 - 详情井滑块来源显示「已记住 / 会话当前 / 模型默认」；拖动预览，松手提交；点击轨道、键盘左右键都可提交；失败回滚并内联报错。紧凑面板不显示来源，避免重复占高。
@@ -433,10 +434,13 @@ File Tree 保留真实文件系统的异步展开，同时使用 AI Elements 的
 
 Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪造：
 
-- trigger 显示 `round(percent)% context`，用 `HoverCard openDelay={10} closeDelay={100}`。
-- popover 顶部显示 `used / limit`，下面是 `Progress`。
-- Input / Output / Reasoning 三行来自最近一条 assistant message 的 `usage`，不是从百分比反推。
-- 没有 message usage 时只显示总量和进度条，隐藏明细行；不显示 0 或假数据。
+- trigger 显示 `round(percent)% context`，点击打开居中 `Dialog`（约 560px），不是 HoverCard/Popover；关闭后焦点回到 trigger。
+- 左侧 rail 显示 `round(percent)%`、独立 WebGL2 水试管和 `used / limit`；右侧显示 `used / limit tok`、上下文进度条、当前模型、思考等级和用量明细。
+- 水试管只表达真实百分比：水位 = `contextUsage.percent`，刻度 = `contextWindow` 的 25/50/75%。水面、波纹、气泡、悬停涟漪和拖动/点击反馈都是装饰动画，不编码未提供的上下文构成。
+- 试管优先 WebGL2（固定步长浅水波 + 玻璃/弯月面/焦散/悬浮微粒）；上下文丢失时降级 2D canvas 和 CSS 试管。`prefers-reduced-motion` 或减少动效设置冻结水面、气泡和面板动画。
+- Input / Output / Reasoning / Cache Read / Cache Write 行来自最近一条 assistant message 的 `usage`；缺失的字段直接隐藏，不显示 0 或假数据。
+- 会话累计只汇总真实 message usage；缓存字段存在时才显示。当前 OMP/Pi 都不提供 TTFT、TPS、quota window 或 context composition，因此不显示这些行；不根据百分比反推。
+- 没有 message usage 时只显示窗口总量、进度条、模型和思考等级，并显示「暂无本轮用量」。
 - 当前 `sessionState.contextUsage` 只有 tokens / contextWindow / percent；如果未来 core 提供 context 级 breakdown，优先用 core 数据，不再使用最近消息 usage。
 
 ### Confirmation

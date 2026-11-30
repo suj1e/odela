@@ -85,10 +85,22 @@ export function EffortSlider({
           aria-label="推理等级"
           aria-valuetext={levelLabel(shownLevel)}
           className={cn('model-picker-slider', dragging && 'is-dragging')}
-          onPointerDown={() => setDragging(true)}
-          onPointerUp={() => setDragging(false)}
-          onPointerCancel={() => setDragging(false)}
-          onLostPointerCapture={() => setDragging(false)}
+          onPointerDown={(event) => {
+            setDragging(true)
+            event.currentTarget.dataset.dragging = 'true'
+          }}
+          onPointerUp={(event) => {
+            setDragging(false)
+            delete event.currentTarget.dataset.dragging
+          }}
+          onPointerCancel={(event) => {
+            setDragging(false)
+            delete event.currentTarget.dataset.dragging
+          }}
+          onLostPointerCapture={(event) => {
+            setDragging(false)
+            delete event.currentTarget.dataset.dragging
+          }}
         >
           <SliderPrimitive.Track
             className="model-picker-slider-track"
