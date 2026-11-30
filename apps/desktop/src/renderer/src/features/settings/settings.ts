@@ -1,9 +1,17 @@
+export type UiFontChoice = 'geist' | 'inter' | 'noto' | 'system' | 'custom'
+export type MonoFontChoice = 'geist' | 'system' | 'custom'
+
 export interface DesktopSettings {
   harness: 'omp' | 'pi'
   reduceMotion: boolean
   compact: boolean
   turnAlerts: boolean
   approvalAlerts: boolean
+  uiFont: UiFontChoice
+  uiFontCustom: string
+  monoFont: MonoFontChoice
+  monoFontCustom: string
+  fontLigatures: boolean
 }
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
@@ -11,10 +19,28 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   reduceMotion: false,
   compact: false,
   turnAlerts: true,
-  approvalAlerts: true
+  approvalAlerts: true,
+  uiFont: 'geist',
+  uiFontCustom: '',
+  monoFont: 'geist',
+  monoFontCustom: '',
+  fontLigatures: false
 }
 
 export const SETTINGS_STORAGE_KEY = 'odela.settings'
+
+const UI_FONTS: UiFontChoice[] = ['geist', 'inter', 'noto', 'system', 'custom']
+const MONO_FONTS: MonoFontChoice[] = ['geist', 'system', 'custom']
+
+export function sanitizeFontName(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const cleaned = value
+    .replace(/[^\p{L}\p{N} ._-]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 64)
+  return cleaned
+}
 
 export function parseSettings(raw: string | null): DesktopSettings {
   if (!raw) return DEFAULT_SETTINGS
@@ -29,7 +55,18 @@ export function parseSettings(raw: string | null): DesktopSettings {
       reduceMotion: booleanSetting(record.reduceMotion, DEFAULT_SETTINGS.reduceMotion),
       compact: booleanSetting(record.compact, DEFAULT_SETTINGS.compact),
       turnAlerts: booleanSetting(record.turnAlerts, DEFAULT_SETTINGS.turnAlerts),
-      approvalAlerts: booleanSetting(record.approvalAlerts, DEFAULT_SETTINGS.approvalAlerts)
+      approvalAlerts: booleanSetting(record.approvalAlerts, DEFAULT_SETTINGS.approvalAlerts),
+      uiFont:
+        typeof record.uiFont === 'string' && UI_FONTS.includes(record.uiFont as UiFontChoice)
+          ? (record.uiFont as UiFontChoice)
+          : DEFAULT_SETTINGS.uiFont,
+      uiFontCustom: sanitizeFontName(record.uiFontCustom),
+      monoFont:
+        typeof record.monoFont === 'string' && MONO_FONTS.includes(record.monoFont as MonoFontChoice)
+          ? (record.monoFont as MonoFontChoice)
+          : DEFAULT_SETTINGS.monoFont,
+      monoFontCustom: sanitizeFontName(record.monoFontCustom),
+      fontLigatures: booleanSetting(record.fontLigatures, DEFAULT_SETTINGS.fontLigatures)
     }
   } catch {
     return DEFAULT_SETTINGS

@@ -71,6 +71,7 @@ export function TreeNode({
         type="button"
         variant="ghost"
         size="sm"
+        data-compact-row
         aria-current={selected === entry.path ? 'true' : undefined}
         className={cn(
           'h-[30px] w-full justify-start gap-2 rounded-[7px] px-2 text-left text-[13px] font-normal text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -107,6 +108,7 @@ export function TreeNode({
           type="button"
           variant="ghost"
           size="sm"
+          data-compact-row
           className={cn(
             'h-[30px] w-full justify-start gap-2 rounded-[7px] px-2 text-left text-[13px] font-normal text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted',
             activeDirectory && 'text-foreground'

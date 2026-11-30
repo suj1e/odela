@@ -34,6 +34,8 @@ import {
   loadSettings,
   SETTINGS_STORAGE_KEY
 } from './settings'
+import { applyAppearance } from './appearance'
+import { FontSettings } from './FontSettings'
 
 export function SettingsDialog({
   open,
@@ -61,6 +63,7 @@ export function SettingsDialog({
 
   useEffect(() => {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
+    applyAppearance(settings)
   }, [settings])
 
   async function loadAuth(): Promise<void> {
@@ -114,7 +117,7 @@ export function SettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-h-[85vh] overflow-y-auto max-w-2xl sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Settings2 className="size-4" />
@@ -199,6 +202,8 @@ export function SettingsDialog({
                   onCheckedChange={(value) => set('compact', value)}
                 />
               </Row>
+              <Separator />
+              <FontSettings settings={settings} set={set} />
             </FieldGroup>
           </TabsContent>
 
