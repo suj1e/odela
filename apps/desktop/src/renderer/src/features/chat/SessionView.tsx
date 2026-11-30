@@ -33,6 +33,7 @@ import { QueueBar } from './QueueBar'
 import { TodoCard } from './TodoCard'
 import { todoPhasesFromTool } from './TodoQueue'
 import { ChatComposer } from './ChatComposer'
+import { summarizeUsage } from './context/context-usage'
 import type { SessionAction } from './composer-options'
 import { UserMessageRail } from './UserMessageRail'
 import { SessionLoading } from './SessionLoading'
@@ -222,9 +223,7 @@ export function SessionView({
   const hasTodoQueue = Object.values(state.tools).some((tool) =>
     Boolean(todoPhasesFromTool(tool)?.length)
   )
-  const latestUsage = [...state.messages]
-    .reverse()
-    .find((message) => message.role === 'assistant' && message.usage)?.usage
+  const { latest: latestUsage, totals: usageTotals } = summarizeUsage(state.messages)
   async function send(
     text: string,
     images: PromptImage[],
@@ -477,6 +476,7 @@ export function SessionView({
         history={promptHistory}
         contextUsage={contextUsage}
         breakdown={latestUsage}
+        usageTotals={usageTotals}
         model={currentModel}
         thinking={currentThinking}
         canSteer={capabilities?.steer ?? true}

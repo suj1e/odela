@@ -18,6 +18,7 @@ import {
   AttachmentMedia
 } from '@/components/ui/attachment'
 import { ContextMeter, type ContextBreakdown } from './ContextMeter'
+import type { TokenUsage } from './context/context-usage'
 import { ModelPicker } from './ModelPicker'
 import { ComposerOverflowMenu } from './ComposerOverflowMenu'
 import { LOCAL_COMMANDS, type SessionAction } from './composer-options'
@@ -34,6 +35,7 @@ interface ChatComposerProps {
   history: string[]
   contextUsage?: { tokens: number; contextWindow: number; percent: number }
   breakdown?: ContextBreakdown
+  usageTotals?: TokenUsage
   model?: string
   thinking?: string
   canSteer?: boolean
@@ -56,6 +58,7 @@ export function ChatComposer({
   history,
   contextUsage,
   breakdown,
+  usageTotals,
   model,
   thinking,
   canSteer = true,
@@ -387,6 +390,9 @@ export function ChatComposer({
               used={contextUsage.tokens}
               limit={contextUsage.contextWindow}
               breakdown={breakdown}
+              totals={usageTotals}
+              model={model}
+              thinking={thinking}
             />
           ) : null}
           {compact ? (
