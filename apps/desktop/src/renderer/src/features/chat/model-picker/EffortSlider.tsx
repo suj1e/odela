@@ -9,6 +9,7 @@ export function EffortSlider({
   source,
   busy,
   editable,
+  compact,
   onLevelPulse,
   onCommit
 }: {
@@ -17,22 +18,25 @@ export function EffortSlider({
   source: LevelSource
   busy: boolean
   editable: boolean
+  compact?: boolean
   onLevelPulse?: (clientX: number, clientY: number) => void
   onCommit: (level: string) => void
 }): React.JSX.Element {
   const selectedIndex = levelIndex(levels, value)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [dragging, setDragging] = useState(false)
   const trackRef = useRef<HTMLDivElement>(null)
   const lastPulse = useRef<number | null>(null)
 
   useEffect(() => {
     setDragIndex(null)
+    setDragging(false)
     lastPulse.current = null
   }, [value, levels])
 
   if (levels.length === 0) {
     return (
-      <div className="model-picker-effort" data-disabled="true">
+      <div className={cn('model-picker-effort', compact && 'is-compact')} data-disabled="true">
         <div className="model-picker-effort-head">
           <span className="model-picker-effort-label">推理等级</span>
           <span className="model-picker-effort-value">不可调</span>
@@ -57,10 +61,12 @@ export function EffortSlider({
   const disabled = busy || inactive
 
   return (
-    <div className="model-picker-effort" data-disabled={disabled ? 'true' : undefined}>
+    <div className={cn('model-picker-effort', compact && 'is-compact')} data-disabled={disabled ? 'true' : undefined}>
       <div className="model-picker-effort-head">
         <span className="model-picker-effort-label">推理等级</span>
-        <span className="model-picker-effort-value">{levelLabel(shownLevel)}</span>
+        <span key={shownLevel} className="model-picker-effort-value">
+          {levelLabel(shownLevel)}
+        </span>
       </div>
       <div ref={trackRef} className="relative">
         <SliderPrimitive.Root
@@ -89,7 +95,11 @@ export function EffortSlider({
           }}
           aria-label="推理等级"
           aria-valuetext={levelLabel(shownLevel)}
-          className="model-picker-slider"
+          className={cn('model-picker-slider', dragging && 'is-dragging')}
+          onPointerDown={() => setDragging(true)}
+          onPointerUp={() => setDragging(false)}
+          onPointerCancel={() => setDragging(false)}
+          onLostPointerCapture={() => setDragging(false)}
         >
           <SliderPrimitive.Track className="model-picker-slider-track">
             <span
@@ -117,9 +127,7 @@ export function EffortSlider({
             aria-label={`推理等级：${levelLabel(shownLevel)}`}
             aria-valuetext={levelLabel(shownLevel)}
             className="model-picker-slider-thumb"
-          >
-            <span className="model-picker-slider-thumb-core" aria-hidden="true" />
-          </SliderPrimitive.Thumb>
+          />
         </SliderPrimitive.Root>
       </div>
       <div className="model-picker-effort-meta">

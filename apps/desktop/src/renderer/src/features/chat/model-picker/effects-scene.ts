@@ -63,6 +63,8 @@ export function createModelPickerScene(
   _app: Pixi.Application,
   pixi: typeof Pixi
 ): EffectsScene & ModelPickerEffectsApi {
+  const light = !document.documentElement.classList.contains('dark')
+  const blend = light ? 'normal' : 'add'
   const container = new pixi.Container()
   const auroraLayer = new pixi.Container()
   const particleLayer = new pixi.Container()
@@ -86,8 +88,8 @@ export function createModelPickerScene(
   const auroraSprites: Pixi.Sprite[] = [0, 1, 2].map((index) => {
     const sprite = new pixi.Sprite(glow)
     sprite.anchor.set(0.5)
-    sprite.blendMode = 'add'
-    sprite.alpha = 0.1 + index * 0.035
+    sprite.blendMode = blend
+    sprite.alpha = light ? 0.035 + index * 0.012 : 0.1 + index * 0.035
     sprite.tint = [0x6b5bd2, 0x2f7d67, 0x9b7bd4][index]
     auroraLayer.addChild(sprite)
     return sprite
@@ -95,14 +97,14 @@ export function createModelPickerScene(
 
   const spotlight = new pixi.Sprite(glow)
   spotlight.anchor.set(0.5)
-  spotlight.blendMode = 'add'
+  spotlight.blendMode = blend
   spotlight.alpha = 0
   spotlight.tint = 0xffffff
 
   const particles: Particle[] = Array.from({ length: MAX_PARTICLES }, () => {
     const sprite = new pixi.Sprite(particleTexture)
     sprite.anchor.set(0.5)
-    sprite.blendMode = 'add'
+    sprite.blendMode = blend
     sprite.visible = false
     particleLayer.addChild(sprite)
     return { sprite, vx: 0, vy: 0, life: 0, maxLife: 1, baseScale: 1 }
@@ -111,7 +113,7 @@ export function createModelPickerScene(
   const waves: Wave[] = Array.from({ length: MAX_WAVES }, () => {
     const sprite = new pixi.Sprite(ring)
     sprite.anchor.set(0.5)
-    sprite.blendMode = 'add'
+    sprite.blendMode = blend
     sprite.visible = false
     waveLayer.addChild(sprite)
     return { sprite, life: 0, maxLife: 1 }
@@ -120,7 +122,7 @@ export function createModelPickerScene(
   const trails: Trail[] = Array.from({ length: MAX_TRAILS }, () => {
     const sprite = new pixi.Sprite(particleTexture)
     sprite.anchor.set(0.5)
-    sprite.blendMode = 'add'
+    sprite.blendMode = blend
     sprite.visible = false
     trailLayer.addChild(sprite)
     return { sprite, life: 0 }
@@ -160,7 +162,7 @@ export function createModelPickerScene(
     width = nextWidth
     height = nextHeight
     positionAurora()
-    spotlight.width = Math.min(width * 0.78, 560)
+    spotlight.width = Math.min(width * 0.42, 360)
     spotlight.height = spotlight.width
     if (targetX === 0 && targetY === 0) {
       targetX = width / 2
@@ -179,7 +181,7 @@ export function createModelPickerScene(
       particle.sprite.tint = color
       particle.vx = Math.cos(angle) * speed
       particle.vy = Math.sin(angle) * speed - 24 * power
-      particle.maxLife = 420 + Math.random() * 620
+      particle.maxLife = 360 + Math.random() * 520
       particle.life = particle.maxLife
       particle.baseScale = 0.1 + Math.random() * 0.16
       particle.sprite.scale.set(particle.baseScale)
@@ -195,7 +197,7 @@ export function createModelPickerScene(
     wave.sprite.tint = color
     wave.sprite.scale.set(0.12)
     wave.sprite.alpha = 0.9
-    wave.maxLife = 620
+    wave.maxLife = 360
     wave.life = wave.maxLife
   }
 
@@ -227,7 +229,9 @@ export function createModelPickerScene(
       const sprite = auroraSprites[index]
       sprite.x += Math.sin(elapsed * 0.00012 + index * 2.1) * seconds * 5
       sprite.y += Math.cos(elapsed * 0.00009 + index * 1.7) * seconds * 4
-      sprite.alpha = 0.08 + (Math.sin(elapsed * 0.0004 + index) + 1) * 0.035
+      sprite.alpha = light
+        ? 0.025 + (Math.sin(elapsed * 0.0004 + index) + 1) * 0.015
+        : 0.08 + (Math.sin(elapsed * 0.0004 + index) + 1) * 0.035
     }
 
     for (const particle of particles) {
@@ -253,8 +257,8 @@ export function createModelPickerScene(
         continue
       }
       const progress = 1 - wave.life / wave.maxLife
-      wave.sprite.alpha = (1 - progress) * 0.85
-      wave.sprite.scale.set(0.12 + progress * 1.25)
+      wave.sprite.alpha = (1 - progress) * (light ? 0.55 : 0.85)
+      wave.sprite.scale.set(0.12 + progress * 0.95)
     }
 
     for (const trail of trails) {
@@ -264,7 +268,7 @@ export function createModelPickerScene(
         trail.sprite.visible = false
         continue
       }
-      trail.sprite.alpha = (trail.life / 340) * 0.45
+      trail.sprite.alpha = (trail.life / 340) * (light ? 0.28 : 0.45)
       const scale = 0.05 + (trail.life / 340) * 0.08
       trail.sprite.scale.set(scale)
     }
@@ -283,7 +287,7 @@ export function createModelPickerScene(
     pointer(x, y, color) {
       targetX = x
       targetY = y
-      targetAlpha = 0.62
+      targetAlpha = light ? 0.16 : 0.34
       spotlight.tint = color
       addTrail(x, y, color)
     },
@@ -293,8 +297,8 @@ export function createModelPickerScene(
     select(x, y, color) {
       targetX = x
       targetY = y
-      targetAlpha = 0.9
-      spawnParticles(x, y, color, 16, 1.35)
+      targetAlpha = light ? 0.26 : 0.55
+      spawnParticles(x, y, color, 12, 1.2)
       spawnWave(x, y, color)
     },
     level(x, y, color) {

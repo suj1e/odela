@@ -525,12 +525,27 @@ html[data-density="compact"] [data-compact-row] {
 }
 
 /* Model picker: 18x7 periodic table with a DOM surface and a Pixi effects layer. */
+.model-picker-dialog,
+.model-compact-panel {
+  --model-spring: cubic-bezier(.22, 1.25, .36, 1);
+  --model-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --model-ease-in: cubic-bezier(.4, 0, .2, 1);
+}
+
 .model-picker-dialog {
   width: min(1040px, calc(100vw - 2rem));
   max-height: min(92vh, 880px);
   padding: 0;
   overflow: hidden;
   background: var(--background);
+}
+
+.model-picker-dialog[data-state="open"] {
+  animation: model-picker-dialog-in 230ms var(--model-ease-out) both;
+}
+
+.model-picker-dialog[data-state="closed"] {
+  animation: model-picker-dialog-out 200ms var(--model-ease-in) both;
 }
 
 .model-picker-effects {
@@ -605,23 +620,37 @@ html[data-density="compact"] [data-compact-row] {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border: 1px solid color-mix(in oklab, var(--cell-color, var(--chart-1)) 26%, var(--border));
+  border: 1px solid color-mix(in oklab, var(--cell-color, var(--chart-1)) 40%, var(--border));
   border-radius: 5px;
   background:
     linear-gradient(
       145deg,
-      color-mix(in oklab, var(--cell-color, var(--chart-1)) 24%, var(--background)),
-      color-mix(in oklab, var(--cell-color, var(--chart-1)) 7%, var(--background))
+      color-mix(in oklab, var(--cell-color, var(--chart-1)) 38%, var(--background)),
+      color-mix(in oklab, var(--cell-color, var(--chart-1)) 12%, var(--background))
     );
   color: color-mix(in oklab, var(--cell-color, var(--chart-1)) 52%, var(--foreground));
   cursor: pointer;
   outline: none;
   transition:
-    transform 160ms cubic-bezier(.2, .8, .2, 1),
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    opacity 160ms ease;
-  animation: model-picker-cell-in 440ms cubic-bezier(.16, 1, .3, 1) var(--cell-delay, 0ms) both;
+    transform 120ms var(--model-ease-out),
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    opacity 120ms ease;
+  animation: model-picker-cell-in 175ms var(--model-ease-out) var(--cell-delay, 0ms) both;
+}
+
+.model-picker-cell::before {
+  position: absolute;
+  inset: -4px -60%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .3) 50%, transparent);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-110%) skewX(-24deg);
+}
+
+.model-picker-cell:hover::before {
+  animation: model-picker-sheen 280ms cubic-bezier(.2, .8, .3, 1) both;
 }
 
 .model-picker-cell-code {
@@ -663,7 +692,12 @@ html[data-density="compact"] [data-compact-row] {
   box-shadow:
     0 0 0 1px color-mix(in oklab, var(--cell-color, var(--chart-1)) 30%, transparent),
     0 8px 20px -8px color-mix(in oklab, var(--cell-color, var(--chart-1)) 48%, transparent);
-  transform: translateY(-1px) scale(1.025);
+  transform: translateY(-.5px);
+}
+
+.model-picker-cell:active {
+  transform: translateY(0) scale(.93);
+  transition-duration: 90ms;
 }
 
 .model-picker-cell.is-selected,
@@ -720,10 +754,10 @@ html[data-density="compact"] [data-compact-row] {
 
 .model-picker-cell-blind {
   border-style: dashed;
-  border-color: color-mix(in oklab, var(--border) 88%, transparent);
-  background: color-mix(in oklab, var(--muted) 52%, transparent);
+  border-color: color-mix(in oklab, var(--border) 100%, transparent);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
   cursor: default;
-  opacity: .66;
+  opacity: .88;
   animation: none;
 }
 
@@ -762,6 +796,7 @@ html[data-density="compact"] [data-compact-row] {
   position: relative;
   z-index: 1;
   display: flex;
+  animation: model-picker-detail-in 140ms var(--model-ease-out) both;
   min-height: 126px;
   gap: 14px;
   margin: 0 18px 10px;
@@ -858,12 +893,12 @@ html[data-density="compact"] [data-compact-row] {
   display: flex;
   width: 100%;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .model-picker-effort-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
@@ -881,6 +916,7 @@ html[data-density="compact"] [data-compact-row] {
   font-variant-numeric: tabular-nums;
   line-height: 1;
   letter-spacing: -.02em;
+  animation: model-picker-value-in 180ms var(--model-spring) both;
 }
 
 .model-picker-effort-empty {
@@ -906,20 +942,20 @@ html[data-density="compact"] [data-compact-row] {
 
 .model-picker-slider-track::before {
   position: absolute;
-  inset: -16px 0;
+  inset: -8px 0;
   content: "";
 }
 
 .model-picker-slider-track {
   position: relative;
-  height: 12px;
+  height: 28px;
   width: 100%;
   flex-grow: 1;
-  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
-  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--border) 72%, transparent);
+  border-radius: 14px;
   background:
-    linear-gradient(90deg, color-mix(in oklab, var(--chart-1) 10%, var(--muted)), color-mix(in oklab, var(--chart-4) 12%, var(--muted)));
-  box-shadow: inset 0 1px 3px rgb(0 0 0 / .18);
+    linear-gradient(90deg, color-mix(in oklab, var(--chart-2) 9%, var(--muted)), color-mix(in oklab, var(--chart-4) 14%, var(--muted)));
+  box-shadow: inset 0 1px 4px rgb(0 0 0 / .22);
 }
 
 .model-picker-slider-fill {
@@ -927,61 +963,77 @@ html[data-density="compact"] [data-compact-row] {
   inset: 0 auto 0 0;
   border-radius: inherit;
   background:
-    linear-gradient(90deg, color-mix(in oklab, var(--chart-1) 70%, var(--background)), var(--chart-1) 42%, color-mix(in oklab, var(--chart-4) 78%, var(--chart-1)));
-  box-shadow: 0 0 18px -4px color-mix(in oklab, var(--chart-1) 70%, transparent);
-  transition: width 160ms cubic-bezier(.2, .8, .2, 1);
+    linear-gradient(90deg, color-mix(in oklab, var(--chart-1) 62%, #170b2f), var(--chart-1) 32%, var(--chart-4) 70%, color-mix(in oklab, var(--chart-4) 48%, white));
+  box-shadow:
+    0 0 22px -4px color-mix(in oklab, var(--chart-4) 60%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / .18);
+  transition: width 180ms var(--model-spring);
 }
 
 .model-picker-slider-stops {
   position: absolute;
   inset: 0;
+  opacity: 0;
   pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.model-picker-slider:hover .model-picker-slider-stops,
+.model-picker-slider:focus-within .model-picker-slider-stops {
+  opacity: .72;
 }
 
 .model-picker-slider-stop {
   position: absolute;
   top: 50%;
-  width: 4px;
-  height: 4px;
+  width: 2px;
+  height: 2px;
   border-radius: 999px;
-  background: rgb(255 255 255 / .38);
+  background: rgb(255 255 255 / .6);
   transform: translate(-50%, -50%);
-  transition: width 140ms ease, height 140ms ease, background 140ms ease;
+  transition: width 120ms ease, height 120ms ease, background 120ms ease;
 }
 
 .model-picker-slider-stop.is-active {
-  width: 6px;
-  height: 6px;
-  background: rgb(255 255 255 / .92);
-  box-shadow: 0 0 8px rgb(255 255 255 / .6);
+  width: 4px;
+  height: 4px;
+  background: rgb(255 255 255 / .95);
+  box-shadow: 0 0 6px rgb(255 255 255 / .55);
+}
+
+.model-picker-slider.is-dragging .model-picker-slider-thumb {
+  transition: none;
+}
+
+.model-picker-slider.is-dragging .model-picker-slider-fill {
+  transition: none;
 }
 
 .model-picker-slider-thumb {
   position: relative;
   display: block;
-  width: 26px;
-  height: 26px;
-  border: 1px solid rgb(255 255 255 / .7);
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgb(255 255 255 / .78);
   border-radius: 999px;
-  background: color-mix(in oklab, var(--background) 20%, white);
+  background: linear-gradient(145deg, #fff 0%, #fcfaff 62%, #f0e9ff 100%);
   box-shadow:
-    0 2px 10px rgb(0 0 0 / .38),
-    0 0 0 4px color-mix(in oklab, var(--chart-1) 12%, transparent),
-    0 0 20px 1px color-mix(in oklab, var(--chart-4) 36%, transparent);
+    0 2px 8px rgb(0 0 0 / .32),
+    0 0 18px 2px color-mix(in oklab, var(--chart-4) 48%, transparent);
   outline: none;
-  transition: box-shadow 160ms ease, transform 160ms ease;
+  transition: box-shadow 160ms ease, transform 180ms var(--model-spring);
 }
 
 .model-picker-slider-thumb:hover {
   box-shadow:
     0 2px 10px rgb(0 0 0 / .38),
-    0 0 0 6px color-mix(in oklab, var(--chart-1) 14%, transparent),
-    0 0 26px 3px color-mix(in oklab, var(--chart-4) 50%, transparent);
+    0 0 0 4px color-mix(in oklab, var(--chart-1) 12%, transparent),
+    0 0 26px 4px color-mix(in oklab, var(--chart-4) 58%, transparent);
 }
 
 .model-picker-slider-thumb::before {
   position: absolute;
-  inset: -9px;
+  inset: -8px;
   border-radius: 999px;
   content: "";
 }
@@ -990,16 +1042,7 @@ html[data-density="compact"] [data-compact-row] {
   box-shadow:
     0 2px 10px rgb(0 0 0 / .38),
     0 0 0 3px var(--ring),
-    0 0 26px 3px color-mix(in oklab, var(--chart-4) 50%, transparent);
-}
-
-.model-picker-slider-thumb-core {
-  display: block;
-  width: 8px;
-  height: 8px;
-  margin: 8px;
-  border-radius: 999px;
-  background: linear-gradient(145deg, var(--chart-4), var(--chart-1));
+    0 0 26px 4px color-mix(in oklab, var(--chart-4) 58%, transparent);
 }
 
 .model-picker-effort-meta {
@@ -1012,6 +1055,196 @@ html[data-density="compact"] [data-compact-row] {
 
 .model-picker-effort[data-disabled="true"] .model-picker-slider {
   opacity: .55;
+}
+
+.model-picker-effort.is-compact {
+  gap: 1px;
+}
+
+.model-picker-effort.is-compact .model-picker-effort-label {
+  color: color-mix(in oklab, var(--foreground) 68%, transparent);
+  font-size: 11.5px;
+}
+
+.model-picker-effort.is-compact .model-picker-effort-value {
+  color: var(--chart-4);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.model-picker-effort.is-compact .model-picker-slider {
+  height: 44px;
+}
+
+.model-picker-effort.is-compact .model-picker-effort-meta {
+  display: none;
+}
+
+.model-compact-popover[data-state="open"] {
+  animation: model-picker-popover-in 180ms var(--model-ease-out) both;
+}
+
+.model-compact-popover[data-state="closed"] {
+  animation: model-picker-popover-out 150ms var(--model-ease-in) both;
+}
+
+.model-compact-panel {
+  outline: none;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.model-compact-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px 7px;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.model-compact-command {
+  background: transparent;
+}
+
+.model-compact-list {
+  max-height: 292px;
+  overflow-y: auto;
+  padding: 0 6px 4px;
+}
+
+.model-compact-row {
+  height: 36px;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.model-compact-row[data-selected="true"],
+.model-compact-row.is-selected {
+  background: color-mix(in oklab, var(--chart-1) 16%, transparent);
+}
+
+.model-compact-row:hover {
+  background: color-mix(in oklab, var(--accent) 82%, transparent);
+}
+
+.model-compact-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.model-compact-code {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in oklab, var(--cell-color, var(--chart-1)) 42%, var(--border));
+  border-radius: 6px;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in oklab, var(--cell-color, var(--chart-1)) 34%, var(--background)),
+      color-mix(in oklab, var(--cell-color, var(--chart-1)) 12%, var(--background))
+    );
+  color: color-mix(in oklab, var(--cell-color, var(--chart-1)) 42%, var(--foreground));
+  font-family: var(--font-code);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+.model-compact-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-compact-level {
+  flex: 0 0 auto;
+  color: var(--chart-4);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.model-compact-flag {
+  display: inline-flex;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in oklab, var(--warning) 55%, var(--border));
+  border-radius: 999px;
+  color: var(--warning);
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.model-compact-check {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: color-mix(in oklab, var(--chart-1) 65%, var(--foreground));
+}
+
+.model-compact-empty {
+  padding: 20px 12px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  text-align: center;
+}
+
+.model-compact-effort {
+  margin: 6px 8px 0;
+  padding: 10px 11px 11px;
+  border: 1px solid color-mix(in oklab, var(--chart-1) 42%, var(--border));
+  border-radius: 11px;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--chart-1) 11%, var(--popover)),
+      color-mix(in oklab, var(--chart-4) 7%, var(--popover))
+    );
+  box-shadow:
+    0 0 24px -12px color-mix(in oklab, var(--chart-4) 60%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / .06);
+}
+
+.model-compact-effort-note {
+  margin: 6px 8px 0;
+  padding: 10px;
+  border: 1px dashed var(--border);
+  border-radius: 9px;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+}
+
+.model-compact-browse {
+  height: 34px;
+  margin: 7px 8px 8px;
+  justify-content: flex-start;
+  gap: 7px;
+  font-size: 12px;
+}
+
+.model-compact-browse-count {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
 }
 
 .model-picker-footer {
@@ -1027,13 +1260,93 @@ html[data-density="compact"] [data-compact-row] {
 }
 
 @keyframes model-picker-cell-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px) scale(.94);
+  0% {
+    opacity: .42;
+    transform: translateY(3px) scale(.96);
   }
-  to {
+  100% {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes model-picker-value-in {
+  0% {
+    opacity: .55;
+    transform: translateY(2px) scale(.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes model-picker-detail-in {
+  0% {
+    opacity: .68;
+    transform: translateY(2.5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes model-picker-dialog-in {
+  0% {
+    opacity: 0;
+    scale: .985;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes model-picker-dialog-out {
+  0% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: .985;
+  }
+}
+
+@keyframes model-picker-popover-in {
+  0% {
+    opacity: 0;
+    scale: .985;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes model-picker-popover-out {
+  0% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: .985;
+  }
+}
+
+@keyframes model-picker-sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-110%) skewX(-24deg);
+  }
+  35% {
+    opacity: .9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(135%) skewX(-24deg);
   }
 }
 

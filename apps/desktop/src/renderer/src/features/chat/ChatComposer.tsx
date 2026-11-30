@@ -429,7 +429,12 @@ export function ChatComposer({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}
-            <ModelPicker sessionId={sessionId} model={model} thinking={thinking} />
+            <ModelPicker
+              sessionId={sessionId}
+              model={model}
+              thinking={thinking}
+              contextWindow={contextUsage?.contextWindow}
+            />
             {!running || canSend ? (
               <InputGroupButton
                 type={running ? 'button' : 'submit'}
