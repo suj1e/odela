@@ -14,6 +14,7 @@ export function ModelDetail({
   level,
   source,
   levels,
+  contextLabel,
   busy,
   onLevelPulse,
   onLevelCommit
@@ -25,6 +26,7 @@ export function ModelDetail({
   level?: string
   source: LevelSource
   levels: string[]
+  contextLabel?: string
   busy: boolean
   onLevelPulse?: (clientX: number, clientY: number) => void
   onLevelCommit: (level: string) => void
@@ -71,6 +73,7 @@ export function ModelDetail({
           <Badge variant="outline" className="model-picker-level-badge">
             {levels.length > 0 ? levelLabel(level) : '无推理档位'}
           </Badge>
+          {selected && contextLabel ? <Badge variant="outline">{contextLabel} 上下文</Badge> : null}
           {roles.map((role) => (
             <Badge key={`${role.role}-${role.label}`} variant="secondary">
               {role.label}

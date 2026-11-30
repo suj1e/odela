@@ -13,6 +13,7 @@ export function ModelCell({
   dimmed,
   busy,
   focusable,
+  staggerIndex,
   onFocus,
   onHover,
   onSelect,
@@ -27,6 +28,7 @@ export function ModelCell({
   dimmed: boolean
   busy: boolean
   focusable: boolean
+  staggerIndex: number
   onFocus: (row: ModelPickerRow) => void
   onHover: (row: ModelPickerRow, event: React.PointerEvent<HTMLElement>) => void
   onSelect: (row: ModelPickerRow, event: React.MouseEvent<HTMLElement>) => void
@@ -65,7 +67,7 @@ export function ModelCell({
       style={
         {
           '--cell-color': color?.css ?? 'var(--chart-1)',
-          '--cell-delay': `${Math.min(slot * 4, 180)}ms`
+          '--cell-delay': `${Math.min(72, staggerIndex * 24)}ms`
         } as React.CSSProperties
       }
       onFocus={() => onFocus(row)}

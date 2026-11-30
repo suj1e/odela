@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Search, X } from 'lucide-react'
 import type { ModelPickerResult, ModelPickerRow } from '@shared/chat'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
@@ -8,10 +8,11 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
-  DialogTitle,
-  DialogTrigger
+  DialogTitle
 } from '@/components/ui/dialog'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { ModelCompactPanel } from './model-picker/ModelCompactPanel'
 import { ModelGrid } from './model-picker/ModelGrid'
 import { ModelDetail } from './model-picker/ModelDetail'
 import { ModelPickerEffects, type ModelPickerEffectsHandle } from './model-picker/ModelPickerEffects'
@@ -22,18 +23,22 @@ import {
   modelKey,
   preferredLevel
 } from './model-picker/levels'
+import { formatContextWindow } from './model-picker/format'
 import { buildSlotTable, matchesQuery, providerColor, shortCodes } from './model-picker/slots'
 
 export function ModelPicker({
   sessionId,
   model,
-  thinking
+  thinking,
+  contextWindow
 }: {
   sessionId: string
   model?: string
   thinking?: string
+  contextWindow?: number
 }): React.JSX.Element {
-  const [open, setOpen] = useState(false)
+  const [compactOpen, setCompactOpen] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<ModelPickerResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -45,7 +50,9 @@ export function ModelPicker({
   const [hoveredKey, setHoveredKey] = useState<string | undefined>()
   const [reloadToken, setReloadToken] = useState(0)
   const effectsRef = useRef<ModelPickerEffectsHandle | null>(null)
+  const triggerId = useId()
   const requestSequence = useRef(0)
+  const pickerOpen = compactOpen || dialogOpen
 
   useEffect(() => {
     setResult(null)
@@ -58,7 +65,7 @@ export function ModelPicker({
   }, [sessionId])
 
   useEffect(() => {
-    if (!open) return
+    if (!pickerOpen) return
     const sequence = ++requestSequence.current
     let active = true
     setLoading(true)
@@ -79,7 +86,7 @@ export function ModelPicker({
     return () => {
       active = false
     }
-  }, [open, reloadToken, sessionId])
+  }, [pickerOpen, reloadToken, sessionId])
 
   const rows = useMemo(() => result?.rows ?? [], [result])
   const table = useMemo(() => buildSlotTable(rows), [rows])
@@ -113,16 +120,48 @@ export function ModelPicker({
   )
   const detailLevels = levelsFor(detailRow)
   const modelName = selectedRow?.name ?? (model ? model.split('/').at(-1) : '模型')
-  const canReason = selectedLevels.length > 0
+  const canReason = selectedRow ? selectedLevels.length > 0 : Boolean(thinking)
+  const chipLevel = selectedRow ? selected.level : thinking
+  const contextLabel = formatContextWindow(contextWindow)
   const overflowMatches = query ? table.overflow.filter((row) => matchesQuery(row, query)) : []
+  const compactRows = useMemo(() => {
+    const shortlist = rows.slice(0, 8)
+    if (!selectedRow) return shortlist
+    if (shortlist.some((row) => modelKey(row) === selectedKey)) return shortlist
+    shortlist[shortlist.length - 1] = selectedRow
+    return shortlist
+  }, [rows, selectedRow, selectedKey])
 
-  function openChange(next: boolean): void {
-    setOpen(next)
-    if (next) {
-      setQuery('')
-      setError(null)
-      setHoveredKey(undefined)
-    }
+  function prepareSurface(): void {
+    setQuery('')
+    setError(null)
+    setHoveredKey(undefined)
+  }
+
+  function compactOpenChange(next: boolean): void {
+    setCompactOpen(next)
+    if (next) prepareSurface()
+  }
+
+  function dialogOpenChange(next: boolean): void {
+    setDialogOpen(next)
+    if (next) prepareSurface()
+  }
+
+  function browseAll(): void {
+    setCompactOpen(false)
+    setDialogOpen(true)
+    prepareSurface()
+    if (error || rows.length === 0) setReloadToken((value) => value + 1)
+  }
+
+  function levelForRow(row: ModelPickerRow): string | undefined {
+    const key = modelKey(row)
+    return levelView(
+      row,
+      key ? perModelLevel[key] : undefined,
+      Boolean(key && userChosenLevels.has(key))
+    ).level
   }
 
   async function chooseModel(row: ModelPickerRow): Promise<void> {
@@ -205,42 +244,98 @@ export function ModelPicker({
     }
   }
 
-  return (
-    <Dialog open={open} onOpenChange={openChange}>
-      <DialogTrigger asChild>
-        <InputGroupButton
-          type="button"
-          size="sm"
-          variant="outline"
-          aria-label={`模型：${modelName}${canReason ? `，推理：${levelLabel(selected.level)}` : ''}`}
-          title={modelName}
-          className="max-w-64 gap-1.5 rounded-full px-2.5 text-xs"
-        >
-          <span className="truncate">{modelName}</span>
+  const trigger = (
+    <InputGroupButton
+      id={triggerId}
+      type="button"
+      size="sm"
+      variant="outline"
+      aria-label={`模型：${modelName}${canReason ? `，推理：${levelLabel(chipLevel)}` : ''}${contextLabel ? `，上下文窗口 ${contextLabel}` : ''}`}
+      title={modelName}
+      className="max-w-64 gap-1.5 rounded-full px-2.5 text-xs"
+    >
+      <span className="truncate">{modelName}</span>
+      {canReason || contextLabel ? (
+        <>
+          <span className="text-muted-foreground/60" aria-hidden="true">
+            ·
+          </span>
           {canReason ? (
+            <span className="shrink-0 text-[10.5px] font-semibold text-chart-1">
+              {levelLabel(chipLevel)}
+            </span>
+          ) : null}
+          {contextLabel ? (
             <>
-              <span className="text-muted-foreground/60" aria-hidden="true">
-                ·
-              </span>
-              <span className="shrink-0 text-[10.5px] font-semibold text-chart-1">
-                {levelLabel(selected.level)}
+              {canReason ? (
+                <span className="text-muted-foreground/60" aria-hidden="true">
+                  ·
+                </span>
+              ) : null}
+              <span className="shrink-0 text-[9.5px] font-medium text-muted-foreground">
+                {contextLabel}
               </span>
             </>
           ) : null}
-          <ChevronDown data-icon="inline-end" className="text-muted-foreground" />
-        </InputGroupButton>
-      </DialogTrigger>
+        </>
+      ) : null}
+      <ChevronDown data-icon="inline-end" className="text-muted-foreground" />
+    </InputGroupButton>
+  )
+
+  return (
+    <>
+      <Popover open={compactOpen} onOpenChange={compactOpenChange}>
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+        <PopoverContent
+          side="top"
+          align="end"
+          sideOffset={8}
+          className="model-compact-popover w-[332px] border-border p-0 shadow-xl"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            const target =
+              document.querySelector<HTMLElement>('[data-compact-selected="true"]') ??
+              document.querySelector<HTMLElement>('.model-compact-panel')
+            target?.focus()
+          }}
+        >
+          <ModelCompactPanel
+            rows={compactRows}
+            codes={codes}
+            selectedKey={selectedKey}
+            selectedLevel={selected.level}
+            selectedSource={selected.source}
+            selectedLevels={selectedLevels}
+            contextLabel={contextLabel}
+            total={result?.total ?? rows.length}
+            loading={loading}
+            error={error}
+            busy={busy !== null}
+            levelForRow={levelForRow}
+            onSelect={(row) => void chooseModel(row)}
+            onLevelCommit={(level) => void commitLevel(level)}
+            onBrowse={browseAll}
+            onRetry={() => setReloadToken((value) => value + 1)}
+          />
+        </PopoverContent>
+      </Popover>
+      <Dialog open={dialogOpen} onOpenChange={dialogOpenChange}>
       <DialogContent
         showCloseButton
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          document.getElementById(triggerId)?.focus()
+        }}
         className="model-picker-dialog w-[min(1040px,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0 sm:max-w-[1040px]"
       >
         <ModelPickerEffects apiRef={effectsRef} />
         <div className="model-picker-content">
           <header className="model-picker-header">
             <div className="min-w-0">
-              <DialogTitle className="text-base">选择模型</DialogTitle>
+              <DialogTitle className="text-base">全部模型</DialogTitle>
               <DialogDescription className="mt-0.5 text-[11px]">
-                点击模型立即切换；悬停预览，下方调整推理强度。
+                18×7 周期表；点击切换，悬停预览，下方调整推理强度。
               </DialogDescription>
             </div>
             <div className="model-picker-search">
@@ -309,7 +404,7 @@ export function ModelPicker({
               effectsRef={effectsRef}
               onHover={(row) => setHoveredKey(modelKey(row))}
               onSelect={(row) => void chooseModel(row)}
-              onClose={() => openChange(false)}
+              onClose={() => dialogOpenChange(false)}
             />
             {loading && rows.length === 0 ? (
               <div className="model-picker-no-match">加载模型…</div>
@@ -356,6 +451,7 @@ export function ModelPicker({
           </div>
 
           <ModelDetail
+            key={detailKey}
             row={detailRow}
             code={detailKey ? codes.get(detailKey) : undefined}
             color={detailRow ? providerColor(detailRow.provider) : undefined}
@@ -363,6 +459,7 @@ export function ModelPicker({
             level={detail.level}
             source={detail.source}
             levels={detailLevels}
+            contextLabel={contextLabel}
             busy={busy !== null}
             onLevelPulse={(clientX, clientY) => {
               const color = detailRow ? providerColor(detailRow.provider).hex : 0x6b5bd2
@@ -384,6 +481,7 @@ export function ModelPicker({
           </footer>
         </div>
       </DialogContent>
-    </Dialog>
+      </Dialog>
+    </>
   )
 }

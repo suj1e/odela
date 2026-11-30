@@ -46,6 +46,14 @@ export function ModelGrid({
     return undefined
   }, [table, query])
   const [focusSlot, setFocusSlot] = useState<number | undefined>(selectedSlot ?? firstSelectable)
+  const staggerBySlot = useMemo(() => {
+    const order = new Map<number, number>()
+    let index = 0
+    table.bySlot.forEach((row, slot) => {
+      if (row) order.set(slot, index++)
+    })
+    return order
+  }, [table])
 
   useEffect(() => {
     setFocusSlot(selectedSlot ?? firstSelectable)
@@ -126,6 +134,7 @@ export function ModelGrid({
             const key = modelKey(row)
             const selected = Boolean(key && key === selectedKey)
             const hovered = Boolean(key && key === hoveredKey)
+            const staggerIndex = staggerBySlot.get(slot) ?? 0
             return (
               <ModelCell
                 key={slot}
@@ -138,6 +147,7 @@ export function ModelGrid({
                 dimmed={Boolean(row && query && !matchesQuery(row, query))}
                 busy={busy}
                 focusable={focusSlot === slot}
+                staggerIndex={staggerIndex}
                 onFocus={(nextRow) => {
                   onHover(nextRow)
                   const rect = gridRef.current
