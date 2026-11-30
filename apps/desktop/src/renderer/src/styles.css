@@ -237,6 +237,25 @@ button {
   }
 }
 
+/* Composer focus: a thin brand-purple hairline instead of the 3px ring, so
+   focus never reads as a second frame around the input. Scoped to the composer;
+   the sidebar search keeps the shared InputGroup focus style. */
+.chat-composer {
+  transition: border-color 140ms ease-out;
+}
+
+.chat-composer:has(> [data-slot="input-group-control"]:focus-visible) {
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+.chat-composer:not(.thinking-neon):has(> [data-slot="input-group-control"]:focus-visible) {
+  border-color: color-mix(in oklab, var(--chart-1) 75%, var(--border));
+}
+
+.dark .chat-composer:not(.thinking-neon):has(> [data-slot="input-group-control"]:focus-visible) {
+  border-color: var(--chart-4);
+}
+
 /* Markdown images must stay inside the chat column. */
 [data-streamdown="image-wrapper"] {
   max-width: 100%;
