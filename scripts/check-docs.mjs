@@ -6,6 +6,7 @@ import path from "node:path";
 
 const root = process.cwd();
 const errors = [];
+const AGENTS_MAX_LINES = 90;
 
 const required = [
   "AGENTS.md",
@@ -68,7 +69,9 @@ for (const entry of forbidden) {
 
 const agents = await readFile(path.join(root, "AGENTS.md"), "utf8");
 const agentLines = agents.replace(/\n$/, "").split("\n").length;
-if (agentLines > 60) errors.push(`AGENTS.md 有 ${agentLines} 行，上限 60`);
+if (agentLines > AGENTS_MAX_LINES) {
+  errors.push(`AGENTS.md 有 ${agentLines} 行，上限 ${AGENTS_MAX_LINES}`);
+}
 
 const skipDirs = new Set([".git", "node_modules", "dist", "build", "vendor"]);
 

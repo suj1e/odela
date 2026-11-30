@@ -15,6 +15,7 @@
 | 加 / 改 harness 适配器 | `docs/subsystems/core.md` |
 | 改 CLI / 自动化面 | `docs/subsystems/desktop.md`、`docs/decisions/0005-cli-control-plane.md` |
 | 改桌面 UI / UX / 浏览器 / 终端 | `docs/design/component-policy.md`、`docs/design/ui-ux-standard.md`、`docs/subsystems/desktop.md`；先读 `.agents/skills/shadcn/SKILL.md`（`skill://shadcn`） |
+| 改视觉效果 / 动画 / 宠物 | 本文件「视觉效果与 PixiJS」、`docs/design/ui-ux-standard.md` |
 | 写代码、审代码 | `docs/coding-standard.md`、`REVIEW.md` |
 | 提 PR、判断能否合 | `CONTRIBUTING.md`、`REVIEW.md` |
 | 本地开发、构建、测试 | `DEVELOPMENT.md` |
@@ -51,6 +52,15 @@
 - 范围外的问题另开 issue，不顺手改。
 - **薄封装**：odela 是 GUI 壳子，不是 harness 的重实现；审批、压缩、模型/工具策略由 harness 拥有，odela 只做启动、桥接、展示和官方 API 暴露的显式控制。所有 agent、所有模块都不得复制或模拟 harness 状态机，也不传覆盖 harness 默认策略的参数（产品明确要求时须先记录到 docs）。
 - 新增 harness 能力先查官方 API；UI 只显示真实状态，不伪造 badge/策略/状态；host 侧适配只做最小协议翻译。
+
+## 视觉效果与 PixiJS
+
+- DOM / CSS / Tailwind / WAAPI 优先；简单 hover、布局和状态过渡不要引入 canvas。
+- 粒子、体积光、折射、冲击波、拖尾、宠物与精灵动画等 CSS 难以稳定 60fps 的装饰效果，可以考虑 PixiJS（MIT）；引入时说明 CSS 为什么不够。
+- Pixi 只做效果层：canvas 必须 `aria-hidden`、`pointer-events: none`；文字、按钮、焦点、键盘、滚动和可访问性仍由 DOM 提供；不得用 canvas 重做 primitive 或布局。
+- 按需加载 `pixi.js`；一个窗口共享 effects renderer/ticker，不为每个组件各建 WebGL context；关闭或隐藏时停 ticker，销毁纹理与监听。
+- 预算：DPR 上限 2，粒子上限按场景定（模型选择器 ≤120），避免全屏滤镜；WebGL/WebGPU 初始化失败或 context lost 时回退静态 CSS，不阻塞功能。
+- `prefers-reduced-motion` 与设置里的“减少动效”停装饰动画；宠物默认可关，窗口隐藏或长时间 idle 时休眠；效果层不改状态与语义，失败不影响功能。
 
 ## 验证
 
