@@ -18,6 +18,14 @@
 
 当前 AI Elements 依赖的 17 个基础组件已经安装，preset 支撑文件也已纳入 lock；官方 AI Elements 页面是 patterns，不是 20 个可直接安装的组件文件，pattern 代码在 `features/` 做 composition。
 
+### 字体与排版
+
+- 默认 UI 字体是打包的 Geist，中文走打包的 Noto Sans SC（按 unicode-range 子集加载），代码走 Geist Mono；`System` 保留为本机字体选项。
+- 字体只通过 `--font-ui` / `--font-code` 变量应用，不写死 font-family；自定义字体名经过白名单过滤，永远追加 Noto Sans SC 与系统 fallback。
+- 字号：聊天正文 14–15px、行高 1.65；中文标签不小于 12px，拉丁小标签 11px + `.06em`；token、耗时、百分比统一 `tabular-nums`。
+- 代码连字默认关闭，设置开启后通过 `data-font-ligatures` 生效。
+- 换字体不能改变布局骨架：列表、标题、按钮都必须已有 truncate / 换行策略。
+
 ## 2. 整体布局
 
 ```txt

@@ -338,6 +338,7 @@ function SessionRow({
       <SidebarMenuButton
         isActive={active}
         onClick={onSelect}
+        data-compact-row
         className="h-9 w-full min-w-0 items-center gap-2 rounded-xl px-2 pr-7"
       >
         <span className={cn('size-1.5 shrink-0 rounded-full', status.dot)} />
