@@ -13,7 +13,7 @@ import { ThinkingBlock } from './ThinkingBlock'
 import { ChainOfThought } from './ChainOfThought'
 import { ChatTable } from './ChatTable'
 import { UserMessageText } from './UserMessageText'
-import { TypingWave } from './TypingWave'
+import { WaitingDots } from './WaitingDots'
 import { mathPlugin } from '@/lib/streamdown-math'
 
 type MessagePart = NonNullable<WorkspaceMessage['parts']>[number]
@@ -97,7 +97,7 @@ export function MessageBody({
             )
         }
       })}
-      {waitingForNextStep ? <WaitingTrace /> : null}
+      {waitingForNextStep ? <WaitingDots /> : null}
       {textParts.length > 0 ? (
         <BubbleGroup className="w-full">
           {textParts.map((part) => (
@@ -186,14 +186,6 @@ function buildSegments(
   flushTools()
   if (todoPhases && !todoRendered) segments.push({ kind: 'todo', phases: todoPhases })
   return segments
-}
-
-function WaitingTrace(): React.JSX.Element {
-  return (
-    <div className="flex min-h-4 items-center py-1" data-waiting="true">
-      <TypingWave label="等待下一步" className="py-0" />
-    </div>
-  )
 }
 
 function sourcesFromTools(

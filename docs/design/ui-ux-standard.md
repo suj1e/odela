@@ -164,7 +164,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - 输入框空时按 ArrowUp/ArrowDown 在已发送的用户 prompt 历史中移动；ArrowUp 取更旧，ArrowDown 取更新或恢复原草稿。
 - assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示竖线光标；工具/thinking 等待、报错或输出结束后隐藏，避免和三点打字波同时出现。
 - assistant 的 thinking、subagent、todo、tool trace 按 `parts` 出现顺序渲染；正文统一收在 trace 之后，避免新 thinking 被错误插到已折叠工具前面。
-- 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在最后一条 trace 之后、正文之前显示三点“等待下一步”，避免折叠块之间被误读为卡住。
+- 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在最后一条 trace 之后、正文之前显示三点“等待下一步”（单条光带从左到右扫过三点，不跳动），避免折叠块之间被误读为卡住。
 - 压缩用时间线内的 `CompactionNotice`：进行中显示 spinner，结束后显示 token 前后变化；点击用 `CompactionDialog` 查看 reason、method/action、summary、warning/error。
 - 压缩历史从 session tree 的 `compaction` entry 重建，不把 summary 伪装成 assistant 消息。
 - 回复完成后若该条 assistant 消息起点不可见，滚到消息起点；目标包含 thinking/tool 卡片，不只定位正文。
