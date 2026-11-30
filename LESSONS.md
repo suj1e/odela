@@ -65,3 +65,9 @@
 - 修复：`scripts/package.mjs` 把 `win32` 映射成 `windows`、按 `cored${exeSuffix}` 校验；`apps/cli/go.mod` 补 `github.com/Microsoft/go-winio`；`electron-builder.yml` 设 `npmRebuild: false` 并从 `just install` 去掉 `install-app-deps`（node-pty 1.1 是 N-API + prebuilds，Linux 由自身 install 脚本编译）；`launch.ts` 在 Windows 同时尝试 `cored.exe` 与 `cored`。
 - 做对的样子：`just package` 后用 setup 静默安装，确认 `resources/bin/cored.exe` 被桌面端起、`core.log` 出现 listening、会话列表有真实数据，再算装好。
 - Seen 1× (2026-11-29)
+
+**水试管的物理方向与动态必须多帧验收，不能只看单帧**
+- 事故：2026-11-30 上下文试管初版把水体从顶部向下填，用户一眼看出“做反了”；随后静态水又被指出“动态而非静态”，单帧截图和 typecheck 都没覆盖这两点。
+- 修复：`PR #54`，液面改为从底部按真实 `contextUsage.percent` 上升；加入固定步长 24 节点浅水波、弯月面、焦散、悬浮微粒、上浮气泡、hover ripple 和点击溅射；保留 2D/CSS 降级与 reduced-motion。
+- 做对的样子：在真实 Electron WebGL2 里至少采两帧并触发 hover，核对液面与 25/50/75% 刻度方向；确认 `fallback=false`、canvas 为 2× 超采样，再算视觉验收。
+- Seen 1× (2026-11-30)
