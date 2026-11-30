@@ -363,6 +363,76 @@ button {
   25% { transform: translateY(-8px) scale(1); opacity: 1; }
 }
 
+/* Waiting for the next step: one light band sweeps across the three dots.
+   The dots keep their size and position; only the highlight moves. The
+   container mask clips the band to the dots, so it never spills into the
+   transcript. */
+.session-wait-dots {
+  --dot-size: 6px;
+  --dot-gap: 5px;
+  --wait-peak: color-mix(in oklab, var(--chart-1) 45%, white);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--dot-gap);
+  height: var(--dot-size);
+  -webkit-mask:
+    radial-gradient(circle calc(var(--dot-size) / 2) at calc(var(--dot-size) / 2) 50%, #000 96%, transparent 100%),
+    radial-gradient(circle calc(var(--dot-size) / 2) at calc(var(--dot-size) + var(--dot-gap) + var(--dot-size) / 2) 50%, #000 96%, transparent 100%),
+    radial-gradient(circle calc(var(--dot-size) / 2) at calc(2 * (var(--dot-size) + var(--dot-gap)) + var(--dot-size) / 2) 50%, #000 96%, transparent 100%);
+  mask:
+    radial-gradient(circle calc(var(--dot-size) / 2) at calc(var(--dot-size) / 2) 50%, #000 96%, transparent 100%),
+    radial-gradient(circle calc(var(--dot-size) / 2) at calc(var(--dot-size) + var(--dot-gap) + var(--dot-size) / 2) 50%, #000 96%, transparent 100%),
+    radial-gradient(circle calc(var(--dot-size) / 2) at calc(2 * (var(--dot-size) + var(--dot-gap)) + var(--dot-size) / 2) 50%, #000 96%, transparent 100%);
+}
+
+.dark .session-wait-dots {
+  --wait-peak: color-mix(in oklab, var(--chart-1) 60%, white);
+}
+
+.session-wait-dots > i {
+  display: block;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--chart-1) 30%, transparent);
+}
+
+.session-wait-sweep {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--wait-peak) 45%, transparent) 42%,
+    var(--wait-peak) 50%,
+    color-mix(in oklab, var(--wait-peak) 45%, transparent) 58%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  animation: session-wait-sweep 1.6s linear infinite;
+}
+
+/* Move the background image, not the element: a composited transform child can
+   escape the parent mask while the animation runs. */
+@keyframes session-wait-sweep {
+  0% { background-position: 100% 0; }
+  60%, 100% { background-position: 0% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-wait-sweep {
+    animation: none !important;
+    opacity: 0;
+  }
+
+  .session-wait-dots > i {
+    background: color-mix(in oklab, var(--chart-1) 55%, transparent);
+  }
+}
+
 /* Streamed assistant text: a caret stays at the end of the last text block. */
 .session-stream-caret {
   display: inline-block;
