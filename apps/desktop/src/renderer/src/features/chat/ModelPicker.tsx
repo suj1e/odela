@@ -12,11 +12,13 @@ import {
 } from '@/components/ui/dialog'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { LevelRing } from './model-picker/LevelRing'
 import { ModelCompactPanel } from './model-picker/ModelCompactPanel'
 import { ModelGrid } from './model-picker/ModelGrid'
 import { ModelDetail } from './model-picker/ModelDetail'
 import { ModelPickerEffects, type ModelPickerEffectsHandle } from './model-picker/ModelPickerEffects'
 import {
+  LEVEL_ORDER,
   levelLabel,
   levelView,
   levelsFor,
@@ -123,6 +125,7 @@ export function ModelPicker({
   const canReason = selectedRow ? selectedLevels.length > 0 : Boolean(thinking)
   const chipLevel = selectedRow ? selected.level : thinking
   const contextLabel = formatContextWindow(contextWindow)
+  const ringLevels = selectedLevels.length > 0 ? selectedLevels : thinking ? [...LEVEL_ORDER] : []
   const overflowMatches = query ? table.overflow.filter((row) => matchesQuery(row, query)) : []
   const compactRows = useMemo(() => {
     const shortlist = rows.slice(0, 8)
@@ -251,7 +254,7 @@ export function ModelPicker({
       size="sm"
       variant="outline"
       aria-label={`模型：${modelName}${canReason ? `，推理：${levelLabel(chipLevel)}` : ''}${contextLabel ? `，上下文窗口 ${contextLabel}` : ''}`}
-      title={modelName}
+      title={`${modelName}${canReason ? ` · 推理：${levelLabel(chipLevel)}` : ''}${contextLabel ? ` · 上下文：${contextLabel}` : ''}`}
       className="max-w-64 gap-1.5 rounded-full px-2.5 text-xs"
     >
       <span className="truncate">{modelName}</span>
@@ -261,21 +264,17 @@ export function ModelPicker({
             ·
           </span>
           {canReason ? (
-            <span className="shrink-0 text-[10.5px] font-semibold text-chart-1">
-              {levelLabel(chipLevel)}
+            <span
+              className="model-picker-level-ring-wrap"
+              title={`推理：${levelLabel(chipLevel)}`}
+            >
+              <LevelRing levels={ringLevels} level={chipLevel} />
             </span>
           ) : null}
           {contextLabel ? (
-            <>
-              {canReason ? (
-                <span className="text-muted-foreground/60" aria-hidden="true">
-                  ·
-                </span>
-              ) : null}
-              <span className="shrink-0 text-[9.5px] font-medium text-muted-foreground">
-                {contextLabel}
-              </span>
-            </>
+            <span className="shrink-0 text-[9.5px] font-medium text-muted-foreground">
+              {contextLabel}
+            </span>
           ) : null}
         </>
       ) : null}
@@ -461,10 +460,6 @@ export function ModelPicker({
             levels={detailLevels}
             contextLabel={contextLabel}
             busy={busy !== null}
-            onLevelPulse={(clientX, clientY) => {
-              const color = detailRow ? providerColor(detailRow.provider).hex : 0x6b5bd2
-              effectsRef.current?.level(clientX, clientY, color)
-            }}
             onLevelCommit={(level) => void commitLevel(level)}
           />
 

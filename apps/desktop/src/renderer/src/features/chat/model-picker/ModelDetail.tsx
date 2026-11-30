@@ -16,7 +16,6 @@ export function ModelDetail({
   levels,
   contextLabel,
   busy,
-  onLevelPulse,
   onLevelCommit
 }: {
   row?: ModelPickerRow
@@ -28,7 +27,6 @@ export function ModelDetail({
   levels: string[]
   contextLabel?: string
   busy: boolean
-  onLevelPulse?: (clientX: number, clientY: number) => void
   onLevelCommit: (level: string) => void
 }): React.JSX.Element {
   if (!row) {
@@ -96,7 +94,6 @@ export function ModelDetail({
           source={source}
           busy={busy}
           editable={selected}
-          onLevelPulse={onLevelPulse}
           onCommit={onLevelCommit}
         />
       </div>

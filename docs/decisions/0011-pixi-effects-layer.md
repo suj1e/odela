@@ -5,13 +5,13 @@
 
 ## 背景
 
-模型选择器要从普通下拉改成 18×7 的二维周期表。聚光、邻近变暗、粒子、冲击波和滑轨拖尾如果都用 DOM/CSS 实现，会产生大量节点、常驻 rAF 和难以控制的合成层；如果整块改成 canvas，又会失去文本、焦点、键盘、输入法和可测试性。
+模型选择器要从普通下拉改成 18×7 的二维周期表。周期表的聚光、邻近变暗、选中粒子和冲击波如果都用 DOM/CSS 实现，会产生大量节点、常驻 rAF 和难以控制的合成层；如果整块改成 canvas，又会失去文本、焦点、键盘、输入法和可测试性。滑块星尘随后按 Prism 原实现改为 22 颗 DOM/CSS 星尘，不引入 Pixi 表面。
 
 ## 选项
 
 1. **纯 DOM/CSS**：依赖最少，但粒子与冲击波只能做有限近似，节点和动画成本高。
 2. **PixiJS 画整个选择器**：效果最强，但文本、焦点、键盘、IME、可访问性和测试都要重做。
-3. **DOM 画 UI，PixiJS 只画效果层**：DOM 保留语义与交互，PixiJS 负责粒子、光效和拖尾。
+3. **DOM 画 UI，PixiJS 只画周期表效果层**：DOM 保留语义与交互，PixiJS 负责周期表的聚光、选中粒子和冲击波；滑块星尘/渐变仍用 DOM/CSS。
 
 ## 结论
 
@@ -23,7 +23,7 @@
 - `preference: 'webgl'`，`backgroundAlpha: 0`，`resolution: min(devicePixelRatio, 2)`，ticker 上限 60fps；`document.hidden` 或对话框关闭时停止。
 - PixiJS v8 在严格 CSP 下会拒绝运行；先动态加载 `pixi.js/unsafe-eval`。该入口实际安装不使用 `eval` 的 polyfill，不放开 Electron 的 `unsafe-eval` CSP。
 - 初始化失败、WebGL 上下文丢失或动态加载失败时隐藏 canvas，保留 CSS 动效；功能不依赖 PixiJS。
-- 粒子池上限 120；不引入 `pixi-filters` 和 `@pixi/react`，先用 Sprite/Graphics 足够。
+- 粒子池上限 120；不引入 `pixi-filters` 和 `@pixi/react`，先用 Sprite/Graphics 足够。滑块不挂 Pixi：22 颗星尘、energy 渐变和刻度是 CSS/DOM，和 Prism 的 `upstream-client.js` 一致。
 - `prefers-reduced-motion` 或设置中的“减少动效”关闭 Pixi ticker 和 DOM 大动效；这是无障碍行为，不随 ultra 档位覆盖。
 - 对话框需要自己的 canvas 才能出现在面板背景之上；因此共享 Application 的 canvas 在对话框打开时移动到对话框内，关闭后移出。同一时刻最多一个选择器，宠物后续复用同一个 Application 或独立的环境场景。
 

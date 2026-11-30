@@ -11,6 +11,8 @@ const LEVEL_LABELS: Record<string, string> = {
   max: '最高'
 }
 
+export const LEVEL_ORDER = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
+
 export type LevelSource = 'remembered' | 'session' | 'default' | 'none'
 
 export function modelKey(row: ModelPickerRow | undefined): string | undefined {
@@ -70,6 +72,11 @@ export function levelView(
     return { level: override, source: remembered ? 'remembered' : 'session' }
   }
   return levelSource(row, undefined)
+}
+
+export function ringFraction(levels: string[], level: string | undefined): number {
+  if (levels.length <= 1) return 1
+  return levelIndex(levels, level) / (levels.length - 1)
 }
 
 export function levelSourceLabel(source: LevelSource): string {

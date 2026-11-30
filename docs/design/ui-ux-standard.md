@@ -382,19 +382,19 @@ Plan 的结构照 AI Elements，但状态不伪造：
 
 Model Selector 分两层，使用真实 core 数据，不复制 demo 的静态 provider 列表：
 
-- trigger 用 `InputGroupButton size="sm" variant="outline"`：模型名 + 文字等级 + 当前会话上下文窗口，例如 `Opus 4.6 · 中 · 200K`；没有推理档位时省略等级，没有 `contextUsage` 时省略窗口。不再用环作为主显示。
+- trigger 用 `InputGroupButton size="sm" variant="outline"`：模型名 + 紧凑推理刻度环 + 当前会话上下文窗口，例如 `Opus 4.6 ◔ 200K`；环的 `title`/`aria-label` 给出「推理：中」，不在胶囊里重复等级文字。没有推理档位时省略环，没有 `contextUsage` 时省略窗口。
 - 第一层是紧凑 `Popover`，宽度约 332px：当前模型置顶的 8 行短列表、行内等级、离散推理滑块和「浏览全部模型」。标题栏显示总数与当前会话上下文窗口；短列表顺序稳定，点击模型后不重排；不显示静态假标签。
 - 第二层是 `Dialog`，主体是 18×7 周期表；槽位由 `provider/id` 的 FNV-1a 哈希决定，冲突线性探测，模型集稳定时槽位稳定。
 - 盲格可见但不可聚焦、不可点击；只点亮真实模型。超过 126 个模型时表格只放前 126 个，并提示用搜索查找其余模型；周期表外匹配项在搜索时列出。
 - 搜索在本地过滤已加载 catalog，非匹配格变暗但不移动；匹配数显示在标题栏。打开时请求真实 `model.picker`（空 query），没有静态假模型列表。
 - 点击模型立即切换，面板保持打开；悬停只预览详情，不写状态。切换失败回滚选中态并显示原因。
-- 紧凑面板的滑块轨道 28px、圆钮 28px、命中区 44px；详情井的滑块同样尺寸。轨道不显示刻度点，悬停/聚焦时才显示档位点；拖动时关闭圆钮过渡，点击/键盘换档使用弹簧过渡。
+- 滑块轨道 28px、圆钮 28px、命中区 44px；轨道用 Prism 的 22 颗确定性 DOM 星尘、energy 渐变覆盖层和到达档位刻度（3px，已到达亮白）。星尘/渐变由 CSS/DOM 完成，不塞进 Pixi；拖动时关闭圆钮过渡，点击/键盘换档使用弹簧过渡。
 - 详情井显示名称、provider/id、角色、上下文超限和 badge；选中行额外显示当前会话上下文窗口；右侧是离散推理滑块，左侧「推理等级」，右侧文字值。
 - 每个模型的 `thinking` 独立决定档位数量、吸附点和标签；绝不使用全局 `thinkingLevels`。只有 `thinking` 包含 `auto` 才显示自动档；无档位时显示“不支持调节”。
 - 详情井滑块来源显示「已记住 / 会话当前 / 模型默认」；拖动预览，松手提交；点击轨道、键盘左右键都可提交；失败回滚并内联报错。紧凑面板不显示来源，避免重复占高。
 - 切换模型后按目标模型重新确定等级并调用 `model.set` / `thinking.set`。
 - 周期表键盘：roving tabindex；方向键移动、Home/End 到行首行尾、Enter/Space 切换、Esc 关闭。从完整表关闭后焦点回到 composer 模型触发器。
-- 动效对齐 Prism：单元格入场 175ms、可用格 24ms 错峰且最多 72ms；hover 120ms、按下 scale(.93)、详情交换 140ms；面板打开 230ms、关闭 200ms。PixiJS 只负责聚光、粒子、冲击波和滑轨拖尾；canvas `aria-hidden` 且不接指针，DOM 是唯一交互面。初始化失败或 WebGL 丢失时保留 CSS 动效。
+- 动效对齐 Prism：单元格入场 175ms、可用格 24ms 错峰且最多 72ms；hover 120ms、按下 scale(.93)、详情交换 140ms；面板打开 230ms、关闭 200ms。PixiJS 只负责周期表的聚光、选中粒子和冲击波；滑块星尘/渐变是 DOM/CSS，与 Prism 原实现一致。canvas `aria-hidden` 且不接指针，DOM 是唯一交互面。初始化失败或 WebGL 丢失时保留 CSS 动效。
 - `prefers-reduced-motion` 或设置「减少动效」时关闭 Pixi ticker 和装饰动画。
 
 ### Message
