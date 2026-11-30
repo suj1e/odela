@@ -26,6 +26,7 @@ asarUnpack:
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 
 mac:
+  icon: icon.icns
   category: public.app-category.developer-tools
   identity: null
   target:
@@ -36,6 +37,7 @@ dmg:
   title: odela
 
 win:
+  icon: icon.ico
   target:
     - nsis
 
@@ -46,6 +48,7 @@ nsis:
   shortcutName: odela
 
 linux:
+  icon: icon-linux.png
   category: Development
   executableName: odela
   synopsis: odela desktop

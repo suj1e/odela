@@ -32,6 +32,7 @@ export function MessageBody({
   streamingText,
   streamingThinking = false,
   waitingForNextStep = false,
+  showActions = false,
   thinkingDuration,
   sessionId
 }: {
@@ -42,6 +43,7 @@ export function MessageBody({
   streamingText: boolean
   streamingThinking?: boolean
   waitingForNextStep?: boolean
+  showActions?: boolean
   thinkingDuration?: number
   sessionId: string
 }): React.JSX.Element {
@@ -97,7 +99,6 @@ export function MessageBody({
             )
         }
       })}
-      {waitingForNextStep ? <WaitingDots /> : null}
       {textParts.length > 0 ? (
         <BubbleGroup className="w-full">
           {textParts.map((part) => (
@@ -129,7 +130,8 @@ export function MessageBody({
         </BubbleGroup>
       ) : null}
       {!user && sources.length > 0 ? <SourcesBlock sources={sources} /> : null}
-      <MessageActions text={messageText} user={user} />
+      {waitingForNextStep ? <WaitingDots /> : null}
+      {user || showActions ? <MessageActions text={messageText} user={user} /> : null}
     </>
   )
 }

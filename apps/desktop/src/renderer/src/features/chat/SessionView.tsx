@@ -47,6 +47,7 @@ import {
   fromSnapshot,
   type ChatState
 } from './session-state'
+import { answerCopyTarget, isGroupRunning } from './answer-actions'
 
 export function SessionView({
   session,
@@ -370,6 +371,13 @@ export function SessionView({
                     )
                   }
                   const { group } = item
+                  const lastTextMessageId = answerCopyTarget(group)
+                  const groupRunning = isGroupRunning(
+                    group,
+                    messageGroups,
+                    state.running,
+                    state.activeTurnId
+                  )
                   return (
                     <MessageScrollerItem key={group.id} messageId={group.id}>
                       <MessageGroup className="w-full">
@@ -395,6 +403,7 @@ export function SessionView({
                                     state.running && !state.error && streamingThinking
                                   )}
                                   waitingForNextStep={waitingForNextStep && message.id === activeAssistant?.message.id}
+                                  showActions={!groupRunning && message.id === lastTextMessageId}
                                   thinkingDuration={thinkingDuration}
                                   sessionId={session.id}
                                 />
