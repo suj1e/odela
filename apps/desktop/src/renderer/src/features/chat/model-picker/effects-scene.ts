@@ -5,7 +5,6 @@ export interface ModelPickerEffectsApi {
   pointer: (x: number, y: number, color: number) => void
   clearPointer: () => void
   select: (x: number, y: number, color: number) => void
-  level: (x: number, y: number, color: number) => void
 }
 
 const MAX_PARTICLES = 120
@@ -300,10 +299,6 @@ export function createModelPickerScene(
       targetAlpha = light ? 0.26 : 0.55
       spawnParticles(x, y, color, 12, 1.2)
       spawnWave(x, y, color)
-    },
-    level(x, y, color) {
-      spawnParticles(x, y, color, 7, 0.7)
-      addTrail(x, y, color)
     }
   }
 }

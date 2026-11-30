@@ -6,7 +6,6 @@ export interface ModelPickerEffectsHandle {
   pointer: (clientX: number, clientY: number, color: number) => void
   clearPointer: () => void
   select: (clientX: number, clientY: number, color: number) => void
-  level: (clientX: number, clientY: number, color: number) => void
 }
 
 export function ModelPickerEffects({
@@ -44,10 +43,6 @@ export function ModelPickerEffects({
           select(clientX, clientY, color) {
             const [x, y] = local(clientX, clientY)
             scene.select(x, y, color)
-          },
-          level(clientX, clientY, color) {
-            const [x, y] = local(clientX, clientY)
-            scene.level(x, y, color)
           }
         }
       })
