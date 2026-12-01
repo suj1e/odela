@@ -84,7 +84,7 @@ RELEASE_TOKEN
 - 每个 release 包含 `latest.yml` / `latest-mac.yml` / `latest-linux.yml`。
 - 应用启动 5 秒后自动检查更新；发现新版本时 toast 提供「下载」，下载完成后 toast 提供「重启安装」。
 - Settings → 更新仍保留手动检查、下载和安装入口。
-- 当前产物未签名、未公证；macOS Gatekeeper 和 Windows SmartScreen 可能警告。签名/公证接入后再考虑更严格的自动更新策略。
+- 当前 macOS 产物为 ad-hoc 签名、未公证，首次打开需在系统设置放行；Windows 产物未签名，SmartScreen 会警告。Developer ID 签名/公证接入后再考虑更严格的自动更新策略。
 
 ## 验证
 

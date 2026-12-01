@@ -174,7 +174,7 @@ jobs:
           
           Built from source tag \`${{ github.ref_name }}\`.
           
-          Installers are unsigned; macOS Gatekeeper and Windows SmartScreen may show warnings.
+          macOS builds are ad-hoc signed and not notarized; first launch requires approval in System Settings. Windows/Linux builds are unsigned; SmartScreen may show warnings.
           
           This release includes the updater feed metadata (\`latest*.yml\`).
           EOF

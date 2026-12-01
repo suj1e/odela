@@ -37,7 +37,7 @@
 | `just check-desktop` | desktop 的 typecheck 与单测 |
 | `just test` | Go 单测 + Electron 单测；不依赖真实模型 |
 | `just build` | 编译 core + CLI + desktop（本机平台） |
-| `just package` | 三平台未签名安装包 + SHA256SUMS；不发布 |
+| `just package` | 三平台安装包 + SHA256SUMS（macOS ad-hoc 签名，未公证）；不发布 |
 | `just release-check` | 校验版本、产物、校验值；不发布 |
 | `just e2e` | core + fake harness 的脚本化端到端 |
 | `just support` | 生成本地支持包；不含令牌、transcript、native session |
@@ -52,7 +52,7 @@ desktop 内部脚本：`pnpm --dir apps/desktop dev`、`typecheck`、`test`、`b
 
 - macOS 12+、Windows 10/11、Linux（x64/arm64）：Electron 45 自带 Chromium 与 Node；browser pane 不需要系统 WebView2 / WebKitGTK。
 - Linux 需要 GTK 3 与常见桌面库；终端 pane 需要可用的 PTY。
-- 安装包未签名；macOS Gatekeeper / Windows SmartScreen 会警告。
+- macOS 安装包为 ad-hoc 签名、未公证，首次打开需在「系统设置 → 隐私与安全性」放行；Windows 安装包未签名，SmartScreen 会警告。
 
 细节以 Electron 官方文档为准：https://www.electronjs.org/docs/latest/
 

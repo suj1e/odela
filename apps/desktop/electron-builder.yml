@@ -35,7 +35,11 @@ publish:
 mac:
   icon: icon.icns
   category: public.app-category.developer-tools
-  identity: null
+  # M1 ships ad-hoc signed, not notarized. Without a valid bundle signature a
+  # browser-downloaded DMG is reported as "damaged" by Gatekeeper and cannot be
+  # opened at all; an ad-hoc signature gives the normal unverified-app flow.
+  identity: "-"
+  hardenedRuntime: false
   target:
     - dmg
     - zip

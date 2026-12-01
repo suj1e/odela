@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 生成未签名 Electron 安装包。
+// 生成 Electron 安装包：macOS 做 ad-hoc 签名，Windows/Linux 未签名。
 //
 // 1. 为本机目标平台交叉/本机编译 core 与 CLI：
 //      build/core/<goos>-<goarch>/cored
@@ -9,8 +9,8 @@
 // 3. 用 electron-vite 构建 apps/desktop/out，再调用 electron-builder。
 // 4. 对安装包写 SHA256SUMS，打印路径、大小与校验值。
 //
-// 一次只打一个平台：electron-builder 不做真正的跨平台打包。不签名、不公证、
-// 不上传、不写发布仓库。
+// 一次只打一个平台：electron-builder 不做真正的跨平台打包。macOS 只做
+// ad-hoc 签名，不公证；不上传、不写发布仓库。
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
@@ -207,6 +207,24 @@ async function buildGo(dir, target, ldflags) {
   await chmod(target, 0o755);
 }
 
+// Browser downloads carry the quarantine attribute; Gatekeeper then evaluates
+// the bundle signature. An unsigned .app is reported as "damaged" and cannot be
+// opened, so fail packaging if electron-builder did not produce a valid seal.
+async function verifyMacSignatures() {
+  if (goos !== "darwin") return;
+  const { dirs } = await walk(outDir);
+  const apps = dirs.filter(
+    (entry) => entry.rel.endsWith(".app") && !entry.rel.includes("/Contents/Frameworks/"),
+  );
+  if (apps.length === 0) {
+    throw new Error("没有 .app 目录，无法校验 macOS 签名");
+  }
+  for (const app of apps) {
+    run("codesign", ["--verify", "--deep", "--strict", "--verbose=2", app.full], { cwd: root });
+    console.log(`package: 签名校验通过 ${path.relative(outDir, app.full)}`);
+  }
+}
+
 // electron-builder 的镜像目录会保留 .app / -unpacked，用来确认两个可执行文件
 // 真的进了 resources/bin。
 async function checkPackagedBinaries() {
@@ -291,11 +309,10 @@ try {
       "never",
       `--config.directories.output=${outDir}`,
     ],
-    {
-      cwd: root,
-      env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: "false" },
-    },
+    { cwd: root },
   );
+
+  await verifyMacSignatures();
 
   const { files } = await walk(outDir);
   const artifacts = files
@@ -345,7 +362,11 @@ try {
     for (const blocker of blockers) console.error(`package: BLOCKER ${blocker}`);
     exitCode = 1;
   } else {
-    console.log("package: 完成（未签名、未发布）");
+    console.log(
+      goos === "darwin"
+        ? "package: 完成（macOS ad-hoc 签名；未公证、未发布）"
+        : "package: 完成（未签名、未发布）",
+    );
   }
 } catch (error) {
   console.error(`package: 失败：${error.message}`);
