@@ -18,7 +18,8 @@ export function ContextMeter({
   breakdown,
   totals,
   model,
-  thinking
+  thinking,
+  sessionId
 }: {
   percent: number
   used?: number
@@ -27,6 +28,7 @@ export function ContextMeter({
   totals?: TokenUsage
   model?: string
   thinking?: string
+  sessionId?: string
 }): React.JSX.Element {
   const value = Math.max(0, Math.min(100, percent))
 
@@ -44,13 +46,14 @@ export function ContextMeter({
       </DialogTrigger>
       <DialogContent
         showCloseButton
-        className="ctx-detail-dialog w-[560px] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden border-border p-0 sm:max-w-[560px]"
+        className="ctx-detail-dialog max-h-[calc(100vh-2rem)] w-[560px] max-w-[calc(100vw-2rem)] gap-0 overflow-y-auto border-border p-0 sm:max-w-[560px]"
       >
         <DialogTitle className="sr-only">上下文详情</DialogTitle>
         <DialogDescription className="sr-only">
           当前会话的上下文窗口、模型与用量。
         </DialogDescription>
         <ContextDetailPanel
+          sessionId={sessionId}
           percent={value}
           used={used}
           limit={limit}

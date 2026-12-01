@@ -94,6 +94,8 @@ type Process struct {
 	treePending            map[string]chan treeResult
 	queryPending           map[string]chan queryResult
 	querySeq               int
+	contextQueryID         string
+	contextQueryText       string
 	cwd                    string
 	hostTools              []harness.HostToolDefinition
 	hostURISchemes         []harness.HostURIScheme

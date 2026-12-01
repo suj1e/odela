@@ -135,7 +135,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；用户消息提供复制，assistant 每轮只在最后一段正文提供复制 |
 | Prompt Input | `ChatComposer` | `form` + `InputGroup` + `InputGroupTextarea` + `InputGroupAddon`；附件在 block-start |
 | Attachment | `ChatComposer` | `InputGroupAddon align="block-start"` + `Attachment`；当前仅图片 |
-| Context | `ContextMeter` | `Dialog` + `Progress` + `Button` + 独立 WebGL2 水试管；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
+| Context | `ContextMeter` | `Dialog` + `Progress` + `Button` + 独立 WebGL2 水试管；OMP 上下文构成来自 `session.query` 的 `/context` 输出，Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
 | Reasoning | `ThinkingBlock` | `Trace` + `TraceCollapsible`；运行时 Thinking，完成后 Thought |
 | Chain of Thought | `ChainOfThought` | 多个工具的 `Trace` + 嵌套 `TraceCollapsible` |
 | Tool | `ChainOfThought` step | `Trace` + 分类图标 + `ToolDetails`；running / error 由 TraceLine 表达 |
@@ -438,10 +438,12 @@ Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪�
 - 左侧 rail 显示 `round(percent)%`、独立 WebGL2 水试管和 `used / limit`；右侧显示 `used / limit tok`、上下文进度条、当前模型、思考等级和用量明细。
 - 水试管只表达真实百分比：水位 = `contextUsage.percent`，刻度 = `contextWindow` 的 25/50/75%。水面、波纹、气泡、悬停涟漪和拖动/点击反馈都是装饰动画，不编码未提供的上下文构成。
 - 试管优先 WebGL2（固定步长浅水波 + 玻璃/弯月面/焦散/悬浮微粒）；上下文丢失时降级 2D canvas 和 CSS 试管。`prefers-reduced-motion` 或减少动效设置冻结水面、气泡和面板动画。
+- 上下文构成通过 `session.query` 的 `op: "context"` 请求 OMP 内置 `/context` 命令；core 只转发并解析 OMP 的 `command_output`，不在前端重算 token。分类、token、百分比和 Auto-Compact Buffer / Free Space 都按 OMP 返回的原值显示；没有该输出的 harness（如 Pi）隐藏整段，不补零、不猜分类。
+- OMP 的 `/context` 输出可能是汇总分类（System prompt / System tools / System context / Instruction files / Skills / Messages / Auto-compact / Free），也可能是更细的 TUI 行；解析器支持已知标签、缩进的子项和 `<0.1%` 显示。不要根据 token 反推缺失的子分类。
 - Input / Output / Reasoning / Cache Read / Cache Write 行来自最近一条 assistant message 的 `usage`；缺失的字段直接隐藏，不显示 0 或假数据。
-- 会话累计只汇总真实 message usage；缓存字段存在时才显示。当前 OMP/Pi 都不提供 TTFT、TPS、quota window 或 context composition，因此不显示这些行；不根据百分比反推。
+- 会话累计只汇总真实 message usage；缓存字段存在时才显示。当前 OMP/Pi 都不提供 TTFT、TPS、quota window；这些行不显示。
 - 没有 message usage 时只显示窗口总量、进度条、模型和思考等级，并显示「暂无本轮用量」。
-- 当前 `sessionState.contextUsage` 只有 tokens / contextWindow / percent；如果未来 core 提供 context 级 breakdown，优先用 core 数据，不再使用最近消息 usage。
+- `contextUsage` 仍只负责 tokens / contextWindow / percent；上下文构成是独立的只读查询，打开面板时获取，不写入会话状态。
 
 ### Confirmation
 

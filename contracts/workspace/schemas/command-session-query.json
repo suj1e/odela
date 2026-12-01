@@ -37,6 +37,7 @@
       "type": "string",
       "enum": [
         "stats",
+        "context",
         "export",
         "handoff",
         "messages",
@@ -47,6 +48,7 @@
       ],
       "x-enum-varnames": [
         "SessionQueryStats",
+        "SessionQueryContext",
         "SessionQueryExport",
         "SessionQueryHandoff",
         "SessionQueryMessages",

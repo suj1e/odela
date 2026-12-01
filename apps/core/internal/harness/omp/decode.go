@@ -319,6 +319,11 @@ func (p *Process) handleCommandOutput(frame *wireFrame) {
 		return
 	}
 	p.mu.Lock()
+	if p.contextQueryID != "" {
+		p.contextQueryText += frame.Text
+		p.mu.Unlock()
+		return
+	}
 	promptID := p.promptID
 	p.mu.Unlock()
 

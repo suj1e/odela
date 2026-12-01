@@ -393,6 +393,7 @@ export function ChatComposer({
               totals={usageTotals}
               model={model}
               thinking={thinking}
+              sessionId={sessionId}
             />
           ) : null}
           {compact ? (

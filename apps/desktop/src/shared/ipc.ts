@@ -135,7 +135,7 @@ export interface OmpApi {
     ) => Promise<Record<string, unknown>>
     sessionQuery: (
       sessionId: string,
-      op: 'stats' | 'export' | 'handoff' | 'messages' | 'switch' | 'last-assistant-text' | 'branch-messages' | 'subagents',
+      op: 'stats' | 'context' | 'export' | 'handoff' | 'messages' | 'switch' | 'last-assistant-text' | 'branch-messages' | 'subagents',
       options?: {
         cursor?: string
         limit?: number
