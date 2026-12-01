@@ -287,8 +287,10 @@ export function createSessionEmptyScene(
     },
     update(deltaMS) {
       if (reducedMotion) return
-      elapsed += Math.min(50, deltaMS)
-      accumulator += Math.min(50, deltaMS) / 1000
+      if (!updateWave()) return
+      const step = Math.min(50, deltaMS)
+      elapsed += step
+      accumulator += step / 1000
       let steps = 0
       while (accumulator >= WAVE_STEP && steps < WAVE_MAX_SUBSTEPS) {
         simulate(WAVE_STEP)
@@ -296,7 +298,6 @@ export function createSessionEmptyScene(
         steps += 1
       }
       if (steps >= WAVE_MAX_SUBSTEPS) accumulator = 0
-      updateWave()
       const t = elapsed / 1000
       for (let index = 0; index < auraSprites.length; index += 1) {
         const sprite = auraSprites[index]

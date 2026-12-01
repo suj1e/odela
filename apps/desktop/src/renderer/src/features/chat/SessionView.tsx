@@ -321,7 +321,8 @@ export function SessionView({
   }
 
   return (
-    <div className="chat-column flex min-h-0 flex-1 flex-col">
+    <div className="chat-column relative flex min-h-0 flex-1 flex-col">
+      {messages.length === 0 && !loading && !state.error ? <SessionEmptyBackdrop /> : null}
       {state.error ? (
         <Alert variant="destructive" className="mx-8 mt-4">
           <AlertDescription>{state.error}</AlertDescription>
@@ -333,7 +334,6 @@ export function SessionView({
       ) : (
         <MessageScrollerProvider autoScroll>
           <MessageScroller>
-            {messages.length === 0 && !loading && !state.error ? <SessionEmptyBackdrop /> : null}
             <MessageScrollerViewport className="chat-scroll-gutter">
               <MessageScrollerContent
                 aria-busy={state.running}

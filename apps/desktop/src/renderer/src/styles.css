@@ -180,6 +180,7 @@ button {
 /* Chat content rail: fluid with the chat column, window-relative floor and a readable cap. */
 .chat-column {
   container-type: inline-size;
+  isolation: isolate;
 }
 
 .chat-scroll-gutter {
@@ -1495,13 +1496,13 @@ html[data-reduce-motion="true"] .model-picker-slider-energy-sweep {
 .session-empty-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   overflow: hidden;
   pointer-events: none;
   background:
     radial-gradient(ellipse at 50% 43%, color-mix(in oklab, var(--chart-1) 12%, transparent), transparent 58%),
     linear-gradient(180deg, color-mix(in oklab, var(--background) 82%, transparent), var(--background));
-  mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 100%);
 }
 
 .session-empty-backdrop canvas {

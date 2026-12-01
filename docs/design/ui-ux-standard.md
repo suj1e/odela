@@ -168,9 +168,9 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 
 - 消息流用 `MessageScrollerProvider` + `MessageScroller`；用户消息带 `scrollAnchor`，窗口 resize 后仍能定位到用户输入。
 - 空会话使用 shadcn `Empty`：`EmptyHeader` + `EmptyMedia` + `EmptyTitle` + `EmptyDescription`，不手写裸 `<p>` 空状态。
-- 空会话背景是 `SessionEmptyBackdrop` 的 Pixi 装饰性字符场：独立 background Application 动态加载，字符 Sprite 铺满消息区，中心留 calm zone 保证文案可读；点击空白处注入径向波源，字符会提亮/轻微位移，并有扩散环。Canvas `aria-hidden` 且不承载业务交互；`prefers-reduced-motion` 时冻结动画，初始化失败时保留 CSS 光晕。字符场只做视觉，不代表上下文或 token 数据。
+- 空会话背景是 `SessionEmptyBackdrop` 的 Pixi 装饰性字符场：独立 background Application 动态加载，字符 Sprite 铺满整个 chat 列（消息区与 composer 背后），中心留 calm zone 保证文案可读；空闲时完全静止，不自动播放，只有点击空白处才注入径向波源，字符会提亮/轻微位移，并有扩散环。Canvas `aria-hidden` 且不承载业务交互；`prefers-reduced-motion` 时冻结动画，初始化失败时保留 CSS 光晕。字符场只做视觉，不代表上下文或 token 数据。
 - `MessageScrollerContent` 的 `aria-busy` 跟随当前 turn 的运行状态。
-- 消息内容与 composer 共用 `.chat-rail`：宽度取 `min(max(30vw, 60cqw), 860px, calc(100cqw - 32px))`，以 chat 列为容器连续变化；消息区使用双侧 scrollbar gutter，保证 composer 与消息 rail 同宽同左缘；消息内容不再加水平内边距，用户气泡右缘和输入框外框对齐。窄列保留至少 16px 边距，宽屏不超过 860px。空会话背景仍铺满整个消息区，只有内容与输入框落在 rail 内。
+- 消息内容与 composer 共用 `.chat-rail`：宽度取 `min(max(30vw, 60cqw), 860px, calc(100cqw - 32px))`，以 chat 列为容器连续变化；消息区使用双侧 scrollbar gutter，保证 composer 与消息 rail 同宽同左缘；消息内容不再加水平内边距，用户气泡右缘和输入框外框对齐。窄列保留至少 16px 边距，宽屏不超过 860px。空会话背景铺满整个 chat 列（含 composer 背后），只有内容与输入框落在 rail 内。
 - slash command 列表的最大高度为 `min(300px, 45dvh)`，长列表在面板内用滚轮/触控板滚动，不把整个 composer 顶出窗口。
 - 输入框空时按 ArrowUp/ArrowDown 在已发送的用户 prompt 历史中移动；ArrowUp 取更旧，ArrowDown 取更新或恢复原草稿。
 - assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示竖线光标；工具/thinking 等待、报错或输出结束后隐藏，避免和三点打字波同时出现。
