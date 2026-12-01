@@ -23,7 +23,11 @@ class PixiEffectsHost {
   #generation = 0
   #failed = false
 
-  async mount<S extends EffectsScene>(container: HTMLElement, factory: (app: Pixi.Application, pixi: PixiModule) => S): Promise<S | null> {
+  async mount<S extends EffectsScene>(
+    container: HTMLElement,
+    factory: (app: Pixi.Application, pixi: PixiModule) => S,
+    options: { maxFPS?: number } = {}
+  ): Promise<S | null> {
     const generation = ++this.#generation
     this.#teardown()
     const context = await this.#ensure()
@@ -54,7 +58,7 @@ class PixiEffectsHost {
     document.addEventListener('visibilitychange', this.#onVisibility)
     canvas.addEventListener('webglcontextlost', this.#onContextLost)
     context.app.ticker.add(this.#tick)
-    context.app.ticker.maxFPS = 60
+    context.app.ticker.maxFPS = options.maxFPS ?? 60
     if (!document.hidden) context.app.start()
     return this.#scene as S
   }
@@ -144,8 +148,16 @@ class PixiEffectsHost {
 }
 
 let sharedHost: PixiEffectsHost | null = null
+let backgroundHost: PixiEffectsHost | null = null
 
 export function getPixiEffectsHost(): PixiEffectsHost {
   sharedHost ??= new PixiEffectsHost()
   return sharedHost
+}
+
+// Ambient empty-session effects need their own persistent Application: the
+// picker's overlay reuses/moves its canvas and must not tear the background down.
+export function getPixiBackgroundHost(): PixiEffectsHost {
+  backgroundHost ??= new PixiEffectsHost()
+  return backgroundHost
 }
