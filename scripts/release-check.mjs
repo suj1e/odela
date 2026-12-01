@@ -107,7 +107,7 @@ function artifactNames(version, platform) {
   if (goos === "windows") {
     return [`odela-${version}-win-${arch}.exe`];
   }
-  return ["AppImage", "deb"].map((ext) => `odela-${version}-linux-${arch}.${ext}`);
+  return [`odela-${version}-linux-x86_64.AppImage`, `odela-${version}-linux-amd64.deb`];
 }
 
 function platformKey(platform) {

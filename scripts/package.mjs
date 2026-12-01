@@ -24,6 +24,7 @@ const coreDir = path.join(root, "apps", "core");
 const cliDir = path.join(root, "apps", "cli");
 const buildDir = path.join(root, "build");
 const stageDir = path.join(desktopDir, "build", "bin");
+const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 
 const SUPPORTED = {
   darwin: new Set(["amd64", "arm64"]),
@@ -132,7 +133,7 @@ function expectedArtifacts(version, slug) {
   if (goos === "windows") {
     return [`${slug}-${version}-win-${archName}.exe`];
   }
-  return ["AppImage", "deb"].map((ext) => `${slug}-${version}-linux-${archName}.${ext}`);
+  return [`${slug}-${version}-linux-x86_64.AppImage`, `${slug}-${version}-linux-amd64.deb`];
 }
 
 const ARTIFACT_PATTERNS = [
@@ -269,12 +270,12 @@ try {
   // electron-builder install-app-deps：它会强制 node-gyp 从源码编译，Windows 上还要求
   // 本机装了 Spectre 缓解库（MSB8040）。Linux 没有 prebuilds，由 node-pty 自己的
   // install 脚本在 pnpm install 时编译。
-  run("pnpm", ["--dir", desktopDir, "build"], { cwd: root });
+  run(pnpm, ["--dir", desktopDir, "build"], { cwd: root });
 
   const platformFlag = { darwin: "--mac", windows: "--win", linux: "--linux" }[goos];
   const archFlag = archName === "x64" ? "--x64" : "--arm64";
   run(
-    "pnpm",
+    pnpm,
     [
       "--dir",
       desktopDir,
