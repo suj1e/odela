@@ -57,6 +57,7 @@ nsis:
 linux:
   icon: icon-linux.png
   category: Development
+  maintainer: odela <release@odela.beer>
   executableName: odela
   synopsis: odela desktop
   target:
