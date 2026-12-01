@@ -17,11 +17,10 @@ const MAX_RINGS = 3
 
 export function createRippleLayer(
   pixi: typeof Pixi,
-  { dark }: { dark: boolean }
+  { dark, color }: { dark: boolean; color: number }
 ): RippleLayer {
   const container = new pixi.Container()
   const rings: Ring[] = []
-  const color = dark ? 0x8fecff : 0x3b82f6
   const blendMode = dark ? 'add' : 'normal'
 
   function release(ring: Ring): void {

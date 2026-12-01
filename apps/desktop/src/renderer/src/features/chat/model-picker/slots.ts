@@ -1,4 +1,5 @@
 import type { ModelPickerRow } from '@shared/chat'
+import { readAccentColor, resolvePalette } from '../../settings/palette'
 import { modelKey } from './levels'
 
 export const GRID_COLUMNS = 18
@@ -101,14 +102,18 @@ export function matchesQuery(row: ModelPickerRow, query: string): boolean {
     .includes(normalized)
 }
 
-const PROVIDER_COLORS = [
-  { css: 'var(--chart-1)', hex: 0x6b5bd2 },
-  { css: 'var(--chart-2)', hex: 0x2f7d67 },
-  { css: 'var(--chart-3)', hex: 0xc68a3d },
-  { css: 'var(--chart-4)', hex: 0x9b7bd4 },
-  { css: 'var(--chart-5)', hex: 0xc25b54 }
+const PROVIDER_CSS = [
+  'var(--brand-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--brand-2)',
+  'var(--chart-5)'
 ]
 
 export function providerColor(provider: string): { css: string; hex: number } {
-  return PROVIDER_COLORS[hash(provider) % PROVIDER_COLORS.length]
+  const index = hash(provider) % PROVIDER_CSS.length
+  const dark = document.documentElement.classList.contains('dark')
+  const palette = resolvePalette(readAccentColor(), dark)
+  const hex = [palette.brand1Hex, 0x2f7d67, 0xc68a3d, palette.brand2Hex, 0xc25b54][index]
+  return { css: PROVIDER_CSS[index], hex }
 }

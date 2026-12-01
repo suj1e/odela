@@ -47,6 +47,7 @@
     "pretty-bytes": "^7.2.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
+    "react-colorful": "^5.8.2",
     "react-dom": "^19.3.1",
     "react-resizable-panels": "^4.24.3",
     "sonner": "^2.0.8",

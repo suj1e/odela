@@ -1,5 +1,6 @@
 import type * as Pixi from 'pixi.js'
 import type { EffectsScene } from '../effects/pixi-host'
+import { resolvePalette } from '../../settings/palette'
 
 export interface ModelPickerEffectsApi {
   pointer: (x: number, y: number, color: number) => void
@@ -60,9 +61,11 @@ function ringTexture(pixi: typeof Pixi): Pixi.Texture {
 
 export function createModelPickerScene(
   _app: Pixi.Application,
-  pixi: typeof Pixi
+  pixi: typeof Pixi,
+  { accent }: { accent: string }
 ): EffectsScene & ModelPickerEffectsApi {
   const light = !document.documentElement.classList.contains('dark')
+  const palette = resolvePalette(accent, !light)
   const blend = light ? 'normal' : 'add'
   const container = new pixi.Container()
   const auroraLayer = new pixi.Container()
@@ -89,7 +92,7 @@ export function createModelPickerScene(
     sprite.anchor.set(0.5)
     sprite.blendMode = blend
     sprite.alpha = light ? 0.035 + index * 0.012 : 0.1 + index * 0.035
-    sprite.tint = [0x6b5bd2, 0x2f7d67, 0x9b7bd4][index]
+    sprite.tint = [palette.brand1Hex, palette.brand2Hex, palette.aura[2]][index]
     auroraLayer.addChild(sprite)
     return sprite
   })

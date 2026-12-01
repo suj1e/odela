@@ -36,6 +36,7 @@ import {
 } from './settings'
 import { applyAppearance } from './appearance'
 import { FontSettings } from './FontSettings'
+import { PaletteSetting } from './PaletteSetting'
 
 export function SettingsDialog({
   open,
@@ -200,6 +201,13 @@ export function SettingsDialog({
                 <Switch
                   checked={settings.compact}
                   onCheckedChange={(value) => set('compact', value)}
+                />
+              </Row>
+              <Separator />
+              <Row title="调色板" description="强调色、渐变和空会话效果会一起变化。">
+                <PaletteSetting
+                  color={settings.accentColor}
+                  onChange={(value) => set('accentColor', value)}
                 />
               </Row>
               <Separator />

@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useTheme } from 'next-themes'
 import { getPixiBackgroundHost } from './effects/pixi-host'
 import type { EmptySessionEffect } from '../settings/settings'
+import { useAccentColor } from '../settings/useAccentColor'
 import { createSessionEmptyScene } from './effects/session-empty-scene'
 
 
@@ -22,6 +23,7 @@ function readEmptySessionEffect(): EmptySessionEffect {
 export function SessionEmptyBackdrop(): React.JSX.Element | null {
   const containerRef = useRef<HTMLDivElement>(null)
   const { resolvedTheme } = useTheme()
+  const accent = useAccentColor()
   const effect = useSyncExternalStore(
     subscribeToEmptySessionEffect,
     readEmptySessionEffect,
@@ -58,7 +60,8 @@ export function SessionEmptyBackdrop(): React.JSX.Element | null {
         (_app, pixi) =>
           createSessionEmptyScene(_app, pixi, {
             dark: resolvedTheme === 'dark',
-            reducedMotion
+            reducedMotion,
+            accent
           }),
         { maxFPS: reducedMotion ? 2 : 30 }
       )
@@ -80,7 +83,7 @@ export function SessionEmptyBackdrop(): React.JSX.Element | null {
       parent?.removeEventListener('pointerdown', onPointerDown, true)
       host.release()
     }
-  }, [resolvedTheme, effect])
+  }, [resolvedTheme, effect, accent])
 
   if (effect === 'none') return null
   return <div ref={containerRef} className="session-empty-backdrop" aria-hidden="true" />

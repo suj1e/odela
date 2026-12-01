@@ -1,6 +1,7 @@
 import type * as Pixi from 'pixi.js'
 import type { EffectsScene } from './pixi-host'
 import { createRippleLayer } from './ripple-ring'
+import { resolvePalette } from '../../settings/palette'
 import { createSkipStoneLayer } from './skip-stone'
 
 const GLYPHS =
@@ -11,9 +12,6 @@ const FONT_SIZE = 10
 const ATLAS_SCALE = 2
 const GLYPH_TICK_MS = 520
 const GLOW_DECAY = 0.9
-
-const DARK_TINTS = [0x4d82c4, 0x5bb8ef, 0x70c9ff, 0x426b9f, 0x9ad8ff]
-const LIGHT_TINTS = [0x345f92, 0x2563eb, 0x4b7ca8, 0x64748b, 0x1d4ed8]
 
 type SessionEmptyScene = EffectsScene & {
   pulse: (x: number, y: number) => void
@@ -73,15 +71,16 @@ function glyphAtlas(pixi: typeof Pixi): { textures: Pixi.Texture[]; source: Pixi
 export function createSessionEmptyScene(
   _app: Pixi.Application,
   pixi: typeof Pixi,
-  { dark, reducedMotion }: { dark: boolean; reducedMotion: boolean }
+  { dark, reducedMotion, accent }: { dark: boolean; reducedMotion: boolean; accent: string }
 ): SessionEmptyScene {
   const root = new pixi.Container()
   const auraLayer = new pixi.Container()
   const glyphLayer = new pixi.Container()
   root.addChild(auraLayer, glyphLayer)
 
-  const palette = dark ? DARK_TINTS : LIGHT_TINTS
-  const litTint = dark ? 0xb8e8ff : 0x1e40af
+  const resolved = resolvePalette(accent, dark)
+  const palette = resolved.glyph
+  const litTint = resolved.lit
   const atlas = glyphAtlas(pixi)
   const glow = glowTexture(pixi, [
     [0, 'rgba(255,255,255,.9)'],
@@ -89,7 +88,7 @@ export function createSessionEmptyScene(
     [0.72, 'rgba(120,180,255,.06)'],
     [1, 'rgba(255,255,255,0)']
   ])
-  const auraSprites = [0x2f6fc4, 0x7251b8, 0x1f7f96].map((tint, index) => {
+  const auraSprites = resolved.aura.map((tint, index) => {
     const sprite = new pixi.Sprite(glow)
     sprite.anchor.set(0.5)
     sprite.tint = tint
@@ -201,9 +200,10 @@ export function createSessionEmptyScene(
     return active
   }
 
-  const rippleLayer = createRippleLayer(pixi, { dark })
+  const rippleLayer = createRippleLayer(pixi, { dark, color: resolved.ripple })
   const stoneLayer = createSkipStoneLayer(pixi, {
     dark,
+    colors: resolved.stone,
     onImpact: (x, y, strength) => glowAt(x, y, strength)
   })
   root.addChild(rippleLayer.container, stoneLayer.container)

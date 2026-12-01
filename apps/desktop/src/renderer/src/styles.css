@@ -40,11 +40,29 @@
   --border: #dedbd0;
   --input: #d8d4c8;
   --ring: #8a867c;
-  --chart-1: #6b5bd2;
+  --brand-light-1: #0f766e;
+  --brand-light-2: #0891b2;
+  --brand-light-soft: #ccfbf1;
+  --brand-light-strong: #115e59;
+  --brand-light-contrast: #ffffff;
+  --brand-dark-1: #5eead4;
+  --brand-dark-2: #67e8f9;
+  --brand-dark-soft: #134e4a;
+  --brand-dark-strong: #99f6e4;
+  --brand-dark-contrast: #06201d;
+  --brand-1: var(--brand-light-1);
+  --brand-2: var(--brand-light-2);
+  --brand-soft: var(--brand-light-soft);
+  --brand-strong: var(--brand-light-strong);
+  --brand-contrast: var(--brand-light-contrast);
+  --chart-1: var(--brand-1);
   --chart-2: #2f7d67;
   --chart-3: #c68a3d;
-  --chart-4: #9b7bd4;
+  --chart-4: var(--brand-2);
   --chart-5: #c25b54;
+  --status-blocked: #d97757;
+  --cat-system-context: #0ea5e9;
+  --cat-messages: var(--brand-2);
   --sidebar: #faf9f4;
   --sidebar-foreground: #25231e;
   --sidebar-primary: #25231e;
@@ -75,6 +93,12 @@
   --border: rgb(255 255 255 / 10%);
   --input: rgb(255 255 255 / 15%);
   --ring: #8a867c;
+  --brand-1: var(--brand-dark-1);
+  --brand-2: var(--brand-dark-2);
+  --brand-soft: var(--brand-dark-soft);
+  --brand-strong: var(--brand-dark-strong);
+  --brand-contrast: var(--brand-dark-contrast);
+  --status-blocked: #f0a68a;
   --sidebar: #121215;
   --sidebar-foreground: #f2efe8;
   --sidebar-primary: #f2efe8;
@@ -115,6 +139,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-status-blocked: var(--status-blocked);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -257,7 +282,7 @@ button {
   }
 }
 
-/* Composer focus: a thin brand-purple hairline instead of the 3px ring, so
+/* Composer focus: a thin brand-accent hairline instead of the 3px ring, so
    focus never reads as a second frame around the input. Scoped to the composer;
    the sidebar search keeps the shared InputGroup focus style. */
 .chat-composer {
@@ -980,7 +1005,7 @@ html[data-density="compact"] [data-compact-row] {
 
 .model-picker-slider-track[data-energy="true"] {
   box-shadow:
-    0 0 calc(var(--slider-energy, 0) * 16px) rgb(168 85 247 / .5),
+    0 0 calc(var(--slider-energy, 0) * 16px) color-mix(in oklab, var(--brand-2) 55%, transparent),
     inset 0 1px 2px rgb(0 0 0 / .24);
 }
 
@@ -989,7 +1014,7 @@ html[data-density="compact"] [data-compact-row] {
   inset: 0 auto 0 0;
   overflow: hidden;
   border-radius: 999px;
-  background: linear-gradient(90deg, #4d93f8 0%, #9333ea 100%);
+  background: linear-gradient(90deg, var(--brand-2), var(--brand-1));
   clip-path: inset(0 round 999px);
   transition: width 180ms var(--model-spring);
 }
@@ -1003,7 +1028,7 @@ html[data-density="compact"] [data-compact-row] {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, #3b1178, #6d28d9 30%, #9333ea 62%, #c084fc);
+  background: linear-gradient(90deg, var(--brand-soft), var(--brand-1) 30%, var(--brand-2) 62%, color-mix(in oklab, var(--brand-2) 60%, white));
   pointer-events: none;
   transition: opacity .2s ease;
 }
@@ -1044,8 +1069,8 @@ html[data-density="compact"] [data-compact-row] {
   height: 3px;
   margin-left: -1.5px;
   border-radius: 50%;
-  background: #f5f3ff;
-  box-shadow: 0 0 5px rgb(216 180 254 / .95);
+  background: color-mix(in oklab, var(--brand-soft) 22%, white);
+  box-shadow: 0 0 5px color-mix(in oklab, var(--brand-2) 70%, transparent);
   opacity: var(--star-b, 1);
   transform: scale(var(--star-b, 1));
 }
@@ -1693,7 +1718,7 @@ html[data-reduce-motion="true"] .model-picker-slider-energy-sweep {
 }
 
 .ctx-detail-bar-segment[data-category="system-context"] {
-  background: #6366f1;
+  background: var(--cat-system-context);
 }
 
 .ctx-detail-bar-segment[data-category="instruction-files"] {
@@ -1733,7 +1758,7 @@ html[data-reduce-motion="true"] .model-picker-slider-energy-sweep {
 }
 
 .ctx-detail-bar-segment[data-category="messages"] {
-  background: #8b5cf6;
+  background: var(--cat-messages);
 }
 
 .ctx-detail-bar-segment[data-category="auto-compact-buffer"],
@@ -1754,8 +1779,8 @@ html[data-reduce-motion="true"] .model-picker-slider-energy-sweep {
   height: 100%;
   flex: 0 0 auto;
   border-radius: inherit;
-  background: linear-gradient(90deg, #3b82f6, #9333ea 70%, #c084fc);
-  box-shadow: 0 0 12px rgb(147 51 234 / .45);
+  background: linear-gradient(90deg, var(--brand-2), var(--brand-1) 70%, color-mix(in oklab, var(--brand-1) 65%, white));
+  box-shadow: 0 0 12px color-mix(in oklab, var(--brand-1) 45%, transparent);
   transition: width 260ms var(--model-spring), filter 120ms ease, opacity 120ms ease;
 }
 
@@ -1815,7 +1840,7 @@ html[data-reduce-motion="true"] .model-picker-slider-energy-sweep {
 
 .ctx-detail-composition-dot[data-category="system-prompt"] { background: #3b82f6; }
 .ctx-detail-composition-dot[data-category="system-tools"] { background: #f59e0b; }
-.ctx-detail-composition-dot[data-category="system-context"] { background: #6366f1; }
+.ctx-detail-composition-dot[data-category="system-context"] { background: var(--cat-system-context); }
 .ctx-detail-composition-dot[data-category="instruction-files"] { background: #94a3b8; }
 .ctx-detail-composition-dot[data-category="skills"] { background: #10b981; }
 .ctx-detail-composition-dot[data-category="built-in-tools"] { background: #f59e0b; }
@@ -1825,7 +1850,7 @@ html[data-reduce-motion="true"] .model-picker-slider-energy-sweep {
 .ctx-detail-composition-dot[data-category="assistant-thinking"] { background: #d4a72c; }
 .ctx-detail-composition-dot[data-category="tool-calls"] { background: #f97316; }
 .ctx-detail-composition-dot[data-category="tool-output"] { background: #94a3b8; }
-.ctx-detail-composition-dot[data-category="messages"] { background: #8b5cf6; }
+.ctx-detail-composition-dot[data-category="messages"] { background: var(--cat-messages); }
 .ctx-detail-composition-dot[data-category="auto-compact-buffer"],
 .ctx-detail-composition-dot[data-category="auto-compact-buf"] { background: #f59e0b; }
 .ctx-detail-composition-dot[data-category="free"],

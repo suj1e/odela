@@ -69,7 +69,7 @@
 - 上下文使用 `ContextMeter`：Button trigger + 居中 `Dialog` + WebGL2 水试管 + Progress，显示 `62% context` 和 token/window 明细；试管只做视觉，不承载数据交互。
 - 模型与推理先打开紧凑 `Popover`：当前模型 + 短列表 + 离散推理滑块 +「浏览全部模型」；完整目录再打开 `Dialog` 的 18×7 周期表。模型写 `model.set`，推理写 `thinking.set`。触发器位于发送按钮左侧，显示模型名与文字等级。
 - 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
-- 运行中输入框边缘显示紫色渐变呼吸描边，不使用纯色常亮边框。
+- 运行中输入框边缘显示品牌强调色渐变呼吸描边，不使用纯色常亮边框。
 
 ## 3. 左侧栏
 
@@ -370,7 +370,7 @@ Prompt Input 按 pattern 使用 form 语义。运行中额外显示队列模式�
 - 当前附件只支持图片，因为 core 的 prompt 只接受 `PromptImage`；不把任意文件伪装成可发送附件。
 - `+` 直接打开文件选择器；不复制 demo 的静态 model/effort 数据，模型和推理选择仍走 `ModelPicker` 的真实 core 数据。
 - 发送按钮是 `type="submit"`；存在图片时可以只发图片，和现有 prompt 能力一致。
-- composer 聚焦时只把 1px 边框换成淡紫（亮色 `chart-1` 混 border，暗色 `chart-4`），不显示 3px focus ring；运行态描边由 `thinking-neon` 接管。
+- composer 聚焦时只把 1px 边框换成品牌强调色（亮色 `brand-1` 混 border，暗色 `brand-2`），不显示 3px focus ring；运行态描边由 `thinking-neon` 接管。
 
 ### Plan
 
@@ -540,8 +540,12 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 | border | `#dedbd0` | 1px 分隔 |
 | muted-foreground | `#8a867c` | 次要文字 |
 | primary | `#25231e` | 主要文字/按钮 |
+| brand-1 | 派生自调色板，默认 `#0f766e` | 强调边框/图标/渐变起点 |
+| brand-2 | 派生自调色板，默认 `#0891b2` | 渐变终点/次级强调 |
+| brand-soft / brand-strong | 派生自调色板 | 浅色背景/深色强调 |
 
 - 字体沿用系统无衬线；代码/终端用 mono。
+- 调色板在「设置 → 外观」中配置：默认薄荷 `#14b8a6`，支持预设和自定义 hex；`react-colorful` 只负责色域/Hue 选择，外层用 shadcn Popover/InputGroup composition。所有 `brand-*`、图表强调色、Pixi 效果色由同一个 accent 派生；状态色（working/blocked/done/error）和 Context 分类色使用独立变量，不随 accent 混色。OMP 官方品牌渐变固定，不参与调色板。
 - 圆角：控件 6–10px，主要 surface 12–16px；不使用大圆角卡片套卡片。
 - 阴影只用于浮层，不用于静态分栏。
 - preset 使用 `radix-vega`，`styles-vega.css` 提供 `cn-*` 组件样式。
