@@ -255,7 +255,7 @@ export function AskQuestions({
         })}
       </FieldGroup>
 
-      <div className="sticky bottom-0 z-10 flex items-center justify-between gap-2 border-t border-border/70 bg-background pt-3">
+      <div className="sticky bottom-0 z-10 flex items-center justify-between gap-2 border-t border-border/70 bg-surface pt-3">
         <p className="text-xs text-muted-foreground">
           {hasErrors ? '请完成所有问题后提交' : '⌘↵ 提交，方向键切换选项'}
         </p>

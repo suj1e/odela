@@ -104,7 +104,7 @@ export function FilesToolbar({
               value="preview"
               aria-label="预览"
               title="预览"
-              className="h-[24px] w-7 rounded-full p-0 data-[state=on]:bg-card"
+              className="h-[24px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
             >
               <Eye />
             </ToggleGroupItem>
@@ -112,7 +112,7 @@ export function FilesToolbar({
               value="source"
               aria-label="源码"
               title="源码"
-              className="h-[24px] w-7 rounded-full p-0 data-[state=on]:bg-card"
+              className="h-[24px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
             >
               <Code2 />
             </ToggleGroupItem>
@@ -144,7 +144,7 @@ export function FilesToolbar({
           type="button"
           variant="outline"
           size="sm"
-          className="h-8 gap-[7px] rounded-[9px] border-border bg-card px-[11px] text-[13px]"
+          className="h-8 gap-[7px] rounded-[9px] border-border bg-surface px-[11px] text-[13px]"
           title="在文件管理器中显示"
           onClick={onReveal}
         >

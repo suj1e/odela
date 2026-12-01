@@ -83,7 +83,7 @@ export function DiffView({ text, wrap = false }: { text: string; wrap?: boolean 
   )
 
   return (
-    <div className="min-h-0 flex-1 overflow-hidden bg-background [&>div]:h-full [&_.cm-content]:font-mono [&_.cm-content]:text-[12px] [&_.cm-editor]:h-full [&_.cm-editor]:!bg-transparent [&_.cm-gutters]:border-0 [&_.cm-gutters]:!bg-transparent [&_.cm-scroller]:overflow-auto">
+    <div className="min-h-0 flex-1 overflow-hidden bg-surface [&>div]:h-full [&_.cm-content]:font-mono [&_.cm-content]:text-[12px] [&_.cm-editor]:h-full [&_.cm-editor]:!bg-transparent [&_.cm-gutters]:border-0 [&_.cm-gutters]:!bg-transparent [&_.cm-scroller]:overflow-auto">
       <CodeMirror
         value={text}
         height="100%"

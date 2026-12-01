@@ -288,7 +288,7 @@ export function App(): React.JSX.Element {
     <TooltipProvider>
       <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
         <div className="h-9 shrink-0 [-webkit-app-region:drag]" />
-        <main className="flex min-h-0 flex-1 overflow-hidden border-t border-border bg-card">
+        <main className="flex min-h-0 flex-1 overflow-hidden border-t border-border bg-canvas">
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
             {sidebarOpen ? (
               <>
@@ -336,7 +336,7 @@ export function App(): React.JSX.Element {
             <ResizablePanel id="workspace" defaultSize="80" minSize={0}>
               <ResizablePanelGroup orientation="horizontal" className="h-full min-h-0 min-w-0">
                 <ResizablePanel id="chat" panelRef={chatPanelRef} defaultSize="70" minSize={rightMaximized ? 0 : 360} collapsible collapsedSize={0}>
-              <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-card">
+              <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-canvas">
                 <header className="relative flex h-[58px] shrink-0 items-center border-b border-border px-3">
                   <div className="flex min-w-0 items-center">
                     <Button

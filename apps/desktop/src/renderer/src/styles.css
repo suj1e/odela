@@ -22,23 +22,40 @@
   --font-code:
     'Geist Mono', 'Noto Sans SC', ui-monospace, SFMono-Regular, Menlo, Consolas,
     'Courier New', monospace;
-  --background: #e9e7df;
+
+  /* Semantic surface system. Feature components consume these roles, never raw hex. */
+  --canvas: #fbfaf6;
+  --surface: #fffdf8;
+  --overlay: rgb(37 35 30 / 22%);
+  --state-hover: color-mix(in srgb, var(--foreground) 4%, transparent);
+  --state-active: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --border-subtle: rgb(37 35 30 / 10%);
+  --border-strong: rgb(37 35 30 / 18%);
+  --shadow-raised:
+    0 24px 70px -28px rgb(37 35 30 / 30%),
+    0 0 0 1px rgb(37 35 30 / 4%);
+  --terminal-background: var(--canvas);
+  --terminal-foreground: var(--foreground);
+  --terminal-cursor: var(--foreground);
+  --terminal-selection: #d8d4c8;
+
+  --background: var(--canvas);
   --foreground: #25231e;
-  --card: #fbfaf6;
+  --card: var(--surface);
   --card-foreground: #25231e;
-  --popover: #fbfaf6;
+  --popover: var(--surface);
   --popover-foreground: #25231e;
   --primary: #25231e;
-  --primary-foreground: #fbfaf6;
-  --secondary: #eceae2;
+  --primary-foreground: var(--canvas);
+  --secondary: var(--state-active);
   --secondary-foreground: #25231e;
-  --muted: #f0eee6;
+  --muted: var(--state-hover);
   --muted-foreground: #8a867c;
-  --accent: #eceae2;
+  --accent: var(--state-active);
   --accent-foreground: #25231e;
   --destructive: #c2413b;
-  --border: #dedbd0;
-  --input: #d8d4c8;
+  --border: var(--border-subtle);
+  --input: var(--border-strong);
   --ring: #8a867c;
   --brand-light-1: #0f766e;
   --brand-light-2: #0891b2;
@@ -63,35 +80,50 @@
   --status-blocked: #d97757;
   --cat-system-context: #0ea5e9;
   --cat-messages: var(--brand-2);
-  --sidebar: #faf9f4;
+  --sidebar: var(--canvas);
   --sidebar-foreground: #25231e;
   --sidebar-primary: #25231e;
-  --sidebar-primary-foreground: #fbfaf6;
-  --sidebar-accent: #efede4;
+  --sidebar-primary-foreground: var(--canvas);
+  --sidebar-accent: var(--state-active);
   --sidebar-accent-foreground: #25231e;
-  --sidebar-border: #dedbd0;
+  --sidebar-border: var(--border-subtle);
   --sidebar-ring: #8a867c;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0d0d0f;
+  --canvas: #161618;
+  --surface: #1d1d20;
+  --overlay: rgb(0 0 0 / 62%);
+  --state-hover: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --state-active: color-mix(in srgb, var(--foreground) 9%, transparent);
+  --border-subtle: rgb(255 255 255 / 10%);
+  --border-strong: rgb(255 255 255 / 17%);
+  --shadow-raised:
+    0 26px 80px -24px rgb(0 0 0 / 78%),
+    0 0 0 1px rgb(255 255 255 / 4%);
+  --terminal-background: var(--canvas);
+  --terminal-foreground: var(--foreground);
+  --terminal-cursor: var(--foreground);
+  --terminal-selection: #3a3a40;
+
+  --background: var(--canvas);
   --foreground: #f2efe8;
-  --card: #161618;
+  --card: var(--surface);
   --card-foreground: #f2efe8;
-  --popover: #1b1b1e;
+  --popover: var(--surface);
   --popover-foreground: #f2efe8;
   --primary: #f2efe8;
-  --primary-foreground: #161618;
-  --secondary: #27272b;
+  --primary-foreground: var(--canvas);
+  --secondary: var(--state-active);
   --secondary-foreground: #f2efe8;
-  --muted: #27272b;
+  --muted: var(--state-hover);
   --muted-foreground: #a7a29a;
-  --accent: #27272b;
+  --accent: var(--state-active);
   --accent-foreground: #f2efe8;
   --destructive: #ef9a9a;
-  --border: rgb(255 255 255 / 10%);
-  --input: rgb(255 255 255 / 15%);
+  --border: var(--border-subtle);
+  --input: var(--border-strong);
   --ring: #8a867c;
   --brand-1: var(--brand-dark-1);
   --brand-2: var(--brand-dark-2);
@@ -99,13 +131,13 @@
   --brand-strong: var(--brand-dark-strong);
   --brand-contrast: var(--brand-dark-contrast);
   --status-blocked: #f0a68a;
-  --sidebar: #121215;
+  --sidebar: var(--canvas);
   --sidebar-foreground: #f2efe8;
   --sidebar-primary: #f2efe8;
-  --sidebar-primary-foreground: #121215;
-  --sidebar-accent: #27272b;
+  --sidebar-primary-foreground: var(--canvas);
+  --sidebar-accent: var(--state-active);
   --sidebar-accent-foreground: #f2efe8;
-  --sidebar-border: rgb(255 255 255 / 10%);
+  --sidebar-border: var(--border-subtle);
   --sidebar-ring: #8a867c;
 }
 
@@ -117,6 +149,11 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-state-hover: var(--state-hover);
+  --color-state-active: var(--state-active);
+  --color-terminal: var(--terminal-background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -158,6 +195,34 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Surface contract: canvas is the page, surface is the only raised plane.
+   Dialog/Sheet/Popover primitives are protected source; route them through
+   semantic tokens here instead of forking them per feature. */
+[data-slot="dialog-content"] {
+  background-color: var(--surface);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-raised);
+}
+
+[data-slot="dialog-overlay"] {
+  background-color: var(--overlay);
+}
+
+[data-slot="dialog-content"] [data-slot="tabs-list"][data-variant="default"] [data-slot="tabs-trigger"][data-state="active"] {
+  background-color: var(--state-active);
+  border-color: transparent;
+}
+
+/* The shared InputGroup defaults to a translucent dark field. Keep every
+   input on the single raised plane instead of inventing a fourth black. */
+[data-slot="input-group"] {
+  background-color: var(--surface);
+}
+
+.dark [data-slot="input-group"] {
+  background-color: var(--surface);
 }
 
 html,

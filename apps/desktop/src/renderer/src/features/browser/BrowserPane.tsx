@@ -136,7 +136,7 @@ export function BrowserPane({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <div className="flex h-full min-h-0 flex-col bg-canvas">
       <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2">
         <Button
           variant="ghost"
@@ -208,7 +208,7 @@ export function BrowserPane({
         </Button>
       </div>
 
-      <div ref={contentRef} className="relative min-h-0 flex-1 bg-background" />
+      <div ref={contentRef} className="relative min-h-0 flex-1 bg-canvas" />
     </div>
   )
 }

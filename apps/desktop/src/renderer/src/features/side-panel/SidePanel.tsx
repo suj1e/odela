@@ -40,7 +40,7 @@ import type { RightTab, SidePanelTab } from './types'
 
 const TAB_CAPSULE = 'flex h-[34px] w-full min-w-0 items-center gap-2 rounded-[12px] px-3 text-[13px] transition-colors'
 const TAB_SLOT = 'group relative flex h-[34px] w-[148px] shrink-0 items-center'
-const TAB_ACTIVE = 'border border-foreground/30 bg-card text-foreground'
+const TAB_ACTIVE = 'border border-foreground/30 bg-state-active text-foreground'
 const TAB_QUIET = 'text-foreground/70 hover:text-foreground'
 
 export { RIGHT_TABS } from './tabs'
@@ -134,7 +134,7 @@ export function SidePanel({
         }}
         className="contents"
       >
-        <div className="flex h-[58px] shrink-0 items-center border-b border-border bg-background pr-2 pl-2.5">
+        <div className="flex h-[58px] shrink-0 items-center border-b border-border bg-transparent pr-2 pl-2.5">
           <div
             ref={tabsRef}
             className="no-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto overflow-y-hidden"
@@ -314,7 +314,7 @@ export function SidePanel({
         <SheetContent
           side="right"
           showCloseButton={false}
-          className="gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 shadow-2xl data-open:animate-none data-closed:animate-none data-[side=right]:inset-y-auto data-[side=right]:top-11 data-[side=right]:right-2 data-[side=right]:bottom-2 data-[side=right]:h-auto data-[side=right]:w-[min(520px,calc(100vw-1rem))] data-[side=right]:sm:max-w-[520px]"
+          className="gap-0 overflow-hidden rounded-2xl border border-border bg-surface p-0 shadow-2xl data-open:animate-none data-closed:animate-none data-[side=right]:inset-y-auto data-[side=right]:top-11 data-[side=right]:right-2 data-[side=right]:bottom-2 data-[side=right]:h-auto data-[side=right]:w-[min(520px,calc(100vw-1rem))] data-[side=right]:sm:max-w-[520px]"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>右侧栏</SheetTitle>
@@ -333,8 +333,8 @@ export function SidePanel({
         !open
           ? 'hidden'
           : maximized
-            ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card'
-            : 'flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-card'
+            ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-transparent'
+            : 'flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-transparent'
       )}
     >
       {body}

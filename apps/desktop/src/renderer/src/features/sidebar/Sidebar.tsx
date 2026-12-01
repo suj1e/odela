@@ -117,7 +117,7 @@ export function Sidebar({
           collapsible="none"
           role="complementary"
           aria-label="侧边栏"
-          className="h-full w-full border-r border-sidebar-border bg-sidebar text-sidebar-foreground"
+          className="h-full w-full border-r border-sidebar-border bg-canvas text-sidebar-foreground"
         >
           <SidebarHeader className="gap-2 px-3 pt-3 pb-2">
             <div className="flex items-center gap-1.5">
@@ -131,13 +131,13 @@ export function Sidebar({
                 <TabsList className="h-10 w-full rounded-xl bg-sidebar-accent p-1">
                   <TabsTrigger
                     value="agents"
-                    className="h-8 flex-1 rounded-lg text-sm text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground"
+                    className="h-8 flex-1 rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
                   >
                     Agents
                   </TabsTrigger>
                   <TabsTrigger
                     value="projects"
-                    className="h-8 flex-1 rounded-lg text-sm text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground"
+                    className="h-8 flex-1 rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
                   >
                     Projects
                   </TabsTrigger>
@@ -156,7 +156,7 @@ export function Sidebar({
                     variant="outline"
                     size="icon-sm"
                     aria-label="新建会话"
-                    className="border-sidebar-border bg-card text-foreground"
+                    className="border-sidebar-border bg-surface text-foreground"
                     onClick={() => onNewSession(newSessionCwd)}
                   >
                     <Plus />
@@ -166,7 +166,7 @@ export function Sidebar({
               </Tooltip>
             </div>
 
-            <InputGroup className="h-8 bg-card">
+            <InputGroup className="h-8 bg-surface">
               <InputGroupAddon>
                 <Search />
               </InputGroupAddon>

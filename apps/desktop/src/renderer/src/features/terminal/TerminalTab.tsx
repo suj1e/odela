@@ -24,18 +24,20 @@ export function TerminalTab({
       fontSize: 12,
       fontFamily:
         'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-      theme: {
-        background: '#0d0d0f',
-        foreground: '#f2efe8',
-        cursor: '#f2efe8',
-        selectionBackground: '#3a3a40'
-      }
+      theme: readTerminalTheme()
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.open(container)
     termRef.current = term
     fitRef.current = fit
+
+    const applyTheme = (): void => {
+      term.options.theme = readTerminalTheme()
+      term.refresh(0, term.rows - 1)
+    }
+    const themeObserver = new MutationObserver(applyTheme)
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
     const dataDisposable = term.onData((data) => {
       if (idRef.current) void window.odela.terminal.input(idRef.current, data)
@@ -73,6 +75,7 @@ export function TerminalTab({
 
     return () => {
       observer.disconnect()
+      themeObserver.disconnect()
       dataDisposable.dispose()
       offData()
       offExit()
@@ -99,8 +102,24 @@ export function TerminalTab({
   }, [active])
 
   return (
-    <div className="h-full min-h-0 bg-[#0d0d0f] p-2">
+    <div className="h-full min-h-0 bg-terminal p-2">
       <div ref={containerRef} className="h-full w-full" />
     </div>
   )
+}
+
+function readTerminalTheme(): {
+  background: string
+  foreground: string
+  cursor: string
+  selectionBackground: string
+} {
+  const styles = getComputedStyle(document.documentElement)
+  const read = (name: string): string => styles.getPropertyValue(name).trim()
+  return {
+    background: read('--terminal-background') || 'transparent',
+    foreground: read('--terminal-foreground') || 'currentColor',
+    cursor: read('--terminal-cursor') || 'currentColor',
+    selectionBackground: read('--terminal-selection') || 'transparent'
+  }
 }

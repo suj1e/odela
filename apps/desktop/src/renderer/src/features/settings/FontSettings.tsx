@@ -123,7 +123,7 @@ export function FontSettings({
         />
       </Field>
 
-      <div className="rounded-lg border border-border bg-card p-3">
+      <div className="rounded-lg border border-border bg-state-hover p-3">
         <p className="text-sm" style={{ fontFamily: 'var(--font-ui)' }}>
           今晚 20:30 发版 · Context 46.5k / 512k · 缓存命中 74%
         </p>

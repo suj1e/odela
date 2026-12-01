@@ -45,7 +45,7 @@ export function OnboardingDialog({ onDone }: { onDone: () => void }): React.JSX.
           </DialogDescription>
         </DialogHeader>
 
-        <ul className="flex flex-col gap-2 rounded-lg border border-border bg-card/50 p-3 text-xs text-muted-foreground">
+        <ul className="flex flex-col gap-2 rounded-lg border border-border bg-state-hover p-3 text-xs text-muted-foreground">
           <li className="flex items-center gap-2">
             <Check className="size-3.5 text-chart-2" />
             core 探测、拉起与 token 都在 main

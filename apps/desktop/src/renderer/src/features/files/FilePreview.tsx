@@ -158,7 +158,7 @@ export function FilePreview({
       : content
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-card">
+    <div className="min-h-0 flex-1 overflow-y-auto bg-canvas">
       <div className="mx-auto w-full px-6 py-5">
         <Streamdown
           mode="static"

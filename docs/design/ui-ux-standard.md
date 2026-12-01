@@ -26,6 +26,15 @@
 - 代码连字默认关闭，设置开启后通过 `data-font-ligatures` 生效。
 - 换字体不能改变布局骨架：列表、标题、按钮都必须已有 truncate / 换行策略。
 
+### 表面与主题
+
+- 全局只有三个表面角色：`canvas`（页面）、`surface`（唯一抬升面）、`overlay`（模态遮罩）。标题栏、左侧栏、聊天区、右侧面板、设置页背景统一使用 `canvas`；Dialog、Sheet、Popover、Dropdown、Composer、真正的卡片使用 `surface`。不再为每个组件新增近黑/近白实色。
+- 主题变量在 `apps/desktop/src/renderer/src/styles.css` 定义：`--canvas`、`--surface`、`--overlay`、`--state-hover`、`--state-active`、`--border-subtle`、`--border-strong`、`--shadow-raised`、`--terminal-*`。组件只消费 `bg-canvas`、`bg-surface`、`bg-state-*` 和语义 token，不在 `features/**` 写背景 hex。
+- shadcn 角色映射：`--background`、`--card`、`--sidebar`、`--popover`、`--muted`、`--accent`、`--secondary` 由上述角色派生；Dialog / Popover / Sheet 等受保护 primitive 通过宿主 token 统一，不 fork 组件。
+- 设置弹窗、菜单和 Popover 必须比 `canvas` 亮一档；输入框和 Composer 属于 `surface`，不额外叠第三种黑。hover/selected 只用透明 `state-*`，不再写固定 `#27272b`。
+- 原生标题栏 `setTitleBarOverlay` 和窗口 `backgroundColor` 必须与 `--canvas` 同步；终端背景使用 `--terminal-background`，浏览器远程内容不强行套主题。
+- 以后加主题只换 token 包：需要全平面时把 `--surface` 设为 `--canvas`，需要分层时给 `--surface` 一个更高一档的值。组件不应感知主题名称。
+
 ## 2. 整体布局
 
 ```txt
