@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
+import { useAccentColor } from '../../settings/useAccentColor'
 import { getPixiEffectsHost } from '../effects/pixi-host'
 import { createModelPickerScene } from './effects-scene'
 
@@ -14,6 +15,7 @@ export function ModelPickerEffects({
   apiRef: RefObject<ModelPickerEffectsHandle | null>
 }): React.JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null)
+  const accent = useAccentColor()
 
   useEffect(() => {
     const container = hostRef.current
@@ -25,7 +27,7 @@ export function ModelPickerEffects({
     if (reduced) return
     let cancelled = false
     void getPixiEffectsHost()
-      .mount(container, createModelPickerScene)
+      .mount(container, (app, pixi) => createModelPickerScene(app, pixi, { accent }))
       .then((scene) => {
         if (cancelled || !scene) return
         const local = (clientX: number, clientY: number): [number, number] => {
@@ -51,7 +53,7 @@ export function ModelPickerEffects({
       apiRef.current = null
       getPixiEffectsHost().release()
     }
-  }, [apiRef])
+  }, [apiRef, accent])
 
   return (
     <div

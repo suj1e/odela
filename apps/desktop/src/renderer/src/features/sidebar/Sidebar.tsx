@@ -58,7 +58,7 @@ const STATUS: Record<
   { group: 'Working' | 'Blocked' | 'Done' | 'Idle' | 'Error'; label: string; dot: string }
 > = {
   working: { group: 'Working', label: 'working', dot: 'bg-chart-3 animate-pulse' },
-  blocked: { group: 'Blocked', label: 'blocked', dot: 'bg-chart-4' },
+  blocked: { group: 'Blocked', label: 'blocked', dot: 'bg-status-blocked' },
   done: { group: 'Done', label: 'done', dot: 'bg-chart-2' },
   idle: { group: 'Idle', label: 'idle', dot: 'bg-muted-foreground/40' },
   error: { group: 'Error', label: 'error', dot: 'bg-destructive' }

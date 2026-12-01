@@ -16,7 +16,8 @@ describe('parseSettings', () => {
           monoFont: 'custom',
           monoFontCustom: 'JetBrains Mono',
           fontLigatures: true,
-          emptySessionEffect: 'none'
+          emptySessionEffect: 'none',
+          accentColor: '#14b8a6'
         })
       )
     ).toEqual({
@@ -30,7 +31,8 @@ describe('parseSettings', () => {
       monoFont: 'custom',
       monoFontCustom: 'JetBrains Mono',
       fontLigatures: true,
-      emptySessionEffect: 'none'
+      emptySessionEffect: 'none',
+      accentColor: '#14b8a6'
     })
   })
 
@@ -66,5 +68,7 @@ describe('empty session effect', () => {
     expect(parseSettings(JSON.stringify({ emptySessionEffect: 'skip' })).emptySessionEffect).toBe('skip')
     expect(parseSettings(JSON.stringify({ emptySessionEffect: 'splash' })).emptySessionEffect).toBe('skip')
     expect(parseSettings(null).emptySessionEffect).toBe('skip')
+    expect(parseSettings(JSON.stringify({ accentColor: '#12ab34' })).accentColor).toBe('#12ab34')
+    expect(parseSettings(JSON.stringify({ accentColor: 'mint' })).accentColor).toBe('#14b8a6')
   })
 })

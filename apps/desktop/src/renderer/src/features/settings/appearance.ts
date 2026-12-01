@@ -1,4 +1,5 @@
 import type { DesktopSettings } from './settings'
+import { normalizeAccent, paletteVariables } from './palette'
 import { sanitizeFontName } from './settings'
 
 const SYSTEM_UI =
@@ -45,6 +46,11 @@ export function applyAppearance(settings: DesktopSettings): void {
   root.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false'
   root.dataset.density = settings.compact ? 'compact' : 'comfortable'
   root.dataset.emptySessionEffect = settings.emptySessionEffect
+  const accent = normalizeAccent(settings.accentColor)
+  root.dataset.accentColor = accent
+  for (const [key, value] of Object.entries(paletteVariables(accent))) {
+    root.style.setProperty(key, value)
+  }
 }
 
 export function fontAvailable(name: string): boolean {

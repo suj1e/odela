@@ -13,6 +13,12 @@ export interface SkipStoneOptions {
   dark: boolean
   random?: () => number
   onImpact: (x: number, y: number, strength: number, final: boolean) => void
+  colors: {
+    core: number
+    glow: number
+    splash: number
+    ring: number
+  }
 }
 
 const MAX_STONES = 2
@@ -64,10 +70,7 @@ export function createSkipStoneLayer(
 ): SkipStoneLayer {
   const random = options.random ?? Math.random
   const dark = options.dark
-  const coreColor = dark ? 0xf4ffff : 0x0f2f5e
-  const glowColor = dark ? 0x6fdcff : 0x2563eb
-  const splashColor = dark ? 0xc8f4ff : 0x1d4ed8
-  const ringColor = dark ? 0x8fecff : 0x3b82f6
+  const { core: coreColor, glow: glowColor, splash: splashColor, ring: ringColor } = options.colors
   const blendMode = dark ? 'add' : 'normal'
   const container = new pixi.Container()
   const splashLayer = new pixi.Container()

@@ -1,5 +1,7 @@
 export type UiFontChoice = 'geist' | 'inter' | 'noto' | 'system' | 'custom'
 export type MonoFontChoice = 'geist' | 'system' | 'custom'
+import { DEFAULT_ACCENT, normalizeAccent } from './palette'
+
 export type EmptySessionEffect = 'skip' | 'ripple' | 'none'
 
 export interface DesktopSettings {
@@ -14,6 +16,7 @@ export interface DesktopSettings {
   monoFontCustom: string
   fontLigatures: boolean
   emptySessionEffect: EmptySessionEffect
+  accentColor: string
 }
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
@@ -27,7 +30,8 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   monoFont: 'geist',
   monoFontCustom: '',
   fontLigatures: false,
-  emptySessionEffect: 'skip'
+  emptySessionEffect: 'skip',
+  accentColor: DEFAULT_ACCENT
 }
 
 export const SETTINGS_STORAGE_KEY = 'odela.settings'
@@ -75,7 +79,8 @@ export function parseSettings(raw: string | null): DesktopSettings {
         typeof record.emptySessionEffect === 'string' &&
         EMPTY_SESSION_EFFECTS.includes(record.emptySessionEffect as EmptySessionEffect)
           ? (record.emptySessionEffect as EmptySessionEffect)
-          : DEFAULT_SETTINGS.emptySessionEffect
+          : DEFAULT_SETTINGS.emptySessionEffect,
+      accentColor: normalizeAccent(record.accentColor)
     }
   } catch {
     return DEFAULT_SETTINGS
