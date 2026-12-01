@@ -9,6 +9,7 @@ import { createReadStream } from "node:fs";
 import { existsSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { checkBuilderConfig } from "./release-builder-config.mjs";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -206,32 +207,6 @@ async function checkPackageJson() {
   return { version: config.version };
 }
 
-async function checkBuilderConfig() {
-  const file = path.join(desktopDir, "electron-builder.yml");
-  let text;
-  try {
-    text = await readFile(file, "utf8");
-  } catch (err) {
-    error(`${path.relative(root, file)} 无法读取：${err.message}`);
-    return;
-  }
-  const required = [
-    [/^appId:\s*org\.flooc\.odela\s*$/m, "appId org.flooc.odela"],
-    [/^productName:\s*odela\s*$/m, "productName odela"],
-    [/artifactName:\s*\$\{productName\}-\$\{version\}-\$\{os\}-\$\{arch\}\.\$\{ext\}/, "artifactName 带 os/arch/version"],
-    [/from:\s*build\/bin/, "extraResources from build/bin"],
-    [/to:\s*bin/, "extraResources to bin"],
-    [/\bdmg\b/, "macOS dmg"],
-    [/\bzip\b/, "macOS zip"],
-    [/\bnsis\b/, "Windows nsis"],
-    [/\bAppImage\b/, "Linux AppImage"],
-    [/\bdeb\b/, "Linux deb"],
-  ];
-  for (const [pattern, label] of required) {
-    if (!pattern.test(text)) error(`${path.relative(root, file)} 缺少 ${label}`);
-  }
-}
-
 async function checkArtifacts(version) {
   let outInfo;
   try {
@@ -263,6 +238,20 @@ async function checkArtifacts(version) {
 
   for (const platform of platforms) {
     const [goos] = platform.split("/");
+    const updateName = goos === "windows" ? "latest.yml" : goos === "darwin" ? "latest-mac.yml" : "latest-linux.yml";
+    const updateFile = files.find((entry) => path.posix.basename(entry.rel) === updateName);
+    if (!updateFile) {
+      error(`缺少 ${platform} 更新元数据 ${updateName}`);
+    } else {
+      try {
+        const text = await readFile(updateFile.full, "utf8");
+        if (!new RegExp(`^version:\\s*${version.replace(/\./g, "\\.")}$`, "m").test(text)) {
+          error(`${updateFile.rel}: 更新元数据版本不是 ${version}`);
+        }
+      } catch (err) {
+        error(`${updateFile.rel}: 无法读取更新元数据（${err.message}）`);
+      }
+    }
     const key = platformKey(platform);
     const suffix = goos === "windows" ? ".exe" : "";
     const roots = dirs.filter((entry) => {
@@ -285,6 +274,14 @@ async function checkArtifacts(version) {
         } catch {
           error(`${entry.rel}: 缺少 resources/bin/${name}`);
         }
+      }
+      try {
+        const update = await readFile(path.join(resources, "app-update.yml"), "utf8");
+        for (const expected of ["provider: github", "owner: suj1e", "repo: odela-releases"]) {
+          if (!update.includes(expected)) error(`${entry.rel}: app-update.yml 缺少 ${expected}`);
+        }
+      } catch {
+        error(`${entry.rel}: 缺少 resources/app-update.yml`);
       }
     }
   }
@@ -466,7 +463,7 @@ async function main() {
   let config = null;
   try {
     config = await checkPackageJson();
-    await checkBuilderConfig();
+    await checkBuilderConfig(root, error);
     const scanned = await scanForbiddenReleaseURLs();
     if (config) await checkArtifacts(config.version);
     await checkSupportBundle();

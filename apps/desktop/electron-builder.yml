@@ -25,6 +25,13 @@ asarUnpack:
   - node_modules/node-pty/**
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 
+# Public update feed and release downloads live in a separate repository.
+publish:
+  provider: github
+  owner: suj1e
+  repo: odela-releases
+  releaseType: release
+
 mac:
   icon: icon.icns
   category: public.app-category.developer-tools

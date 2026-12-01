@@ -219,6 +219,32 @@ export function App(): React.JSX.Element {
   }, [status.core])
 
   useEffect(() => {
+    const notify = (state: Awaited<ReturnType<typeof window.odela.updater.getStatus>>): void => {
+      if (state.status === 'available') {
+        toast.info(`发现新版本 ${state.availableVersion ?? ''}`.trim(), {
+          id: 'updater',
+          description: '下载完成后重启即可完成更新。',
+          action: {
+            label: '下载',
+            onClick: () => void window.odela.updater.download()
+          }
+        })
+      } else if (state.status === 'downloaded') {
+        toast.success('更新已下载', {
+          id: 'updater',
+          description: '重启应用后自动安装。',
+          action: {
+            label: '重启安装',
+            onClick: () => window.odela.updater.install()
+          }
+        })
+      }
+    }
+    void window.odela.updater.getStatus().then(notify)
+    return window.odela.updater.onStatus(notify)
+  }, [])
+
+  useEffect(() => {
     const offOpen = window.odela.pane.onOpen((event) => {
       if (event.pane === 'chat') return
       focusOrOpenTab(event.pane, true)

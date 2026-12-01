@@ -160,6 +160,9 @@ app.whenReady().then(() => {
   updaterService = new UpdaterService(broadcastUpdaterStatus)
   registerUpdaterIpc(() => updaterService)
   createWindow()
+  if (app.isPackaged) {
+    setTimeout(() => void updaterService?.check(), 5000)
+  }
 
   void (async () => {
     const service = new CoreService()

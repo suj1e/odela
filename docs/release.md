@@ -1,38 +1,107 @@
-# 发布记录
+# 发布
 
 ## 发布链
 
 | 仓库 | 可见性 | 职责 |
 | --- | --- | --- |
-| `suj1e/odela` | private | 源码、构建、打包、测试 |
-| `suj1e/odela-releases` | public | 安装包、release notes、校验值、LICENSE/NOTICE |
-| `suj1e/odela-website` | public | Astro + Starlight 站点、下载页、GitHub Pages |
+| `suj1e/odela` | private | 源码、CI、构建、tag |
+| `suj1e/odela-releases` | public | 安装包、更新元数据、release notes、校验值 |
+| `suj1e/odela-website` | public | Astro + Starlight 站点、下载页 |
 
-- 公开仓库只收产物，不 checkout 私有源码、不跑构建。
-- 私有仓库用 fine-grained PAT 或 GitHub App，只授予 `odela-releases` 的 contents:write。
-- 版本 tag 在私有仓库与公开 release 保持一致；下载 URL 使用 `odela-releases`。
-- 源码以后公开也不迁移下载地址；发布链保持不变。
+- 源码仓库不创建公开 Release；公开下载只来自 `suj1e/odela-releases`。
+- 两个仓库使用同一个 tag：`v0.1.N`。
+- macOS / Windows / Linux 产物都由 `.github/workflows/release.yml` 对应 runner 打包并汇总发布。
 
-## 规则
+## 版本规则
 
-- M1 发未签名安装包：macOS / Windows / Linux 可下载、可安装、可运行。
-- 界面默认中文；License Apache-2.0；遥测默认关，崩溃报告 opt-in。
-- 安装包由 electron-builder 产出；未做操作系统代码签名与公证，因此 macOS Gatekeeper / Windows SmartScreen 可能警告。
-- 更新入口由 Electron main 负责。签名清单、密钥管理与 feed 在实现更新入口时写 ADR；M1 不沿用旧更新密钥，也不假设旧更新产物可用。
-- 版本号只在发布 PR 改；tag 等于版本号。
-- tag 所在 commit 的 CI 全绿才发。
-- 产物与校验值齐全；冒烟通过才对外。
+- 当前版本段：`0.1.x`
+- 首个版本：`0.1.0`
+- 后续每次正式发布：`0.1.1`、`0.1.2`……`0.1.1523`
+- `0.2.0` 留给 breaking change；当前阶段不自动进入 `0.2`
+- patch 只递增，不重用 tag；失败重试复用未发布的版本，已发布版本只往后加
+- `apps/desktop/package.json` 是版本源；tag 必须等于 `v${version}`
+- CLI 的 `main.version` 由 `scripts/package.mjs` 注入，不单独维护
 
-## 自动化
+## 自动化流程
 
-- `.github/workflows/ci.yml`：PR/main 上运行 `just check` 与 `just build`。
-- `.github/workflows/release.yml`：手动或 tag 触发，矩阵为 macOS arm64、Windows x64、Linux x64；每个 runner 自己打包并上传产物。
-- 每个平台先 `just install`（node-pty 用 prebuilds，Linux 无 prebuilds 时由它自己的 install 脚本源码编译），再 `just check`、`just package -- --platform <goos/arch>`、`just release-check -- --platform <goos/arch>`。
-- Windows/Linux 不能在 macOS 上交叉打包；必须使用对应 runner。
-- 当前 macOS 产物未签名、未公证；`CSC_IDENTITY_AUTO_DISCOVERY=false`。签名、公证、更新 feed 的 secrets 和步骤在接入时补充。
+### 1. prepare-release
 
-## 记录
+`.github/workflows/prepare-release.yml`，手动触发：
 
-| 版本 | 日期 | 内容 | 证据 |
-| --- | --- | --- | --- |
-| — | — | 尚未发布 | 本地 `just package` / `just release-check`（darwin/arm64）通过 |
+1. 读取远程最大的 `v0.1.N`
+2. 计算 `0.1.(N+1)`
+3. 更新 `apps/desktop/package.json` 和 `CHANGELOG.md`
+4. 创建 `release/v0.1.N+1` 分支和 PR
+
+没有任何 `v0.1.x` tag 时该 workflow 会失败；首个 `0.1.0` 由 tag-release 在首次 main CI 成功后创建。
+
+### 2. tag-release
+
+`.github/workflows/tag-release.yml`，由 main 的 CI 成功后触发：
+
+1. 读取 checkout commit 的 package version
+2. 如果 `v${version}` 不存在且版本大于最新 tag，创建 annotated tag
+3. 用 `RELEASE_TOKEN` push tag
+
+push tag 会触发 release workflow。
+
+### 3. release
+
+`.github/workflows/release.yml`，仅 `v0.1.*` tag 触发：
+
+1. validate：tag 与 package version 严格一致
+2. check：Ubuntu 上跑一次 `just check`
+3. package：macOS arm64、Windows x64、Linux x64 各自执行
+   - `just package -- --platform <goos/arch>`
+   - `just release-check -- --platform <goos/arch>`
+   - 上传安装包、`.blockmap`、`latest*.yml`、平台校验和
+4. publish：
+   - 合并所有平台产物
+   - 生成统一 `SHA256SUMS`
+   - 直接公开创建/更新 `suj1e/odela-releases` 的 `v0.1.N` Release
+   - 上传安装包和 updater feed
+
+release 直接公开，不做 draft。发布前质量门禁由 `just check`、`release-check` 和 main CI 保证。
+
+## 必需的 secret
+
+在 `suj1e/odela` 的 Actions secrets 中配置：
+
+```txt
+RELEASE_TOKEN
+```
+
+建议使用 fine-grained PAT 或 GitHub App，至少需要：
+
+- `suj1e/odela`：contents write、pull requests write（prepare-release 建分支/PR；tag-release 推 tag）
+- `suj1e/odela-releases`：contents write（release、assets、tag）
+
+不要把 token 写进仓库、release notes 或日志。没有该 secret 时，prepare/tag/publish 都会明确失败。
+
+## 更新
+
+- `electron-builder.yml` 的 `publish` 指向 `suj1e/odela-releases`。
+- 每个 release 包含 `latest.yml` / `latest-mac.yml` / `latest-linux.yml`。
+- 应用启动 5 秒后自动检查更新；发现新版本时 toast 提供「下载」，下载完成后 toast 提供「重启安装」。
+- Settings → 更新仍保留手动检查、下载和安装入口。
+- 当前产物未签名、未公证；macOS Gatekeeper 和 Windows SmartScreen 可能警告。签名/公证接入后再考虑更严格的自动更新策略。
+
+## 验证
+
+```bash
+just check
+just package -- --platform windows/amd64
+just release-check -- --platform windows/amd64
+```
+
+`release-check` 现在还会检查：
+
+- `publish` 指向公开 release 仓库
+- `latest*.yml` 存在且版本匹配
+- 包内 `resources/app-update.yml` 指向 `suj1e/odela-releases`
+
+## 回滚
+
+- 不移动、不删除已发布 tag。
+- 修复后发新的 `0.1.N+1`。
+- 如果 release 页面有误但没有可用产物，先修复 release notes/asset，再发后续 patch；不重用版本号。

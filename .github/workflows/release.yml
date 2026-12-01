@@ -1,10 +1,9 @@
 name: release
 
 on:
-  workflow_dispatch:
   push:
     tags:
-      - "v*"
+      - "v0.1.*"
 
 permissions:
   contents: read
@@ -13,19 +12,83 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  RELEASE_REPO: suj1e/odela-releases
+
 jobs:
+  validate:
+    name: validate tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate tag and package version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./apps/desktop/package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match package version $version"
+            exit 1
+          fi
+          if ! [[ "$version" =~ ^0\.1\.[0-9]+$ ]]; then
+            echo "::error::Unsupported release version: $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_ENV"
+
+  check:
+    name: check
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: apps/core/go.sum
+
+      - uses: taiki-e/install-action@just
+
+      - name: Install dependencies
+        run: just install
+
+      - name: Check
+        run: just check
+
   package:
-    name: package ${{ matrix.platform }}
+    name: package ${{ matrix.artifact }}
+    needs: [validate, check]
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: macos-14
             platform: darwin/arm64
+            artifact: mac-arm64
           - os: windows-2022
             platform: windows/amd64
+            artifact: win-x64
           - os: ubuntu-24.04
             platform: linux/amd64
+            artifact: linux-x64
     runs-on: ${{ matrix.os }}
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -53,11 +116,8 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libarchive-tools rpm
 
-      - name: Install desktop dependencies and Electron native modules
+      - name: Install dependencies
         run: just install
-
-      - name: Check
-        run: just check
 
       - name: Package
         run: just package -- --platform ${{ matrix.platform }}
@@ -65,14 +125,73 @@ jobs:
       - name: Validate artifacts
         run: just release-check -- --platform ${{ matrix.platform }}
 
+      - name: Name platform checksum
+        shell: bash
+        run: cp build/package/SHA256SUMS "build/package/SHA256SUMS-${{ matrix.artifact }}"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: odela-${{ strategy.job-index }}
+          name: odela-${{ matrix.artifact }}
           path: |
             build/package/*.dmg
             build/package/*.zip
             build/package/*.exe
             build/package/*.AppImage
             build/package/*.deb
-            build/package/SHA256SUMS
+            build/package/*.blockmap
+            build/package/latest*.yml
+            build/package/SHA256SUMS-${{ matrix.artifact }}
           if-no-files-found: error
+
+  publish:
+    name: publish public release
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: odela-*
+          path: release-artifacts
+
+      - name: Assemble release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${{ secrets.RELEASE_TOKEN }}" ]; then
+            echo "::error::RELEASE_TOKEN is required to publish to $RELEASE_REPO"
+            exit 1
+          fi
+          mkdir -p release
+          find release-artifacts -type f -exec cp -f {} release/ \;
+          rm -f release/SHA256SUMS-*
+          cp LICENSE release/LICENSE
+          (cd release && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS)
+          version="${GITHUB_REF_NAME#v}"
+          cat > release-notes.md <<EOF
+          # odela ${version}
+          
+          Built from source tag \`${{ github.ref_name }}\`.
+          
+          Installers are unsigned; macOS Gatekeeper and Windows SmartScreen may show warnings.
+          
+          This release includes the updater feed metadata (\`latest*.yml\`).
+          EOF
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - name: Publish to public release repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" --repo "$RELEASE_REPO" >/dev/null 2>&1; then
+            gh release upload "$tag" release/* --repo "$RELEASE_REPO" --clobber
+            gh release edit "$tag" --repo "$RELEASE_REPO" --notes-file release-notes.md --latest
+          else
+            gh release create "$tag" release/* \
+              --repo "$RELEASE_REPO" \
+              --title "odela ${VERSION}" \
+              --notes-file release-notes.md \
+              --latest
+          fi
