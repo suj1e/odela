@@ -1638,6 +1638,84 @@ html[data-reduce-motion="true"] .model-picker-slider-energy-sweep {
   box-shadow: inset 0 1px 2px rgb(0 0 0 / .18);
 }
 
+.ctx-detail-bar-segment {
+  height: 100%;
+  flex: 0 0 auto;
+  min-width: 0;
+  cursor: default;
+  transition: width 260ms var(--model-spring), filter 120ms ease;
+}
+
+.ctx-detail-bar-segment[data-hovered] {
+  filter: brightness(1.22) saturate(1.12);
+}
+
+.ctx-detail-bar-segment[data-category="system-prompt"] {
+  background: #3b82f6;
+}
+
+.ctx-detail-bar-segment[data-category="system-tools"] {
+  background: #f59e0b;
+}
+
+.ctx-detail-bar-segment[data-category="system-context"] {
+  background: #6366f1;
+}
+
+.ctx-detail-bar-segment[data-category="instruction-files"] {
+  background: #94a3b8;
+}
+
+.ctx-detail-bar-segment[data-category="skills"] {
+  background: #10b981;
+}
+
+.ctx-detail-bar-segment[data-category="built-in-tools"] {
+  background: #f59e0b;
+}
+
+.ctx-detail-bar-segment[data-category="custom-tools"] {
+  background: #a3a3a3;
+}
+
+.ctx-detail-bar-segment[data-category="user-developer-messages"] {
+  background: #38bdf8;
+}
+
+.ctx-detail-bar-segment[data-category="assistant-messages"] {
+  background: #64748b;
+}
+
+.ctx-detail-bar-segment[data-category="assistant-thinking"] {
+  background: #d4a72c;
+}
+
+.ctx-detail-bar-segment[data-category="tool-calls"] {
+  background: #f97316;
+}
+
+.ctx-detail-bar-segment[data-category="tool-output"] {
+  background: #94a3b8;
+}
+
+.ctx-detail-bar-segment[data-category="messages"] {
+  background: #8b5cf6;
+}
+
+.ctx-detail-bar-segment[data-category="auto-compact-buffer"],
+.ctx-detail-bar-segment[data-category="auto-compact-buf"] {
+  background: repeating-linear-gradient(
+    135deg,
+    #f59e0b 0 3px,
+    #fbbf24 3px 6px
+  );
+}
+
+.ctx-detail-bar-segment[data-category="free"],
+.ctx-detail-bar-segment[data-category="free-space"] {
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
 .ctx-detail-bar-used {
   height: 100%;
   flex: 0 0 auto;
@@ -1667,7 +1745,7 @@ html[data-reduce-motion="true"] .model-picker-slider-energy-sweep {
 
 .ctx-detail-composition-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 42px;
+  grid-template-columns: 7px minmax(0, 1fr) auto 42px;
   align-items: baseline;
   gap: 8px;
   min-width: 0;
@@ -1685,6 +1763,39 @@ html[data-reduce-motion="true"] .model-picker-slider-energy-sweep {
 .ctx-detail-composition-row[data-kind="muted"] {
   color: var(--muted-foreground);
 }
+
+.ctx-detail-composition-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 1.5px;
+  background: var(--muted-foreground);
+  opacity: .9;
+}
+
+.ctx-detail-composition-row[data-depth="1"] .ctx-detail-composition-dot {
+  width: 4px;
+  height: 4px;
+  margin-left: 1px;
+  opacity: .5;
+}
+
+.ctx-detail-composition-dot[data-category="system-prompt"] { background: #3b82f6; }
+.ctx-detail-composition-dot[data-category="system-tools"] { background: #f59e0b; }
+.ctx-detail-composition-dot[data-category="system-context"] { background: #6366f1; }
+.ctx-detail-composition-dot[data-category="instruction-files"] { background: #94a3b8; }
+.ctx-detail-composition-dot[data-category="skills"] { background: #10b981; }
+.ctx-detail-composition-dot[data-category="built-in-tools"] { background: #f59e0b; }
+.ctx-detail-composition-dot[data-category="custom-tools"] { background: #a3a3a3; }
+.ctx-detail-composition-dot[data-category="user-developer-messages"] { background: #38bdf8; }
+.ctx-detail-composition-dot[data-category="assistant-messages"] { background: #64748b; }
+.ctx-detail-composition-dot[data-category="assistant-thinking"] { background: #d4a72c; }
+.ctx-detail-composition-dot[data-category="tool-calls"] { background: #f97316; }
+.ctx-detail-composition-dot[data-category="tool-output"] { background: #94a3b8; }
+.ctx-detail-composition-dot[data-category="messages"] { background: #8b5cf6; }
+.ctx-detail-composition-dot[data-category="auto-compact-buffer"],
+.ctx-detail-composition-dot[data-category="auto-compact-buf"] { background: #f59e0b; }
+.ctx-detail-composition-dot[data-category="free"],
+.ctx-detail-composition-dot[data-category="free-space"] { background: color-mix(in oklab, var(--foreground) 35%, transparent); }
 
 .ctx-detail-composition-row span {
   overflow: hidden;
