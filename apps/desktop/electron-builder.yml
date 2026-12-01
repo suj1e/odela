@@ -19,10 +19,10 @@ files:
 extraResources:
   - from: build/bin
     to: bin
-  # Dock icon for the runtime override; .icns alone lets macOS auto-darken the
-  # legacy bundle icon until the face disappears on a dark Dock.
-  - from: resources/icon-mac.png
-    to: icon-mac.png
+  # macOS 26 icon catalog (light/dark/tinted); icon.icns stays as the fallback
+  # for older systems.
+  - from: resources/Assets.car
+    to: Assets.car
 
 asar: true
 asarUnpack:
@@ -44,6 +44,8 @@ mac:
   # opened at all; an ad-hoc signature gives the normal unverified-app flow.
   identity: "-"
   hardenedRuntime: false
+  extendInfo:
+    CFBundleIconName: AppIcon
   target:
     - dmg
     - zip
