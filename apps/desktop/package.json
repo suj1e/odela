@@ -1,10 +1,13 @@
 {
   "name": "odela-desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "odela desktop",
   "main": "./out/main/index.js",
-  "author": { "name": "odela", "email": "release@odela.beer" },
+  "author": {
+    "name": "odela",
+    "email": "release@odela.beer"
+  },
   "homepage": "https://odela.beer",
   "license": "Apache-2.0",
   "packageManager": "pnpm@11.9.0",
