@@ -11,8 +11,10 @@ const GLYPH_TICK_MS = 520
 const WAVE_STEP = 1 / 240
 const WAVE_STEP_MS = WAVE_STEP * 1000
 const WAVE_MAX_SUBSTEPS = 8
-const WAVE_SPEED = 12000
-const WAVE_DAMPING = 2.2
+const WAVE_SPEED = 4000
+const WAVE_DAMPING = 2.4
+const WAVE_HEIGHT_CAP = 0.16
+const WAVE_VELOCITY_CAP = 2.5
 const GLOW_DECAY = 0.94
 
 const DARK_TINTS = [0x4d82c4, 0x5bb8ef, 0x70c9ff, 0x426b9f, 0x9ad8ff]
@@ -204,7 +206,7 @@ export function createSessionEmptyScene(
       duration: 0.34 + Math.random() * 0.20,
       frequency: 5.2 + Math.random() * 1.4,
       radiusScale: 0.85 + Math.random() * 0.45,
-      amplitude: 0.8 + Math.random() * 0.35
+      amplitude: 0.48 + Math.random() * 0.22
     })
     if (sources.length > 10) sources.shift()
   }
@@ -238,8 +240,8 @@ export function createSessionEmptyScene(
         const above = row > 0 ? waveHeight[index - columns] : waveHeight[index]
         const below = row < rows - 1 ? waveHeight[index + columns] : waveHeight[index]
         const laplacian = left + right + above + below - waveHeight[index] * 4
-        waveVelocity[index] += (laplacian * WAVE_SPEED - waveVelocity[index] * WAVE_DAMPING) * WAVE_STEP
-        waveHeight[index] = (waveHeight[index] + waveVelocity[index] * WAVE_STEP) * 0.999
+        waveVelocity[index] = Math.max(-WAVE_VELOCITY_CAP, Math.min(WAVE_VELOCITY_CAP, waveVelocity[index] + (laplacian * WAVE_SPEED - waveVelocity[index] * WAVE_DAMPING) * WAVE_STEP))
+        waveHeight[index] = Math.max(-WAVE_HEIGHT_CAP, Math.min(WAVE_HEIGHT_CAP, (waveHeight[index] + waveVelocity[index] * WAVE_STEP) * 0.999))
         const magnitude = Math.abs(waveHeight[index])
         if (magnitude > waveGlow[index]) waveGlow[index] = magnitude
         else waveGlow[index] *= GLOW_DECAY
@@ -257,7 +259,11 @@ export function createSessionEmptyScene(
     }
     wasRippling = true
     for (let index = 0; index < sprites.length; index += 1) {
-      const glowStrength = Math.min(1, (Math.abs(waveHeight[index]) * 7 + waveGlow[index] * 3.2))
+      const height = waveHeight[index]
+      const glowValue = waveGlow[index]
+      const glowStrength = Number.isFinite(height) && Number.isFinite(glowValue)
+        ? Math.min(1, Math.abs(height) * 4.5 + Math.min(0.35, glowValue) * 2.2)
+        : 0
       const sprite = sprites[index]
       if (!sprite) continue
       sprite.alpha = Math.min(1, baseAlpha[index] + glowStrength * 0.72)
