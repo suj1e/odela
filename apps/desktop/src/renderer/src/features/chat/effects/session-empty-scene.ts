@@ -13,8 +13,8 @@ const WAVE_STEP_MS = WAVE_STEP * 1000
 const WAVE_MAX_SUBSTEPS = 8
 const WAVE_SPEED = 4000
 const WAVE_DAMPING = 2.4
-const WAVE_HEIGHT_CAP = 0.16
-const WAVE_VELOCITY_CAP = 2.5
+const WAVE_HEIGHT_CAP = 0.10
+const WAVE_VELOCITY_CAP = 1.6
 const GLOW_DECAY = 0.94
 
 const DARK_TINTS = [0x4d82c4, 0x5bb8ef, 0x70c9ff, 0x426b9f, 0x9ad8ff]
@@ -206,7 +206,7 @@ export function createSessionEmptyScene(
       duration: 0.34 + Math.random() * 0.20,
       frequency: 5.2 + Math.random() * 1.4,
       radiusScale: 0.85 + Math.random() * 0.45,
-      amplitude: 0.48 + Math.random() * 0.22
+      amplitude: 0.30 + Math.random() * 0.12
     })
     if (sources.length > 10) sources.shift()
   }
@@ -262,12 +262,12 @@ export function createSessionEmptyScene(
       const height = waveHeight[index]
       const glowValue = waveGlow[index]
       const glowStrength = Number.isFinite(height) && Number.isFinite(glowValue)
-        ? Math.min(1, Math.abs(height) * 4.5 + Math.min(0.35, glowValue) * 2.2)
+        ? Math.min(1, Math.abs(height) * 2.6 + Math.min(0.22, glowValue) * 1.25)
         : 0
       const sprite = sprites[index]
       if (!sprite) continue
-      sprite.alpha = Math.min(1, baseAlpha[index] + glowStrength * 0.72)
-      sprite.tint = glowStrength > 0.075 ? litTint : baseTint[index]
+      sprite.alpha = Math.min(0.92, baseAlpha[index] + glowStrength * 0.30)
+      sprite.tint = glowStrength > 0.15 ? litTint : baseTint[index]
     }
     return true
   }
