@@ -34,12 +34,17 @@ export function ContextDetailPanel({
 }): React.JSX.Element {
   const { resolvedTheme } = useTheme()
   const vialRef = useRef<ContextVialHandle>(null)
-  const [hovered, setHovered] = useState<'used' | 'free' | null>(null)
+  const [hovered, setHovered] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [composition, setComposition] = useState<ContextComposition>()
   const usedPercent = percentOf(used, limit, percent)
   const freePercent = 100 - usedPercent
   const dark = resolvedTheme === 'dark'
+  const compositionWindow = composition?.contextWindow ?? limit ?? 0
+  const compositionSegments = composition && compositionWindow > 0 ? composition.categories.filter((category) => category.depth === 0) : []
+  const compositionTokens = compositionSegments.reduce((sum, category) => sum + category.tokens, 0)
+  const remainingTokens = Math.max(0, compositionWindow - compositionTokens)
+  const remainingPercent = compositionWindow > 0 ? (remainingTokens / compositionWindow) * 100 : 0
   useEffect(() => {
     const frame = requestAnimationFrame(() => setReady(true))
     return () => cancelAnimationFrame(frame)
@@ -119,26 +124,64 @@ export function ContextDetailPanel({
           className="ctx-detail-bar"
           onPointerEnter={() => vialRef.current?.pulse(0.8)}
           onPointerLeave={() => setHovered(null)}
+          aria-label="上下文构成"
         >
-          <span
-            className="ctx-detail-bar-used"
-            style={{ width: `${ready ? usedPercent : 0}%` }}
-            title={`${formatCompactNumber(used)} tokens`}
-            data-hovered={hovered === 'used' || undefined}
-            onPointerEnter={() => {
-              setHovered('used')
-              vialRef.current?.pulse(1.2)
-            }}
-          />
-          <span
-            className="ctx-detail-bar-free"
-            title={`${formatCompactNumber(limit !== undefined && used !== undefined ? Math.max(0, limit - used) : undefined)} tokens free`}
-            data-hovered={hovered === 'free' || undefined}
-            onPointerEnter={() => {
-              setHovered('free')
-              vialRef.current?.pulse(0.5)
-            }}
-          />
+          {compositionSegments.length > 0 ? (
+            <>
+              {compositionSegments.map((category) => {
+                const width = compositionWindow > 0 ? (category.tokens / compositionWindow) * 100 : 0
+                return (
+                  <span
+                    key={category.id}
+                    className="ctx-detail-bar-segment"
+                    data-category={category.id}
+                    style={{ width: `${ready ? Math.max(category.tokens > 0 ? 0.6 : 0, Math.min(100, width)) : 0}%` }}
+                    title={`${category.label} · ${formatCompactNumber(category.tokens)} tokens`}
+                    data-hovered={hovered === category.id || undefined}
+                    onPointerEnter={() => {
+                      setHovered(category.id)
+                      vialRef.current?.pulse(0.7 + Math.min(0.5, width / 50))
+                    }}
+                  />
+                )
+              })}
+              {remainingPercent > 0.15 ? (
+                <span
+                  className="ctx-detail-bar-segment"
+                  data-category="free"
+                  style={{ width: `${ready ? remainingPercent : 0}%`, flex: '1 0 auto' }}
+                  title={`Free · ${formatCompactNumber(remainingTokens)} tokens`}
+                  data-hovered={hovered === 'free' || undefined}
+                  onPointerEnter={() => {
+                    setHovered('free')
+                    vialRef.current?.pulse(0.35)
+                  }}
+                />
+              ) : null}
+            </>
+          ) : (
+            <>
+              <span
+                className="ctx-detail-bar-used"
+                style={{ width: `${ready ? usedPercent : 0}%` }}
+                title={`${formatCompactNumber(used)} tokens`}
+                data-hovered={hovered === 'used' || undefined}
+                onPointerEnter={() => {
+                  setHovered('used')
+                  vialRef.current?.pulse(1.2)
+                }}
+              />
+              <span
+                className="ctx-detail-bar-free"
+                title={`${formatCompactNumber(limit !== undefined && used !== undefined ? Math.max(0, limit - used) : undefined)} tokens free`}
+                data-hovered={hovered === 'free' || undefined}
+                onPointerEnter={() => {
+                  setHovered('free')
+                  vialRef.current?.pulse(0.5)
+                }}
+              />
+            </>
+          )}
         </div>
 
         {composition ? (
@@ -155,6 +198,7 @@ export function ContextDetailPanel({
                   data-depth={category.depth || undefined}
                   data-kind={category.id === 'free' || category.id === 'free-space' || category.id === 'auto-compact-buffer' ? 'muted' : undefined}
                 >
+                  <i className="ctx-detail-composition-dot" data-category={category.id} aria-hidden="true" />
                   <span>{category.label}</span>
                   <strong>{formatCompactNumber(category.tokens)}</strong>
                   <em>{category.percent < 0.1 ? '<0.1%' : `${category.percent.toFixed(1)}%`}</em>
