@@ -437,6 +437,6 @@ function updaterDescription(state: UpdaterState): string {
     case 'error':
       return state.error ?? '更新失败。'
     default:
-      return '更新包必须签名；当前 macOS 包未签名。'
+      return '更新包必须使用 Developer ID 签名；当前 macOS 包为 ad-hoc 签名、未公证。'
   }
 }

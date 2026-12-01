@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeTheme } from 'electron'
+import { app, BrowserWindow, nativeImage, nativeTheme } from 'electron'
 import { join } from 'node:path'
 import { BROWSER_IPC } from '../shared/browser'
 import type { AppStatus } from '../shared/ipc'
@@ -38,6 +38,22 @@ let controlServer: ControlServer | null = null
 let updaterService: UpdaterService | null = null
 let appStatus: AppStatus = { core: 'connecting', version: app.getVersion() }
 const filesService = new FilesService()
+
+function applyDockIcon(): void {
+  if (process.platform !== 'darwin' || !app.dock) return
+  const iconPath = app.isPackaged
+    ? join(process.resourcesPath, 'icon-mac.png')
+    : join(__dirname, '../../resources/icon-mac.png')
+  const image = nativeImage.createFromPath(iconPath)
+  if (image.isEmpty()) {
+    console.warn('[dock] icon unavailable', iconPath)
+    return
+  }
+  // macOS derives a dark variant for the legacy .icns bundle icon that turns
+  // the light face details nearly black on a dark Dock. Pin the high-contrast
+  // icon so the Dock stays legible in both appearances.
+  app.dock.setIcon(image)
+}
 
 function setNativeTheme(theme: 'light' | 'dark' | 'system'): void {
   nativeTheme.themeSource = theme
@@ -165,6 +181,7 @@ app.whenReady().then(() => {
   registerTerminalIpc(() => terminalHost)
   updaterService = new UpdaterService(broadcastUpdaterStatus)
   registerUpdaterIpc(() => updaterService)
+  applyDockIcon()
   createWindow()
   if (app.isPackaged) {
     setTimeout(() => void updaterService?.check(), 5000)

@@ -8,7 +8,7 @@
 - App：安装后的 odela 应用（macOS 在 `/Applications`，Windows 在 `%LOCALAPPDATA%`，Linux 用安装包给出的路径）
 - CLI：安装器放入 `PATH` 的 `odela`；用 `command -v odela` 确认
 - 数据：`app.getPath('userData')`（macOS `~/Library/Application Support/odela/`，Windows `%APPDATA%\odela\`，Linux `~/.config/odela/`）
-- 包：`build/package/`（未签名）
+- 包：`build/package/`（macOS ad-hoc 签名，未公证）
 
 ## 1. 启动与 shell
 
