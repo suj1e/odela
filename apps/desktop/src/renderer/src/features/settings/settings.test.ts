@@ -15,7 +15,8 @@ describe('parseSettings', () => {
           uiFontCustom: 'IBM Plex Sans',
           monoFont: 'custom',
           monoFontCustom: 'JetBrains Mono',
-          fontLigatures: true
+          fontLigatures: true,
+          emptySessionEffect: 'none'
         })
       )
     ).toEqual({
@@ -28,7 +29,8 @@ describe('parseSettings', () => {
       uiFontCustom: 'IBM Plex Sans',
       monoFont: 'custom',
       monoFontCustom: 'JetBrains Mono',
-      fontLigatures: true
+      fontLigatures: true,
+      emptySessionEffect: 'none'
     })
   })
 
@@ -54,5 +56,15 @@ describe('parseSettings', () => {
     expect(parsed.uiFontCustom).toBe('Fira Sans')
     expect(parsed.monoFont).toBe(DEFAULT_SETTINGS.monoFont)
     expect(parsed.monoFontCustom).toBe('JetBrains Mono')
+  })
+})
+
+describe('empty session effect', () => {
+  it('accepts each mode and defaults unknown values to skip', () => {
+    expect(parseSettings(JSON.stringify({ emptySessionEffect: 'ripple' })).emptySessionEffect).toBe('ripple')
+    expect(parseSettings(JSON.stringify({ emptySessionEffect: 'none' })).emptySessionEffect).toBe('none')
+    expect(parseSettings(JSON.stringify({ emptySessionEffect: 'skip' })).emptySessionEffect).toBe('skip')
+    expect(parseSettings(JSON.stringify({ emptySessionEffect: 'splash' })).emptySessionEffect).toBe('skip')
+    expect(parseSettings(null).emptySessionEffect).toBe('skip')
   })
 })

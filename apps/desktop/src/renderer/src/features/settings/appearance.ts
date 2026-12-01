@@ -44,6 +44,7 @@ export function applyAppearance(settings: DesktopSettings): void {
   root.dataset.fontLigatures = settings.fontLigatures ? 'on' : 'off'
   root.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false'
   root.dataset.density = settings.compact ? 'compact' : 'comfortable'
+  root.dataset.emptySessionEffect = settings.emptySessionEffect
 }
 
 export function fontAvailable(name: string): boolean {

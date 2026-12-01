@@ -1,5 +1,6 @@
 export type UiFontChoice = 'geist' | 'inter' | 'noto' | 'system' | 'custom'
 export type MonoFontChoice = 'geist' | 'system' | 'custom'
+export type EmptySessionEffect = 'skip' | 'ripple' | 'none'
 
 export interface DesktopSettings {
   harness: 'omp' | 'pi'
@@ -12,6 +13,7 @@ export interface DesktopSettings {
   monoFont: MonoFontChoice
   monoFontCustom: string
   fontLigatures: boolean
+  emptySessionEffect: EmptySessionEffect
 }
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
@@ -24,13 +26,15 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   uiFontCustom: '',
   monoFont: 'geist',
   monoFontCustom: '',
-  fontLigatures: false
+  fontLigatures: false,
+  emptySessionEffect: 'skip'
 }
 
 export const SETTINGS_STORAGE_KEY = 'odela.settings'
 
 const UI_FONTS: UiFontChoice[] = ['geist', 'inter', 'noto', 'system', 'custom']
 const MONO_FONTS: MonoFontChoice[] = ['geist', 'system', 'custom']
+const EMPTY_SESSION_EFFECTS: EmptySessionEffect[] = ['skip', 'ripple', 'none']
 
 export function sanitizeFontName(value: unknown): string {
   if (typeof value !== 'string') return ''
@@ -66,7 +70,12 @@ export function parseSettings(raw: string | null): DesktopSettings {
           ? (record.monoFont as MonoFontChoice)
           : DEFAULT_SETTINGS.monoFont,
       monoFontCustom: sanitizeFontName(record.monoFontCustom),
-      fontLigatures: booleanSetting(record.fontLigatures, DEFAULT_SETTINGS.fontLigatures)
+      fontLigatures: booleanSetting(record.fontLigatures, DEFAULT_SETTINGS.fontLigatures),
+      emptySessionEffect:
+        typeof record.emptySessionEffect === 'string' &&
+        EMPTY_SESSION_EFFECTS.includes(record.emptySessionEffect as EmptySessionEffect)
+          ? (record.emptySessionEffect as EmptySessionEffect)
+          : DEFAULT_SETTINGS.emptySessionEffect
     }
   } catch {
     return DEFAULT_SETTINGS

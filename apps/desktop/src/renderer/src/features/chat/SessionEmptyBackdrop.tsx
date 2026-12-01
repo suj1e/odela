@@ -1,11 +1,32 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useTheme } from 'next-themes'
 import { getPixiBackgroundHost } from './effects/pixi-host'
+import type { EmptySessionEffect } from '../settings/settings'
 import { createSessionEmptyScene } from './effects/session-empty-scene'
 
-export function SessionEmptyBackdrop(): React.JSX.Element {
+
+function subscribeToEmptySessionEffect(callback: () => void): () => void {
+  const observer = new MutationObserver(callback)
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-empty-session-effect']
+  })
+  return () => observer.disconnect()
+}
+
+function readEmptySessionEffect(): EmptySessionEffect {
+  const value = document.documentElement.dataset.emptySessionEffect
+  return value === 'ripple' || value === 'none' ? value : 'skip'
+}
+
+export function SessionEmptyBackdrop(): React.JSX.Element | null {
   const containerRef = useRef<HTMLDivElement>(null)
   const { resolvedTheme } = useTheme()
+  const effect = useSyncExternalStore(
+    subscribeToEmptySessionEffect,
+    readEmptySessionEffect,
+    () => 'skip'
+  )
 
   useEffect(() => {
     const container = containerRef.current
@@ -16,10 +37,10 @@ export function SessionEmptyBackdrop(): React.JSX.Element {
     const host = getPixiBackgroundHost()
     const parent = container.parentElement
     let cancelled = false
-    let pulse: ((x: number, y: number) => void) | null = null
+    let trigger: ((x: number, y: number) => void) | null = null
 
     const onPointerDown = (event: PointerEvent): void => {
-      if (!pulse || event.button !== 0) return
+      if (!trigger || event.button !== 0) return
       const target = event.target
       if (target instanceof Element && target.closest('button,a,input,textarea,select,[contenteditable="true"]')) {
         return
@@ -28,7 +49,7 @@ export function SessionEmptyBackdrop(): React.JSX.Element {
       const x = event.clientX - rect.left
       const y = event.clientY - rect.top
       if (x < 0 || y < 0 || x > rect.width || y > rect.height) return
-      pulse(x, y)
+      trigger(x, y)
     }
 
     void host
@@ -46,7 +67,7 @@ export function SessionEmptyBackdrop(): React.JSX.Element {
           host.release()
           return
         }
-        pulse = (x, y) => scene.pulse(x, y)
+        trigger = effect === 'skip' ? scene.throwStone : scene.pulse
         parent?.addEventListener('pointerdown', onPointerDown, true)
       })
       .catch(() => {
@@ -55,11 +76,12 @@ export function SessionEmptyBackdrop(): React.JSX.Element {
 
     return () => {
       cancelled = true
-      pulse = null
+      trigger = null
       parent?.removeEventListener('pointerdown', onPointerDown, true)
       host.release()
     }
-  }, [resolvedTheme])
+  }, [resolvedTheme, effect])
 
+  if (effect === 'none') return null
   return <div ref={containerRef} className="session-empty-backdrop" aria-hidden="true" />
 }
