@@ -14,7 +14,7 @@
 | 图标 | Lucide；OMP/Pi 只用官网品牌 SVG |
 | 动效 | CSS/Tailwind + `tw-animate-css`；不手写 rAF 动画 |
 
-`apps/desktop/src/renderer/src/components/ui` 是受保护目录，禁止手改；`just check-components` 对照 `components.lock.json` 的 sha256。
+`apps/desktop/src/renderer/src/components/ui` 是受保护目录，禁止手改；`just check-components` 对照 `apps/desktop/components.lock.json` 的 sha256。
 
 当前 AI Elements 依赖的 17 个基础组件已经安装，preset 支撑文件也已纳入 lock；官方 AI Elements 页面是 patterns，不是 20 个可直接安装的组件文件，pattern 代码在 `features/` 做 composition。
 
@@ -495,7 +495,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - 浮层：`dialog`, `dropdown-menu`, `popover`, `tooltip`
 - 基础：`button`, `collapsible`, `separator`, `skeleton`, `switch`, `tabs`, `resizable`
 
-它们与 `styles-vega.css`、`lib/highlighter.tsx`、`hooks/use-highlighted-code.ts` 一起由 `components.lock.json` 校验。
+它们与 `styles-vega.css`、`lib/highlighter.tsx`、`hooks/use-highlighted-code.ts` 一起由 `apps/desktop/components.lock.json` 校验。
 
 ### Feature composition（业务组合，允许）
 
@@ -584,6 +584,6 @@ core ── workspace events ──> Electron main ── contextBridge ──> 
 ## 11. 验证
 
 - `just check`：docs/layout/component hash/contracts/Go/typecheck/Vitest。
-- `just check-components`：35 个受保护文件与 lock 一致。
+- `just check-components`：42 个受保护文件与 lock 一致。
 - 实际 Electron smoke：窗口、左侧栏、右侧 dock、browser 原生视图、terminal、settings。
 - 入口：`pnpm --dir apps/desktop dev` 或打包后的 `/Applications/odela.app`。

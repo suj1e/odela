@@ -15,7 +15,7 @@
 
 ## 目录与冻结
 
-以下目录是受保护目录，文件内容必须与 `components.lock.json` 完全一致：
+以下目录是受保护目录，文件内容必须与 `apps/desktop/components.lock.json` 完全一致：
 
 - `apps/desktop/src/renderer/src/components/ui/**`
 - 官方组件依赖的 `hooks/use-highlighted-code.ts`、`lib/highlighter.tsx`、`lib/utils.ts` 与 `styles-vega.css` 也由 lock 校验。
@@ -50,11 +50,12 @@ pnpm dlx shadcn@latest add <component>
 安装或更新后重建 lock，必须在 PR 中单独展示 lock diff：
 
 ```bash
+# 回到仓库根目录
 node scripts/check-components.mjs --write
 just check-components
 ```
 
-- `components.lock.json` 只记录来源、受保护目录与每个文件的 `sha256`；禁止手改 lock。
+- `apps/desktop/components.lock.json` 只记录来源、受保护目录与每个文件的 `sha256`；禁止手改 lock。
 - lock 更新只能来自官方组件安装/升级，不能用来“接受”手改。
 - 上游更新是独立 PR：先按官方 registry 更新，再重建 lock，再跑 `just check`。
 - `just check` 会执行 hash 检查；受保护文件被改动、被删除、出现未登记文件都会失败。
@@ -68,6 +69,6 @@ just check-components
 
 ## 评审
 
-- 受保护目录出现任何 diff，先看 `components.lock.json` 的官方来源更新；没有对应 registry 更新的 diff 直接拒绝。
+- 受保护目录出现任何 diff，先看 `apps/desktop/components.lock.json` 的官方来源更新；没有对应 registry 更新的 diff 直接拒绝。
 - 新增 UI 必须在 PR 写明使用了哪个 AI Elements/shadcn 组件；找不到就停下来，不用“最小自研”替代。
 - 旧设计文档、原型和截图已清理；不得据此恢复已废弃的布局、composer、pane 规范或自写 tab strip。

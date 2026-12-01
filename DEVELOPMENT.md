@@ -30,7 +30,7 @@
 | `just check` | 唯一门禁：文档/布局/受保护组件 hash/状态断言 → 契约 drift → Go vet/test → desktop typecheck/test → 退役名称扫描 |
 | `just check-docs` | 检查必需文件、相对链接、ADR 命名、`AGENTS.md` 行数 |
 | `just check-layout` | 机检文件行数、垃圾场目录、`package main` 位置 |
-| `just check-components` | 校验受保护的 shadcn/AI Elements 组件与 `components.lock.json` 的 sha256 一致 |
+| `just check-components` | 校验受保护的 shadcn/AI Elements 组件与 `apps/desktop/components.lock.json` 的 sha256 一致 |
 | `just check-doc-state` | 状态表与代码事实、文档命令与 justfile、control 命令数一致 |
 | `just contracts` | 生成 `contracts/` 的 Go 与 TypeScript 类型 |
 | `just check-go` | 各 Go module 的 vet/test |
