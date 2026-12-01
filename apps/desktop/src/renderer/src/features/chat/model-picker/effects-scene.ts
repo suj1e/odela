@@ -1,5 +1,5 @@
 import type * as Pixi from 'pixi.js'
-import type { EffectsScene } from './pixi-host'
+import type { EffectsScene } from '../effects/pixi-host'
 
 export interface ModelPickerEffectsApi {
   pointer: (x: number, y: number, color: number) => void

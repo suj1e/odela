@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
-import { getPixiEffectsHost } from './pixi-host'
+import { getPixiEffectsHost } from '../effects/pixi-host'
 import { createModelPickerScene } from './effects-scene'
 
 export interface ModelPickerEffectsHandle {
