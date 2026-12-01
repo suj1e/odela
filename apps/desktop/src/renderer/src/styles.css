@@ -197,6 +197,51 @@
   }
 }
 
+/* Interaction cursor contract: actionable controls get a pointer, including
+   Radix items that ship with cursor-default in the protected primitives.
+   Text fields, terminal content and resize handles keep their own cursors. */
+:is(
+  a[href],
+  button:not(:disabled),
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="option"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="slider"],
+  label[for],
+  summary,
+  select:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  input[type="color"]:not(:disabled),
+  input[type="file"]:not(:disabled)
+):not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+:is(button:disabled, [aria-disabled="true"]) {
+  cursor: default;
+}
+
+[data-slot="resizable-handle"][aria-orientation="vertical"],
+[data-slot="resizable-handle"][aria-orientation="vertical"]::after {
+  cursor: col-resize;
+}
+
+[data-slot="resizable-handle"][aria-orientation="horizontal"],
+[data-slot="resizable-handle"][aria-orientation="horizontal"]::after {
+  cursor: row-resize;
+}
+
 /* Surface contract: canvas is the page, surface is the only raised plane.
    Dialog/Sheet/Popover primitives are protected source; route them through
    semantic tokens here instead of forking them per feature. */
