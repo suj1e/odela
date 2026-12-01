@@ -56,7 +56,7 @@ export function CompactionNotice({
         <button
           type="button"
           className={cn(
-            'group inline-flex max-w-[min(100%,34rem)] items-center gap-2 rounded-full border bg-card px-3 py-1 text-[11px] text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground',
+            'group inline-flex max-w-[min(100%,34rem)] items-center gap-2 rounded-full border bg-surface px-3 py-1 text-[11px] text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground',
             failed && 'border-destructive/30 text-destructive hover:text-destructive'
           )}
           onClick={() => setOpen(true)}

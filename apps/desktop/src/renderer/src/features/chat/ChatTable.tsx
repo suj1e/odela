@@ -27,7 +27,7 @@ export function ChatTable({
     <>
       <div
         data-streamdown="table-wrapper"
-        className="my-4 flex flex-col gap-2 rounded-lg border border-border bg-sidebar p-2"
+        className="my-4 flex flex-col gap-2 rounded-lg border border-border bg-state-hover p-2"
       >
         <div className="flex items-center justify-end gap-1">
           <TableCopyDropdown />

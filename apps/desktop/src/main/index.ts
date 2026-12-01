@@ -25,6 +25,11 @@ import { UpdaterService } from './updater/service'
 
 app.setName('odela')
 
+// Keep the native window chrome on the renderer's canvas token.
+// Must stay in sync with --canvas in apps/desktop/src/renderer/src/styles.css.
+const WINDOW_BACKGROUND = { light: '#fbfaf6', dark: '#161618' } as const
+const WINDOW_SYMBOL = { light: '#3f3b33', dark: '#f2efe8' } as const
+
 let mainWindow: BrowserWindow | null = null
 let browserHost: BrowserHost | null = null
 let terminalHost: TerminalHost | null = null
@@ -39,11 +44,11 @@ function setNativeTheme(theme: 'light' | 'dark' | 'system'): void {
   const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors)
   const window = BrowserWindow.getAllWindows()[0]
   if (!window) return
-  window.setBackgroundColor(dark ? '#0d0d0f' : '#e9e7df')
+  window.setBackgroundColor(dark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light)
   if (process.platform !== 'darwin') {
     window.setTitleBarOverlay({
-      color: dark ? '#0d0d0f' : '#e9e7df',
-      symbolColor: dark ? '#f2efe8' : '#3f3b33',
+      color: dark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light,
+      symbolColor: dark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light,
       height: 36
     })
   }
@@ -104,6 +109,7 @@ function closePane(pane: PaneTarget): void {
 }
 
 function createWindow(): void {
+  const initialDark = nativeTheme.shouldUseDarkColors
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -115,12 +121,12 @@ function createWindow(): void {
       ? {}
       : {
           titleBarOverlay: {
-            color: '#e9e7df',
-            symbolColor: '#3f3b33',
+            color: initialDark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light,
+            symbolColor: initialDark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light,
             height: 36
           }
         }),
-    backgroundColor: '#e9e7df',
+    backgroundColor: initialDark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

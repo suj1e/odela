@@ -114,9 +114,9 @@ export function ChangeDiffDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="flex h-[min(80vh,760px)] w-[min(92vw,960px)] max-w-[min(92vw,960px)] flex-col gap-0 overflow-hidden bg-background p-0 sm:max-w-[min(92vw,960px)]"
+        className="flex h-[min(80vh,760px)] w-[min(92vw,960px)] max-w-[min(92vw,960px)] flex-col gap-0 overflow-hidden bg-surface p-0 sm:max-w-[min(92vw,960px)]"
       >
-        <DialogHeader className="shrink-0 gap-0 border-b border-border bg-background px-4 py-3 text-left">
+        <DialogHeader className="shrink-0 gap-0 border-b border-border bg-surface px-4 py-3 text-left">
           <div className="flex min-w-0 items-center gap-2">
             <Badge variant="outline" className={cn('w-5 justify-center px-0 font-mono', badge.tone)}>
               {badge.letter}
