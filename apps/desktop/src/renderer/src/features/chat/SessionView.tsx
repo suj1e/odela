@@ -337,7 +337,7 @@ export function SessionView({
             <MessageScrollerViewport className="chat-scroll-gutter">
               <MessageScrollerContent
                 aria-busy={state.running}
-                className={`chat-rail ${userMessages.length >= 2 ? 'py-8 pr-12 pl-8' : 'px-8 py-8'}`}
+                className="chat-rail py-8"
               >
                 {messages.length === 0 ? (
                   <MessageScrollerItem messageId="empty">
