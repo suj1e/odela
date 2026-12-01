@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.2] - 2026-12-01
+
+- feat(desktop): unify surfaces behind semantic theme tokens (#73)
+
 ## [0.1.1] - 2026-12-01
 
 - Release build.
