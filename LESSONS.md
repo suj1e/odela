@@ -71,3 +71,9 @@
 - 修复：`PR #54`，液面改为从底部按真实 `contextUsage.percent` 上升；加入固定步长 24 节点浅水波、弯月面、焦散、悬浮微粒、上浮气泡、hover ripple 和点击溅射；保留 2D/CSS 降级与 reduced-motion。
 - 做对的样子：在真实 Electron WebGL2 里至少采两帧并触发 hover，核对液面与 25/50/75% 刻度方向；确认 `fallback=false`、canvas 为 2× 超采样，再算视觉验收。
 - Seen 1× (2026-11-30)
+
+**别把 get_state 的上限当成 harness 的能力上限**
+- 事故：2026-12-01 上下文面板只按 `get_state.contextUsage` 做了用量，误判 OMP 没有上下文构成；用户指出 OMP `/context` 已按 System Prompt、Tools、Messages、Tool Output 等分类展示。
+- 修复：增加 `session.query` 的 `context` op，向 OMP 发送 `/context` 并捕获同一次 prompt 的 `command_output`；解析真实分类，Pi 等不提供该命令的 harness 隐藏构成段。
+- 做对的样子：先查 harness 的 slash command / `command_output` 面，再用真实命令输出；不把单一 RPC 快照没字段当成能力不存在，也不在 UI 端推算 token 分类。
+- Seen 1× (2026-12-01)

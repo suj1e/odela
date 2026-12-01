@@ -4,6 +4,7 @@ import { formatCompactNumber } from '@/lib/format'
 import { Badge } from '@/components/ui/badge'
 import { levelLabel } from '../model-picker/levels'
 import { ContextVial, type ContextVialHandle } from './ContextVial'
+import { parseContextComposition, type ContextComposition } from './context-composition'
 import type { TokenUsage } from './context-usage'
 
 function percentOf(used: number | undefined, limit: number | undefined, percent: number): number {
@@ -13,6 +14,7 @@ function percentOf(used: number | undefined, limit: number | undefined, percent:
 }
 
 export function ContextDetailPanel({
+  sessionId,
   percent,
   used,
   limit,
@@ -21,6 +23,7 @@ export function ContextDetailPanel({
   model,
   thinking
 }: {
+  sessionId?: string
   percent: number
   used?: number
   limit?: number
@@ -33,6 +36,7 @@ export function ContextDetailPanel({
   const vialRef = useRef<ContextVialHandle>(null)
   const [hovered, setHovered] = useState<'used' | 'free' | null>(null)
   const [ready, setReady] = useState(false)
+  const [composition, setComposition] = useState<ContextComposition>()
   const usedPercent = percentOf(used, limit, percent)
   const freePercent = 100 - usedPercent
   const dark = resolvedTheme === 'dark'
@@ -40,6 +44,24 @@ export function ContextDetailPanel({
     const frame = requestAnimationFrame(() => setReady(true))
     return () => cancelAnimationFrame(frame)
   }, [])
+  useEffect(() => {
+    if (!sessionId) return
+    let live = true
+    void window.odela.core
+      .sessionQuery(sessionId, 'context')
+      .then((data) => {
+        if (!live) return
+        const parsed = parseContextComposition(typeof data.text === 'string' ? data.text : undefined)
+        if (parsed) setComposition(parsed)
+      })
+      .catch(() => {
+        // OMP may be unavailable, Pi has no composition query, or the session
+        // is between states. Keep the real usage sections and hide only this.
+      })
+    return () => {
+      live = false
+    }
+  }, [sessionId])
   const reducedMotion =
     document.documentElement.dataset.reduceMotion === 'true' ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -118,6 +140,29 @@ export function ContextDetailPanel({
             }}
           />
         </div>
+
+        {composition ? (
+          <section className="ctx-detail-section">
+            <div className="ctx-detail-section-head">
+              <span>上下文构成</span>
+              <span>{composition.contextWindow ? `${formatCompactNumber(composition.contextWindow)} 窗口` : 'OMP'}</span>
+            </div>
+            <div className="ctx-detail-composition">
+              {composition.categories.map((category) => (
+                <div
+                  key={`${category.id}-${category.depth}`}
+                  className="ctx-detail-composition-row"
+                  data-depth={category.depth || undefined}
+                  data-kind={category.id === 'free' || category.id === 'free-space' || category.id === 'auto-compact-buffer' ? 'muted' : undefined}
+                >
+                  <span>{category.label}</span>
+                  <strong>{formatCompactNumber(category.tokens)}</strong>
+                  <em>{category.percent < 0.1 ? '<0.1%' : `${category.percent.toFixed(1)}%`}</em>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <div className="ctx-detail-facts">
           <div>

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
@@ -21,6 +22,7 @@ type outQuery struct {
 	SessionPath        *string `json:"sessionPath,omitempty"`
 	Cursor             *string `json:"cursor,omitempty"`
 	Limit              *int    `json:"limit,omitempty"`
+	Message            *string `json:"message,omitempty"`
 }
 
 func (p *Process) SessionQuery(ctx context.Context, cmd protocol.CommandSessionQuery) (map[string]interface{}, error) {
@@ -43,6 +45,26 @@ func (p *Process) SessionQuery(ctx context.Context, cmd protocol.CommandSessionQ
 	switch cmd.Op {
 	case protocol.SessionQueryStats:
 		out.Type = "get_session_stats"
+	case protocol.SessionQueryContext:
+		p.mu.Lock()
+		if p.contextQueryID != "" {
+			p.mu.Unlock()
+			return nil, fmt.Errorf("omp: context query already in progress")
+		}
+		p.contextQueryID = id
+		p.contextQueryText = ""
+		p.mu.Unlock()
+		defer func() {
+			p.mu.Lock()
+			if p.contextQueryID == id {
+				p.contextQueryID = ""
+				p.contextQueryText = ""
+			}
+			p.mu.Unlock()
+		}()
+		message := "/context"
+		out.Type = "prompt"
+		out.Message = &message
 	case protocol.SessionQueryExport:
 		out.Type = "export_html"
 		out.OutputPath = cmd.OutputPath
@@ -109,6 +131,15 @@ func (p *Process) finishQueryResponse(frame *wireFrame) bool {
 			return true
 		}
 	}
+	p.mu.Lock()
+	if frame.Id == p.contextQueryID {
+		if strings.TrimSpace(p.contextQueryText) != "" {
+			data["text"] = p.contextQueryText
+		}
+		p.contextQueryID = ""
+		p.contextQueryText = ""
+	}
+	p.mu.Unlock()
 	wait <- queryResult{data: data}
 	return true
 }

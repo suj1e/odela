@@ -632,6 +632,7 @@ func (e CommandSessionOpenType) Valid() bool {
 // Defines values for CommandSessionQueryOp.
 const (
 	SessionQueryBranchMessages    CommandSessionQueryOp = "branch-messages"
+	SessionQueryContext           CommandSessionQueryOp = "context"
 	SessionQueryExport            CommandSessionQueryOp = "export"
 	SessionQueryHandoff           CommandSessionQueryOp = "handoff"
 	SessionQueryLastAssistantText CommandSessionQueryOp = "last-assistant-text"
@@ -645,6 +646,8 @@ const (
 func (e CommandSessionQueryOp) Valid() bool {
 	switch e {
 	case SessionQueryBranchMessages:
+		return true
+	case SessionQueryContext:
 		return true
 	case SessionQueryExport:
 		return true
