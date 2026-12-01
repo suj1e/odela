@@ -41,7 +41,7 @@ export function SlashCommandMenu({
           if (index >= 0) onHover(index)
         }}
       >
-        <CommandList>
+        <CommandList className="max-h-[min(300px,45dvh)] overscroll-contain">
           <CommandEmpty>{empty}</CommandEmpty>
           <CommandGroup heading={heading}>
             {items.map((item, index) => (

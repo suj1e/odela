@@ -177,6 +177,11 @@ button {
   height: 0;
 }
 
+/* Chat content rail: fluid with the chat column, window-relative floor and a readable cap. */
+.chat-rail {
+  width: min(max(30vw, 60%), 860px, max(0px, calc(100% - 32px)));
+  margin-inline: auto;
+}
 
 /* Agent work is represented at the composer edge, not as a chat status row. */
 .thinking-neon {
