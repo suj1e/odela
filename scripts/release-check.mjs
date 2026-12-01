@@ -58,6 +58,9 @@ let supportFile = null;
 try {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    if (arg === "--") {
+      continue;
+    }
     if (arg === "--help" || arg === "-h") {
       usage();
       process.exit(0);

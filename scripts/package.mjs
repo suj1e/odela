@@ -24,7 +24,7 @@ const coreDir = path.join(root, "apps", "core");
 const cliDir = path.join(root, "apps", "cli");
 const buildDir = path.join(root, "build");
 const stageDir = path.join(desktopDir, "build", "bin");
-const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+const pnpm = "pnpm";
 
 const SUPPORTED = {
   darwin: new Set(["amd64", "arm64"]),
@@ -98,7 +98,11 @@ for (let i = 0; i < argv.length; i += 1) {
 
 function run(command, args, options = {}) {
   console.log(`package: ${[command, ...args].join(" ")}`);
-  const result = spawnSync(command, args, { stdio: "inherit", ...options });
+  const result = spawnSync(command, args, {
+    stdio: "inherit",
+    shell: process.platform === "win32" && command === "pnpm",
+    ...options,
+  });
   if (result.error) throw new Error(`${command} 无法启动：${result.error.message}`);
   if (result.status !== 0) {
     throw new Error(`${[command, ...args].join(" ")} 退出码 ${result.status}（cwd ${options.cwd ?? root}）`);
