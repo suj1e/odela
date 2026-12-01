@@ -37,6 +37,7 @@ import { summarizeUsage } from './context/context-usage'
 import type { SessionAction } from './composer-options'
 import { UserMessageRail } from './UserMessageRail'
 import { SessionLoading } from './SessionLoading'
+import { SessionEmptyBackdrop } from './SessionEmptyBackdrop'
 import { TypingWave } from './TypingWave'
 import { CompactionNotice } from './CompactionNotice'
 import { buildTimeline, type TimelineGroup } from './timeline'
@@ -49,7 +50,6 @@ import {
   type ChatState
 } from './session-state'
 import { answerCopyTarget, isGroupRunning } from './answer-actions'
-
 export function SessionView({
   session,
   onSessionAction,
@@ -66,7 +66,6 @@ export function SessionView({
   const awaitingAssistantIds = useRef<Set<string>>(new Set())
   const previousRunning = useRef(false)
   const lastEscapeAt = useRef(0)
-
   useEffect(() => {
     let cancelled = false
     let ready = false
@@ -334,6 +333,7 @@ export function SessionView({
       ) : (
         <MessageScrollerProvider autoScroll>
           <MessageScroller>
+            {messages.length === 0 && !loading && !state.error ? <SessionEmptyBackdrop /> : null}
             <MessageScrollerViewport>
               <MessageScrollerContent
                 aria-busy={state.running}
