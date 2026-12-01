@@ -116,7 +116,7 @@ export function ChatComposer({
   const slashContext = slashDismissed ? null : parseSlashContext(draft, allCommands)
   const slashItems: SlashMenuItem[] = []
   if (slashContext?.mode === 'command') {
-    for (const command of filterSlashCommands(allCommands, slashContext.query).slice(0, 8)) {
+    for (const command of filterSlashCommands(allCommands, slashContext.query)) {
       const subcommands = command.subcommands?.length ?? 0
       slashItems.push({
         key: `command-${command.name}`,
@@ -131,7 +131,7 @@ export function ChatComposer({
     for (const subcommand of filterSubcommands(
       slashContext.command,
       slashContext.query
-    ).slice(0, 8)) {
+    )) {
       slashItems.push({
         key: `subcommand-${slashContext.command.name}-${subcommand.name}`,
         value: `${slashContext.command.name} ${subcommand.name}`,
@@ -226,7 +226,7 @@ export function ChatComposer({
   }
 
   return (
-    <div ref={composerRef} className="shrink-0 px-5 pb-4">
+    <div ref={composerRef} className="chat-rail shrink-0 pb-4">
       {slashContext ? (
         <SlashCommandMenu
           heading={slashContext.mode === 'subcommand' ? `/${slashContext.command.name}` : '命令'}
