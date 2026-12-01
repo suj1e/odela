@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.3] - 2026-12-01
+
+- fix(desktop): unify interactive cursors and trim slider stops (#75)
+
 ## [0.1.2] - 2026-12-01
 
 - feat(desktop): unify surfaces behind semantic theme tokens (#73)
