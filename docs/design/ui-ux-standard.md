@@ -34,6 +34,7 @@
 - 设置弹窗、菜单和 Popover 必须比 `canvas` 亮一档；输入框和 Composer 属于 `surface`，不额外叠第三种黑。hover/selected 只用透明 `state-*`，不再写固定 `#27272b`。
 - 原生标题栏 `setTitleBarOverlay` 和窗口 `backgroundColor` 必须与 `--canvas` 同步；终端背景使用 `--terminal-background`，浏览器远程内容不强行套主题。
 - 以后加主题只换 token 包：需要全平面时把 `--surface` 设为 `--canvas`，需要分层时给 `--surface` 一个更高一档的值。组件不应感知主题名称。
+- 交互光标由全局契约统一：可点击控件是 `pointer`，禁用态是 `default`；输入框/终端保持 `text`，分栏与拖拽区保留各自的 resize/grab 光标。不在 feature 中零散写 `cursor-pointer`。
 
 ## 2. 整体布局
 

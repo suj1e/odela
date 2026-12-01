@@ -147,18 +147,18 @@ export function EffortSlider({
               </span>
             </span>
             <span className="model-picker-slider-stops" aria-hidden="true">
-              {levels.map((level, index) => (
-                <span
-                  key={level}
-                  className={cn(
-                    'model-picker-slider-stop',
-                    index <= shownIndex && 'is-on'
-                  )}
-                  style={{
-                    left: max === 0 ? '50%' : `${(index / max) * 100}%`
-                  }}
-                />
-              ))}
+              {levels.map((level, index) =>
+                index === 0 || index === max ? null : (
+                  <span
+                    key={level}
+                    className={cn(
+                      'model-picker-slider-stop',
+                      index <= shownIndex && 'is-on'
+                    )}
+                    style={{ left: `${(index / max) * 100}%` }}
+                  />
+                )
+              )}
             </span>
             <SliderPrimitive.Range className="hidden" />
           </SliderPrimitive.Track>
