@@ -203,6 +203,30 @@ export function SettingsDialog({
                 />
               </Row>
               <Separator />
+              <Row title="新会话背景" description="空会话里点击空白处触发的效果。">
+                <ToggleGroup
+                  type="single"
+                  size="sm"
+                  spacing={1}
+                  value={settings.emptySessionEffect}
+                  onValueChange={(value) => {
+                    if (value === 'skip' || value === 'ripple' || value === 'none') {
+                      set('emptySessionEffect', value)
+                    }
+                  }}
+                >
+                  <ToggleGroupItem value="skip" variant="outline">
+                    打水漂
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="ripple" variant="outline">
+                    波纹
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="none" variant="outline">
+                    无
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </Row>
+              <Separator />
               <FontSettings settings={settings} set={set} />
             </FieldGroup>
           </TabsContent>

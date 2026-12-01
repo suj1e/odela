@@ -1,5 +1,7 @@
 import type * as Pixi from 'pixi.js'
 import type { EffectsScene } from './pixi-host'
+import { createRippleLayer } from './ripple-ring'
+import { createSkipStoneLayer } from './skip-stone'
 
 const GLYPHS =
   '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz{}[]()<>/\\|=+-*;:._'
@@ -8,30 +10,14 @@ const CELL_HEIGHT = 15
 const FONT_SIZE = 10
 const ATLAS_SCALE = 2
 const GLYPH_TICK_MS = 520
-const WAVE_STEP = 1 / 240
-const WAVE_STEP_MS = WAVE_STEP * 1000
-const WAVE_MAX_SUBSTEPS = 8
-const WAVE_SPEED = 4000
-const WAVE_DAMPING = 2.4
-const WAVE_HEIGHT_CAP = 0.14
-const WAVE_VELOCITY_CAP = 2.2
-const GLOW_DECAY = 0.94
+const GLOW_DECAY = 0.9
 
 const DARK_TINTS = [0x4d82c4, 0x5bb8ef, 0x70c9ff, 0x426b9f, 0x9ad8ff]
 const LIGHT_TINTS = [0x345f92, 0x2563eb, 0x4b7ca8, 0x64748b, 0x1d4ed8]
 
 type SessionEmptyScene = EffectsScene & {
   pulse: (x: number, y: number) => void
-}
-
-type WaveSource = {
-  column: number
-  row: number
-  age: number
-  duration: number
-  frequency: number
-  radiusScale: number
-  amplitude: number
+  throwStone: (x: number, y: number) => void
 }
 
 function hash(x: number, y: number): number {
@@ -114,24 +100,16 @@ export function createSessionEmptyScene(
   })
 
   const sprites: Pixi.Sprite[] = []
-  const baseX: number[] = []
-  const baseY: number[] = []
   const baseAlpha: number[] = []
   const baseTint: number[] = []
   const glyphIndex: number[] = []
-  let waveHeight = new Float32Array(0)
-  let waveVelocity = new Float32Array(0)
-  let waveGlow = new Float32Array(0)
-  const sources: WaveSource[] = []
+  let glyphGlow = new Float32Array(0)
   let columns = 0
   let rows = 0
-  let cells = 0
   let width = 0
   let height = 0
   let elapsed = 0
   let lastGlyphTick = 0
-  let accumulator = 0
-  let wasRippling = false
 
   const setGlyph = (index: number, tick: number): void => {
     if (atlas.textures.length === 0) return
@@ -143,19 +121,13 @@ export function createSessionEmptyScene(
   const rebuild = (): void => {
     for (const sprite of sprites) sprite.destroy()
     sprites.length = 0
-    baseX.length = 0
-    baseY.length = 0
     baseAlpha.length = 0
     baseTint.length = 0
     glyphIndex.length = 0
-    cells = 0
     if (width <= 0 || height <= 0) return
     columns = Math.ceil(width / CELL_WIDTH)
     rows = Math.ceil(height / CELL_HEIGHT)
-    cells = columns * rows
-    waveHeight = new Float32Array(cells)
-    waveVelocity = new Float32Array(cells)
-    waveGlow = new Float32Array(cells)
+    glyphGlow = new Float32Array(columns * rows)
     for (let row = 0; row < rows; row += 1) {
       for (let column = 0; column < columns; column += 1) {
         const index = row * columns + column
@@ -180,8 +152,6 @@ export function createSessionEmptyScene(
         sprite.tint = tint
         glyphLayer.addChild(sprite)
         sprites.push(sprite)
-        baseX.push(x)
-        baseY.push(y)
         baseAlpha.push(alpha)
         baseTint.push(tint)
         glyphIndex.push(0)
@@ -193,84 +163,50 @@ export function createSessionEmptyScene(
   const resetSprite = (index: number): void => {
     const sprite = sprites[index]
     if (!sprite) return
-    sprite.y = baseY[index]
     sprite.alpha = baseAlpha[index]
     sprite.tint = baseTint[index]
   }
 
-  const injectSource = (column: number, row: number): void => {
-    sources.push({
-      column,
-      row,
-      age: 0,
-      duration: 0.34 + Math.random() * 0.20,
-      frequency: 5.2 + Math.random() * 1.4,
-      radiusScale: 0.85 + Math.random() * 0.45,
-      amplitude: 0.48 + Math.random() * 0.18
-    })
-    if (sources.length > 10) sources.shift()
-  }
-
-  const simulate = (dt: number): void => {
-    for (let sourceIndex = sources.length - 1; sourceIndex >= 0; sourceIndex -= 1) {
-      const source = sources[sourceIndex]
-      const radius = Math.max(2, 3.2 * source.radiusScale)
-      const envelope = Math.sin((Math.PI * source.age) / source.duration)
-      const rate = Math.cos(2 * Math.PI * source.frequency * source.age) * 2 * Math.PI * source.frequency
-      const gain = source.amplitude * envelope * rate * WAVE_STEP
-      const reach = Math.ceil(radius * 3)
-      for (let row = Math.max(0, source.row - reach); row <= Math.min(rows - 1, source.row + reach); row += 1) {
-        const dy = row - source.row
-        for (let column = Math.max(0, source.column - reach); column <= Math.min(columns - 1, source.column + reach); column += 1) {
-          const dx = column - source.column
-          const distance = dx * dx + dy * dy
-          const force = Math.exp(-distance / (2 * radius * radius))
-          waveHeight[row * columns + column] += gain * force
+  const glowAt = (x: number, y: number, strength = 1): void => {
+    const column = Math.max(0, Math.min(columns - 1, Math.floor(x / CELL_WIDTH)))
+    const row = Math.max(0, Math.min(rows - 1, Math.floor(y / CELL_HEIGHT)))
+    const reach = strength > 1 ? 3 : 2
+    for (let rowIndex = Math.max(0, row - reach); rowIndex <= Math.min(rows - 1, row + reach); rowIndex += 1) {
+      for (let columnIndex = Math.max(0, column - reach); columnIndex <= Math.min(columns - 1, column + reach); columnIndex += 1) {
+        if (Math.hypot(columnIndex - column, rowIndex - row) <= reach) {
+          const index = rowIndex * columns + columnIndex
+          glyphGlow[index] = Math.max(glyphGlow[index], 0.16 * strength)
         }
       }
-      source.age += dt
-      if (source.age >= source.duration) sources.splice(sourceIndex, 1)
     }
+  }
 
-    for (let row = 0; row < rows; row += 1) {
-      for (let column = 0; column < columns; column += 1) {
-        const index = row * columns + column
-        const left = column > 0 ? waveHeight[index - 1] : waveHeight[index]
-        const right = column < columns - 1 ? waveHeight[index + 1] : waveHeight[index]
-        const above = row > 0 ? waveHeight[index - columns] : waveHeight[index]
-        const below = row < rows - 1 ? waveHeight[index + columns] : waveHeight[index]
-        const laplacian = left + right + above + below - waveHeight[index] * 4
-        waveVelocity[index] = Math.max(-WAVE_VELOCITY_CAP, Math.min(WAVE_VELOCITY_CAP, waveVelocity[index] + (laplacian * WAVE_SPEED - waveVelocity[index] * WAVE_DAMPING) * WAVE_STEP))
-        waveHeight[index] = Math.max(-WAVE_HEIGHT_CAP, Math.min(WAVE_HEIGHT_CAP, (waveHeight[index] + waveVelocity[index] * WAVE_STEP) * 0.999))
-        const magnitude = Math.abs(waveHeight[index])
-        if (magnitude > waveGlow[index]) waveGlow[index] = magnitude
-        else waveGlow[index] *= GLOW_DECAY
+  const updateGlow = (): boolean => {
+    let active = false
+    for (let index = 0; index < sprites.length; index += 1) {
+      const value = glyphGlow[index]
+      if (value > 0.002) {
+        active = true
+        const next = value * GLOW_DECAY
+        glyphGlow[index] = next
+        const sprite = sprites[index]
+        if (!sprite) continue
+        sprite.alpha = Math.min(0.9, baseAlpha[index] + Math.min(1, next) * 0.32)
+        sprite.tint = next > 0.06 ? litTint : baseTint[index]
+      } else if (value !== 0) {
+        glyphGlow[index] = 0
+        resetSprite(index)
       }
     }
+    return active
   }
 
-  const updateWave = (): boolean => {
-    const active = sources.length > 0 || waveGlow.some((value) => value > 0.002)
-    if (!active) {
-      if (wasRippling) for (let index = 0; index < sprites.length; index += 1) resetSprite(index)
-      waveGlow.fill(0)
-      wasRippling = false
-      return false
-    }
-    wasRippling = true
-    for (let index = 0; index < sprites.length; index += 1) {
-      const height = waveHeight[index]
-      const glowValue = waveGlow[index]
-      const glowStrength = Number.isFinite(height) && Number.isFinite(glowValue)
-        ? Math.min(1, Math.abs(height) * 3.4 + Math.min(0.28, glowValue) * 1.6)
-        : 0
-      const sprite = sprites[index]
-      if (!sprite) continue
-      sprite.alpha = Math.min(0.94, baseAlpha[index] + glowStrength * 0.44)
-      sprite.tint = glowStrength > 0.12 ? litTint : baseTint[index]
-    }
-    return true
-  }
+  const rippleLayer = createRippleLayer(pixi, { dark })
+  const stoneLayer = createSkipStoneLayer(pixi, {
+    dark,
+    onImpact: (x, y, strength) => glowAt(x, y, strength)
+  })
+  root.addChild(rippleLayer.container, stoneLayer.container)
 
   const api: SessionEmptyScene = {
     container: root,
@@ -280,6 +216,7 @@ export function createSessionEmptyScene(
       width = next[0]
       height = next[1]
       rebuild()
+      stoneLayer.resize(width, height)
       for (let index = 0; index < auraSprites.length; index += 1) {
         auraSprites[index].position.set(width * (0.32 + index * 0.18), height * (0.42 + index * 0.08))
         auraSprites[index].scale.set(Math.max(width, height) / 80)
@@ -287,17 +224,13 @@ export function createSessionEmptyScene(
     },
     update(deltaMS) {
       if (reducedMotion) return
-      if (!updateWave()) return
       const step = Math.min(50, deltaMS)
+      const stonesActive = stoneLayer.update(step)
+      const ripplesActive = rippleLayer.update(step)
+      const glowActive = updateGlow()
+      if (!stonesActive && !ripplesActive && !glowActive) return
+      if (!stonesActive) return
       elapsed += step
-      accumulator += step / 1000
-      let steps = 0
-      while (accumulator >= WAVE_STEP && steps < WAVE_MAX_SUBSTEPS) {
-        simulate(WAVE_STEP)
-        accumulator -= WAVE_STEP
-        steps += 1
-      }
-      if (steps >= WAVE_MAX_SUBSTEPS) accumulator = 0
       const t = elapsed / 1000
       for (let index = 0; index < auraSprites.length; index += 1) {
         const sprite = auraSprites[index]
@@ -312,17 +245,16 @@ export function createSessionEmptyScene(
     },
     pulse(x, y) {
       if (reducedMotion) return
-      const column = Math.max(0, Math.min(columns - 1, Math.floor(x / CELL_WIDTH)))
-      const row = Math.max(0, Math.min(rows - 1, Math.floor(y / CELL_HEIGHT)))
-      injectSource(column, row)
-      for (let rowIndex = Math.max(0, row - 2); rowIndex <= Math.min(rows - 1, row + 2); rowIndex += 1) {
-        for (let columnIndex = Math.max(0, column - 2); columnIndex <= Math.min(columns - 1, column + 2); columnIndex += 1) {
-          if (Math.hypot(columnIndex - column, rowIndex - row) <= 2) waveGlow[rowIndex * columns + columnIndex] = 0.15
-        }
-      }
-      accumulator = WAVE_STEP
+      rippleLayer.pulse(x, y)
+      glowAt(x, y, 0.75)
+    },
+    throwStone(x, y) {
+      if (reducedMotion) return
+      stoneLayer.throwStone(x, y)
     },
     destroy() {
+      rippleLayer.destroy()
+      stoneLayer.destroy()
       for (const sprite of sprites) sprite.destroy()
       for (const sprite of auraSprites) sprite.destroy()
       for (const texture of atlas.textures) texture.destroy()

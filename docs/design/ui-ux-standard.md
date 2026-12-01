@@ -168,7 +168,8 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 
 - 消息流用 `MessageScrollerProvider` + `MessageScroller`；用户消息带 `scrollAnchor`，窗口 resize 后仍能定位到用户输入。
 - 空会话使用 shadcn `Empty`：`EmptyHeader` + `EmptyMedia` + `EmptyTitle` + `EmptyDescription`，不手写裸 `<p>` 空状态。
-- 空会话背景是 `SessionEmptyBackdrop` 的 Pixi 装饰性字符场：独立 background Application 动态加载，字符 Sprite 铺满整个 chat 列（消息区与 composer 背后），中心留 calm zone 保证文案可读；空闲时完全静止，不自动播放，只有点击空白处才注入径向波源，字符会提亮/轻微位移，并有扩散环。Canvas `aria-hidden` 且不承载业务交互；`prefers-reduced-motion` 时冻结动画，初始化失败时保留 CSS 光晕。字符场只做视觉，不代表上下文或 token 数据。
+- 空会话背景是 `SessionEmptyBackdrop` 的 Pixi 装饰性字符场：独立 background Application 动态加载，字符 Sprite 铺满整个 chat 列（消息区与 composer 背后），中心留 calm zone 保证文案可读；空闲时完全静止，不自动播放，只有点击空白处才触发效果。Canvas `aria-hidden` 且不承载业务交互；`prefers-reduced-motion` 时冻结动画，初始化失败时保留 CSS 光晕。字符场只做视觉，不代表上下文或 token 数据。
+- 新会话背景在「设置 → 外观 → 新会话背景」配置三种模式：`打水漂`（默认）、`波纹`、`无`。打水漂是一次点击生成一颗石子，随机向任意方向跳 3–5 下；每次落点只做字符局部提亮、椭圆水环和卡通水花，不注入波纹模式的径向波源，最后沉入并淡出。波纹是一次点击生成一个缓慢扩散的椭圆水环和局部字符提亮，不移动整个字符场；无则不挂载背景 canvas。切换立即作用于当前空会话。
 - `MessageScrollerContent` 的 `aria-busy` 跟随当前 turn 的运行状态。
 - 消息内容与 composer 共用 `.chat-rail`：宽度取 `min(max(30vw, 60cqw), 860px, calc(100cqw - 32px))`，以 chat 列为容器连续变化；消息区使用双侧 scrollbar gutter，保证 composer 与消息 rail 同宽同左缘；消息内容不再加水平内边距，用户气泡右缘和输入框外框对齐。窄列保留至少 16px 边距，宽屏不超过 860px。空会话背景铺满整个 chat 列（含 composer 背后），只有内容与输入框落在 rail 内。
 - slash command 列表的最大高度为 `min(300px, 45dvh)`，长列表在面板内用滚轮/触控板滚动，不把整个 composer 顶出窗口。
