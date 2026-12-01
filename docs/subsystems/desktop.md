@@ -54,16 +54,6 @@
 - Assistant 回复完成时，若消息起点不可见则滚到该条 assistant 消息起点；目标包含 thinking/tool 卡片，不只定位正文。
 - working 时 composer 使用品牌强调色渐变描边 + 呼吸光，不使用纯色常亮边框；非运行态聚焦时只用 1px 品牌强调色描边，不再叠加 3px focus ring。
 
-## 图标
-
-- macOS 26 的 light/dark/tinted 图标源在 `apps/desktop/resources/AppIcon.icon`；编译产物 `Assets.car` 随包，`Info.plist` 用 `CFBundleIconName=AppIcon` 生效；`icon.icns` 只做旧系统回退。
-- Dock、Finder 与 Tern 侧边都走 bundle 图标，不要在运行时用 `app.dock.setIcon` 覆盖，否则会出现两套外观。
-- 改图标后重新编译：
-  ```bash
-  xcrun actool apps/desktop/resources/AppIcon.icon --compile /tmp/odela-icon --app-icon AppIcon --include-all-app-icons --enable-on-demand-resources NO --development-region en --target-device mac --minimum-deployment-target 26.0 --platform macosx --output-partial-info-plist /tmp/odela-icon/partial.plist
-  cp /tmp/odela-icon/Assets.car apps/desktop/resources/Assets.car
-  ```
-
 ## Browser pane
 
 - 唯一远程内容面：Electron `WebContentsView`，由 main 创建和管理；renderer 只发显示、隐藏、移动、加载等意图。

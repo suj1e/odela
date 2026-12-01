@@ -19,10 +19,6 @@ files:
 extraResources:
   - from: build/bin
     to: bin
-  # macOS 26 icon catalog (light/dark/tinted); icon.icns stays as the fallback
-  # for older systems.
-  - from: resources/Assets.car
-    to: Assets.car
 
 asar: true
 asarUnpack:
@@ -44,8 +40,6 @@ mac:
   # opened at all; an ad-hoc signature gives the normal unverified-app flow.
   identity: "-"
   hardenedRuntime: false
-  extendInfo:
-    CFBundleIconName: AppIcon
   target:
     - dmg
     - zip
