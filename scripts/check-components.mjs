@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // 受保护 UI 组件校验：components/ui 必须来自 shadcn registry，
-// 按 components.lock.json 的 sha256 原样保留；任何手改或未登记文件都失败。
+// 按 apps/desktop/components.lock.json 的 sha256 原样保留；任何手改或未登记文件都失败。
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = process.cwd();
-const lockPath = path.join(root, "components.lock.json");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const lockPath = path.join(root, "apps", "desktop", "components.lock.json");
 const algorithm = "sha256";
 const protectedDirs = [
   "apps/desktop/src/renderer/src/components/ui",
@@ -76,27 +77,27 @@ if (process.argv.includes("--write")) {
 }
 
 const errors = [];
-if (!existsSync(lockPath)) fail(["缺少 components.lock.json"]);
+if (!existsSync(lockPath)) fail(["缺少 apps/desktop/components.lock.json"]);
 let lock;
 try {
   lock = JSON.parse(await readFile(lockPath, "utf8"));
 } catch (error) {
-  fail([`components.lock.json 无法解析：${error instanceof Error ? error.message : error}`]);
+  fail([`apps/desktop/components.lock.json 无法解析：${error instanceof Error ? error.message : error}`]);
 }
 
-if (lock.version !== 1) errors.push("components.lock.json: version 必须为 1");
-if (lock.algorithm !== algorithm) errors.push(`components.lock.json: algorithm 必须为 ${algorithm}`);
-if (!lock.files || typeof lock.files !== "object") errors.push("components.lock.json: 缺少 files");
-if (!Array.isArray(lock.protected)) errors.push("components.lock.json: 缺少 protected 目录列表");
-if (!Array.isArray(lock.protectedFiles)) errors.push("components.lock.json: 缺少 protectedFiles 文件列表");
+if (lock.version !== 1) errors.push("apps/desktop/components.lock.json: version 必须为 1");
+if (lock.algorithm !== algorithm) errors.push(`apps/desktop/components.lock.json: algorithm 必须为 ${algorithm}`);
+if (!lock.files || typeof lock.files !== "object") errors.push("apps/desktop/components.lock.json: 缺少 files");
+if (!Array.isArray(lock.protected)) errors.push("apps/desktop/components.lock.json: 缺少 protected 目录列表");
+if (!Array.isArray(lock.protectedFiles)) errors.push("apps/desktop/components.lock.json: 缺少 protectedFiles 文件列表");
 
 const lockedDirs = new Set(lock.protected ?? []);
 for (const dir of lockedDirs) {
-  if (!protectedDirs.includes(dir)) errors.push(`components.lock.json: ${dir} 不是受保护目录`);
+  if (!protectedDirs.includes(dir)) errors.push(`apps/desktop/components.lock.json: ${dir} 不是受保护目录`);
 }
 for (const dir of protectedDirs) {
   if (existsSync(path.join(root, dir)) && !lockedDirs.has(dir)) {
-    errors.push(`${dir}: 受保护目录存在但未登记到 components.lock.json`);
+    errors.push(`${dir}: 受保护目录存在但未登记到 apps/desktop/components.lock.json`);
   }
 }
 
@@ -117,7 +118,7 @@ for (const file of protectedFiles) {
   if (!existsSync(path.join(root, file))) {
     errors.push(`${file}: 受保护的支撑文件不存在`);
   } else if (!(file in lockedFiles)) {
-    errors.push(`${file}: 未登记到 components.lock.json`);
+    errors.push(`${file}: 未登记到 apps/desktop/components.lock.json`);
   }
 }
 
@@ -128,7 +129,7 @@ for (const dir of lockedDirs) {
   }
   for await (const full of walk(path.join(root, dir))) {
     const rel = relPath(full);
-    if (!(rel in lockedFiles)) errors.push(`${rel}: 未登记到 components.lock.json`);
+    if (!(rel in lockedFiles)) errors.push(`${rel}: 未登记到 apps/desktop/components.lock.json`);
   }
 }
 
