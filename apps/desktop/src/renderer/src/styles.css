@@ -178,8 +178,16 @@ button {
 }
 
 /* Chat content rail: fluid with the chat column, window-relative floor and a readable cap. */
+.chat-column {
+  container-type: inline-size;
+}
+
+.chat-scroll-gutter {
+  scrollbar-gutter: stable both-edges;
+}
+
 .chat-rail {
-  width: min(max(30vw, 60%), 860px, max(0px, calc(100% - 32px)));
+  width: min(max(30vw, 60cqw), 860px, max(0px, calc(100cqw - 32px)));
   margin-inline: auto;
 }
 
