@@ -1256,12 +1256,6 @@ html[data-density="compact"] [data-compact-row] {
   left: calc(100% - 28px) !important;
 }
 
-.model-picker-slider-thumb:hover {
-  box-shadow:
-    0 1px 5px rgb(0 0 0 / .34),
-    0 0 0 2px color-mix(in oklab, var(--chart-4) 20%, transparent);
-}
-
 .model-picker-slider-thumb::before {
   position: absolute;
   inset: -8px;
