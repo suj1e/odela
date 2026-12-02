@@ -1104,6 +1104,7 @@ html[data-density="compact"] [data-compact-row] {
   height: 28px;
   width: 100%;
   flex-grow: 1;
+  overflow: hidden;
   border: 0;
   border-radius: 999px;
   background: rgb(128 128 145 / .18);
@@ -1122,6 +1123,7 @@ html[data-density="compact"] [data-compact-row] {
 .model-picker-slider-fill {
   position: absolute;
   inset: 0 auto 0 0;
+  max-width: 100%;
   overflow: hidden;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--brand-2), var(--brand-1));
@@ -1175,14 +1177,38 @@ html[data-density="compact"] [data-compact-row] {
   position: absolute;
   top: 0;
   left: 100%;
-  width: 3px;
-  height: 3px;
-  margin-left: -1.5px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
   border-radius: 50%;
-  background: color-mix(in oklab, var(--brand-soft) 22%, white);
-  box-shadow: 0 0 5px color-mix(in oklab, var(--brand-2) 70%, transparent);
+  background: color-mix(in oklab, var(--brand-soft) 18%, white);
+  box-shadow:
+    0 0 8px color-mix(in oklab, var(--brand-2) 85%, transparent),
+    0 0 2px rgb(255 255 255 / .9);
   opacity: var(--star-b, 1);
   transform: scale(var(--star-b, 1));
+}
+
+.model-picker-slider.is-dragging .model-picker-slider-stars {
+  opacity: 1 !important;
+}
+
+.model-picker-slider.is-dragging .model-picker-slider-star {
+  animation-duration: .55s !important;
+  filter: brightness(1.35);
+}
+
+.model-picker-slider.is-dragging .model-picker-slider-star-dot {
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  box-shadow:
+    0 0 12px color-mix(in oklab, var(--brand-2) 95%, transparent),
+    0 0 3px rgb(255 255 255 / 1);
+}
+
+.model-picker-slider.is-dragging .model-picker-slider-fill {
+  box-shadow: 0 0 22px color-mix(in oklab, var(--brand-2) 55%, transparent);
 }
 
 .model-picker-slider-stops {
@@ -1220,6 +1246,14 @@ html[data-density="compact"] [data-compact-row] {
     0 0 0 .5px rgb(0 0 0 / .06);
   outline: none;
   transition: box-shadow 160ms ease, transform 180ms var(--model-spring);
+}
+
+.model-picker-slider-thumb[data-at-start="true"] {
+  left: 0 !important;
+}
+
+.model-picker-slider-thumb[data-at-end="true"] {
+  left: calc(100% - 28px) !important;
 }
 
 .model-picker-slider-thumb:hover {
