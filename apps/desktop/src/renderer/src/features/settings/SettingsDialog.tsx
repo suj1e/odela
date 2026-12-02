@@ -25,15 +25,8 @@ import {
 } from '@/components/ui/field'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
 import { Separator } from '@/components/ui/separator'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import {
   DEFAULT_SETTINGS,
@@ -45,6 +38,8 @@ import { applyAppearance } from './appearance'
 import { FontSettings } from './FontSettings'
 import { PaletteSetting } from './PaletteSetting'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
+import { SettingsNav, type SettingsNavItem } from './SettingsNav'
+import { SettingsRow } from './SettingsRow'
 
 export function SettingsDialog({
   open,
@@ -70,6 +65,10 @@ export function SettingsDialog({
   const [accounts, setAccounts] = useState<WorkspaceAuthAccount[]>([])
   const [authError, setAuthError] = useState<string | null>(null)
   const [authBusy, setAuthBusy] = useState(false)
+
+  useEffect(() => {
+    if (!authEnabled && tab === 'accounts') setTab('general')
+  }, [authEnabled, tab])
 
   useEffect(() => {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
@@ -125,20 +124,62 @@ export function SettingsDialog({
     setSettings((current) => ({ ...current, [key]: value }))
   }
 
-  const sections = [
-    { value: 'general', label: '常规', icon: Settings2 },
-    { value: 'appearance', label: '外观', icon: Palette },
-    { value: 'alerts', label: '提醒', icon: Bell },
-    ...(authEnabled ? [{ value: 'accounts', label: '账号', icon: UserRound }] : []),
-    { value: 'remote', label: '远程访问', icon: Wifi },
-    { value: 'updates', label: '更新', icon: RefreshCw }
+  const sections: SettingsNavItem[] = [
+    {
+      value: 'general',
+      label: '常规',
+      description: '语言、默认 harness 与动效。',
+      icon: Settings2
+    },
+    {
+      value: 'appearance',
+      label: '外观',
+      description: '主题、强调色、字体与空会话效果。',
+      icon: Palette
+    },
+    {
+      value: 'alerts',
+      label: '提醒',
+      description: '完成与等待审批时的提醒。',
+      icon: Bell
+    },
+    ...(authEnabled
+      ? [
+          {
+            value: 'accounts',
+            label: '账号',
+            description: 'OMP 登录与已保存凭据。',
+            icon: UserRound
+          }
+        ]
+      : []),
+    {
+      value: 'remote',
+      label: '远程访问',
+      description: '手机与远程客户端连接。',
+      icon: Wifi
+    },
+    {
+      value: 'updates',
+      label: '更新',
+      description: '版本与更新通道。',
+      icon: RefreshCw
+    }
   ]
+  const activeSection = sections.find((section) => section.value === tab) ?? sections[0]
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[min(820px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
-        <DialogHeader className="border-b border-border px-5 py-4 pr-12 text-left md:px-6">
-          <DialogTitle className="flex items-center gap-2">
+      <DialogContent
+        className="flex h-[min(780px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(1040px,calc(100vw-2rem))]"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          const target = event.currentTarget as HTMLElement | null
+          target?.querySelector<HTMLElement>('[data-settings-title]')?.focus()
+        }}
+      >
+        <DialogHeader className="border-b border-border px-6 py-4 pr-12 text-left">
+          <DialogTitle data-settings-title tabIndex={-1} className="flex items-center gap-2 outline-none focus:outline-none focus-visible:outline-none">
             <Settings2 className="size-4" />
             设置
           </DialogTitle>
@@ -149,47 +190,24 @@ export function SettingsDialog({
           value={tab}
           onValueChange={setTab}
           orientation="vertical"
-          className="flex min-h-0 flex-1 flex-col gap-0 md:grid md:grid-cols-[200px_minmax(0,1fr)]"
+          className="grid min-h-0 flex-1 grid-cols-[180px_minmax(0,1fr)] gap-0"
         >
-          <div className="border-b border-border p-3 md:hidden">
-            <Select value={tab} onValueChange={setTab}>
-              <SelectTrigger className="w-full" aria-label="设置分类">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {sections.map((section) => (
-                  <SelectItem key={section.value} value={section.value}>
-                    {section.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="border-r border-border p-4">
+            <SettingsNav sections={sections} />
           </div>
-          <div className="hidden border-r border-border p-3 md:block md:p-4">
-            <TabsList aria-label="设置分类" className="flex min-w-full flex-col items-stretch bg-muted/60">
-              {sections.map((section) => {
-                const Icon = section.icon
-                return (
-                  <TabsTrigger
-                    key={section.value}
-                    value={section.value}
-                    className="h-9 flex-none justify-start gap-2 px-3"
-                  >
-                    <Icon className="size-4" />
-                    {section.label}
-                  </TabsTrigger>
-                )
-              })}
-            </TabsList>
-          </div>
-          <div className="min-h-0 overflow-y-auto px-5 py-5 md:px-6">
-          <TabsContent value="general">
+          <div className="min-h-0 overflow-y-auto px-6 py-6">
+            <div className="mx-auto flex w-full max-w-[720px] flex-col">
+              <div className="flex flex-col gap-1 pb-5">
+                <h2 className="text-base font-semibold">{activeSection?.label}</h2>
+                <p className="text-sm text-muted-foreground">{activeSection?.description}</p>
+              </div>
+              <TabsContent value="general">
             <FieldGroup className="gap-4">
-              <Row title="界面语言" description="当前版本默认中文。">
+              <SettingsRow title="界面语言" description="当前版本默认中文。">
                 <Badge variant="secondary">中文</Badge>
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="默认 harness" description="新会话默认使用的 agent runtime。">
+              <SettingsRow title="默认 harness" description="新会话默认使用的 agent runtime。">
                 <ToggleGroup
                   type="single"
                   size="sm"
@@ -206,20 +224,20 @@ export function SettingsDialog({
                     Pi
                   </ToggleGroupItem>
                 </ToggleGroup>
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="减少动效" description="关闭流光、弹出和过渡动画。">
+              <SettingsRow title="减少动效" description="关闭流光、弹出和过渡动画。">
                 <Switch
                   checked={settings.reduceMotion}
                   onCheckedChange={(value) => set('reduceMotion', value)}
                 />
-              </Row>
+              </SettingsRow>
             </FieldGroup>
           </TabsContent>
 
           <TabsContent value="appearance">
             <FieldGroup className="gap-4">
-              <Row title="主题" description="跟随系统，或固定浅色/深色。">
+              <SettingsRow title="主题" description="跟随系统，或固定浅色/深色。">
                 <ToggleGroup
                   type="single"
                   size="sm"
@@ -242,23 +260,23 @@ export function SettingsDialog({
                     系统
                   </ToggleGroupItem>
                 </ToggleGroup>
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="紧凑布局" description="减小 session 与文件列表的行高。">
+              <SettingsRow title="紧凑布局" description="减小 session 与文件列表的行高。">
                 <Switch
                   checked={settings.compact}
                   onCheckedChange={(value) => set('compact', value)}
                 />
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="调色板" description="强调色、渐变和空会话效果会一起变化。">
+              <SettingsRow title="调色板" description="强调色、渐变和空会话效果会一起变化。">
                 <PaletteSetting
                   color={settings.accentColor}
                   onChange={(value) => set('accentColor', value)}
                 />
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="新会话背景" description="空会话里点击空白处触发的效果。">
+              <SettingsRow title="新会话背景" description="空会话里点击空白处触发的效果。">
                 <ToggleGroup
                   type="single"
                   size="sm"
@@ -280,7 +298,7 @@ export function SettingsDialog({
                     无
                   </ToggleGroupItem>
                 </ToggleGroup>
-              </Row>
+              </SettingsRow>
               <Separator />
               <FontSettings settings={settings} set={set} />
             </FieldGroup>
@@ -288,19 +306,19 @@ export function SettingsDialog({
 
           <TabsContent value="alerts">
             <FieldGroup className="gap-4">
-              <Row title="turn 完成" description="agent 完成一轮时提醒。">
+              <SettingsRow title="turn 完成" description="agent 完成一轮时提醒。">
                 <Switch
                   checked={settings.turnAlerts}
                   onCheckedChange={(value) => set('turnAlerts', value)}
                 />
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="等待审批" description="工具需要确认时提醒。">
+              <SettingsRow title="等待审批" description="工具需要确认时提醒。">
                 <Switch
                   checked={settings.approvalAlerts}
                   onCheckedChange={(value) => set('approvalAlerts', value)}
                 />
-              </Row>
+              </SettingsRow>
             </FieldGroup>
           </TabsContent>
 
@@ -399,11 +417,11 @@ export function SettingsDialog({
 
           <TabsContent value="updates">
             <FieldGroup className="gap-4">
-              <Row title="版本" description="当前安装的桌面版本。">
+              <SettingsRow title="版本" description="当前安装的桌面版本。">
                 <Badge variant="outline">{version}</Badge>
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="检查更新" description={updaterDescription(updater)}>
+              <SettingsRow title="检查更新" description={updaterDescription(updater)}>
                 <div className="flex gap-1.5">
                   {updater.status === 'available' ? (
                     <Button
@@ -428,13 +446,14 @@ export function SettingsDialog({
                     {updater.status === 'checking' ? '检查中…' : '检查更新'}
                   </Button>
                 </div>
-              </Row>
+              </SettingsRow>
             </FieldGroup>
-          </TabsContent>
+              </TabsContent>
+            </div>
           </div>
         </Tabs>
 
-        <div className="flex justify-between gap-2 border-t border-border px-5 py-3 md:px-6">
+        <div className="flex justify-between gap-2 border-t border-border px-6 py-3">
           <Button
             variant="ghost"
             size="sm"
@@ -450,26 +469,6 @@ export function SettingsDialog({
         </div>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function Row({
-  title,
-  description,
-  children
-}: {
-  title: string
-  description: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <Field orientation="horizontal">
-      <FieldContent>
-        <FieldTitle>{title}</FieldTitle>
-        <FieldDescription className="text-xs">{description}</FieldDescription>
-      </FieldContent>
-      {children}
-    </Field>
   )
 }
 
