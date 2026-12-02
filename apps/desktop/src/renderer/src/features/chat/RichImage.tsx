@@ -84,7 +84,7 @@ export function RichImage({
                 size="icon"
                 aria-label="关闭大图"
                 title="关闭大图"
-                className="absolute top-4 right-4 size-10 rounded-full bg-white/15 text-white hover:bg-white/25 hover:text-white"
+                className="absolute top-12 right-4 z-10 size-10 rounded-full bg-white/15 text-white hover:bg-white/25 hover:text-white"
                 onClick={() => setOpen(false)}
               >
                 <X className="size-5" />
