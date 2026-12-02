@@ -14,6 +14,7 @@ import type {
 import { browserApi } from './browser'
 import { filesApi } from './files'
 import { paneApi } from './pane'
+import { remoteApi } from './remote'
 import { spacesApi } from './spaces'
 import { terminalApi } from './terminal'
 import { updaterApi } from './updater'
@@ -169,7 +170,8 @@ const api: OmpApi = {
   terminal: terminalApi,
   pane: paneApi,
   spaces: spacesApi,
-  updater: updaterApi
+  updater: updaterApi,
+  remote: remoteApi
 }
 
 contextBridge.exposeInMainWorld('odela', api)

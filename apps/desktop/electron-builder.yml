@@ -19,6 +19,9 @@ files:
 extraResources:
   - from: build/bin
     to: bin
+  # Optional: package.mjs copies apps/mobile/dist/odela-mobile.apk here.
+  - from: build/mobile.apk
+    to: mobile.apk
 
 asar: true
 asarUnpack:

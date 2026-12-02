@@ -4,6 +4,8 @@ import { BROWSER_IPC } from '../shared/browser'
 import type { AppStatus } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
 import { PANE_IPC, type PaneTarget } from '../shared/pane'
+import type { RemoteAccessInfo } from '../shared/remote'
+import { REMOTE_IPC } from '../shared/remote'
 import { TERMINAL_IPC } from '../shared/terminal'
 import { UPDATER_IPC, type UpdaterState } from '../shared/updater'
 import { BrowserHost } from './browser/host'
@@ -17,6 +19,8 @@ import { registerFilesIpc } from './files/ipc'
 import { FilesService } from './files/service'
 import { handleHostToolEvent, handleHostUriEvent } from './host-tools'
 import { registerAppIpc, registerCoreIpc } from './ipc'
+import { registerRemoteIpc } from './remote/ipc'
+import { RemoteService } from './remote/service'
 import { createSpacesStore, registerSpacesIpc } from './spaces'
 import { TerminalHost } from './terminal/host'
 import { registerTerminalIpc } from './terminal/ipc'
@@ -36,6 +40,7 @@ let terminalHost: TerminalHost | null = null
 let coreService: CoreService | null = null
 let controlServer: ControlServer | null = null
 let updaterService: UpdaterService | null = null
+let remoteService: RemoteService | null = null
 let appStatus: AppStatus = { core: 'connecting', version: app.getVersion() }
 const filesService = new FilesService()
 
@@ -93,6 +98,12 @@ function broadcastTerminalExit(id: string, exitCode: number, signal?: number): v
 function broadcastUpdaterStatus(state: UpdaterState): void {
   for (const window of BrowserWindow.getAllWindows()) {
     window.webContents.send(UPDATER_IPC.status, state)
+  }
+}
+
+function broadcastRemoteInfo(info: RemoteAccessInfo): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    window.webContents.send(REMOTE_IPC.info, info)
   }
 }
 
@@ -165,6 +176,8 @@ app.whenReady().then(() => {
   registerTerminalIpc(() => terminalHost)
   updaterService = new UpdaterService(broadcastUpdaterStatus)
   registerUpdaterIpc(() => updaterService)
+  remoteService = new RemoteService(broadcastRemoteInfo)
+  registerRemoteIpc(() => remoteService)
   createWindow()
   if (app.isPackaged) {
     setTimeout(() => void updaterService?.check(), 5000)
@@ -175,6 +188,7 @@ app.whenReady().then(() => {
     coreService = service
     service.onStatus((core) => {
       setStatus({ core, version: app.getVersion() })
+      if (core === 'connected') void remoteService?.start()
     })
     service.onEvent((event) => {
       broadcastCoreEvent(event)
@@ -230,6 +244,8 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   coreService?.close()
+  remoteService?.close()
+  remoteService = null
   terminalHost?.destroy()
   void controlServer?.close()
   controlServer = null

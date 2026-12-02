@@ -13,6 +13,7 @@ import (
 	"github.com/suj1e/odela/apps/core/internal/harness/fake"
 	"github.com/suj1e/odela/apps/core/internal/harness/omp"
 	"github.com/suj1e/odela/apps/core/internal/harness/pi"
+	"github.com/suj1e/odela/apps/core/internal/remote"
 	"github.com/suj1e/odela/apps/core/internal/session"
 	"github.com/suj1e/odela/apps/core/internal/transport"
 )
@@ -38,6 +39,7 @@ func run() error {
 	socketPath := flag.String("socket", defaultSocket, "local IPC socket path")
 	tokenPath := flag.String("token", defaultToken, "token file path")
 	stateDir := flag.String("state", defaultStateDir(), "session state directory")
+	remoteEnabled := flag.Bool("remote", true, "serve the loopback mobile gateway")
 	flag.Parse()
 
 	registry := harness.NewRegistry()
@@ -66,11 +68,33 @@ func run() error {
 	defer server.Close()
 	defer manager.Close()
 
+	var remoteServer *remote.Server
+	if *remoteEnabled {
+		remoteServer, err = remote.NewServer(remote.Config{
+			InfoPath: filepath.Join(filepath.Dir(*socketPath), "remote.json"),
+		}, manager)
+		if err != nil {
+			return err
+		}
+		defer remoteServer.Close()
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	serveCtx, cancelServe := context.WithCancel(ctx)
+	defer cancelServe()
+	if remoteServer != nil {
+		go func() {
+			if err := remoteServer.Serve(serveCtx); err != nil {
+				slog.Error("cored remote stopped", "error", err)
+				cancelServe()
+			}
+		}()
+		slog.Info("cored remote listening", "addr", remoteServer.Addr(), "info", remoteServer.InfoPath())
+	}
 
 	slog.Info("cored listening", "socket", server.SocketPath(), "token", server.TokenPath())
-	return server.Serve(ctx)
+	return server.Serve(serveCtx)
 }
 
 func defaultStateDir() string {

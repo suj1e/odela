@@ -70,10 +70,17 @@ build-cli:
     mkdir -p build/cli
     cd apps/cli && go build -o ../../build/cli/odela ./cmd/odela
 
+build-relay:
+    mkdir -p build/relay
+    cd apps/relay && go build -o ../../build/relay/relay ./cmd/relay
+
+test-relay:
+    cd apps/relay && go test ./...
+
 build-desktop:
     pnpm --dir apps/desktop build
 
-build: build-core build-cli build-desktop
+build: build-core build-cli build-relay build-desktop
 
 # 启动 Electron 开发模式
 dev: dev-desktop
