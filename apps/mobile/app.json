@@ -10,7 +10,13 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "org.flooc.odela.mobile"
+      "bundleIdentifier": "org.flooc.odela.mobile",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "odela connects to your desktop on the local network.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
+      }
     },
     "android": {
       "package": "org.flooc.odela.mobile",
@@ -62,7 +68,15 @@
       ],
       "expo-notifications",
       "expo-image",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

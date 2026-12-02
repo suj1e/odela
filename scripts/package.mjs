@@ -26,7 +26,7 @@ const relayDir = path.join(root, "apps", "relay");
 const buildDir = path.join(root, "build");
 const stageDir = path.join(desktopDir, "build", "bin");
 const mobileApk = path.join(root, "apps", "mobile", "dist", "odela-mobile.apk");
-const stagedApk = path.join(desktopDir, "build", "mobile.apk");
+const stagedApk = path.join(desktopDir, "build", "mobile", "mobile.apk");
 const pnpm = "pnpm";
 
 const SUPPORTED = {
@@ -299,6 +299,8 @@ try {
 
   // The mobile APK is optional for desktop-only builds, but when present it is
   // staged for the in-app install QR. CI that builds mobile should pass it in.
+  // The directory always exists so extraResources never points at a missing path.
+  await mkdir(path.dirname(stagedApk), { recursive: true });
   try {
     await cp(mobileApk, stagedApk);
     console.log(`package: mobile → ${path.relative(root, mobileApk)}`);

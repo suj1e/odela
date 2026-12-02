@@ -56,7 +56,7 @@ async function findRelayBinary(): Promise<string | null> {
 
 async function findApk(): Promise<string | null> {
   const candidates = app.isPackaged
-    ? [join(process.resourcesPath, 'mobile.apk')]
+    ? [join(process.resourcesPath, 'mobile', 'mobile.apk')]
     : [
         join(app.getAppPath(), '..', 'mobile', 'dist', 'odela-mobile.apk'),
         join(app.getAppPath(), 'resources', 'mobile.apk'),
