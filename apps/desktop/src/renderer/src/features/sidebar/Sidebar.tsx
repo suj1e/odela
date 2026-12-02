@@ -45,6 +45,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { HarnessMark } from './HarnessMark'
 import { SidebarStatus } from './SidebarStatus'
+import { UpdateButton } from './UpdateButton'
 
 type SidebarTab = 'agents' | 'projects'
 
@@ -293,21 +294,17 @@ export function Sidebar({
           </SidebarContent>
 
           <SidebarFooter className="gap-1 border-t border-sidebar-border px-4 py-3">
-            <SidebarStatus
-              projects={projects}
-              working={working}
-              updateState={updateState}
-              onUpdateClick={onUpdateClick}
-            />
+            <SidebarStatus projects={projects} working={working} updateState={updateState} />
             <SidebarMenu>
-              <SidebarMenuItem>
+              <SidebarMenuItem className="flex items-center gap-1">
                 <SidebarMenuButton
                   onClick={onSettings}
-                  className="h-8 gap-2 px-0 text-[13px] text-muted-foreground hover:bg-transparent hover:text-foreground"
+                  className="h-8 flex-1 gap-2 px-0 text-[13px] text-muted-foreground hover:bg-transparent hover:text-foreground"
                 >
                   <Settings2 strokeWidth={1.6} />
                   <span>Settings</span>
                 </SidebarMenuButton>
+                <UpdateButton state={updateState} onClick={onUpdateClick} />
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarFooter>
