@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.6] - 2026-12-02
+
+- fix(rich): keep the image close button below the titlebar (#87)
+- fix(rich): make image lightbox close reliably (#86)
+- feat(rich): render assistant and tool images (#85)
+
 ## [0.1.5] - 2026-12-02
 
 - refactor(remote): keep desktop pairing-only (#83)
