@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5] - 2026-12-02
+
+- refactor(remote): keep desktop pairing-only (#83)
+- feat(mobile): LAN pairing, remote sessions and Android/iOS builds (#82)
+- ci(mobile): use macOS 26 for Swift 6.2 (#81)
+- ci(mobile): rename workflow to mobile-builds (#80)
+- ci: add Android APK workflow (#79)
+
 ## [0.1.4] - 2026-12-01
 
 - fix(release): ad-hoc sign macOS bundles (#77)
