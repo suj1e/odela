@@ -28,7 +28,7 @@ import { SidePanel, RIGHT_TABS, type RightTab } from '@/features/side-panel/Side
 import { useSidePanelTabs } from '@/features/side-panel/useSidePanelTabs'
 import { useRightDockLayout } from '@/features/side-panel/useRightDockLayout'
 import { Sidebar } from '@/features/sidebar/Sidebar'
-import { useSessionEvents } from '@/features/session/useSessionEvents'
+import { acknowledgeSeen, useSessionEvents } from '@/features/session/useSessionEvents'
 import { projectName } from '@/lib/project-name'
 
 const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
@@ -73,7 +73,7 @@ export function App(): React.JSX.Element {
   const updater = useUpdater()
   const [runtime, setRuntime] = useState<WorkspaceSnapshot['state'] | null>(null)
 
-  useSessionEvents({ activeSession, setSessions, setActiveSession })
+  useSessionEvents({ setSessions, setActiveSession })
 
   async function renameSession(): Promise<void> {
     if (!activeSession || !renameValue.trim()) return
@@ -176,6 +176,13 @@ export function App(): React.JSX.Element {
     setSessionRevision((value) => value + 1)
   }, [])
 
+  // Explicitly selecting a session is the only place that acknowledges its
+  // finished result. Startup auto-select and snapshot loads never send seen.
+  const selectSession = useCallback((session: SessionSummary): void => {
+    setActiveSession(session)
+    acknowledgeSeen(session, setSessions, setActiveSession)
+  }, [])
+
   const toggleRightPanel = useCallback(() => {
     if (rightOpen) {
       hideRightPanel()
@@ -273,7 +280,7 @@ export function App(): React.JSX.Element {
                   <Sidebar
                     sessions={sessions}
                     activeSessionId={activeSession?.id ?? null}
-                    onSelectSession={setActiveSession}
+                    onSelectSession={selectSession}
                     onRenameSession={(session) => {
                       setActiveSession(session)
                       setRenameValue(session.title ?? '')

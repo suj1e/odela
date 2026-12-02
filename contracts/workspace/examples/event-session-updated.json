@@ -6,5 +6,7 @@
   "title": "Browser check",
   "model": "example-model",
   "thinkingLevel": "low",
-  "status": "done"
+  "status": "done",
+  "completionSeq": 3,
+  "seenSeq": 2
 }

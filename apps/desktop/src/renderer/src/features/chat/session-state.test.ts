@@ -11,7 +11,9 @@ const snapshot: WorkspaceSnapshot = {
     status: 'idle',
     connected: true,
     createdAt: '2026-01-01T00:00:00Z',
-    lastSeq: 1
+    lastSeq: 1,
+    completionSeq: 0,
+    seenSeq: 0
   },
   messages: [],
   tools: [],

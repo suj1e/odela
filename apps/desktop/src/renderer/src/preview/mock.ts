@@ -5,56 +5,9 @@ import { filesFor, previewImage, searchFiles } from './files'
 import { previewCapabilities } from './capabilities'
 import { sessionQueryMock } from './sessionQueryMock'
 import { previewModelPicker } from './models'
+import { sessions } from './sessions'
 
 const now = Date.now()
-const sessions: SessionSummary[] = [
-  {
-    id: 's-payments',
-    harnessId: 'omp',
-    cwd: '/Users/you/Projects/payments-api',
-    model: 'opus-4.6',
-    title: 'Review the payments API migration',
-    status: 'working',
-    connected: true,
-    createdAt: new Date(now - 1000 * 60 * 33).toISOString(),
-    lastSeq: 884,
-    approvalMode: 'auto'
-  },
-  {
-    id: 's-checkout',
-    harnessId: 'omp',
-    cwd: '/Users/you/Projects/checkout-web',
-    model: 'gpt-5.2-codex',
-    title: 'Add retry handling to checkout',
-    status: 'idle',
-    connected: true,
-    createdAt: new Date(now - 1000 * 60 * 60 * 3).toISOString(),
-    lastSeq: 120,
-    approvalMode: 'ask'
-  },
-  {
-    id: 's-mobile',
-    harnessId: 'pi',
-    cwd: '/Users/you/Projects/mobile-app',
-    model: 'claude-sonnet-4.6',
-    title: 'Investigate iOS share sheet',
-    status: 'idle',
-    connected: true,
-    createdAt: new Date(now - 1000 * 60 * 60 * 27).toISOString(),
-    lastSeq: 62
-  },
-  {
-    id: 's-docs',
-    harnessId: 'omp',
-    cwd: '/Users/you/Projects/docs',
-    model: 'gemini-3-pro',
-    title: 'Fix broken documentation links',
-    status: 'error',
-    connected: false,
-    createdAt: new Date(now - 1000 * 60 * 60 * 52).toISOString(),
-    lastSeq: 44
-  }
-]
 
 function snapshotFor(session: SessionSummary): WorkspaceSnapshot {
   return {
@@ -247,9 +200,17 @@ export function installPreviewMock(): void {
       openSession: async (session) => snapshotFor(session),
       deleteSession: noop,
       archiveSession: noop,
-      markSeen: async (sessionId) => {
+      markSeen: async (sessionId, completionSeq) => {
         const session = sessions.find((item) => item.id === sessionId)
-        if (session?.status === 'done') session.status = 'idle'
+        if (!session) return
+        session.seenSeq = Math.min(completionSeq, session.completionSeq)
+        if (
+          (session.status === 'done' || session.status === 'error') &&
+          session.seenSeq >= session.completionSeq
+        ) {
+          session.status = 'idle'
+          session.error = undefined
+        }
       },
       createSession: async (harnessId, cwd, model) => ({
         id: `new-${Date.now()}`,
@@ -261,6 +222,8 @@ export function installPreviewMock(): void {
         connected: true,
         createdAt: new Date().toISOString(),
         lastSeq: 0,
+        completionSeq: 0,
+        seenSeq: 0,
         approvalMode: 'always-ask'
       }),
       snapshot: async (sessionId) =>

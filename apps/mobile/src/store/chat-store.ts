@@ -137,7 +137,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
           ...(event.title === undefined ? {} : { title: event.title }),
           ...(event.model === undefined ? {} : { model: event.model }),
           ...(event.status === undefined ? {} : { status: event.status }),
+          ...(event.status !== undefined && event.status !== 'blocked'
+            ? { blocked: undefined }
+            : {}),
           ...(event.blocked === undefined ? {} : { blocked: event.blocked }),
+          ...(event.completionSeq === undefined ? {} : { completionSeq: event.completionSeq }),
+          ...(event.seenSeq === undefined ? {} : { seenSeq: event.seenSeq }),
+          ...(event.status !== undefined && event.status !== 'error' ? { error: undefined } : {}),
+          ...(event.error === undefined ? {} : { error: event.error }),
         }
         set({ session, lastSeq: event.seq })
         return

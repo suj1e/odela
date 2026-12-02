@@ -46,6 +46,17 @@
     },
     "blocked": {
       "$ref": "session-blocked.json"
+    },
+    "completionSeq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "seenSeq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "error": {
+      "$ref": "error.json"
     }
   }
 }

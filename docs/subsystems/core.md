@@ -198,7 +198,7 @@ apps/core/
 - `subagent.messages` 已由 desktop IPC 接到 `SubagentCard`；child tool part 带可选的 `toolName` / `toolArgs`，用于展示嵌套步骤，不把 child tool 直接暴露成 host tool。
 - 桌面关闭不结束 session；只有显式关闭或空闲回收才 dispose。
 - 同一 native session 同时只允许一个 core 持有，启动前查租约。
-- 进程异常退出：标记 session `blocked` 且 `connected=false`，保留 native 文件；下一次打开走 resume，不自动重放旧 turn。
+- 进程异常退出：置 `connected=false`；未完成的 `working` / `blocked` 回到 `idle`，`done` / `error` 保留为未读结果；保留 native 文件，下一次打开走 resume，不自动重放旧 turn。
 
 ## UI 请求路由
 
@@ -231,7 +231,7 @@ apps/core/
 | 情况 | 行为 |
 | --- | --- |
 | harness 启动失败 | session 标记 `error`，返回可读错误；不自动重试超过一次 |
-| 进程崩溃 | 标记 `blocked` 且 `connected=false`，保留 native 文件；恢复由用户或下一次打开触发 |
+| 进程崩溃 | 置 `connected=false`，`working` / `blocked` 回到 `idle`，已完成的 `done` / `error` 保留；保留 native 文件，恢复由用户或下一次打开触发 |
 | core 重启 | desktop 重连先拿 `session.snapshot`；未完成 turn 标记 aborted，不自动重放；有 native 文件的 session 走 resume |
 | token 失效 | desktop 重新读取 token 后重连；不降级为无鉴权 |
 | 帧解析失败 | 记录原始帧摘要，结束当前 turn，core 继续服务其他 session |
@@ -283,16 +283,20 @@ apps/core/
 
 ## 会话状态
 
-`Session.status` 直接使用 OSC 7501 Program Status Protocol 的五个值，不再有 `running` / `failed` / `disconnected`：
+`Session.status` 直接使用 OSC 7501 Program Status Protocol 的五个值，不增加 `unknown`：
 
 | 状态 | 含义 | 进入条件 |
 | --- | --- | --- |
-| `working` | 正在执行 | prompt / turn.started |
-| `blocked` | 等用户处理 | approval / question；或 `connected=false` 表示进程已断 |
-| `done` | 结果完成但未查看 | 已完成 turn 后收到 `session.settled(idle)` |
-| `idle` | 空闲 | 新会话、`session.seen`、abort/shutdown |
-| `error` | 失败停止 | spawn 失败或 turn/session 错误 |
+| `working` | 正在执行 | prompt / `turn.started` |
+| `blocked` | 等用户处理 | 只有存在待处理 `ui.requested` 时才进入，且必须带 `blocked.kind` |
+| `done` | 结果完成但未查看 | turn 完成后收到 `session.settled(idle)`，`completionSeq++` |
+| `idle` | 空闲或未连接 | 新会话、abort/shutdown、`session.seen` 确认，或启动/attach/detach 时未完成的会话 |
+| `error` | 失败停止且未查看 | spawn 失败或 turn/session 错误，`completionSeq++`，并带可展示的 `error` |
 
-- `blocked.kind` 只写 OSC 的 `permission` / `question` / `auth`；`connected` 是进程存活事实，不用来猜业务状态。
-- 客户端看到 `done` 后发 `session.seen`；core 只在 `done` 时转为 `idle`，重复确认无副作用。
-- 状态变化通过 `session.updated` 广播；`session.list` 是重连后的权威快照。
+- `connected` 单独表示 core 是否有活跃 harness 进程；`connected=false` 不写成 `blocked`，也不改变业务状态。
+- `blocked.kind` 只写 OSC 的 `permission` / `question` / `auth`；多个待处理 UI 请求处理完一个后仍有剩余时继续保持 `blocked`。
+- `done` / `error` 是未读结果，保留到显式 `session.seen`。`completionSeq` 每完成一轮工作递增，`seenSeq` 记录已确认的完成序号。
+- `session.seen` 必须携带 `completionSeq`；只有 `seenSeq >= completionSeq` 才把 `done` / `error` 转为 `idle` 并清空 `blocked` / `error`，旧确认不能清除更新的完成。重复确认无副作用。
+- 客户端在用户点击会话行、显式聚焦或发送新消息时发送 `session.seen`；启动自动选中、读取 transcript、仅渲染完成不发送。任一客户端确认后所有客户端共享同一个收件箱。
+- 启动、attach、detach 的映射：`done` → `done`，`error` → `error`，`idle` → `idle`，`working` / `blocked` → `idle` 并清空 `blocked`；`connected` 按进程事实维护。
+- 状态变化通过 `session.updated`（含 `status` / `completionSeq` / `seenSeq` / `error`）广播；`session.list` 是重连后的权威快照。

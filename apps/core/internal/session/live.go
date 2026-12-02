@@ -30,6 +30,7 @@ type liveSession struct {
 	uiRequests     []protocol.UiRequest
 	activeTurn     string
 	lastTurnStatus protocol.EventTurnSettledStatus
+	lastTurnError  *protocol.Error
 	state          *protocol.SessionState
 
 	subscribers map[uint64]chan protocol.Event
@@ -60,38 +61,74 @@ func (s *liveSession) currentRecord() protocol.Session {
 	return record
 }
 
-// markFailed records a failed spawn.
-func (s *liveSession) markFailed() {
+// markFailed records a failed spawn as an unread error result.
+func (s *liveSession) markFailed(cause error) {
 	s.mu.Lock()
 	s.record.Status = protocol.SessionStatusError
 	s.record.Connected = false
 	s.record.Blocked = nil
+	s.record.CompletionSeq++
+	message := "the harness failed to start"
+	if cause != nil && cause.Error() != "" {
+		message = cause.Error()
+	}
+	s.record.Error = &protocol.Error{
+		Code:      protocol.ErrorCodeHarnessUnavailable,
+		Message:   message,
+		Retryable: false,
+	}
 	record := s.record
 	s.mu.Unlock()
 	s.save(record)
 }
 
-// markSeen acknowledges a completed result. It is a no-op unless the
-// session is done, so clicking an already-idle session cannot clobber a turn.
-func (s *liveSession) markSeen() error {
+// markSeen acknowledges finished work up to completionSeq. done and error
+// remain until the acknowledgement reaches the latest completion, so a stale
+// client cannot clear a newer result. Repeating a seen is a no-op.
+func (s *liveSession) markSeen(completionSeq int) error {
+	ack := completionSeq
+	if ack < 0 {
+		ack = 0
+	}
 	s.mu.Lock()
-	if s.record.Status != protocol.SessionStatusDone {
-		s.mu.Unlock()
+	if ack > s.record.CompletionSeq {
+		ack = s.record.CompletionSeq
+	}
+	changed := false
+	if ack > s.record.SeenSeq {
+		s.record.SeenSeq = ack
+		changed = true
+	}
+	if (s.record.Status == protocol.SessionStatusDone || s.record.Status == protocol.SessionStatusError) &&
+		s.record.SeenSeq >= s.record.CompletionSeq {
+		s.record.Status = protocol.SessionStatusIdle
+		s.record.Blocked = nil
+		s.record.Error = nil
+		changed = true
+	}
+	record := s.record
+	s.mu.Unlock()
+	if !changed {
 		return nil
 	}
-	s.mu.Unlock()
-	return s.notifyStatus(protocol.SessionStatusIdle)
+	return s.emitStatus(record)
 }
 
-// notifyStatus publishes a session record status change without involving a
-// harness frame. The event is durable so reconnecting clients see the same
-// state as session.list.
-func (s *liveSession) notifyStatus(status protocol.SessionStatus) error {
+// emitStatus publishes the record's status and unread bookkeeping without
+// involving a harness frame. The event is durable so reconnecting clients see
+// the same state as session.list.
+func (s *liveSession) emitStatus(record protocol.Session) error {
+	status := record.Status
+	completionSeq := record.CompletionSeq
+	seenSeq := record.SeenSeq
 	var event protocol.Event
 	if err := event.FromEventSessionUpdated(protocol.EventSessionUpdated{
 		ProtocolVersion: protocol.V1,
-		SessionId:       s.record.Id,
+		SessionId:       record.Id,
 		Status:          &status,
+		CompletionSeq:   &completionSeq,
+		SeenSeq:         &seenSeq,
+		Error:           record.Error,
 		Type:            protocol.EventTypeSessionUpdated,
 	}); err != nil {
 		return err
@@ -181,9 +218,12 @@ func (s *liveSession) attach(process harness.Process, history []protocol.Message
 	s.mu.Lock()
 	s.process = process
 	s.record.Connected = true
-	s.record.Status = protocol.SessionStatusIdle
+	if s.record.Status != protocol.SessionStatusDone && s.record.Status != protocol.SessionStatusError {
+		s.record.Status = protocol.SessionStatusIdle
+	}
 	s.record.Blocked = nil
 	s.lastTurnStatus = ""
+	s.lastTurnError = nil
 	if history != nil {
 		s.messages = append([]protocol.Message(nil), history...)
 	}
@@ -210,8 +250,8 @@ func (s *liveSession) detachProcess(process harness.Process) {
 	}
 	s.process = nil
 	s.record.Connected = false
-	if s.record.Status != protocol.SessionStatusDone {
-		s.record.Status = protocol.SessionStatusBlocked
+	if s.record.Status != protocol.SessionStatusDone && s.record.Status != protocol.SessionStatusError {
+		s.record.Status = protocol.SessionStatusIdle
 	}
 	s.record.Blocked = nil
 	record := s.record
@@ -220,9 +260,7 @@ func (s *liveSession) detachProcess(process harness.Process) {
 	if !deleted {
 		s.save(record)
 		s.cancelPendingUI()
-		if record.Status == protocol.SessionStatusBlocked {
-			_ = s.notifyStatus(protocol.SessionStatusBlocked)
-		}
+		_ = s.emitStatus(s.currentRecord())
 	}
 }
 

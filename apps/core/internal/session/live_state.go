@@ -16,35 +16,59 @@ func (s *liveSession) apply(event protocol.Event) {
 		if v, err := event.AsEventTurnStarted(); err == nil {
 			s.activeTurn = v.TurnId
 			s.lastTurnStatus = ""
+			s.lastTurnError = nil
 			s.record.Status = protocol.SessionStatusWorking
 			s.record.Blocked = nil
+			s.record.Error = nil
 		}
 	case string(protocol.EventTypeTurnSettled):
 		if v, err := event.AsEventTurnSettled(); err == nil {
 			s.lastTurnStatus = v.Status
+			s.lastTurnError = v.Error
 		}
 		s.activeTurn = ""
 	case string(protocol.EventTypeCommandCompleted):
-		if s.activeTurn == "" {
+		// A local command finishing must not clear a finished result or an
+		// outstanding user request.
+		if s.activeTurn == "" &&
+			s.record.Status != protocol.SessionStatusDone &&
+			s.record.Status != protocol.SessionStatusError &&
+			s.record.Status != protocol.SessionStatusBlocked {
 			s.record.Status = protocol.SessionStatusIdle
 			s.record.Blocked = nil
 		}
 	case string(protocol.EventTypeSessionSettled):
+		settled := false
 		if v, err := event.AsEventSessionSettled(); err == nil {
+			settled = true
+			failed := v.Reason == protocol.SettleReasonError || s.lastTurnStatus == protocol.TurnStatusFailed
 			switch {
-			case v.Reason == protocol.SettleReasonError || s.lastTurnStatus == protocol.TurnStatusFailed:
+			case v.Reason == protocol.SettleReasonAborted || v.Reason == protocol.SettleReasonShutdown:
+				s.record.Status = protocol.SessionStatusIdle
+				s.record.Error = nil
+			case failed:
 				s.record.Status = protocol.SessionStatusError
-			case v.Reason == protocol.SettleReasonIdle && s.lastTurnStatus == protocol.TurnStatusCompleted:
+				s.record.CompletionSeq++
+				s.record.Error = s.lastTurnError
+				if s.record.Error == nil {
+					s.record.Error = genericTurnError()
+				}
+			case s.lastTurnStatus == protocol.TurnStatusCompleted:
 				s.record.Status = protocol.SessionStatusDone
+				s.record.CompletionSeq++
+				s.record.Error = nil
 			default:
 				s.record.Status = protocol.SessionStatusIdle
+				s.record.Error = nil
 			}
-		} else {
+		}
+		if !settled {
 			s.record.Status = protocol.SessionStatusIdle
 		}
 		s.record.Blocked = nil
 		s.activeTurn = ""
 		s.lastTurnStatus = ""
+		s.lastTurnError = nil
 	case string(protocol.EventTypeMessageCompleted):
 		if v, err := event.AsEventMessageCompleted(); err == nil {
 			s.messages = append(s.messages, v.Message)
@@ -81,9 +105,21 @@ func (s *liveSession) apply(event protocol.Event) {
 				if *v.Status != protocol.SessionStatusBlocked {
 					s.record.Blocked = nil
 				}
+				if *v.Status != protocol.SessionStatusError {
+					s.record.Error = nil
+				}
 			}
 			if v.Blocked != nil {
 				s.record.Blocked = v.Blocked
+			}
+			if v.CompletionSeq != nil {
+				s.record.CompletionSeq = *v.CompletionSeq
+			}
+			if v.SeenSeq != nil {
+				s.record.SeenSeq = *v.SeenSeq
+			}
+			if v.Error != nil {
+				s.record.Error = v.Error
 			}
 			if v.Title != nil {
 				s.record.Title = v.Title
@@ -107,26 +143,43 @@ func (s *liveSession) apply(event protocol.Event) {
 	case string(protocol.EventTypeUiRequested):
 		if v, err := event.AsEventUiRequested(); err == nil {
 			s.addUIRequest(v.Request)
-			s.record.Status = protocol.SessionStatusBlocked
-			kind := protocol.SessionBlockedKindQuestion
-			if v.Request.Kind != nil && *v.Request.Kind == protocol.UiKindApproval {
-				kind = protocol.SessionBlockedKindPermission
-			}
-			message := v.Request.Title
-			s.record.Blocked = &protocol.SessionBlocked{Kind: kind, Message: &message}
+			s.refreshBlocked()
 		}
 	case string(protocol.EventTypeUiResolved):
 		if v, err := event.AsEventUiResolved(); err == nil {
 			s.removeUIRequest(v.RequestId)
-			s.record.Blocked = nil
-			if !s.record.Connected {
-				s.record.Status = protocol.SessionStatusBlocked
-			} else if s.activeTurn != "" {
-				s.record.Status = protocol.SessionStatusWorking
-			} else {
-				s.record.Status = protocol.SessionStatusIdle
-			}
+			s.refreshBlocked()
 		}
+	}
+}
+
+// refreshBlocked derives blocked from the pending UI requests. Remaining
+// requests keep the session blocked; otherwise an active turn is working.
+func (s *liveSession) refreshBlocked() {
+	if len(s.uiRequests) == 0 {
+		s.record.Blocked = nil
+		if s.activeTurn != "" {
+			s.record.Status = protocol.SessionStatusWorking
+		} else {
+			s.record.Status = protocol.SessionStatusIdle
+		}
+		return
+	}
+	request := s.uiRequests[0]
+	kind := protocol.SessionBlockedKindQuestion
+	if request.Kind != nil && *request.Kind == protocol.UiKindApproval {
+		kind = protocol.SessionBlockedKindPermission
+	}
+	message := request.Title
+	s.record.Status = protocol.SessionStatusBlocked
+	s.record.Blocked = &protocol.SessionBlocked{Kind: kind, Message: &message}
+}
+
+func genericTurnError() *protocol.Error {
+	return &protocol.Error{
+		Code:      protocol.ErrorCodeInternal,
+		Message:   "the turn failed",
+		Retryable: false,
 	}
 }
 

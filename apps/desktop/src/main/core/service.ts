@@ -76,8 +76,8 @@ export class CoreService {
     await this.request({ type: 'session.archive', sessionId })
   }
 
-  async markSeen(sessionId: string): Promise<void> {
-    await this.request({ type: 'session.seen', sessionId })
+  async markSeen(sessionId: string, completionSeq: number): Promise<void> {
+    await this.request({ type: 'session.seen', sessionId, completionSeq })
   }
 
   async listSessions(cwd?: string): Promise<WorkspaceSession[]> {

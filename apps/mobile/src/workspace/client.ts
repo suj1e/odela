@@ -123,8 +123,8 @@ export class WorkspaceClient {
     return this.rpc({ type: 'session.get', sessionId }, SessionGetResultSchema)
   }
 
-  markSeen(sessionId: string): Promise<unknown> {
-    return this.rpc({ type: 'session.seen', sessionId }, z.unknown())
+  markSeen(sessionId: string, completionSeq: number): Promise<unknown> {
+    return this.rpc({ type: 'session.seen', sessionId, completionSeq }, z.unknown())
   }
 
   sendPrompt(sessionId: string, text: string): Promise<unknown> {

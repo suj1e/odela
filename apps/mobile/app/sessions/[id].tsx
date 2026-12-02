@@ -96,7 +96,7 @@ export default function SessionScreen() {
       .then(({ snapshot }) => {
         if (cancelled) return
         useChatStore.getState().hydrateSnapshot(snapshot)
-        client.markSeen(sessionId).catch(() => undefined)
+        client.markSeen(sessionId, snapshot.session.completionSeq).catch(() => undefined)
         queryClient.invalidateQueries({ queryKey: ['sessions'] }).catch(() => undefined)
       })
       .catch((failure: unknown) => {

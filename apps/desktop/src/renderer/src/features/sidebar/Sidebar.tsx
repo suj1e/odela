@@ -69,6 +69,13 @@ const STATUS: Record<
 
 const AGENT_GROUP_ORDER = ['Working', 'Blocked', 'Done', 'Idle', 'Error'] as const
 
+// Blocked is a real pending UI request, not a disconnected process. A session
+// without a live harness stays in its own group and only hints 未连接.
+function statusFor(session: SessionSummary): (typeof STATUS)[SessionSummary['status']] {
+  if (session.status === 'blocked' && !session.blocked?.kind) return STATUS.idle
+  return STATUS[session.status]
+}
+
 export function Sidebar({
   sessions,
   activeSessionId,
@@ -330,8 +337,9 @@ function SessionRow({
   onArchive: () => void
   onRemove: () => void
 }): React.JSX.Element {
-  const status = STATUS[session.status]
+  const status = statusFor(session)
   const working = session.status === 'working'
+  const disconnected = session.status === 'idle' && !session.connected
   const rowRef = useRef<HTMLLIElement>(null)
 
   useEffect(() => {
@@ -346,7 +354,11 @@ function SessionRow({
         data-compact-row
         className="h-9 w-full min-w-0 items-center gap-2 rounded-xl px-2 pr-7"
       >
-        <span className={cn('size-1.5 shrink-0 rounded-full', status.dot)} />
+        <span
+          className={cn('size-1.5 shrink-0 rounded-full', status.dot)}
+          title={disconnected ? '未连接' : undefined}
+          aria-label={disconnected ? '未连接' : undefined}
+        />
         <HarnessBadge harness={session.harnessId} />
         <span className="min-w-0 flex-1 truncate text-[14px] leading-5 font-medium tracking-[-0.01em]">
           {sessionLabel(session)}
@@ -409,7 +421,7 @@ function groupSessions(sessions: SessionSummary[], tab: SidebarTab): SessionGrou
   if (tab === 'agents') {
     const groups = new Map<string, SessionGroup & { dot: string }>()
     for (const session of sessions) {
-      const status = STATUS[session.status]
+      const status = statusFor(session)
       const group = groups.get(status.group) ?? {
         key: status.group.toLowerCase(),
         label: status.group,
