@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.8] - 2026-12-02
+
+- fix(desktop): remove the slider thumb halo (#94)
+
 ## [0.1.7] - 2026-12-02
 
 - feat(desktop): polish slider and automatic update checks (#91)
