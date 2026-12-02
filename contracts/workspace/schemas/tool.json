@@ -113,6 +113,13 @@
     "completedAt": {
       "type": "string",
       "format": "date-time"
+    },
+    "images": {
+      "type": "array",
+      "description": "Images returned by the tool, in display order.",
+      "items": {
+        "$ref": "inline-image.json"
+      }
     }
   }
 }

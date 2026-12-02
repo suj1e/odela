@@ -169,6 +169,8 @@ type omContent struct {
 	Id        string          `json:"id"`
 	Name      string          `json:"name"`
 	Arguments json.RawMessage `json:"arguments"`
+	Data      string          `json:"data"`
+	MimeType  string          `json:"mimeType"`
 }
 
 type omUsage struct {

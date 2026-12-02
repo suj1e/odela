@@ -1654,6 +1654,7 @@ func (e MessageRole) Valid() bool {
 
 // Defines values for MessagePartType.
 const (
+	MessagePartTypeImage    MessagePartType = "image"
 	MessagePartTypeText     MessagePartType = "text"
 	MessagePartTypeThinking MessagePartType = "thinking"
 	MessagePartTypeTool     MessagePartType = "tool"
@@ -1662,6 +1663,8 @@ const (
 // Valid indicates whether the value is a known member of the MessagePartType enum.
 func (e MessagePartType) Valid() bool {
 	switch e {
+	case MessagePartTypeImage:
+		return true
 	case MessagePartTypeText:
 		return true
 	case MessagePartTypeThinking:
@@ -3254,6 +3257,18 @@ type HostUriRequest struct {
 // HostUriRequestOperation defines model for HostUriRequest.Operation.
 type HostUriRequestOperation string
 
+// InlineImage An image emitted by an assistant or returned by a tool. v1 embeds bounded base64 bytes so both desktop and mobile can render without an artifact service.
+type InlineImage struct {
+	// Alt Accessible alternative text.
+	Alt *string `json:"alt,omitempty"`
+
+	// Data Base64-encoded bytes. Capped at 9 MiB of source data (12 MiB base64) to stay below the 72 MiB IPC frame limit.
+	Data string `json:"data"`
+
+	// MimeType Image MIME type, such as image/png.
+	MimeType string `json:"mimeType"`
+}
+
 // Message Authoritative transcript message. Streaming deltas are not messages. `id` is stable across resume; the adapter synthesizes an id when the harness does not provide one.
 type Message struct {
 	CreatedAt time.Time `json:"createdAt"`
@@ -3284,6 +3299,9 @@ type MessageRole string
 // MessagePart One ordered content part of a message.
 type MessagePart struct {
 	Id string `json:"id"`
+
+	// Image An image emitted by an assistant or returned by a tool. v1 embeds bounded base64 bytes so both desktop and mobile can render without an artifact service.
+	Image *InlineImage `json:"image,omitempty"`
 
 	// Narration Thinking content that should also be shown as answer text.
 	Narration *bool `json:"narration,omitempty"`
@@ -3546,6 +3564,9 @@ type Tool struct {
 	// Error Stable, displayable workspace failure. Codes are public API and must not be renamed without a version bump.
 	Error *Error `json:"error,omitempty"`
 	Id    string `json:"id"`
+
+	// Images Images returned by the tool, in display order.
+	Images *[]InlineImage `json:"images,omitempty"`
 
 	// Input Tool arguments as reported by the harness.
 	Input *map[string]interface{} `json:"input,omitempty"`

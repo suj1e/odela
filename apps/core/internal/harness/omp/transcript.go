@@ -100,6 +100,13 @@ func transcriptMessage(sessionID, messageID string, message omMessage) *protocol
 				narration := true
 				part.Narration = &narration
 			}
+		case "image":
+			if image := ompImage(content); image != nil {
+				part.Type = protocol.MessagePartTypeImage
+				part.Image = image
+			} else {
+				continue
+			}
 		case "toolCall":
 			toolCallID := content.Id
 			part.Type = protocol.MessagePartTypeTool

@@ -39,6 +39,7 @@
 ## 红线
 
 - 禁止乱猜：行为、协议、UI、平台问题先查官方文档、源码、日志、进程与最小复现；不得靠猜参数或反复试错代替根因分析。修复结论必须附证据；事故、返工或用户纠正后必须补 `LESSONS.md`。
+- **desktop 与 mobile 代码不得互相 import 或共享 UI 实现**：两端可以依赖 `contracts/`、生成的协议类型和平台无关的纯数据约定，但不能跨应用引用组件、hooks、样式、状态或工具函数。它们必须能各自独立移仓库、独立构建；需要共享的只有协议，不是代码。
 - 官方方案优先：Electron / React / Node 或 Go 标准库已有能力先用；UI 用 shadcn/ui + Radix + AI Elements 模式，不手搓 primitive。改桌面 UI/UX 时先加载 `shadcn` skill（`.agents/skills/shadcn/`），按它的 registry / component / 设计指引选择现有组件，再写业务 composition；确需自研时先在 `docs/decisions/` 记录原因。
 - browser pane 是唯一远程内容面：`WebContentsView` 按 untrusted 处理，独立会话分区，不暴露 preload 能力；DOM 无法覆盖原生视图，全局弹层必须隐藏或挂起它。
 - UX/UI 是功能门禁：任何功能先定义用户路径、状态、错误和恢复；界面不暴露 key、签名机制或内部实现。

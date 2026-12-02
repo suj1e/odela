@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/suj1e/odela/apps/core/internal/media"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
@@ -106,6 +107,8 @@ type piContent struct {
 	Id        string          `json:"id"`
 	Name      string          `json:"name"`
 	Arguments json.RawMessage `json:"arguments"`
+	Data      string          `json:"data"`
+	MimeType  string          `json:"mimeType"`
 }
 
 // piUsage normalizes Pi's usage. Pi calls reasoning tokens "reasoning" while
@@ -258,6 +261,10 @@ func messageParts(id string, blocks []piContent) []protocol.MessagePart {
 				part.ToolArgs = &args
 			}
 			parts = append(parts, part)
+		case "image":
+			if image := piImage(block); image != nil {
+				parts = append(parts, protocol.MessagePart{Id: partID, Type: protocol.MessagePartTypeImage, Image: image})
+			}
 		case "text":
 			text := block.Text
 			parts = append(parts, protocol.MessagePart{Id: partID, Type: protocol.MessagePartTypeText, Text: &text})
@@ -269,6 +276,10 @@ func messageParts(id string, blocks []piContent) []protocol.MessagePart {
 		}
 	}
 	return parts
+}
+
+func piImage(content piContent) *protocol.InlineImage {
+	return media.Inline(content.Data, content.MimeType, "")
 }
 
 // workspaceMessage maps one Pi message to a workspace message. It reports

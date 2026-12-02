@@ -13,6 +13,15 @@
       "id": "part_2",
       "type": "tool",
       "toolCallId": "tool_1"
+    },
+    {
+      "id": "part_3",
+      "type": "image",
+      "image": {
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nGQAAAAASUVORK5CYII=",
+        "mimeType": "image/png",
+        "alt": "Example image"
+      }
     }
   ],
   "usage": {
