@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Monitor, Moon, RotateCcw, Settings2, Sun } from 'lucide-react'
+import { Bell, Monitor, Moon, Palette, RefreshCw, RotateCcw, Settings2, Sun, UserRound, Wifi } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import type { UpdaterState } from '@shared/updater'
 import type { WorkspaceAuthAccount, WorkspaceAuthProvider } from '@shared/protocol'
@@ -25,6 +25,13 @@ import {
 } from '@/components/ui/field'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
 import { Separator } from '@/components/ui/separator'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -54,6 +61,7 @@ export function SettingsDialog({
 }): React.JSX.Element {
   const { theme, setTheme } = useTheme()
   const [settings, setSettings] = useState<DesktopSettings>(loadSettings)
+  const [tab, setTab] = useState('general')
   const [updater, setUpdater] = useState<UpdaterState>({
     status: 'idle',
     version
@@ -117,10 +125,19 @@ export function SettingsDialog({
     setSettings((current) => ({ ...current, [key]: value }))
   }
 
+  const sections = [
+    { value: 'general', label: '常规', icon: Settings2 },
+    { value: 'appearance', label: '外观', icon: Palette },
+    { value: 'alerts', label: '提醒', icon: Bell },
+    ...(authEnabled ? [{ value: 'accounts', label: '账号', icon: UserRound }] : []),
+    { value: 'remote', label: '远程访问', icon: Wifi },
+    { value: 'updates', label: '更新', icon: RefreshCw }
+  ]
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto max-w-2xl sm:max-w-3xl">
-        <DialogHeader>
+      <DialogContent className="flex h-[min(820px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
+        <DialogHeader className="border-b border-border px-5 py-4 pr-12 text-left md:px-6">
           <DialogTitle className="flex items-center gap-2">
             <Settings2 className="size-4" />
             设置
@@ -128,17 +145,45 @@ export function SettingsDialog({
           <DialogDescription>本地偏好保存在这台机器上。</DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="general">
-          <TabsList>
-            <TabsTrigger value="general">常规</TabsTrigger>
-            <TabsTrigger value="appearance">外观</TabsTrigger>
-            <TabsTrigger value="alerts">提醒</TabsTrigger>
-            <TabsTrigger value="remote">远程访问</TabsTrigger>
-            <TabsTrigger value="updates">更新</TabsTrigger>
-            {authEnabled ? <TabsTrigger value="accounts">账号</TabsTrigger> : null}
-          </TabsList>
-
-          <TabsContent value="general" className="pt-3">
+        <Tabs
+          value={tab}
+          onValueChange={setTab}
+          orientation="vertical"
+          className="flex min-h-0 flex-1 flex-col gap-0 md:grid md:grid-cols-[200px_minmax(0,1fr)]"
+        >
+          <div className="border-b border-border p-3 md:hidden">
+            <Select value={tab} onValueChange={setTab}>
+              <SelectTrigger className="w-full" aria-label="设置分类">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {sections.map((section) => (
+                  <SelectItem key={section.value} value={section.value}>
+                    {section.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="hidden border-r border-border p-3 md:block md:p-4">
+            <TabsList aria-label="设置分类" className="flex min-w-full flex-col items-stretch bg-muted/60">
+              {sections.map((section) => {
+                const Icon = section.icon
+                return (
+                  <TabsTrigger
+                    key={section.value}
+                    value={section.value}
+                    className="h-9 flex-none justify-start gap-2 px-3"
+                  >
+                    <Icon className="size-4" />
+                    {section.label}
+                  </TabsTrigger>
+                )
+              })}
+            </TabsList>
+          </div>
+          <div className="min-h-0 overflow-y-auto px-5 py-5 md:px-6">
+          <TabsContent value="general">
             <FieldGroup className="gap-4">
               <Row title="界面语言" description="当前版本默认中文。">
                 <Badge variant="secondary">中文</Badge>
@@ -172,7 +217,7 @@ export function SettingsDialog({
             </FieldGroup>
           </TabsContent>
 
-          <TabsContent value="appearance" className="pt-3">
+          <TabsContent value="appearance">
             <FieldGroup className="gap-4">
               <Row title="主题" description="跟随系统，或固定浅色/深色。">
                 <ToggleGroup
@@ -241,7 +286,7 @@ export function SettingsDialog({
             </FieldGroup>
           </TabsContent>
 
-          <TabsContent value="alerts" className="pt-3">
+          <TabsContent value="alerts">
             <FieldGroup className="gap-4">
               <Row title="turn 完成" description="agent 完成一轮时提醒。">
                 <Switch
@@ -259,7 +304,7 @@ export function SettingsDialog({
             </FieldGroup>
           </TabsContent>
 
-          <TabsContent value="accounts" className="pt-3">
+          <TabsContent value="accounts">
             <FieldGroup className="gap-4">
               <Field orientation="horizontal" className="items-start">
                 <FieldContent>
@@ -348,11 +393,11 @@ export function SettingsDialog({
             </FieldGroup>
           </TabsContent>
 
-          <TabsContent value="remote" className="pt-3">
+          <TabsContent value="remote">
             <RemoteAccessSettings />
           </TabsContent>
 
-          <TabsContent value="updates" className="pt-3">
+          <TabsContent value="updates">
             <FieldGroup className="gap-4">
               <Row title="版本" description="当前安装的桌面版本。">
                 <Badge variant="outline">{version}</Badge>
@@ -386,10 +431,10 @@ export function SettingsDialog({
               </Row>
             </FieldGroup>
           </TabsContent>
+          </div>
         </Tabs>
 
-        <Separator />
-        <div className="flex justify-between">
+        <div className="flex justify-between gap-2 border-t border-border px-5 py-3 md:px-6">
           <Button
             variant="ghost"
             size="sm"
