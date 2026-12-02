@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { CodeBlock, CodeBlockContent } from '@/components/ui/code-block'
 import { StackTraceBlock, TestResultsBlock } from './ToolResults'
+import { RichImage } from './RichImage'
 
 export function ToolDetails({ tool }: { tool: WorkspaceTool }): React.JSX.Element | null {
   const diff = toolDiff(tool)
@@ -57,6 +58,13 @@ export function ToolDetails({ tool }: { tool: WorkspaceTool }): React.JSX.Elemen
           referrerPolicy="no-referrer"
         />
       ) : null}
+      {tool.images?.length ? (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {tool.images.map((image, index) => (
+            <RichImage key={`${tool.id}-image-${index}`} image={image} compact />
+          ))}
+        </div>
+      ) : null}
     </>
   )
 }
@@ -72,7 +80,8 @@ export function toolHasDetails(tool: WorkspaceTool): boolean {
       tool.stack ||
       tool.error?.message ||
       stackFromResult(tool.result) ||
-      toolMedia(tool)
+      toolMedia(tool) ||
+      Boolean(tool.images?.length)
   )
 }
 
