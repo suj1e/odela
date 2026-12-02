@@ -6,11 +6,8 @@ export interface RemoteAccessInfo {
   relayUrl?: string
   /** Pairing secret. Only exposed for the explicit QR/copy fields. */
   token?: string
-  /** http://<lan-ip>:<relay-port>/app.apk when an APK was staged. */
-  installUrl?: string
   lanAddress?: string
   relayPort?: number
-  apkAvailable: boolean
   protocolVersion: '1.0.0'
   error?: string
 }

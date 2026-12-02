@@ -470,18 +470,15 @@ export function installPreviewMock(): void {
     remote: {
       getInfo: async () => ({
         status: 'idle',
-        apkAvailable: false,
         protocolVersion: '1.0.0'
       }),
       start: async () => ({
         status: 'error',
-        apkAvailable: false,
         protocolVersion: '1.0.0',
         error: '预览模式不启动中继。'
       }),
       stop: async () => ({
         status: 'idle',
-        apkAvailable: false,
         protocolVersion: '1.0.0'
       }),
       onInfo: noopOff

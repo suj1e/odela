@@ -15,7 +15,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 )
@@ -32,8 +31,6 @@ type Config struct {
 	Upstream string
 	// Token is the pair token shared with mobile and core.
 	Token string
-	// APKPath optionally serves a mobile APK at /app.apk.
-	APKPath string
 }
 
 // Server is an HTTP reverse proxy with a WebSocket passthrough.
@@ -41,7 +38,6 @@ type Server struct {
 	listen   string
 	upstream *url.URL
 	token    string
-	apkPath  string
 	client   *http.Client
 	handler  http.Handler
 }
@@ -73,12 +69,10 @@ func New(cfg Config) (*Server, error) {
 		listen:   listen,
 		upstream: upstream,
 		token:    cfg.Token,
-		apkPath:  cfg.APKPath,
 		client:   newHTTPClient(),
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", s.handleHealthz)
-	mux.HandleFunc("/app.apk", s.handleAPK)
 	mux.HandleFunc("/c/", s.handleProxy)
 	s.handler = withCORS(mux)
 	return s, nil
@@ -129,32 +123,6 @@ func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
-}
-
-func (s *Server) handleAPK(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		w.Header().Set("Allow", "GET, HEAD")
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
-		return
-	}
-	if s.apkPath == "" {
-		http.NotFound(w, r)
-		return
-	}
-	file, err := os.Open(s.apkPath)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	defer file.Close()
-	info, err := file.Stat()
-	if err != nil || info.IsDir() {
-		http.NotFound(w, r)
-		return
-	}
-	w.Header().Set("Content-Type", "application/vnd.android.package-archive")
-	w.Header().Set("Content-Disposition", `attachment; filename="app.apk"`)
-	http.ServeContent(w, r, "app.apk", info.ModTime(), file)
 }
 
 // withCORS makes the relay usable from Expo web and browser tooling.
