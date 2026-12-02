@@ -25,6 +25,13 @@ import {
 } from '@/components/ui/field'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
 import { Separator } from '@/components/ui/separator'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -40,6 +47,8 @@ import { PaletteSetting } from './PaletteSetting'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
 import { SettingsRow } from './SettingsRow'
+import { HarnessMark } from '@/features/harness/HarnessMark'
+import { LANGUAGES, setLanguage } from '@/i18n'
 
 export function SettingsDialog({
   open,
@@ -73,6 +82,7 @@ export function SettingsDialog({
   useEffect(() => {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
     applyAppearance(settings)
+    setLanguage(settings.language)
   }, [settings])
 
   async function loadAuth(): Promise<void> {
@@ -203,27 +213,48 @@ export function SettingsDialog({
               </div>
               <TabsContent value="general">
             <FieldGroup className="gap-4">
-              <SettingsRow title="界面语言" description="当前版本默认中文。">
-                <Badge variant="secondary">中文</Badge>
+              <SettingsRow title="界面语言" description="切换应用的显示语言。">
+                <Select
+                  value={settings.language}
+                  onValueChange={(value) => {
+                    if (value === 'zh-CN' || value === 'en') set('language', value)
+                  }}
+                >
+                  <SelectTrigger className="w-[150px]" aria-label="界面语言">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {LANGUAGES.map((language) => (
+                      <SelectItem key={language.value} value={language.value}>
+                        {language.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </SettingsRow>
               <Separator />
               <SettingsRow title="默认 harness" description="新会话默认使用的 agent runtime。">
-                <ToggleGroup
-                  type="single"
-                  size="sm"
-                  spacing={1}
+                <Select
                   value={settings.harness}
                   onValueChange={(value) => {
                     if (value === 'omp' || value === 'pi') set('harness', value)
                   }}
                 >
-                  <ToggleGroupItem value="omp" variant="outline">
-                    OMP
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="pi" variant="outline">
-                    Pi
-                  </ToggleGroupItem>
-                </ToggleGroup>
+                  <SelectTrigger className="w-[190px]" aria-label="默认 harness">
+                    <HarnessMark harness={settings.harness} className="size-4 shrink-0" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="omp">
+                      <HarnessMark harness="omp" className="size-4 shrink-0" />
+                      OMP
+                    </SelectItem>
+                    <SelectItem value="pi">
+                      <HarnessMark harness="pi" className="size-4 shrink-0" />
+                      Pi
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </SettingsRow>
               <Separator />
               <SettingsRow title="减少动效" description="关闭流光、弹出和过渡动画。">

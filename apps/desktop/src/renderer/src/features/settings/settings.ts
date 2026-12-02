@@ -1,10 +1,12 @@
 export type UiFontChoice = 'geist' | 'inter' | 'noto' | 'system' | 'custom'
 export type MonoFontChoice = 'geist' | 'system' | 'custom'
+import { isDesktopLanguage, type DesktopLanguage } from '@/i18n'
 import { DEFAULT_ACCENT, normalizeAccent } from './palette'
 
 export type EmptySessionEffect = 'skip' | 'ripple' | 'none'
 
 export interface DesktopSettings {
+  language: DesktopLanguage
   harness: 'omp' | 'pi'
   reduceMotion: boolean
   compact: boolean
@@ -20,6 +22,7 @@ export interface DesktopSettings {
 }
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
+  language: 'zh-CN',
   harness: 'omp',
   reduceMotion: false,
   compact: false,
@@ -59,6 +62,7 @@ export function parseSettings(raw: string | null): DesktopSettings {
     const record = value as Record<string, unknown>
 
     return {
+      language: isDesktopLanguage(record.language) ? record.language : DEFAULT_SETTINGS.language,
       harness: record.harness === 'pi' ? 'pi' : DEFAULT_SETTINGS.harness,
       reduceMotion: booleanSetting(record.reduceMotion, DEFAULT_SETTINGS.reduceMotion),
       compact: booleanSetting(record.compact, DEFAULT_SETTINGS.compact),

@@ -43,7 +43,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { HarnessMark } from './HarnessMark'
+import { HarnessMark } from '@/features/harness/HarnessMark'
 import { SidebarStatus } from './SidebarStatus'
 import { UpdateButton } from './UpdateButton'
 
