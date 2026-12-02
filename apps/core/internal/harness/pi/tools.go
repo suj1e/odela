@@ -3,6 +3,7 @@ package pi
 import (
 	"fmt"
 
+	"github.com/suj1e/odela/apps/core/internal/media"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
@@ -69,6 +70,9 @@ func (p *Process) handleToolEnd(frame *wireFrame) {
 		tool.Error = p.workspaceError(protocol.ErrorCodeInternal, failureText, false)
 	}
 	if result != nil {
+		if images := media.ImagesFromContent((*result)["content"]); len(images) > 0 {
+			tool.Images = &images
+		}
 		tool.Result = result
 	}
 	completed := p.now().UTC()

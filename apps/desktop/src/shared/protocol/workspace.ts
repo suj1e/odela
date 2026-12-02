@@ -915,13 +915,25 @@ export interface components {
             connected: boolean;
         };
         /**
+         * InlineImage
+         * @description An image emitted by an assistant or returned by a tool. v1 embeds bounded base64 bytes so both desktop and mobile can render without an artifact service.
+         */
+        "inline-image": {
+            /** @description Base64-encoded bytes. Capped at 9 MiB of source data (12 MiB base64) to stay below the 72 MiB IPC frame limit. */
+            data: string;
+            /** @description Image MIME type, such as image/png. */
+            mimeType: string;
+            /** @description Accessible alternative text. */
+            alt?: string;
+        };
+        /**
          * MessagePart
          * @description One ordered content part of a message.
          */
         "message-part": {
             id: string;
             /** @enum {string} */
-            type: "text" | "thinking" | "tool";
+            type: "text" | "thinking" | "tool" | "image";
             /** @description Text or thinking content for text and thinking parts. */
             text?: string;
             /** @description Tool call reference for tool parts. */
@@ -932,6 +944,8 @@ export interface components {
             toolArgs?: string;
             /** @description Thinking content that should also be shown as answer text. */
             narration?: boolean;
+            /** @description Inline image for an image part. */
+            image?: components["schemas"]["inline-image"];
         };
         /**
          * Usage
@@ -1012,6 +1026,8 @@ export interface components {
             startedAt: string;
             /** Format: date-time */
             completedAt?: string;
+            /** @description Images returned by the tool, in display order. */
+            images?: components["schemas"]["inline-image"][];
         };
         /**
          * UiOption

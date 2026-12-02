@@ -4,6 +4,7 @@ import { AlertTriangle, Check, ChevronDown, ChevronRight, LoaderCircle, X } from
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 
 import type { Tool } from '../workspace/types'
+import { RichImage } from './rich-image'
 
 const statusIcon = (status: Tool['status']) => {
   switch (status) {
@@ -73,6 +74,13 @@ export const ToolRow = ({ tool }: { tool: Tool }) => {
           {preview}
         </Text>
       ) : null}
+      {tool.images?.length ? (
+        <View style={styles.images}>
+          {tool.images.map((image, index) => (
+            <RichImage key={`${tool.id}-image-${index}`} image={image} />
+          ))}
+        </View>
+      ) : null}
       {open ? (
         <View style={styles.body}>
           {tool.input ? <Text style={styles.code}>{formatJson(tool.input)}</Text> : null}
@@ -134,5 +142,10 @@ const styles = StyleSheet.create((theme) => ({
   empty: {
     color: theme.colors.textFaint,
     fontSize: 12,
+  },
+  images: {
+    marginLeft: 19,
+    marginTop: 4,
+    marginBottom: 4,
   },
 }))

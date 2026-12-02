@@ -6,6 +6,7 @@ import type { Message, Tool } from '../workspace/types'
 import { MarkdownView } from './markdown-view'
 import { ThinkingRow } from './thinking-row'
 import { ToolRow } from './tool-row'
+import { RichImage } from './rich-image'
 
 export const MessageRow = memo(({
   message,
@@ -21,9 +22,14 @@ export const MessageRow = memo(({
       .join('')
     return (
       <View style={styles.userRow}>
-        <View style={styles.userBubble}>
-          <Text style={styles.userText}>{text}</Text>
-        </View>
+        {text ? (
+          <View style={styles.userBubble}>
+            <Text style={styles.userText}>{text}</Text>
+          </View>
+        ) : null}
+        {message.parts.map((part) =>
+          part.type === 'image' && part.image ? <RichImage key={part.id} image={part.image} /> : null
+        )}
       </View>
     )
   }
@@ -48,6 +54,9 @@ export const MessageRow = memo(({
         }
         if (part.type === 'thinking') {
           return part.text ? <ThinkingRow key={part.id} text={part.text} /> : null
+        }
+        if (part.type === 'image') {
+          return part.image ? <RichImage key={part.id} image={part.image} /> : null
         }
         const tool = part.toolCallId ? toolsById.get(part.toolCallId) : undefined
         if (tool) return <ToolRow key={part.id} tool={tool} />

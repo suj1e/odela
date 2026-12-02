@@ -19,12 +19,14 @@
       "enum": [
         "text",
         "thinking",
-        "tool"
+        "tool",
+        "image"
       ],
       "x-enum-varnames": [
         "MessagePartTypeText",
         "MessagePartTypeThinking",
-        "MessagePartTypeTool"
+        "MessagePartTypeTool",
+        "MessagePartTypeImage"
       ]
     },
     "text": {
@@ -46,6 +48,10 @@
     "narration": {
       "type": "boolean",
       "description": "Thinking content that should also be shown as answer text."
+    },
+    "image": {
+      "$ref": "inline-image.json",
+      "description": "Inline image for an image part."
     }
   }
 }

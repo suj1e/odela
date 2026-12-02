@@ -34,5 +34,12 @@
     }
   ],
   "startedAt": "2026-11-20T10:00:01Z",
-  "completedAt": "2026-11-20T10:00:02Z"
+  "completedAt": "2026-11-20T10:00:02Z",
+  "images": [
+    {
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nGQAAAAASUVORK5CYII=",
+      "mimeType": "image/png",
+      "alt": "Tool output image"
+    }
+  ]
 }

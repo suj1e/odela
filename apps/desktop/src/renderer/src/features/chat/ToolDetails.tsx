@@ -19,7 +19,7 @@ export function ToolDetails({ tool }: { tool: WorkspaceTool }): React.JSX.Elemen
   const testResults = tool.testResults ?? testResultsFromResult(tool.result)
   const stack = tool.stack ?? tool.error?.message ?? stackFromResult(tool.result)
 
-  if (!tool.intent && !summary && !diff && !output && !testResults?.length && !stack && !media) {
+  if (!tool.intent && !summary && !diff && !output && !testResults?.length && !stack && !media && !tool.images?.length) {
     return null
   }
 

@@ -1,10 +1,15 @@
 package omp
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
+	"github.com/suj1e/odela/apps/core/internal/media"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
@@ -115,6 +120,13 @@ func (p *Process) messageFromOMP(ompID string, message omMessage, turnID string)
 				narration := true
 				part.Narration = &narration
 			}
+		case "image":
+			if image := ompImage(content); image != nil {
+				part.Type = protocol.MessagePartTypeImage
+				part.Image = image
+			} else {
+				continue
+			}
 		case "toolCall":
 			toolID := p.toolID(content.Id)
 			part.Type = protocol.MessagePartTypeTool
@@ -183,4 +195,35 @@ func usageFromOMP(usage *omUsage) *protocol.Usage {
 		converted.Cost = &cost
 	}
 	return converted
+}
+
+// ompImage normalizes the documented image block shape. Persisted sessions
+// externalize images to ~/.omp/agent/blobs, so resolve those refs before the
+// workspace boundary; live RPC frames normally carry base64 directly.
+func ompImage(content omContent) *protocol.InlineImage {
+	data := content.Data
+	if hash, ok := strings.CutPrefix(data, "blob:sha256:"); ok && isSHA256(hash) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil
+		}
+		raw, err := os.ReadFile(filepath.Join(home, ".omp", "agent", "blobs", hash))
+		if err != nil || len(raw) > (9<<20) {
+			return nil
+		}
+		data = base64.StdEncoding.EncodeToString(raw)
+	}
+	return media.Inline(data, content.MimeType, "")
+}
+
+func isSHA256(value string) bool {
+	if len(value) != 64 {
+		return false
+	}
+	for _, char := range value {
+		if (char < '0' || char > '9') && (char < 'a' || char > 'f') {
+			return false
+		}
+	}
+	return true
 }

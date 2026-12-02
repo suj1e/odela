@@ -16,6 +16,7 @@ export type WorkspaceSessionTree = WorkspaceComponents['schemas']['session-tree'
 export type WorkspaceSessionEntry = WorkspaceComponents['schemas']['session-entry']
 export type WorkspaceCompaction = WorkspaceComponents['schemas']['compaction']
 export type PromptImage = WorkspaceComponents['schemas']['prompt-image']
+export type InlineImage = WorkspaceComponents['schemas']['inline-image']
 export type WorkspaceAuthProvider = WorkspaceComponents['schemas']['auth-provider']
 export type WorkspaceAuthAccount = WorkspaceComponents['schemas']['auth-account']
 export type WorkspaceGoal = WorkspaceComponents['schemas']['goal']

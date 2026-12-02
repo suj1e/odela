@@ -36,14 +36,22 @@ export const SessionSchema = z.object({
 })
 export type Session = z.infer<typeof SessionSchema>
 
+export const InlineImageSchema = z.object({
+  data: z.string().min(1),
+  mimeType: z.string().min(1),
+  alt: z.string().optional(),
+})
+export type InlineImage = z.infer<typeof InlineImageSchema>
+
 export const MessagePartSchema = z.object({
   id: z.string().min(1),
-  type: z.enum(['text', 'thinking', 'tool']),
+  type: z.enum(['text', 'thinking', 'tool', 'image']),
   text: z.string().optional(),
   toolCallId: z.string().optional(),
   toolName: z.string().optional(),
   toolArgs: z.string().optional(),
   narration: z.boolean().optional(),
+  image: InlineImageSchema.optional(),
 })
 export type MessagePart = z.infer<typeof MessagePartSchema>
 
@@ -70,6 +78,7 @@ export const ToolSchema = z.object({
   intent: z.string().optional(),
   result: z.record(z.string(), z.unknown()).optional(),
   partialResult: z.record(z.string(), z.unknown()).optional(),
+  images: z.array(InlineImageSchema).optional(),
   startedAt: z.string().min(1),
   completedAt: z.string().optional(),
 })

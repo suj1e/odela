@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/inline-image.json",
+  "title": "InlineImage",
+  "description": "An image emitted by an assistant or returned by a tool. v1 embeds bounded base64 bytes so both desktop and mobile can render without an artifact service.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["data", "mimeType"],
+  "properties": {
+    "data": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12582912,
+      "description": "Base64-encoded bytes. Capped at 9 MiB of source data (12 MiB base64) to stay below the 72 MiB IPC frame limit."
+    },
+    "mimeType": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Image MIME type, such as image/png."
+    },
+    "alt": {
+      "type": "string",
+      "description": "Accessible alternative text."
+    }
+  }
+}

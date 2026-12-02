@@ -54,6 +54,9 @@ func (p *Process) handleToolEnd(frame *wireFrame) {
 	}
 	tool.Result = decodeObject(frame.Result)
 	tool.PartialResult = nil
+	if images := toolResultImages(frame.Result); len(images) > 0 {
+		tool.Images = &images
+	}
 	completedAt := time.Now().UTC()
 	tool.CompletedAt = &completedAt
 
@@ -140,6 +143,27 @@ func (p *Process) storeTool(tool protocol.Tool) {
 	p.mu.Lock()
 	p.tools[tool.Id] = tool
 	p.mu.Unlock()
+}
+
+func toolResultImages(raw json.RawMessage) []protocol.InlineImage {
+	var payload map[string]any
+	if len(raw) == 0 || json.Unmarshal(raw, &payload) != nil {
+		return nil
+	}
+	content, _ := payload["content"].([]any)
+	images := make([]protocol.InlineImage, 0, len(content))
+	for _, item := range content {
+		object, ok := item.(map[string]any)
+		if !ok || object["type"] != "image" {
+			continue
+		}
+		data, _ := object["data"].(string)
+		mimeType, _ := object["mimeType"].(string)
+		if image := ompImage(omContent{Data: data, MimeType: mimeType}); image != nil {
+			images = append(images, *image)
+		}
+	}
+	return images
 }
 
 func decodeObject(raw json.RawMessage) *map[string]interface{} {

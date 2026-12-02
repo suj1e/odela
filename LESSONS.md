@@ -16,6 +16,12 @@
 
 ## 在册
 
+**Harness 内容块形状只能来自官方规范**
+- 事故：2026-12-02 实现图片渲染时，曾按常见 AI SDK 形状给 Pi 的 image block 加了 `source` 嵌套；实际官方 `ImageContent` 只有 `type`、`data`、`mimeType`。用户明确要求 OMP / Pi 对接不得猜。
+- 修复：移除猜测字段，按 OMP `session-format` / RPC 和 Pi `pi-ai` 类型实现；证据写进 `docs/design/rich-output.md`，约束写进 `AGENTS.md`。
+- 做对的样子：先核对官方文档/源码/真实帧，再写 adapter；字段和事件有版本与链接，fixture 用官方形状。
+- Seen 1× (2026-12-02)
+
 **多模块仓库根要显式告诉 LSP 模块在哪**
 - 事故：2026-11-24 本机 `lsp` 对全部 `.go` 返回 `gopls` 不可用，先被误判成“没装 gopls”；实测是两个独立原因叠加：仓库根没有 `go.mod`/`go.work`（`scripts/contracts.mjs` 明确不用 `go.work`），omp 的 gopls 只按 cwd 找 `rootMarkers`，找不到就报 `all language servers failed`；另外 omp 进程的 PATH 里看不到 mise shim，裸 `gopls` 报 `not found on PATH`（bash 里能查到，属环境不一致）。
 - 修复：`.omp/lsp.json` 把 gopls 的 `rootMarkers` 指向 `apps/core/go.mod`、`apps/cli/go.mod`；TS 走 `apps/desktop/tsconfig.json`。用户级 `~/.omp/agent/lsp.json` 用绝对路径（mise shim）指定 `command`，不进仓库。

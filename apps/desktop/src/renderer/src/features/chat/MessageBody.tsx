@@ -14,12 +14,14 @@ import { ChainOfThought } from './ChainOfThought'
 import { ChatTable } from './ChatTable'
 import { UserMessageText } from './UserMessageText'
 import { WaitingDots } from './WaitingDots'
+import { RichImage } from './RichImage'
 import { mathPlugin } from '@/lib/streamdown-math'
 
 type MessagePart = NonNullable<WorkspaceMessage['parts']>[number]
 
 type MessageSegment =
   | { kind: 'thinking'; part: MessagePart }
+  | { kind: 'images'; parts: MessagePart[] }
   | { kind: 'tools'; tools: WorkspaceTool[] }
   | { kind: 'subagents'; entries: Array<{ tool: WorkspaceTool; subagent: WorkspaceSubagent }> }
   | { kind: 'todo'; phases: TodoPhase[] }
@@ -90,6 +92,16 @@ export function MessageBody({
             ))
           case 'todo':
             return <TodoQueue key="todo" phases={segment.phases} streaming={running} />
+          case 'images':
+            return (
+              <div key={`images-${segment.parts[0]?.id ?? message.id}`} className="flex flex-wrap gap-2">
+                {segment.parts.map((part) =>
+                  part.image ? (
+                    <RichImage key={part.id} image={part.image} />
+                  ) : null
+                )}
+              </div>
+            )
           case 'tools':
             return (
               <ChainOfThought
@@ -157,6 +169,13 @@ function buildSegments(
     if (part.type === 'thinking') {
       flushTools()
       segments.push({ kind: 'thinking', part })
+      continue
+    }
+    if (part.type === 'image') {
+      flushTools()
+      const previous = segments.at(-1)
+      if (previous?.kind === 'images') previous.parts.push(part)
+      else segments.push({ kind: 'images', parts: [part] })
       continue
     }
     if (part.type !== 'tool' || !part.toolCallId) continue
