@@ -1,4 +1,4 @@
-name: mobile-android
+name: mobile-builds
 
 on:
   workflow_dispatch:
@@ -7,10 +7,10 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  android:
     name: build Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -46,4 +46,64 @@ jobs:
         with:
           name: odela-mobile-apk
           path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+  ios:
+    name: build unsigned iOS IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.29.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm --dir apps/mobile install --frozen-lockfile
+
+      - name: Prebuild iOS
+        run: pnpm --dir apps/mobile exec expo prebuild --platform ios --clean --no-install
+
+      - name: Install CocoaPods
+        working-directory: apps/mobile/ios
+        run: |
+          if ! command -v pod >/dev/null; then
+            sudo gem install cocoapods --no-document
+          fi
+          pod install
+
+      - name: Build unsigned archive
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild \
+            -workspace odela.xcworkspace \
+            -scheme odela \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/odela.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            EXPANDED_CODE_SIGN_IDENTITY=""
+
+      - name: Package unsigned IPA
+        working-directory: apps/mobile/ios
+        run: |
+          mkdir -p build/Payload
+          cp -R build/odela.xcarchive/Products/Applications/odela.app build/Payload/
+          (cd build && zip -qry odela-mobile-unsigned.ipa Payload)
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: odela-mobile-ios-unsigned
+          path: apps/mobile/ios/build/odela-mobile-unsigned.ipa
           if-no-files-found: error
