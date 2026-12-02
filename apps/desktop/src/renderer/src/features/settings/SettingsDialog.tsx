@@ -39,6 +39,7 @@ import { FontSettings } from './FontSettings'
 import { PaletteSetting } from './PaletteSetting'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
+import { SettingsRow } from './SettingsRow'
 
 export function SettingsDialog({
   open,
@@ -202,11 +203,11 @@ export function SettingsDialog({
               </div>
               <TabsContent value="general">
             <FieldGroup className="gap-4">
-              <Row title="界面语言" description="当前版本默认中文。">
+              <SettingsRow title="界面语言" description="当前版本默认中文。">
                 <Badge variant="secondary">中文</Badge>
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="默认 harness" description="新会话默认使用的 agent runtime。">
+              <SettingsRow title="默认 harness" description="新会话默认使用的 agent runtime。">
                 <ToggleGroup
                   type="single"
                   size="sm"
@@ -223,20 +224,20 @@ export function SettingsDialog({
                     Pi
                   </ToggleGroupItem>
                 </ToggleGroup>
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="减少动效" description="关闭流光、弹出和过渡动画。">
+              <SettingsRow title="减少动效" description="关闭流光、弹出和过渡动画。">
                 <Switch
                   checked={settings.reduceMotion}
                   onCheckedChange={(value) => set('reduceMotion', value)}
                 />
-              </Row>
+              </SettingsRow>
             </FieldGroup>
           </TabsContent>
 
           <TabsContent value="appearance">
             <FieldGroup className="gap-4">
-              <Row title="主题" description="跟随系统，或固定浅色/深色。">
+              <SettingsRow title="主题" description="跟随系统，或固定浅色/深色。">
                 <ToggleGroup
                   type="single"
                   size="sm"
@@ -259,23 +260,23 @@ export function SettingsDialog({
                     系统
                   </ToggleGroupItem>
                 </ToggleGroup>
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="紧凑布局" description="减小 session 与文件列表的行高。">
+              <SettingsRow title="紧凑布局" description="减小 session 与文件列表的行高。">
                 <Switch
                   checked={settings.compact}
                   onCheckedChange={(value) => set('compact', value)}
                 />
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="调色板" description="强调色、渐变和空会话效果会一起变化。">
+              <SettingsRow title="调色板" description="强调色、渐变和空会话效果会一起变化。">
                 <PaletteSetting
                   color={settings.accentColor}
                   onChange={(value) => set('accentColor', value)}
                 />
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="新会话背景" description="空会话里点击空白处触发的效果。">
+              <SettingsRow title="新会话背景" description="空会话里点击空白处触发的效果。">
                 <ToggleGroup
                   type="single"
                   size="sm"
@@ -297,7 +298,7 @@ export function SettingsDialog({
                     无
                   </ToggleGroupItem>
                 </ToggleGroup>
-              </Row>
+              </SettingsRow>
               <Separator />
               <FontSettings settings={settings} set={set} />
             </FieldGroup>
@@ -305,19 +306,19 @@ export function SettingsDialog({
 
           <TabsContent value="alerts">
             <FieldGroup className="gap-4">
-              <Row title="turn 完成" description="agent 完成一轮时提醒。">
+              <SettingsRow title="turn 完成" description="agent 完成一轮时提醒。">
                 <Switch
                   checked={settings.turnAlerts}
                   onCheckedChange={(value) => set('turnAlerts', value)}
                 />
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="等待审批" description="工具需要确认时提醒。">
+              <SettingsRow title="等待审批" description="工具需要确认时提醒。">
                 <Switch
                   checked={settings.approvalAlerts}
                   onCheckedChange={(value) => set('approvalAlerts', value)}
                 />
-              </Row>
+              </SettingsRow>
             </FieldGroup>
           </TabsContent>
 
@@ -416,11 +417,11 @@ export function SettingsDialog({
 
           <TabsContent value="updates">
             <FieldGroup className="gap-4">
-              <Row title="版本" description="当前安装的桌面版本。">
+              <SettingsRow title="版本" description="当前安装的桌面版本。">
                 <Badge variant="outline">{version}</Badge>
-              </Row>
+              </SettingsRow>
               <Separator />
-              <Row title="检查更新" description={updaterDescription(updater)}>
+              <SettingsRow title="检查更新" description={updaterDescription(updater)}>
                 <div className="flex gap-1.5">
                   {updater.status === 'available' ? (
                     <Button
@@ -445,7 +446,7 @@ export function SettingsDialog({
                     {updater.status === 'checking' ? '检查中…' : '检查更新'}
                   </Button>
                 </div>
-              </Row>
+              </SettingsRow>
             </FieldGroup>
               </TabsContent>
             </div>
@@ -468,26 +469,6 @@ export function SettingsDialog({
         </div>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function Row({
-  title,
-  description,
-  children
-}: {
-  title: string
-  description: string
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <Field orientation="horizontal">
-      <FieldContent>
-        <FieldTitle>{title}</FieldTitle>
-        <FieldDescription className="text-xs">{description}</FieldDescription>
-      </FieldContent>
-      {children}
-    </Field>
   )
 }
 
