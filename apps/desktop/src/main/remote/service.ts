@@ -69,23 +69,27 @@ async function findApk(): Promise<string | null> {
   return null
 }
 
+const VIRTUAL_INTERFACE = /(vethernet|hyper-v|wsl|docker|vmware|virtualbox|tailscale|wireguard|zerotier|throne|tun|tap|loopback|npcap)/i
+
 function lanAddress(): string | null {
-  const addresses: string[] = []
-  for (const addressesOrUndefined of Object.values(networkInterfaces())) {
+  const candidates: Array<{ address: string; score: number }> = []
+  for (const [name, addressesOrUndefined] of Object.entries(networkInterfaces())) {
+    if (VIRTUAL_INTERFACE.test(name)) continue
     for (const address of addressesOrUndefined ?? []) {
       if (address.family !== 'IPv4' || address.internal) continue
       if (address.address.startsWith('169.254.')) continue
-      addresses.push(address.address)
+      const score = address.address.startsWith('192.168.')
+        ? 3
+        : address.address.startsWith('10.')
+          ? 2
+          : /^172\.(1[6-9]|2\d|3[01])\./.test(address.address)
+            ? 1
+            : 0
+      candidates.push({ address: address.address, score })
     }
   }
-  const preferred =
-    addresses.find(
-      (value) =>
-        value.startsWith('192.168.') ||
-        value.startsWith('10.') ||
-        /^172\.(1[6-9]|2\d|3[01])\./.test(value)
-    ) ?? addresses[0]
-  return preferred ?? null
+  candidates.sort((a, b) => b.score - a.score)
+  return candidates[0]?.address ?? null
 }
 
 function portAvailable(port: number): Promise<boolean> {

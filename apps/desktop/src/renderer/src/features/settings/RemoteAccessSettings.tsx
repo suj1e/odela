@@ -130,8 +130,16 @@ export function RemoteAccessSettings(): React.JSX.Element {
               </span>
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <CopyRow label="中继地址（baseUrl）" value={info.relayUrl ?? ''} />
-              <CopyRow label="配对令牌（token）" value={info.token ?? ''} />
+              <CopyRow
+                label="中继地址（baseUrl）"
+                value={info.relayUrl ?? ''}
+                display={maskRelayUrl(info.relayUrl ?? '')}
+              />
+              <CopyRow
+                label="配对令牌（token）"
+                value={info.token ?? ''}
+                display="••••••••••••••••"
+              />
               <div className="text-xs text-muted-foreground">
                 局域网地址 {info.lanAddress}:{info.relayPort} · 协议版本 {info.protocolVersion}
               </div>
@@ -143,7 +151,7 @@ export function RemoteAccessSettings(): React.JSX.Element {
             <div>
               <div className="text-sm font-medium">安装 Android 版</div>
               <div className="text-xs text-muted-foreground">
-                iPhone 需要自行用 Expo / EAS 构建，本次不提供 iOS 安装包。
+                iOS 未签名包仅用于 CI 验证，不能直接安装；正式安装需要 Apple 签名或 TestFlight。
               </div>
             </div>
             {info.installUrl ? (
@@ -247,7 +255,19 @@ function QrImage({
   )
 }
 
-function CopyRow({ label, value }: { label: string; value: string }): React.JSX.Element {
+function maskRelayUrl(value: string): string {
+  return value.replace(/\/c\/[^/]+/, '/c/…')
+}
+
+function CopyRow({
+  label,
+  value,
+  display
+}: {
+  label: string
+  value: string
+  display?: string
+}): React.JSX.Element {
   const [copied, setCopied] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -268,7 +288,7 @@ function CopyRow({ label, value }: { label: string; value: string }): React.JSX.
       <span className="text-xs text-muted-foreground">{label}</span>
       <div className="flex items-start gap-2">
         <code className="min-w-0 flex-1 break-all rounded-md bg-muted px-2 py-1.5 text-xs">
-          {value}
+          {display ?? value}
         </code>
         <Button variant="outline" size="sm" className="shrink-0" onClick={() => void copy()}>
           <Copy data-icon="inline-start" />
