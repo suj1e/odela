@@ -176,9 +176,9 @@ export type SessionState = z.infer<typeof SessionStateSchema>
 export const SessionSnapshotSchema = z.object({
   session: SessionSchema,
   seq: z.number().int().nonnegative(),
-  messages: z.array(MessageSchema),
-  tools: z.array(ToolSchema),
-  uiRequests: z.array(UiRequestSchema),
+  messages: z.array(MessageSchema).nullish().transform((value) => value ?? []),
+  tools: z.array(ToolSchema).nullish().transform((value) => value ?? []),
+  uiRequests: z.array(UiRequestSchema).nullish().transform((value) => value ?? []),
   activeTurnId: z.string().optional(),
   state: SessionStateSchema.optional(),
 })
