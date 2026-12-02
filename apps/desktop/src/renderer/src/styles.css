@@ -1259,8 +1259,7 @@ html[data-density="compact"] [data-compact-row] {
 .model-picker-slider-thumb:hover {
   box-shadow:
     0 1px 5px rgb(0 0 0 / .34),
-    0 0 0 4px color-mix(in oklab, var(--chart-4) 14%, transparent),
-    0 0 18px 2px color-mix(in oklab, var(--chart-4) 36%, transparent);
+    0 0 0 2px color-mix(in oklab, var(--chart-4) 20%, transparent);
 }
 
 .model-picker-slider-thumb::before {
@@ -1273,8 +1272,7 @@ html[data-density="compact"] [data-compact-row] {
 .model-picker-slider-thumb:focus-visible {
   box-shadow:
     0 1px 5px rgb(0 0 0 / .34),
-    0 0 0 3px var(--ring),
-    0 0 22px 3px color-mix(in oklab, var(--chart-4) 46%, transparent);
+    0 0 0 2px var(--ring);
 }
 
 .model-picker-effort-meta {
