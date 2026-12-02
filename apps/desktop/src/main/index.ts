@@ -180,7 +180,7 @@ app.whenReady().then(() => {
   registerRemoteIpc(() => remoteService)
   createWindow()
   if (app.isPackaged) {
-    setTimeout(() => void updaterService?.check(), 5000)
+    setTimeout(() => updaterService?.start(), 5000)
   }
 
   void (async () => {
@@ -243,6 +243,7 @@ app.whenReady().then(() => {
 })
 
 app.on('before-quit', () => {
+  updaterService?.close()
   coreService?.close()
   remoteService?.close()
   remoteService = null

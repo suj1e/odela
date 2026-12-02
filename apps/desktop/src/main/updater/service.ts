@@ -2,8 +2,12 @@ import { app } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { UpdaterState } from '../../shared/updater'
 
+const AUTO_CHECK_INTERVAL_MS = 30 * 60 * 1000
+
 export class UpdaterService {
   #state: UpdaterState = { status: 'idle', version: app.getVersion() }
+  #timer: ReturnType<typeof setInterval> | null = null
+  #checking = false
   readonly #onStatus: (state: UpdaterState) => void
 
   constructor(onStatus: (state: UpdaterState) => void) {
@@ -29,15 +33,30 @@ export class UpdaterService {
     return this.#state
   }
 
+  start(): void {
+    if (!app.isPackaged || this.#timer) return
+    void this.check()
+    this.#timer = setInterval(() => void this.check(), AUTO_CHECK_INTERVAL_MS)
+  }
+
+  close(): void {
+    if (this.#timer) clearInterval(this.#timer)
+    this.#timer = null
+  }
+
   async check(): Promise<void> {
     if (!app.isPackaged) {
       this.#set({ status: 'error', error: '开发模式不检查更新；请使用安装包验证' })
       return
     }
+    if (this.#checking || this.#state.status === 'downloading' || this.#state.status === 'downloaded') return
+    this.#checking = true
     try {
       await autoUpdater.checkForUpdates()
     } catch (error) {
       this.#set({ status: 'error', error: error instanceof Error ? error.message : '检查更新失败' })
+    } finally {
+      this.#checking = false
     }
   }
 

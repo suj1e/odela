@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Progress } from '@/components/ui/progress'
 import {
   Sidebar as SidebarRoot,
   SidebarContent,
@@ -325,6 +326,15 @@ export function Sidebar({
                 </Tooltip>
               ) : null}
             </div>
+            {updateState.status === 'downloading' ? (
+              <div className="flex flex-col gap-1 pt-1">
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                  <span>下载更新</span>
+                  <span className="tabular-nums">{Math.round(updateState.percent ?? 0)}%</span>
+                </div>
+                <Progress value={updateState.percent ?? 0} className="h-1" />
+              </div>
+            ) : null}
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton

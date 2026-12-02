@@ -109,7 +109,9 @@ export function EffortSlider({
           >
             <span
               className="model-picker-slider-fill"
-              style={{ width: `${fraction * 100}%` }}
+              style={{
+                width: shownIndex === 0 ? 0 : `calc(${fraction * 100}% + 14px)`
+              }}
               aria-hidden="true"
             >
               <span
@@ -165,6 +167,8 @@ export function EffortSlider({
           <SliderPrimitive.Thumb
             aria-label={`推理等级：${levelLabel(shownLevel)}`}
             aria-valuetext={levelLabel(shownLevel)}
+            data-at-start={shownIndex === 0 ? 'true' : undefined}
+            data-at-end={shownIndex === max ? 'true' : undefined}
             className="model-picker-slider-thumb"
           />
         </SliderPrimitive.Root>
