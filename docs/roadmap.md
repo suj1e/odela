@@ -21,7 +21,7 @@
 
 结果：mobile、relay、配对、remote machines、screen、语音输入可用，0.2.0 公开发布。
 
-范围、验收、执行波次在 M2 启动时写 `milestones/m2.md`。
+范围、验收、执行波次在 M2 启动时写 `milestones/m2.md`。当前已提前并入手机远程 MVP；M2 其余能力未开始，边界见该页。
 
 ## M3 扩展与补齐
 

@@ -1,6 +1,6 @@
 # 状态
 
-当前阶段：M1 本地桌面核心，桌面端从旧实现切换到 Electron。里程碑与出口见 `docs/roadmap.md`。
+当前阶段：M1 本地桌面核心；M2 手机远程 MVP 已提前并入 main，但 M2 未完成。里程碑与出口见 `docs/roadmap.md`，M2 边界与缺口见 `docs/milestones/m2.md`。
 
 | 项 | 状态 |
 | --- | --- |

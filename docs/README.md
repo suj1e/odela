@@ -7,6 +7,7 @@
 | 产品边界、核心需求、应用职责 | `scope.md` |
 | 里程碑、版本发布、阶段性结果 | `roadmap.md` |
 | M1 范围、验收、执行波次、justfile | `milestones/m1.md` |
+| M2 手机远程 MVP 边界与缺口 | `milestones/m2.md` |
 | 当前做到哪 | `status.md` |
 | 架构、模块边界、数据流 | `tech-design.md` |
 | 应用契约 | `subsystems/` |

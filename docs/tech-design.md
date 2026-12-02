@@ -7,6 +7,7 @@
 - browser pane 是唯一远程内容面：Electron `WebContentsView`，独立会话分区，按 untrusted 处理，不加载 preload、不暴露 Node。
 - 终端 pane 是 utility process + `node-pty`；不把 PTY 放进主进程或 renderer。
 - `core` 与 `cli` 是 Go；core 是 headless daemon，cli 只连 desktop 的本地控制 socket。
+- `mobile` 是 React Native + Expo + TypeScript；经 relay 访问 core 的 remote gateway，不直接连 harness。
 - 跨端协议只存在于 `contracts/`；TS 类型生成到 `apps/desktop/src/shared/protocol`，Go 类型生成到 `apps/core/internal/protocol`、`apps/cli/internal/protocol`。
 - 不保留旧桌面运行时，也不做双运行时或迁移 shim。
 
@@ -61,7 +62,7 @@ mobile  ── relay 隧道 ─────────────────�
 
 - browser pane 的下载、证书、权限请求与外部页面权限策略。
 - remote machines 的传输方式（直连、隧道或复用 relay）。
-- 移动端与 core 的配对协议、鉴权与端到端加密；mobile 技术栈。
+- 移动端常驻 core/relay、设备级 token、端到端加密、审批仲裁与推送；见 `milestones/m2.md`。
 - host tools 的资源所有权：desktop 执行，core 转发；见 ADR-0009。
 - 更新的签名清单与 feed；托盘控制面、开机自启与崩溃自动重启。
 
