@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.10] - 2026-12-02
+
+- style(desktop): drop the slider thumb hover ring (#99)
+
 ## [0.1.9] - 2026-12-02
 
 - fix(desktop): align the effort fill with the thumb (#97)
