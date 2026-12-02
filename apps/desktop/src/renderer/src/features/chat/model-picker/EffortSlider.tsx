@@ -110,7 +110,10 @@ export function EffortSlider({
             <span
               className="model-picker-slider-fill"
               style={{
-                width: shownIndex === 0 ? 0 : `calc(${fraction * 100}% + 14px)`
+                width:
+                  shownIndex === 0
+                    ? 0
+                    : `calc(${fraction * 100}% + ${28 * (1 - fraction)}px)`
               }}
               aria-hidden="true"
             >
