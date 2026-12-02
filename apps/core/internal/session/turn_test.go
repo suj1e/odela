@@ -129,11 +129,25 @@ func TestDoneBecomesIdleAfterSeen(t *testing.T) {
 	drainTurn(t, manager, record.Id, events)
 	assertStatus(t, manager, record.Id, protocol.SessionStatusDone)
 
-	if err := manager.MarkSeen(record.Id); err != nil {
+	done, _ := manager.Snapshot(record.Id)
+	if done.Session.CompletionSeq != 1 || done.Session.SeenSeq != 0 {
+		t.Fatalf("completionSeq/seenSeq = %d/%d, want 1/0", done.Session.CompletionSeq, done.Session.SeenSeq)
+	}
+	// A stale acknowledgement must not clear the new completion.
+	if err := manager.MarkSeen(record.Id, 0); err != nil {
+		t.Fatalf("stale mark seen: %v", err)
+	}
+	assertStatus(t, manager, record.Id, protocol.SessionStatusDone)
+
+	if err := manager.MarkSeen(record.Id, done.Session.CompletionSeq); err != nil {
 		t.Fatalf("mark seen: %v", err)
 	}
 	assertStatus(t, manager, record.Id, protocol.SessionStatusIdle)
-	if err := manager.MarkSeen(record.Id); err != nil {
+	seen, _ := manager.Snapshot(record.Id)
+	if seen.Session.SeenSeq != 1 || seen.Session.Error != nil {
+		t.Fatalf("seenSeq/error = %d/%v, want 1/nil", seen.Session.SeenSeq, seen.Session.Error)
+	}
+	if err := manager.MarkSeen(record.Id, done.Session.CompletionSeq); err != nil {
 		t.Fatalf("second mark seen: %v", err)
 	}
 	assertStatus(t, manager, record.Id, protocol.SessionStatusIdle)

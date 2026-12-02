@@ -93,7 +93,7 @@ export interface OmpApi {
     openSession: (session: SessionSummary) => Promise<WorkspaceSnapshot>
     deleteSession: (sessionId: string) => Promise<void>
     archiveSession: (sessionId: string) => Promise<void>
-    markSeen: (sessionId: string) => Promise<void>
+    markSeen: (sessionId: string, completionSeq: number) => Promise<void>
     createSession: (
       harnessId: 'omp' | 'pi',
       cwd: string,

@@ -2525,9 +2525,11 @@ type CommandSessionRename struct {
 // CommandSessionRenameType defines model for CommandSessionRename.Type.
 type CommandSessionRenameType string
 
-// CommandSessionSeen Acknowledge a finished result. A session in done becomes idle; other states are unchanged.
+// CommandSessionSeen Acknowledge a finished result. A done or error session whose seenSeq reaches completionSeq becomes idle; a stale acknowledgement never clears a newer completion.
 type CommandSessionSeen struct {
-	Id string `json:"id"`
+	// CompletionSeq completionSeq the user saw. Must be at least the session's current completionSeq to clear done/error.
+	CompletionSeq int    `json:"completionSeq"`
+	Id            string `json:"id"`
 
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 	ProtocolVersion ProtocolVersion        `json:"protocolVersion"`
@@ -2965,11 +2967,16 @@ type EventSessionSnapshotType string
 // EventSessionUpdated A live harness changed session metadata or model configuration.
 type EventSessionUpdated struct {
 	// Blocked Why a session is blocked, following the optional kind and message fields from OSC 7501.
-	Blocked *SessionBlocked `json:"blocked,omitempty"`
-	Model   *string         `json:"model,omitempty"`
+	Blocked       *SessionBlocked `json:"blocked,omitempty"`
+	CompletionSeq *int            `json:"completionSeq,omitempty"`
+
+	// Error Stable, displayable workspace failure. Codes are public API and must not be renamed without a version bump.
+	Error *Error  `json:"error,omitempty"`
+	Model *string `json:"model,omitempty"`
 
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 	ProtocolVersion ProtocolVersion `json:"protocolVersion"`
+	SeenSeq         *int            `json:"seenSeq,omitempty"`
 	Seq             int             `json:"seq"`
 	SessionId       string          `json:"sessionId"`
 
@@ -3367,10 +3374,16 @@ type Session struct {
 	// Blocked Why a session is blocked, following the optional kind and message fields from OSC 7501.
 	Blocked *SessionBlocked `json:"blocked,omitempty"`
 
+	// CompletionSeq Number of finished turns whose results count toward the unread inbox. done and error both increment it.
+	CompletionSeq int `json:"completionSeq"`
+
 	// Connected Whether core currently has a live harness process for this session.
 	Connected bool      `json:"connected"`
 	CreatedAt time.Time `json:"createdAt"`
 	Cwd       string    `json:"cwd"`
+
+	// Error Stable, displayable workspace failure. Codes are public API and must not be renamed without a version bump.
+	Error *Error `json:"error,omitempty"`
 
 	// HarnessId Harness adapter identifier. New adapters are additive.
 	HarnessId HarnessId `json:"harnessId"`
@@ -3380,6 +3393,9 @@ type Session struct {
 
 	// NativeSessionFile Harness-native session file used for resume. Null when the harness keeps no file.
 	NativeSessionFile *string `json:"nativeSessionFile,omitempty"`
+
+	// SeenSeq Highest completionSeq the user has explicitly acknowledged. A session with done/error stays unread until seenSeq reaches completionSeq.
+	SeenSeq int `json:"seenSeq"`
 
 	// Status Session state using the OSC 7501 Program Status Protocol vocabulary.
 	Status SessionStatus `json:"status"`

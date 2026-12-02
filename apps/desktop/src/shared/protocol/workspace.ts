@@ -108,7 +108,7 @@ export interface components {
         };
         /**
          * CommandSessionSeen
-         * @description Acknowledge a finished result. A session in done becomes idle; other states are unchanged.
+         * @description Acknowledge a finished result. A done or error session whose seenSeq reaches completionSeq becomes idle; a stale acknowledgement never clears a newer completion.
          */
         "command-session-seen": {
             id: string;
@@ -119,6 +119,8 @@ export interface components {
             type: "session.seen";
             protocolVersion: components["schemas"]["protocol-version"];
             sessionId: string;
+            /** @description completionSeq the user saw. Must be at least the session's current completionSeq to clear done/error. */
+            completionSeq: number;
         };
         /**
          * CommandSessionRename
@@ -913,6 +915,11 @@ export interface components {
             blocked?: components["schemas"]["session-blocked"];
             /** @description Whether core currently has a live harness process for this session. */
             connected: boolean;
+            /** @description Number of finished turns whose results count toward the unread inbox. done and error both increment it. */
+            completionSeq: number;
+            /** @description Highest completionSeq the user has explicitly acknowledged. A session with done/error stays unread until seenSeq reaches completionSeq. */
+            seenSeq: number;
+            error?: components["schemas"]["error"];
         };
         /**
          * InlineImage
@@ -1541,6 +1548,9 @@ export interface components {
             thinkingLevel?: string;
             status?: components["schemas"]["session-status"];
             blocked?: components["schemas"]["session-blocked"];
+            completionSeq?: number;
+            seenSeq?: number;
+            error?: components["schemas"]["error"];
         };
         /**
          * EventCompaction

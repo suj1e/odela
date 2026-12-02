@@ -12,7 +12,9 @@
     "status",
     "connected",
     "createdAt",
-    "lastSeq"
+    "lastSeq",
+    "completionSeq",
+    "seenSeq"
   ],
   "properties": {
     "id": {
@@ -60,6 +62,19 @@
     "connected": {
       "type": "boolean",
       "description": "Whether core currently has a live harness process for this session."
+    },
+    "completionSeq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of finished turns whose results count toward the unread inbox. done and error both increment it."
+    },
+    "seenSeq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Highest completionSeq the user has explicitly acknowledged. A session with done/error stays unread until seenSeq reaches completionSeq."
+    },
+    "error": {
+      "$ref": "error.json"
     }
   }
 }

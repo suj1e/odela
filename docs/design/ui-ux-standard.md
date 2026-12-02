@@ -88,8 +88,8 @@
 - 顶部 `Agents` / `Projects` 使用 shadcn `Tabs` composition（`TabsList` / `TabsTrigger`）。
 - `Agents` 按 OSC 7501 状态分组：`Working` → `Blocked` → `Done` → `Idle` → `Error`。
   - 状态值直接使用协议值：`working` / `blocked` / `done` / `idle` / `error`。
-  - `done` 表示结果已完成但用户尚未查看；桌面打开该会话后发 `session.seen` 转为 `idle`。
-  - `blocked` 由审批/问题触发；`connected=false` 时表示 harness 进程已断，需要重新打开。
+  - `done` / `error` 表示结果已完成但用户尚未查看；只有用户点击会话行（含点击当前行）或显式选择时才发 `session.seen`，启动自动选中和 `SessionView` 挂载不发。
+  - `blocked` 只由待处理的审批/问题触发；`connected=false` 的空闲会话仍在 `Idle` 分组，可用 tooltip/aria 提示「未连接」，不进入 `Blocked`。
   - 分组圆点与行内圆点使用同一个 `STATUS[status].dot`，不维护第二套颜色。
 - `Projects` 按 workspace 目录分组；同名目录用短路径消歧。
 - 每个 session 行：

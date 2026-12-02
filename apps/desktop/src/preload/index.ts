@@ -39,8 +39,8 @@ const api: OmpApi = {
       ipcRenderer.invoke(IPC.coreSessionDelete, sessionId) as Promise<void>,
     archiveSession: (sessionId: string) =>
       ipcRenderer.invoke(IPC.coreSessionArchive, sessionId) as Promise<void>,
-    markSeen: (sessionId: string) =>
-      ipcRenderer.invoke(IPC.coreSessionSeen, sessionId) as Promise<void>,
+    markSeen: (sessionId: string, completionSeq: number) =>
+      ipcRenderer.invoke(IPC.coreSessionSeen, sessionId, completionSeq) as Promise<void>,
     createSession: (
       harnessId: 'omp' | 'pi',
       cwd: string,

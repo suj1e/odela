@@ -2,10 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:odela:contracts:workspace/v1/command-session-seen.json",
   "title": "CommandSessionSeen",
-  "description": "Acknowledge a finished result. A session in done becomes idle; other states are unchanged.",
+  "description": "Acknowledge a finished result. A done or error session whose seenSeq reaches completionSeq becomes idle; a stale acknowledgement never clears a newer completion.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "type", "protocolVersion", "sessionId"],
+  "required": [
+    "id",
+    "type",
+    "protocolVersion",
+    "sessionId",
+    "completionSeq"
+  ],
   "properties": {
     "id": {
       "type": "string",
@@ -13,8 +19,12 @@
     },
     "type": {
       "type": "string",
-      "enum": ["session.seen"],
-      "x-enum-varnames": ["CommandTypeSessionSeen"]
+      "enum": [
+        "session.seen"
+      ],
+      "x-enum-varnames": [
+        "CommandTypeSessionSeen"
+      ]
     },
     "protocolVersion": {
       "$ref": "protocol-version.json"
@@ -22,6 +32,11 @@
     "sessionId": {
       "type": "string",
       "minLength": 1
+    },
+    "completionSeq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "completionSeq the user saw. Must be at least the session's current completionSeq to clear done/error."
     }
   }
 }

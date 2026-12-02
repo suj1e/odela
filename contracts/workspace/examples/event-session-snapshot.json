@@ -12,7 +12,9 @@
       "status": "idle",
       "createdAt": "2026-11-20T09:59:00Z",
       "lastSeq": 12,
-      "connected": true
+      "connected": true,
+      "completionSeq": 3,
+      "seenSeq": 3
     },
     "seq": 12,
     "messages": [],

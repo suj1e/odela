@@ -63,14 +63,11 @@ func NewManager(registry *harness.Registry, opts Options) (*Manager, error) {
 	for _, record := range records {
 		adapter, lookupErr := registry.Lookup(record.HarnessId)
 		record.Connected = false
+		record.Blocked = nil
+		record.Status = loadedStatus(record.Status)
 		if lookupErr != nil {
-			record.Status = protocol.SessionStatusError
-			record.Blocked = nil
+			// No adapter can resume this record; it stays stored and visible.
 			adapter = nil
-		} else if record.Status != protocol.SessionStatusDone {
-			// No harness process survives a core restart; the next open resumes.
-			record.Status = protocol.SessionStatusBlocked
-			record.Blocked = nil
 		}
 		live := newLive(record, adapter, m.persist)
 		live.onEvent = m.broadcast
@@ -83,6 +80,17 @@ func NewManager(registry *harness.Registry, opts Options) (*Manager, error) {
 		m.sessions[record.Id] = live
 	}
 	return m, nil
+}
+
+// loadedStatus maps a persisted status onto a restart. finished results stay
+// unread; anything that needed a live process becomes idle.
+func loadedStatus(status protocol.SessionStatus) protocol.SessionStatus {
+	switch status {
+	case protocol.SessionStatusDone, protocol.SessionStatusError, protocol.SessionStatusIdle:
+		return status
+	default:
+		return protocol.SessionStatusIdle
+	}
 }
 
 // Open starts a new session or resumes one identified by SessionFile.
@@ -130,7 +138,7 @@ func (m *Manager) Open(ctx context.Context, cmd protocol.CommandSessionOpen) (pr
 		approvalMode = *cmd.ApprovalMode
 	}
 	if err := m.spawn(ctx, live, approvalMode); err != nil {
-		live.markFailed()
+		live.markFailed(err)
 		return protocol.Session{}, err
 	}
 	return live.currentRecord(), nil
@@ -255,8 +263,10 @@ func (m *Manager) Archive(sessionID string) error {
 	process := live.process
 	live.process = nil
 	live.record.Connected = false
-	live.record.Status = protocol.SessionStatusBlocked
 	live.record.Blocked = nil
+	if live.record.Status != protocol.SessionStatusDone && live.record.Status != protocol.SessionStatusError {
+		live.record.Status = protocol.SessionStatusIdle
+	}
 	record := live.record
 	live.mu.Unlock()
 	if process != nil {
@@ -313,7 +323,7 @@ func (m *Manager) SetApproval(ctx context.Context, cmd protocol.CommandSessionAp
 		_ = old.Close(ctx)
 	}
 	if err := m.spawn(ctx, live, mode); err != nil {
-		live.markFailed()
+		live.markFailed(err)
 		return err
 	}
 	return nil

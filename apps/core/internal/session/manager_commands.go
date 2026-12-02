@@ -148,13 +148,13 @@ func derefInt(value *int) int {
 	return *value
 }
 
-// MarkSeen acknowledges a done result so it becomes idle.
-func (m *Manager) MarkSeen(sessionID string) error {
+// MarkSeen acknowledges a done or error result up to completionSeq.
+func (m *Manager) MarkSeen(sessionID string, completionSeq int) error {
 	live, err := m.live(sessionID)
 	if err != nil {
 		return err
 	}
-	return live.markSeen()
+	return live.markSeen(completionSeq)
 }
 
 // Rename sets a session display title and forwards it to the harness.

@@ -20,6 +20,16 @@ export const SessionBlockedSchema = z.object({
 })
 export type SessionBlocked = z.infer<typeof SessionBlockedSchema>
 
+export const WorkspaceErrorSchema = z.object({
+  code: z.string(),
+  message: z.string().min(1),
+  retryable: z.boolean(),
+  harnessId: z.string().optional(),
+  sessionId: z.string().optional(),
+  details: z.record(z.string(), z.unknown()).optional(),
+})
+export type WorkspaceErrorPayload = z.infer<typeof WorkspaceErrorSchema>
+
 export const SessionSchema = z.object({
   id: z.string().min(1),
   harnessId: z.string().min(1),
@@ -33,6 +43,9 @@ export const SessionSchema = z.object({
   archived: z.boolean().optional(),
   blocked: SessionBlockedSchema.optional(),
   connected: z.boolean(),
+  completionSeq: z.number().int().nonnegative(),
+  seenSeq: z.number().int().nonnegative(),
+  error: WorkspaceErrorSchema.optional(),
 })
 export type Session = z.infer<typeof SessionSchema>
 
@@ -197,7 +210,7 @@ export type SessionSnapshot = z.infer<typeof SessionSnapshotSchema>
 export type CommandInput =
   | { type: 'session.list'; cwd?: string }
   | { type: 'session.get'; sessionId: string }
-  | { type: 'session.seen'; sessionId: string }
+  | { type: 'session.seen'; sessionId: string; completionSeq: number }
   | { type: 'prompt'; sessionId: string; text: string }
   | { type: 'abort'; sessionId: string; turnId?: string }
   | {
@@ -212,16 +225,6 @@ export type WorkspaceCommand = CommandInput & {
   id: string
   protocolVersion: typeof PROTOCOL_VERSION
 }
-
-export const WorkspaceErrorSchema = z.object({
-  code: z.string(),
-  message: z.string().min(1),
-  retryable: z.boolean(),
-  harnessId: z.string().optional(),
-  sessionId: z.string().optional(),
-  details: z.record(z.string(), z.unknown()).optional(),
-})
-export type WorkspaceErrorPayload = z.infer<typeof WorkspaceErrorSchema>
 
 export const ResponseSchema = z.object({
   id: z.string().min(1),
@@ -263,6 +266,9 @@ export const SessionUpdatedEventSchema = z.object({
   thinkingLevel: z.string().optional(),
   status: SessionStatusSchema.optional(),
   blocked: SessionBlockedSchema.optional(),
+  completionSeq: z.number().int().nonnegative().optional(),
+  seenSeq: z.number().int().nonnegative().optional(),
+  error: WorkspaceErrorSchema.optional(),
 })
 
 export const MessageDeltaEventSchema = z.object({
