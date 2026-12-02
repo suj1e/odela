@@ -42,7 +42,7 @@ function coreBinaryCandidates(): string[] {
 
   // package.mjs 在 Windows 产出 cored.exe；`just build-core` 的 -o 是字面路径，
   // 可能叫 cored，所以两个都试。
-  const names = process.platform === 'win32' ? ['cored.exe', 'cored'] : ['cored']
+  const names = process.platform === 'win32' ? ['cored', 'cored.exe'] : ['cored']
   for (const name of names) {
     candidates.push(join(process.resourcesPath, 'bin', name))
     candidates.push(join(app.getAppPath(), '..', '..', 'build', 'core', name))

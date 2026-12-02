@@ -37,6 +37,7 @@ import {
 import { applyAppearance } from './appearance'
 import { FontSettings } from './FontSettings'
 import { PaletteSetting } from './PaletteSetting'
+import { RemoteAccessSettings } from './RemoteAccessSettings'
 
 export function SettingsDialog({
   open,
@@ -132,6 +133,7 @@ export function SettingsDialog({
             <TabsTrigger value="general">常规</TabsTrigger>
             <TabsTrigger value="appearance">外观</TabsTrigger>
             <TabsTrigger value="alerts">提醒</TabsTrigger>
+            <TabsTrigger value="remote">远程访问</TabsTrigger>
             <TabsTrigger value="updates">更新</TabsTrigger>
             {authEnabled ? <TabsTrigger value="accounts">账号</TabsTrigger> : null}
           </TabsList>
@@ -344,6 +346,10 @@ export function SettingsDialog({
                 </FieldSet>
               ) : null}
             </FieldGroup>
+          </TabsContent>
+
+          <TabsContent value="remote" className="pt-3">
+            <RemoteAccessSettings />
           </TabsContent>
 
           <TabsContent value="updates" className="pt-3">

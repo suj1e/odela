@@ -1,8 +1,10 @@
 # mobile
 
-手机端应用，覆盖 iOS 与 Android：M2 交付配对、会话、审批与远程使用。
+手机端应用，覆盖 iOS 与 Android：配对、会话、聊天、审批与远程使用。
 
-- 技术栈：M2 启动前写 ADR 决定；不复制 desktop 的 Electron UI，也不直接接 harness
-- 接入：经 `apps/relay` 连到 core；不走 desktop 的本地控制 socket
-- 契约：跨端协议只在 `contracts/`；mobile 只消费 workspace 子集
-- 状态：未开始
+- 技术栈：React Native + Expo + TypeScript + Expo Router；native build 使用 Expo prebuild/dev client。
+- 接入：经 `apps/relay` 连到 core 的 remote gateway；不直接接 harness，不走 desktop control socket。
+- 当前 MVP：扫码/手动配对、session.list、session 聊天与流式事件、审批回答、取消、设置/断开、重连。
+- 构建：`pnpm install --node-linker=hoisted`，再 `pnpm exec expo prebuild --platform android`；或使用 `.github/workflows/mobile-android.yml` 在 Linux CI 构建 release APK。
+- 安全边界：当前 relay/core remote 是 LAN 明文 HTTP/WS + bearer token，仅用于可信网络；E2EE 尚未实现，不能当作公网产品能力。
+- iOS：工程保持可构建；实际安装包需要 macOS/Xcode 与 Apple 签名/TestFlight，本地 Windows 无法产出。

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 逐个 Go module 跑 vet/test。当前树只允许 apps/core 与 apps/cli 两个 module；
+// 逐个 Go module 跑 vet/test。当前树允许 apps/core、apps/cli、apps/relay；
 // apps/desktop 是 Electron 工程，不应再出现 go.mod。
 import { readdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -11,6 +11,7 @@ const skipDirs = new Set([".git", "node_modules", "dist", "build", "vendor"]);
 const expected = new Map([
   ["apps/core", "github.com/suj1e/odela/apps/core"],
   ["apps/cli", "github.com/suj1e/odela/apps/cli"],
+  ["apps/relay", "github.com/suj1e/odela/apps/relay"],
 ]);
 const modules = [];
 

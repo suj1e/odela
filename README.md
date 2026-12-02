@@ -8,8 +8,8 @@
 | --- | --- | --- | --- |
 | `apps/desktop` | 桌面客户端 | Electron 45 + React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui (Radix) + Motion | M1 开发中 |
 | `apps/cli` | `odela` CLI | Go；连 desktop 的本地控制 socket | M1 开发中 |
-| `apps/mobile` | 手机端 | 技术栈在 M2 启动前用 ADR 决定 | 未开始 |
-| `apps/relay` | 手机端跨网络中继 | Go | 未开始 |
+| `apps/mobile` | 手机端 | React Native + Expo + TypeScript | M2 MVP 实现中 |
+| `apps/relay` | 手机端跨网络中继 | Go | M2 MVP 实现中 |
 | `apps/core` | 网关、会话宿主与 harness 适配 | Go（headless daemon） | M1 已实现 |
 
 ## 文档

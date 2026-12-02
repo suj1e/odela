@@ -2,6 +2,7 @@ import type { ModelPickerResult } from './chat'
 import type { BrowserApi } from './browser'
 import type { FilesApi } from './files'
 import type { PaneApi } from './pane'
+import type { RemoteApi } from './remote'
 import type { SpacesApi } from './spaces'
 import type { TerminalApi } from './terminal'
 import type { UpdaterApi } from './updater'
@@ -188,4 +189,5 @@ export interface OmpApi {
   pane: PaneApi
   spaces: SpacesApi
   updater: UpdaterApi
+  remote: RemoteApi
 }

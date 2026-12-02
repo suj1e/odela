@@ -22,8 +22,11 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const desktopDir = path.join(root, "apps", "desktop");
 const coreDir = path.join(root, "apps", "core");
 const cliDir = path.join(root, "apps", "cli");
+const relayDir = path.join(root, "apps", "relay");
 const buildDir = path.join(root, "build");
 const stageDir = path.join(desktopDir, "build", "bin");
+const mobileApk = path.join(root, "apps", "mobile", "dist", "odela-mobile.apk");
+const stagedApk = path.join(desktopDir, "build", "mobile", "mobile.apk");
 const pnpm = "pnpm";
 
 const SUPPORTED = {
@@ -199,7 +202,7 @@ async function buildGo(dir, target, ldflags) {
   await mkdir(path.dirname(target), { recursive: true });
   const args = ["build", "-trimpath", "-o", target];
   if (ldflags) args.push("-ldflags", ldflags);
-  args.push(dir === coreDir ? "./cmd/cored" : "./cmd/odela");
+  args.push(dir === coreDir ? "./cmd/cored" : dir === relayDir ? "./cmd/relay" : "./cmd/odela");
   run("go", args, {
     cwd: dir,
     env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: "0" },
@@ -228,7 +231,7 @@ async function verifyMacSignatures() {
 // electron-builder 的镜像目录会保留 .app / -unpacked，用来确认两个可执行文件
 // 真的进了 resources/bin。
 async function checkPackagedBinaries() {
-  const binaries = [`cored${exeSuffix}`, `odela${exeSuffix}`];
+  const binaries = [`cored${exeSuffix}`, `odela${exeSuffix}`, `relay${exeSuffix}`];
   const { dirs } = await walk(outDir);
   const roots = dirs.filter((entry) => {
     if (entry.rel.includes("/Contents/Frameworks/")) return false;
@@ -276,17 +279,35 @@ try {
 
   const coreTarget = path.join(buildDir, "core", `cored${exeSuffix}`);
   const cliTarget = path.join(buildDir, "cli", `odela${exeSuffix}`);
+  const relayTarget = path.join(buildDir, "relay", `relay${exeSuffix}`);
   await buildGo(coreDir, coreTarget, "-s -w");
   await buildGo(cliDir, cliTarget, `-s -w -X main.version=${version}`);
+  await buildGo(relayDir, relayTarget, "-s -w");
 
   const stagedCore = path.join(stageDir, `cored${exeSuffix}`);
   const stagedCli = path.join(stageDir, `odela${exeSuffix}`);
+  const stagedRelay = path.join(stageDir, `relay${exeSuffix}`);
   await cp(coreTarget, stagedCore);
   await cp(cliTarget, stagedCli);
+  await cp(relayTarget, stagedRelay);
   await chmod(stagedCore, 0o755);
   await chmod(stagedCli, 0o755);
-  console.log(`package: core → ${path.relative(root, coreTarget)}`);
-  console.log(`package: cli  → ${path.relative(root, cliTarget)}`);
+  await chmod(stagedRelay, 0o755);
+  console.log(`package: core  → ${path.relative(root, coreTarget)}`);
+  console.log(`package: cli   → ${path.relative(root, cliTarget)}`);
+  console.log(`package: relay → ${path.relative(root, relayTarget)}`);
+
+  // The mobile APK is optional for desktop-only builds, but when present it is
+  // staged for the in-app install QR. CI that builds mobile should pass it in.
+  // The directory always exists so extraResources never points at a missing path.
+  await mkdir(path.dirname(stagedApk), { recursive: true });
+  try {
+    await cp(mobileApk, stagedApk);
+    console.log(`package: mobile → ${path.relative(root, mobileApk)}`);
+  } catch {
+    await rm(stagedApk, { force: true });
+    console.log("package: mobile APK 不存在，跳过安装二维码");
+  }
 
   // node-pty 1.1 用 N-API，prebuilds/ 下的二进制跨 Electron ABI 可用，所以不跑
   // electron-builder install-app-deps：它会强制 node-gyp 从源码编译，Windows 上还要求
