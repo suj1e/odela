@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.9] - 2026-12-02
+
+- fix(desktop): align the effort fill with the thumb (#97)
+- fix(desktop): align the update arrow with Settings (#96)
+
 ## [0.1.8] - 2026-12-02
 
 - fix(desktop): remove the slider thumb halo (#94)
