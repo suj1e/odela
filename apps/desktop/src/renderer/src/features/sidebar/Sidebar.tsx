@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Archive,
+  ArrowUpCircle,
   ChevronRight,
   Folder,
   LoaderCircle,
@@ -12,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import type { SessionSummary } from '@shared/ipc'
+import type { UpdaterState } from '@shared/updater'
 import { cn } from 'cn'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -75,6 +77,8 @@ export function Sidebar({
   onArchiveSession,
   onRemoveProject,
   onNewSession,
+  updateState,
+  onUpdateClick,
   onSettings
 }: {
   sessions: SessionSummary[]
@@ -85,6 +89,8 @@ export function Sidebar({
   onArchiveSession: (session: SessionSummary) => void
   onRemoveProject: (cwd: string) => void
   onNewSession: (cwd: string) => void
+  updateState: UpdaterState
+  onUpdateClick: () => void
   onSettings: () => void
 }): React.JSX.Element {
   const [tab, setTab] = useState<SidebarTab>('agents')
@@ -287,10 +293,38 @@ export function Sidebar({
           </SidebarContent>
 
           <SidebarFooter className="gap-1 border-t border-sidebar-border px-4 py-3">
-            <p className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-chart-2" />
-              {projects} projects · {working} working
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                <span className="size-1.5 shrink-0 rounded-full bg-chart-2" />
+                <span className="truncate">
+                  {projects} projects · {working} working
+                </span>
+              </p>
+              {updateState.status === 'available' ||
+              updateState.status === 'downloading' ||
+              updateState.status === 'downloaded' ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="查看更新"
+                      className="shrink-0 text-primary hover:bg-transparent hover:text-primary"
+                      onClick={onUpdateClick}
+                    >
+                      <ArrowUpCircle className="size-5" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {updateState.status === 'available'
+                      ? `发现新版本 ${updateState.availableVersion ?? ''}`.trim()
+                      : updateState.status === 'downloading'
+                        ? `正在下载更新 ${Math.round(updateState.percent ?? 0)}%`
+                        : '更新已准备好，点击重启安装'}
+                  </TooltipContent>
+                </Tooltip>
+              ) : null}
+            </div>
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton

@@ -50,7 +50,7 @@ export class UpdaterService {
   }
 
   install(): void {
-    autoUpdater.quitAndInstall()
+    autoUpdater.quitAndInstall(true, true)
   }
 
   #set(patch: Partial<UpdaterState>): void {
