@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Image, Modal, Pressable, Text, View } from 'react-native'
+import { X } from 'lucide-react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
 import type { InlineImage } from '../workspace/types'
@@ -28,11 +29,11 @@ export function RichImage({ image }: { image: InlineImage }) {
         <View style={styles.backdrop}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close image"
+            accessibilityLabel="关闭大图"
             onPress={() => setOpen(false)}
             style={styles.close}
           >
-            <Text style={styles.closeText}>Close</Text>
+            <X size={24} color="#fff" />
           </Pressable>
           <Image source={source(image)} style={styles.full} resizeMode="contain" />
           <Text style={styles.caption}>{alt}</Text>
@@ -72,12 +73,12 @@ const styles = StyleSheet.create((theme) => ({
     position: 'absolute',
     top: 48,
     right: 20,
-    padding: theme.spacing.sm,
-  },
-  closeText: {
-    color: '#fff',
-    fontSize: theme.typography.label,
-    fontWeight: '600',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
   full: {
     width: '100%',

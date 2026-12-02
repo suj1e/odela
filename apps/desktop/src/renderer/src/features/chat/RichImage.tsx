@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import type { InlineImage } from '@shared/protocol'
+import { Button } from '@/components/ui/button'
 
 const dataUrl = (image: InlineImage): string =>
   image.data.startsWith('data:') ? image.data : `data:${image.mimeType};base64,${image.data}`
@@ -14,27 +15,39 @@ export function RichImage({
   image: InlineImage
   compact?: boolean
 }): React.JSX.Element {
-  const [open, setOpen] = useState(false)
   const alt = image.alt?.trim() || 'Generated image'
+  const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!open) return
-    const close = (event: KeyboardEvent): void => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeRef.current?.focus()
+    const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') setOpen(false)
     }
-    window.addEventListener('keydown', close)
-    return () => window.removeEventListener('keydown', close)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+      triggerRef.current?.focus()
+    }
   }, [open])
 
   return (
     <>
-      <button
+      <Button
+        ref={triggerRef}
         type="button"
-        aria-label={`Open image: ${alt}`}
+        variant="ghost"
+        aria-label={`查看大图：${alt}`}
+        aria-haspopup="dialog"
         className={
           compact
-            ? 'block w-fit rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring'
-            : 'block w-fit max-w-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring'
+            ? 'h-auto w-fit rounded-lg p-0 hover:bg-transparent'
+            : 'h-auto w-fit max-w-full rounded-xl p-0 hover:bg-transparent'
         }
         onClick={() => setOpen(true)}
       >
@@ -48,30 +61,34 @@ export function RichImage({
               : 'max-h-[420px] max-w-full rounded-xl border border-border object-contain'
           }
         />
-      </button>
+      </Button>
       {open
         ? createPortal(
             <div
               role="dialog"
               aria-modal="true"
               aria-label={alt}
-              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-6"
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-6"
               onClick={() => setOpen(false)}
             >
-              <button
-                type="button"
-                aria-label="Close image"
-                className="absolute top-4 right-4 flex size-9 items-center justify-center rounded-full bg-white/15 text-white outline-none hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white"
-                onClick={() => setOpen(false)}
-              >
-                <X className="size-5" />
-              </button>
               <img
                 src={dataUrl(image)}
                 alt={alt}
                 className="max-h-[90vh] max-w-[92vw] rounded-xl object-contain"
                 onClick={(event) => event.stopPropagation()}
               />
+              <Button
+                ref={closeRef}
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="关闭大图"
+                title="关闭大图"
+                className="absolute top-4 right-4 size-10 rounded-full bg-white/15 text-white hover:bg-white/25 hover:text-white"
+                onClick={() => setOpen(false)}
+              >
+                <X className="size-5" />
+              </Button>
             </div>,
             document.body
           )
