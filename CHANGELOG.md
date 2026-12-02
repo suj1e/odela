@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.7] - 2026-12-02
+
+- feat(desktop): polish slider and automatic update checks (#91)
+
 ## [0.1.6] - 2026-12-02
 
 - fix(rich): keep the image close button below the titlebar (#87)
