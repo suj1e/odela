@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.11] - 2026-12-02
+
+- feat(desktop): give settings a vertical category nav (#102)
+- feat(desktop): adopt OSC 7501 session status semantics (#101)
+
 ## [0.1.10] - 2026-12-02
 
 - style(desktop): drop the slider thumb hover ring (#99)
