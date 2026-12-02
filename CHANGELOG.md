@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.12] - 2026-12-02
+
+- feat(desktop): polish the settings category rail (#104)
+
 ## [0.1.11] - 2026-12-02
 
 - feat(desktop): give settings a vertical category nav (#102)
