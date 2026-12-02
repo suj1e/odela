@@ -19,10 +19,6 @@ files:
 extraResources:
   - from: build/bin
     to: bin
-  # Optional: package.mjs copies the APK into build/mobile; an empty directory
-  # keeps desktop-only builds valid when mobile has not been built.
-  - from: build/mobile
-    to: mobile
 
 asar: true
 asarUnpack:

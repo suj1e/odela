@@ -25,8 +25,6 @@ const cliDir = path.join(root, "apps", "cli");
 const relayDir = path.join(root, "apps", "relay");
 const buildDir = path.join(root, "build");
 const stageDir = path.join(desktopDir, "build", "bin");
-const mobileApk = path.join(root, "apps", "mobile", "dist", "odela-mobile.apk");
-const stagedApk = path.join(desktopDir, "build", "mobile", "mobile.apk");
 const pnpm = "pnpm";
 
 const SUPPORTED = {
@@ -296,18 +294,6 @@ try {
   console.log(`package: core  → ${path.relative(root, coreTarget)}`);
   console.log(`package: cli   → ${path.relative(root, cliTarget)}`);
   console.log(`package: relay → ${path.relative(root, relayTarget)}`);
-
-  // The mobile APK is optional for desktop-only builds, but when present it is
-  // staged for the in-app install QR. CI that builds mobile should pass it in.
-  // The directory always exists so extraResources never points at a missing path.
-  await mkdir(path.dirname(stagedApk), { recursive: true });
-  try {
-    await cp(mobileApk, stagedApk);
-    console.log(`package: mobile → ${path.relative(root, mobileApk)}`);
-  } catch {
-    await rm(stagedApk, { force: true });
-    console.log("package: mobile APK 不存在，跳过安装二维码");
-  }
 
   // node-pty 1.1 用 N-API，prebuilds/ 下的二进制跨 Electron ABI 可用，所以不跑
   // electron-builder install-app-deps：它会强制 node-gyp 从源码编译，Windows 上还要求

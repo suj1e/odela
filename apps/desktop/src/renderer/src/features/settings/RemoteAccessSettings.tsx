@@ -9,8 +9,6 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldContent, FieldDescription, FieldTitle } from '@/components/ui/field'
 import { Separator } from '@/components/ui/separator'
 
-const APK_DEV_PATH = 'apps/mobile/dist/odela-mobile.apk'
-
 export function RemoteAccessSettings(): React.JSX.Element {
   const [info, setInfo] = useState<RemoteAccessInfo | null>(null)
   const [loading, setLoading] = useState(true)
@@ -146,35 +144,6 @@ export function RemoteAccessSettings(): React.JSX.Element {
             </div>
           </div>
 
-          <Separator />
-          <div className="flex flex-col gap-3">
-            <div>
-              <div className="text-sm font-medium">安装 Android 版</div>
-              <div className="text-xs text-muted-foreground">
-                iOS 未签名包仅用于 CI 验证，不能直接安装；正式安装需要 Apple 签名或 TestFlight。
-              </div>
-            </div>
-            {info.installUrl ? (
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <QrImage value={info.installUrl} size={132} label="Android 安装二维码" />
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <CopyRow label="APK 下载地址" value={info.installUrl} />
-                  <a
-                    className="w-fit text-xs text-primary underline-offset-4 hover:underline"
-                    href={info.installUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    在浏览器中打开
-                  </a>
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
-                APK 未构建。将 Android 安装包放到 {APK_DEV_PATH} 后重启中继即可提供下载。
-              </div>
-            )}
-          </div>
         </>
       ) : null}
     </div>

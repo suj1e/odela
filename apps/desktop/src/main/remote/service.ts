@@ -54,21 +54,6 @@ async function findRelayBinary(): Promise<string | null> {
   return null
 }
 
-async function findApk(): Promise<string | null> {
-  const candidates = app.isPackaged
-    ? [join(process.resourcesPath, 'mobile', 'mobile.apk')]
-    : [
-        join(app.getAppPath(), '..', 'mobile', 'dist', 'odela-mobile.apk'),
-        join(app.getAppPath(), 'resources', 'mobile.apk'),
-        resolve(app.getAppPath(), '..', '..', 'apps', 'mobile', 'dist', 'odela-mobile.apk')
-      ]
-
-  for (const candidate of candidates) {
-    if (await exists(candidate)) return candidate
-  }
-  return null
-}
-
 const VIRTUAL_INTERFACE = /(vethernet|hyper-v|wsl|docker|vmware|virtualbox|tailscale|wireguard|zerotier|throne|tun|tap|loopback|npcap)/i
 
 function lanAddress(): string | null {
@@ -161,7 +146,7 @@ async function delay(ms: number): Promise<void> {
 }
 
 export class RemoteService {
-  #info: RemoteAccessInfo = { status: 'idle', apkAvailable: false, protocolVersion: PROTOCOL_VERSION }
+  #info: RemoteAccessInfo = { status: 'idle', protocolVersion: PROTOCOL_VERSION }
   #child: ChildProcess | null = null
   #starting: Promise<RemoteAccessInfo> | null = null
   #token = ''
@@ -192,7 +177,6 @@ export class RemoteService {
     if (child && child.exitCode === null) child.kill()
     this.#set({
       status: 'idle',
-      apkAvailable: this.#info.apkAvailable,
       protocolVersion: PROTOCOL_VERSION
     })
     return this.getInfo()
@@ -206,15 +190,12 @@ export class RemoteService {
   }
 
   async #startInternal(): Promise<RemoteAccessInfo> {
-    let apk: string | null = null
     this.#set({
       status: 'starting',
-      apkAvailable: false,
       protocolVersion: PROTOCOL_VERSION
     })
 
     try {
-      apk = await findApk()
       const core = await readCoreRemoteConfig()
       const relay = await findRelayBinary()
       if (!relay) {
@@ -243,7 +224,6 @@ export class RemoteService {
         '--token',
         core.token
       ]
-      if (apk) args.push('--apk', apk)
 
       const child = spawn(relay, args, {
         cwd: dirname(relay),
@@ -271,7 +251,6 @@ export class RemoteService {
         this.#token = ''
         this.#set({
           status: 'error',
-          apkAvailable: apk !== null,
           protocolVersion: PROTOCOL_VERSION,
           error: message
         })
@@ -297,10 +276,8 @@ export class RemoteService {
         status: 'running',
         relayUrl,
         token: core.token,
-        installUrl: apk ? `http://${lan}:${port}/app.apk` : undefined,
         lanAddress: lan,
         relayPort: port,
-        apkAvailable: apk !== null,
         protocolVersion: PROTOCOL_VERSION
       })
     } catch (error) {
@@ -309,7 +286,6 @@ export class RemoteService {
       this.#token = ''
       this.#set({
         status: 'error',
-        apkAvailable: apk !== null,
         protocolVersion: PROTOCOL_VERSION,
         error: message
       })

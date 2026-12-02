@@ -23,14 +23,12 @@ func run() error {
 	listen := flag.String("listen", relay.DefaultListen, "LAN listen address")
 	upstream := flag.String("upstream", "", "core remote base URL, e.g. http://127.0.0.1:54321")
 	token := flag.String("token", "", "pair token from remote.json")
-	apk := flag.String("apk", "", "APK file served at /app.apk")
 	flag.Parse()
 
 	server, err := relay.New(relay.Config{
 		Listen:   *listen,
 		Upstream: *upstream,
 		Token:    *token,
-		APKPath:  *apk,
 	})
 	if err != nil {
 		return err

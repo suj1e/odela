@@ -6,8 +6,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -19,9 +17,9 @@ import (
 
 const testToken = "relay-test-token"
 
-func newTestRelay(t *testing.T, upstream, apk string) *httptest.Server {
+func newTestRelay(t *testing.T, upstream string) *httptest.Server {
 	t.Helper()
-	server, err := New(Config{Upstream: upstream, Token: testToken, APKPath: apk})
+	server, err := New(Config{Upstream: upstream, Token: testToken})
 	if err != nil {
 		t.Fatalf("new relay: %v", err)
 	}
@@ -36,7 +34,7 @@ func TestHealthzAndTokenAuth(t *testing.T) {
 		upstreamHits.Add(1)
 	}))
 	defer upstream.Close()
-	proxy := newTestRelay(t, upstream.URL, "")
+	proxy := newTestRelay(t, upstream.URL)
 
 	response, err := http.Get(proxy.URL + "/healthz")
 	if err != nil {
@@ -90,7 +88,7 @@ func TestHTTPProxyStripsPrefixAndStreamsBody(t *testing.T) {
 		_, _ = w.Write([]byte("proxied:" + strconv.Itoa(len(body))))
 	}))
 	defer upstream.Close()
-	proxy := newTestRelay(t, upstream.URL, "")
+	proxy := newTestRelay(t, upstream.URL)
 
 	body := bytes.Repeat([]byte("a"), 1<<20)
 	request, err := http.NewRequest(http.MethodPost, proxy.URL+"/c/"+testToken+"/rpc?x=1", bytes.NewReader(body))
@@ -149,7 +147,7 @@ func TestWebSocketFrameForwarding(t *testing.T) {
 		}
 	}))
 	defer upstream.Close()
-	proxy := newTestRelay(t, upstream.URL, "")
+	proxy := newTestRelay(t, upstream.URL)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -173,27 +171,6 @@ func TestWebSocketFrameForwarding(t *testing.T) {
 	}
 	if auth, _ := upstreamAuth.Load().(string); auth != "Bearer "+testToken {
 		t.Fatalf("upstream websocket authorization = %q", auth)
-	}
-}
-
-func TestAPKRoute(t *testing.T) {
-	apkPath := filepath.Join(t.TempDir(), "app.apk")
-	if err := os.WriteFile(apkPath, []byte("apk-bytes"), 0o600); err != nil {
-		t.Fatalf("write apk: %v", err)
-	}
-	proxy := newTestRelay(t, "http://127.0.0.1:1", apkPath)
-
-	response, err := http.Get(proxy.URL + "/app.apk")
-	if err != nil {
-		t.Fatalf("apk: %v", err)
-	}
-	defer response.Body.Close()
-	payload, _ := io.ReadAll(response.Body)
-	if response.StatusCode != http.StatusOK || string(payload) != "apk-bytes" {
-		t.Fatalf("apk status = %d body = %q", response.StatusCode, payload)
-	}
-	if response.Header.Get("Content-Type") != "application/vnd.android.package-archive" {
-		t.Fatalf("apk content type = %q", response.Header.Get("Content-Type"))
 	}
 }
 
