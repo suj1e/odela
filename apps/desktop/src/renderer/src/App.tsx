@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { PanelLeft, PanelRight, Sparkles } from 'lucide-react'
 import type { AppStatus, SessionSummary } from '@shared/ipc'
 import type { WorkspaceSnapshot } from '@shared/protocol'
-import type { UpdaterState } from '@shared/updater'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
@@ -24,6 +23,7 @@ import { SessionView } from '@/features/chat/SessionView'
 import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingDialog'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { UpdateDialog } from '@/features/updater/UpdateDialog'
+import { useUpdater } from '@/features/updater/useUpdater'
 import { SidePanel, RIGHT_TABS, type RightTab } from '@/features/side-panel/SidePanel'
 import { useSidePanelTabs } from '@/features/side-panel/useSidePanelTabs'
 import { useRightDockLayout } from '@/features/side-panel/useRightDockLayout'
@@ -70,9 +70,7 @@ export function App(): React.JSX.Element {
   const [newSessionOpen, setNewSessionOpen] = useState(false)
   const [newSessionCwd, setNewSessionCwd] = useState('')
   const [capabilities, setCapabilities] = useState<WorkspaceSnapshot['capabilities'] | null>(null)
-  const [updaterState, setUpdaterState] = useState<UpdaterState>({ status: 'idle', version: '0.1.0' })
-  const [updateOpen, setUpdateOpen] = useState(false)
-  const installAfterDownload = useRef(false)
+  const updater = useUpdater()
   const [runtime, setRuntime] = useState<WorkspaceSnapshot['state'] | null>(null)
 
   useSessionEvents({ activeSession, setSessions, setActiveSession })
@@ -224,27 +222,6 @@ export function App(): React.JSX.Element {
   }, [status.core])
 
   useEffect(() => {
-    const update = (state: UpdaterState): void => setUpdaterState(state)
-    void window.odela.updater.getStatus().then(update)
-    return window.odela.updater.onStatus(update)
-  }, [])
-
-  useEffect(() => {
-    if (updaterState.status !== 'downloaded' || !installAfterDownload.current) return
-    installAfterDownload.current = false
-    void window.odela.updater.install()
-  }, [updaterState.status])
-
-  async function confirmUpdate(): Promise<void> {
-    if (updaterState.status === 'available') {
-      installAfterDownload.current = true
-      await window.odela.updater.download()
-    } else if (updaterState.status === 'downloaded') {
-      await window.odela.updater.install()
-    }
-  }
-
-  useEffect(() => {
     const offOpen = window.odela.pane.onOpen((event) => {
       if (event.pane === 'chat') return
       focusOrOpenTab(event.pane, true)
@@ -326,8 +303,8 @@ export function App(): React.JSX.Element {
                       setNewSessionCwd(cwd)
                       setNewSessionOpen(true)
                     }}
-                    updateState={updaterState}
-                    onUpdateClick={() => setUpdateOpen(true)}
+                    updateState={updater.state}
+                    onUpdateClick={() => updater.setOpen(true)}
                     onSettings={() => setSettingsOpen(true)}
                   />
                 </ResizablePanel>
@@ -494,11 +471,11 @@ export function App(): React.JSX.Element {
         />
         {onboardingOpen ? <OnboardingDialog onDone={() => setOnboardingOpen(false)} /> : null}
         <UpdateDialog
-          open={updateOpen}
-          onOpenChange={setUpdateOpen}
-          state={updaterState}
-          onConfirm={() => void confirmUpdate()}
-          onRetry={() => void window.odela.updater.check()}
+          open={updater.open}
+          onOpenChange={updater.setOpen}
+          state={updater.state}
+          onConfirm={() => void updater.confirm()}
+          onRetry={() => void updater.retry()}
         />
       </div>
     </TooltipProvider>
