@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.15] - 2026-12-03
+
+- fix(desktop): align chat table toolbar (#113)
+- docs: rewrite README and sync product documentation (#112)
+
 ## [0.1.14] - 2026-12-03
 
 - feat(desktop): full-screen ocean onboarding (#110)
