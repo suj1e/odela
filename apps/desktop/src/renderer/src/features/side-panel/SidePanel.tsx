@@ -3,6 +3,7 @@ import { CircleDot, Maximize2, Minimize2, Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/features/hints/Hint'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Sheet,
@@ -193,16 +194,19 @@ export function SidePanel({
                       className={cn(TAB_SLOT, dragKey === tab.key && 'opacity-45')}
                     >
                       <div className={cn(TAB_CAPSULE, active ? TAB_ACTIVE : TAB_QUIET)}>
-                        <TabsTrigger
-                          value={tab.key}
-                          title={tooltip}
-                          className="h-full min-w-0 flex-1 justify-start gap-2 rounded-none border-0 bg-transparent px-0 py-0 text-inherit shadow-none outline-none after:hidden focus-visible:ring-0 focus-visible:outline-none data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent"
-                        >
-                          <Icon className="shrink-0" />
-                          <span className={cn('truncate text-[13px]', active ? 'font-semibold' : 'font-medium')}>
-                            {title}
+                        <Hint label={tooltip} side="bottom">
+                          <span className="flex h-full min-w-0 flex-1">
+                            <TabsTrigger
+                              value={tab.key}
+                              className="h-full min-w-0 flex-1 justify-start gap-2 rounded-none border-0 bg-transparent px-0 py-0 text-inherit shadow-none outline-none after:hidden focus-visible:ring-0 focus-visible:outline-none data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent"
+                            >
+                              <Icon className="shrink-0" />
+                              <span className={cn('truncate text-[13px]', active ? 'font-semibold' : 'font-medium')}>
+                                {title}
+                              </span>
+                            </TabsTrigger>
                           </span>
-                        </TabsTrigger>
+                        </Hint>
                         {active ? (
                           <Button
                             type="button"
@@ -222,40 +226,46 @@ export function SidePanel({
               })}
             </TabsList>
 
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('panes.tabs.newTab')}
-              title={t('panes.tabs.newTab')}
-              data-new-tab
-              className="ml-1 h-[34px] w-8 shrink-0 text-muted-foreground hover:bg-accent"
-              onClick={onNewTab}
-            >
-              <Plus />
-            </Button>
+            <Hint label={t('panes.tabs.newTab')} side="bottom">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('panes.tabs.newTab')}
+                data-new-tab
+                className="ml-1 h-[34px] w-8 shrink-0 text-muted-foreground hover:bg-accent"
+                onClick={onNewTab}
+              >
+                <Plus />
+              </Button>
+            </Hint>
           </div>
 
           <div className="ml-1 flex shrink-0 items-center gap-0.5 self-center">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={maximized ? t('panes.tabs.restore') : t('panes.tabs.maximize')}
-              title={maximized ? t('panes.tabs.restoreShort') : t('panes.tabs.maximizeShort')}
-              className="h-[30px] w-8 shrink-0 text-muted-foreground"
-              onClick={onToggleMaximize}
+            <Hint
+              label={maximized ? t('panes.tabs.restoreShort') : t('panes.tabs.maximizeShort')}
+              side="bottom"
             >
-              {maximized ? <Minimize2 /> : <Maximize2 />}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('panes.tabs.closePanel')}
-              title={t('panes.tabs.closeShort')}
-              className="h-[30px] w-8 shrink-0 text-muted-foreground"
-              onClick={onHide}
-            >
-              <X />
-            </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={maximized ? t('panes.tabs.restore') : t('panes.tabs.maximize')}
+                className="h-[30px] w-8 shrink-0 text-muted-foreground"
+                onClick={onToggleMaximize}
+              >
+                {maximized ? <Minimize2 /> : <Maximize2 />}
+              </Button>
+            </Hint>
+            <Hint label={t('panes.tabs.closeShort')} side="bottom">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('panes.tabs.closePanel')}
+                className="h-[30px] w-8 shrink-0 text-muted-foreground"
+                onClick={onHide}
+              >
+                <X />
+              </Button>
+            </Hint>
           </div>
         </div>
       </Tabs>

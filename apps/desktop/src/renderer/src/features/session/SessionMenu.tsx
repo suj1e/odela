@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import type { SessionSummary } from '@shared/ipc'
 import type { WorkspaceSnapshot } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/features/hints/Hint'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -65,17 +66,18 @@ export function SessionMenu({
     anyQueueMode
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t('session.menu.actionsAria')}
-          title={t('session.menu.actionsAria')}
-          disabled={!session}
-        >
-          <MoreHorizontal />
-        </Button>
-      </DropdownMenuTrigger>
+      <Hint label={t('session.menu.actionsAria')}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('session.menu.actionsAria')}
+            disabled={!session}
+          >
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+      </Hint>
       <DropdownMenuContent align="end" side="bottom" className="w-48">
         <DropdownMenuGroup>
           <DropdownMenuItem onSelect={onNew}>

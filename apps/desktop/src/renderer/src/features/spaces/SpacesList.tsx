@@ -17,6 +17,7 @@ import type { Space } from '@shared/spaces'
 import { filterSessions } from '@shared/spaces'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/features/hints/Hint'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import {
@@ -169,18 +170,19 @@ export function SpacesList({
             {spaces.length}
           </Badge>
         </div>
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label={t('spaces.add')}
-          title={t('spaces.add')}
-          onClick={() => {
-            setEditing(null)
-            setDialogOpen(true)
-          }}
-        >
-          <Plus />
-        </Button>
+        <Hint label={t('spaces.add')}>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t('spaces.add')}
+            onClick={() => {
+              setEditing(null)
+              setDialogOpen(true)
+            }}
+          >
+            <Plus />
+          </Button>
+        </Hint>
       </div>
 
       {loadError ? (
