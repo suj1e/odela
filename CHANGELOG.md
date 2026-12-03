@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.23] - 2026-12-03
+
+- fix(desktop): proportional chat scrollbar and rail previews (#129)
+
 ## [0.1.22] - 2026-12-03
 
 - fix(desktop): make the rail lens hover-only and notify Discord on release (#127)
