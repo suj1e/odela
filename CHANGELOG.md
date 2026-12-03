@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.17] - 2026-12-03
+
+- fix(desktop): collapse completed research steps and slim installer (#117)
+
 ## [0.1.16] - 2026-12-03
 
 - fix(desktop): use streamdown icon for table expand (#115)
