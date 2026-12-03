@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.20] - 2026-12-03
+
+- fix(desktop): style truncated text and path hints (#123)
+
 ## [0.1.19] - 2026-12-03
 
 - fix(desktop): unify hover hints on the styled tooltip (#121)
