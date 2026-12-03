@@ -239,7 +239,12 @@ export function Sidebar({
                       ) : (
                         <Folder className="shrink-0" strokeWidth={1.6} />
                       )}
-                      <span className="min-w-0 flex-1 truncate">{groupLabel}</span>
+                      <span
+                        className="min-w-0 flex-1 truncate"
+                        title={tab === 'projects' ? group.key : undefined}
+                      >
+                        {groupLabel}
+                      </span>
                       <Badge
                         variant="secondary"
                         className="h-4 rounded px-1.5 text-[10px] font-normal text-muted-foreground tabular-nums"
@@ -463,14 +468,6 @@ function groupSessions(sessions: SessionSummary[], tab: SidebarTab, rootLabel: s
     const group = groups.get(key) ?? { key, label, sessions: [] }
     group.sessions.push(session)
     groups.set(key, group)
-  }
-  const labels = new Map<string, number>()
-  for (const group of groups.values()) labels.set(group.label, (labels.get(group.label) ?? 0) + 1)
-  for (const [key, group] of groups) {
-    if ((labels.get(group.label) ?? 0) > 1) {
-      const path = key.split('/').filter(Boolean)
-      group.label = `${path.at(-2) ?? ''}/${path.at(-1) ?? group.label}`
-    }
   }
   return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label))
 }
