@@ -73,14 +73,21 @@ for (const rel of directFiles) {
 const packagePath = "apps/desktop/package.json";
 const pkg = JSON.parse(await text(packagePath));
 const dependencies = pkg.dependencies ?? {};
-for (const required of ["@codemirror/language-data", "pretty-bytes", "filenamify"]) {
-  if (!dependencies[required]) fail(`${packagePath} must depend on ${required}`);
+// Renderer libraries are bundled by Vite, so they live in devDependencies and
+// stay out of the Electron package. Main-process modules still need to be
+// production dependencies because electron-builder ships them.
+const declared = { ...dependencies, ...(pkg.devDependencies ?? {}) };
+for (const required of ["@codemirror/language-data", "@codemirror/language", "pretty-bytes"]) {
+  if (!declared[required]) fail(`${packagePath} must depend on ${required}`);
 }
-if (dependencies.shiki) {
+for (const required of ["filenamify"]) {
+  if (!dependencies[required]) fail(`${packagePath} must depend on ${required} at runtime`);
+}
+if (declared.shiki) {
   fail(`${packagePath} must not directly depend on shiki; use @streamdown/code`);
 }
 for (const retired of ["@react-symbols/icons"]) {
-  if (dependencies[retired]) fail(`${packagePath} still depends on ${retired}`);
+  if (declared[retired]) fail(`${packagePath} still depends on ${retired}`);
 }
 for (const direct of [
   "@codemirror/lang-javascript",
@@ -88,7 +95,7 @@ for (const direct of [
   "@codemirror/lang-markdown",
   "@codemirror/lang-python"
 ]) {
-  if (dependencies[direct]) {
+  if (declared[direct]) {
     fail(`${packagePath} must not directly depend on ${direct}; use @codemirror/language-data`);
   }
 }

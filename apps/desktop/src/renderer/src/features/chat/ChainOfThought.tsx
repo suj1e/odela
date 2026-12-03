@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   CircleAlert,
@@ -23,11 +23,16 @@ export function ChainOfThought({
   tools: WorkspaceTool[]
 }): React.JSX.Element | null {
   const { t } = useTranslation()
-  const [open, setOpen] = useState<boolean>()
-  if (tools.length === 0) return null
+  const [override, setOverride] = useState<boolean | null>(null)
+  const wasActive = useRef(false)
+  const active = tools.some((tool) => toolStatus(tool) === 'running')
 
-  const hasRunning = tools.some((tool) => toolStatus(tool) === 'running')
-  const active = hasRunning
+  useEffect(() => {
+    if (wasActive.current !== active) setOverride(null)
+    wasActive.current = active
+  }, [active])
+
+  if (tools.length === 0) return null
   const failed = tools.filter((tool) => toolStatus(tool) === 'error').length
   const status = active ? 'running' : failed > 0 ? 'error' : undefined
   const title = active
@@ -38,7 +43,7 @@ export function ChainOfThought({
 
   return (
     <Trace className="my-2">
-      <TraceCollapsible open={open ?? active} onOpenChange={setOpen}>
+      <TraceCollapsible open={override ?? active} onOpenChange={setOverride}>
         <TraceCollapsibleTrigger>
           <TraceLine status={status}>
             <TraceIcon>
@@ -75,6 +80,13 @@ export function ToolSteps({ tools }: { tools: WorkspaceTool[] }): React.JSX.Elem
 function Step({ tool }: { tool: WorkspaceTool }): React.JSX.Element {
   const { t } = useTranslation()
   const status = toolStatus(tool)
+  const [open, setOpen] = useState(status === 'running' || status === 'error')
+
+  useEffect(() => {
+    if (status === 'running') setOpen(true)
+    else if (status === undefined) setOpen(false)
+  }, [status])
+
   const line = (
     <TraceLine status={status}>
       <TraceIcon>
@@ -87,7 +99,7 @@ function Step({ tool }: { tool: WorkspaceTool }): React.JSX.Element {
   if (!toolHasDetails(tool)) return line
 
   return (
-    <TraceCollapsible defaultOpen={status === 'error' || tool.status === 'running'}>
+    <TraceCollapsible open={open} onOpenChange={setOpen}>
       <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
       <TraceCollapsibleContent>
         <ToolDetails tool={tool} />
