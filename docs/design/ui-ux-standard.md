@@ -24,6 +24,7 @@
 - 字体只通过 `--font-ui` / `--font-code` 变量应用，不写死 font-family；自定义字体名经过白名单过滤，永远追加 Noto Sans SC 与系统 fallback。
 - 字号：聊天正文 14–15px、行高 1.65；中文标签不小于 12px，拉丁小标签 11px + `.06em`；token、耗时、百分比统一 `tabular-nums`。
 - 代码连字默认关闭，设置开启后通过 `data-font-ligatures` 生效。
+- 界面支持中文 / English，默认中文；用户内容、harness 原文、路径、命令、工具名和品牌名不翻译。
 - 换字体不能改变布局骨架：列表、标题、按钮都必须已有 truncate / 换行策略。
 
 ### 表面与主题

@@ -14,6 +14,7 @@ function bootstrap(): void {
   const settings = loadSettings()
   applyAppearance(settings)
   initI18n(settings.language)
+  void window.odela.app.setLanguage(settings.language)
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

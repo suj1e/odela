@@ -3,6 +3,7 @@ import { isAbsolute, resolve } from 'node:path'
 import type { CreateSpaceInput, Space, UpdateSpaceInput } from '../../shared/spaces'
 import { isSpaceHarness, normalizeSpaceFolder, SPACES_IPC } from '../../shared/spaces'
 import type { SpacesStore } from './store'
+import { mainT } from '../i18n'
 
 /**
  * Registers the spaces IPC surface. Folder paths are only trusted after they
@@ -14,8 +15,8 @@ export function registerSpacesIpc(store: SpacesStore): void {
   async function pickFolder(event: IpcMainInvokeEvent): Promise<string | null> {
     const parent = BrowserWindow.fromWebContents(event.sender)
     const options: Electron.OpenDialogOptions = {
-      title: '选择 space 文件夹',
-      buttonLabel: '选择',
+      title: mainT('spaces.pickFolderTitle'),
+      buttonLabel: mainT('spaces.pickFolderButton'),
       properties: ['openDirectory', 'createDirectory', 'dontAddToRecent']
     }
     const result = parent

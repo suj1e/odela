@@ -71,6 +71,7 @@ export function SettingsDialog({
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
     applyAppearance(settings)
     setLanguage(settings.language)
+    void window.odela.app.setLanguage(settings.language)
   }, [settings])
 
   useEffect(() => {

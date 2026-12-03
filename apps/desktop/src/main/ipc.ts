@@ -5,6 +5,7 @@ import type { WorkspaceSessionTree, WorkspaceSnapshot, WorkspaceUiAnswer } from 
 import type { PromptImage } from '../shared/protocol'
 import type { ModelPickerResult } from '../shared/chat'
 import type { CoreService } from './core/service'
+import { setMainLanguage } from './i18n'
 
 export function registerAppIpc(
   getStatus: () => AppStatus,
@@ -12,6 +13,7 @@ export function registerAppIpc(
 ): void {
   ipcMain.handle(IPC.appGetStatus, () => getStatus())
   ipcMain.handle(IPC.appSetTheme, (_event, theme: 'light' | 'dark' | 'system') => setTheme(theme))
+  ipcMain.handle(IPC.appSetLanguage, (_event, language: unknown) => setMainLanguage(language))
 }
 
 export function registerCoreIpc(

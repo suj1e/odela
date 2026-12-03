@@ -41,6 +41,7 @@ export const IPC = {
   appGetStatus: 'app:get-status',
   appStatus: 'app:status',
   appSetTheme: 'app:set-theme',
+  appSetLanguage: 'app:set-language',
   coreListSessions: 'core:list-sessions',
   coreOpenSession: 'core:open-session',
   coreSessionDelete: 'core:delete-session',
@@ -86,6 +87,7 @@ export interface OmpApi {
   app: {
     getStatus: () => Promise<AppStatus>
     setTheme: (theme: 'light' | 'dark' | 'system') => Promise<void>
+    setLanguage: (language: 'zh-CN' | 'en') => Promise<void>
     onStatus: (listener: (status: AppStatus) => void) => () => void
   }
   core: {

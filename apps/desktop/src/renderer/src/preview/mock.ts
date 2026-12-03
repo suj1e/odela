@@ -193,6 +193,7 @@ export function installPreviewMock(): void {
     app: {
       getStatus: async () => ({ core: 'connected', version: '0.1.0' }),
       setTheme: async () => {},
+      setLanguage: async () => {},
       onStatus: noopOff
     },
     core: {

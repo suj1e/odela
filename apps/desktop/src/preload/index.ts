@@ -25,6 +25,8 @@ const api: OmpApi = {
     getStatus: () => ipcRenderer.invoke(IPC.appGetStatus) as Promise<AppStatus>,
     setTheme: (theme: 'light' | 'dark' | 'system') =>
       ipcRenderer.invoke(IPC.appSetTheme, theme) as Promise<void>,
+    setLanguage: (language: 'zh-CN' | 'en') =>
+      ipcRenderer.invoke(IPC.appSetLanguage, language) as Promise<void>,
     onStatus: (listener) => {
       const handler = (_event: Electron.IpcRendererEvent, status: AppStatus): void => listener(status)
       ipcRenderer.on(IPC.appStatus, handler)
