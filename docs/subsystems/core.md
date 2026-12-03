@@ -221,6 +221,7 @@ apps/core/
 ## 传输与背压
 
 - desktop：Unix socket / Windows named pipe，本地 token 鉴权；默认不开 TCP。socket 路径、0600 token 与 desktop 拉起/attach 见 [ADR-0006](../decisions/0006-core-host-and-ipc.md)；与 CLI control socket 分离。
+- 版本：auth ack 携带 core 版本；打包版 desktop 在连接后发现版本不一致时停止旧 core，再启动随包版本。旧 core 无版本字段时按残留 core 处理。
 - mobile：relay 隧道；配对后鉴权，只传 workspace 子集。
 - 两种传输都用 JSONL；单帧有上限，超出走分页或快照。
 - 每个客户端独立的有界发送队列；慢客户端降级为「只收快照」，不能阻塞 harness 读取。

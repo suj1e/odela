@@ -13,7 +13,8 @@ afterEach(async () => {
 })
 
 async function startFakeCore(
-  onFrame: (frame: Record<string, unknown>, socket: Socket) => void
+  onFrame: (frame: Record<string, unknown>, socket: Socket) => void,
+  version?: string
 ): Promise<{ path: string; close: () => Promise<void> }> {
   const dir = await mkdtemp(join(tmpdir(), 'odela-core-test-'))
   const path = socketListenPath('odela-core', join(dir, 'core.sock'))
@@ -31,7 +32,9 @@ async function startFakeCore(
         const frame = JSON.parse(line) as Record<string, unknown>
         if (!authenticated) {
           authenticated = true
-          socket.write(`${JSON.stringify({ ok: true, protocolVersion: '1' })}\n`)
+          socket.write(
+            `${JSON.stringify({ ok: true, protocolVersion: '1', ...(version ? { version } : {}) })}\n`
+          )
           newline = buffer.indexOf('\n')
           continue
         }
@@ -89,6 +92,14 @@ describe('CoreClient', () => {
 
     expect(snapshot.snapshot.seq).toBe(3)
     await expect(event).resolves.toMatchObject({ type: 'session.updated', seq: 4 })
+  })
+
+  it('exposes the version reported during auth', async () => {
+    const core = await startFakeCore(() => {}, '9.9.9')
+    const client = new CoreClient({ connectPath: core.path, token: 'token' })
+    cleanups.push(() => client.close())
+    await client.connect()
+    expect(client.version).toBe('9.9.9')
   })
 
   it('rejects uncorrelated errors instead of hanging', async () => {

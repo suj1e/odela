@@ -18,6 +18,7 @@ type authFrame struct {
 type authAck struct {
 	Ok              bool   `json:"ok"`
 	ProtocolVersion string `json:"protocolVersion,omitempty"`
+	Version         string `json:"version,omitempty"`
 	Error           string `json:"error,omitempty"`
 }
 
@@ -83,7 +84,11 @@ func (s *Server) authenticate(ctx context.Context, conn net.Conn, reader *ndjson
 		_ = writeAck(writer, authAck{Ok: false, Error: "unauthorized"})
 		return false
 	}
-	return writeAck(writer, authAck{Ok: true, ProtocolVersion: string(protocol.V1)}) == nil
+	return writeAck(writer, authAck{
+		Ok:              true,
+		ProtocolVersion: string(protocol.V1),
+		Version:         s.version,
+	}) == nil
 }
 
 func writeAck(writer *ndjson.Writer, ack authAck) error {

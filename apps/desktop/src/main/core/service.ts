@@ -18,10 +18,15 @@ export type CoreServiceStatus = 'connecting' | 'connected' | 'unavailable'
 
 export class CoreService {
   readonly #events = new EventEmitter()
+  readonly #expectedVersion?: string
   #client: CoreClient | null = null
   #status: CoreServiceStatus = 'unavailable'
   #closed = false
   #reconnectAttempted = false
+
+  constructor(expectedVersion?: string) {
+    this.#expectedVersion = expectedVersion
+  }
 
   get status(): CoreServiceStatus {
     return this.#status
@@ -36,7 +41,7 @@ export class CoreService {
     this.#setStatus('connecting')
 
     try {
-      const client = await connectCore()
+      const client = await connectCore(this.#expectedVersion)
       if (this.#closed) {
         client.close()
         return

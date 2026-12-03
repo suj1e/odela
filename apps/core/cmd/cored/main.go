@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -17,6 +18,10 @@ import (
 	"github.com/suj1e/odela/apps/core/internal/session"
 	"github.com/suj1e/odela/apps/core/internal/transport"
 )
+
+// version is stamped by the desktop release build so the app can detect and
+// replace a core left running from a previous install.
+var version = "dev"
 
 // main wires core together and yields to the transport loop. Business logic
 // belongs in the internal packages, not here.
@@ -40,7 +45,12 @@ func run() error {
 	tokenPath := flag.String("token", defaultToken, "token file path")
 	stateDir := flag.String("state", defaultStateDir(), "session state directory")
 	remoteEnabled := flag.Bool("remote", true, "serve the loopback mobile gateway")
+	showVersion := flag.Bool("version", false, "print the core version")
 	flag.Parse()
+	if *showVersion {
+		fmt.Println(version)
+		return nil
+	}
 
 	registry := harness.NewRegistry()
 	if err := registry.Register(fake.New()); err != nil {
@@ -60,6 +70,7 @@ func run() error {
 	server, err := transport.NewServer(transport.Config{
 		SocketPath: *socketPath,
 		TokenPath:  *tokenPath,
+		Version:    version,
 	}, manager)
 	if err != nil {
 		manager.Close()

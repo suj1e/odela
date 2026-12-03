@@ -199,7 +199,7 @@ app.whenReady().then(() => {
   }
 
   void (async () => {
-    const service = new CoreService()
+    const service = new CoreService(app.isPackaged ? app.getVersion() : undefined)
     coreService = service
     service.onStatus((core) => {
       setStatus({ core, version: app.getVersion() })

@@ -76,6 +76,10 @@ function launchCore(paths: CorePaths): void {
   }
 }
 
+export function isCoreRunning(paths: CorePaths, timeoutMs = 500): Promise<boolean> {
+  return probe(paths.connectPath, timeoutMs)
+}
+
 async function waitForCore(paths: CorePaths): Promise<void> {
   const deadline = Date.now() + LAUNCH_TIMEOUT_MS
   while (Date.now() < deadline) {

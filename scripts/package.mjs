@@ -278,7 +278,7 @@ try {
   const coreTarget = path.join(buildDir, "core", `cored${exeSuffix}`);
   const cliTarget = path.join(buildDir, "cli", `odela${exeSuffix}`);
   const relayTarget = path.join(buildDir, "relay", `relay${exeSuffix}`);
-  await buildGo(coreDir, coreTarget, "-s -w");
+  await buildGo(coreDir, coreTarget, `-s -w -X main.version=${version}`);
   await buildGo(cliDir, cliTarget, `-s -w -X main.version=${version}`);
   await buildGo(relayDir, relayTarget, "-s -w");
 
