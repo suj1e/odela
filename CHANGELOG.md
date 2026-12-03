@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.13] - 2026-12-03
+
+- feat(desktop): add Chinese/English UI and harness select (#106)
+
 ## [0.1.12] - 2026-12-02
 
 - feat(desktop): polish the settings category rail (#104)
