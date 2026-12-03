@@ -66,7 +66,7 @@ export function ChatTable({
             <DialogTitle className="text-sm">{t('chat.table.title')}</DialogTitle>
             <DialogDescription className="sr-only">{t('chat.table.description')}</DialogDescription>
           </DialogHeader>
-          <div className="min-h-0 flex-1 overflow-auto p-4">
+          <div className="min-h-0 flex-1 overflow-auto p-4 select-text">
             <table className="w-full border-collapse border border-border text-sm">
               {children}
             </table>

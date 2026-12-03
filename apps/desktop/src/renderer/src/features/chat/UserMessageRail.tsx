@@ -161,7 +161,7 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
                 <HoverCardContent
                   side="left"
                   align="center"
-                  className="w-72 max-w-[min(18rem,calc(100vw-2rem))] p-3 text-xs"
+                  className="w-72 max-w-[min(18rem,calc(100vw-2rem))] p-3 text-xs select-text"
                 >
                   <p className="line-clamp-6 whitespace-pre-wrap wrap-break-word text-foreground">
                     {preview}
