@@ -2,8 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import type { DisplayMessage } from './session-state'
+
+const BAR_BASE = 8
+const BAR_ACTIVE = 20
+const BAR_STEP = 3
+
+function barWidth(index: number, activeIndex: number): number {
+  if (activeIndex < 0) return BAR_BASE
+  return Math.max(BAR_BASE, BAR_ACTIVE - BAR_STEP * Math.abs(index - activeIndex))
+}
 
 export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): React.JSX.Element | null {
   const { t } = useTranslation()
@@ -17,6 +25,7 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
     const viewport = document.querySelector<HTMLElement>('[data-slot="message-scroller-viewport"]')
     if (!viewport) return
 
+    let frame = 0
     const update = (): void => {
       const distanceToBottom = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
       if (distanceToBottom <= 32) {
@@ -39,13 +48,21 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
       }
       setActive(closest)
     }
+    const schedule = (): void => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        update()
+      })
+    }
 
     update()
-    viewport.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', update)
+    viewport.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
     return () => {
-      viewport.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
+      if (frame) cancelAnimationFrame(frame)
+      viewport.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
     }
   }, [key])
 
@@ -78,10 +95,12 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
 
   if (messages.length < 2) return null
 
+  const activeIndex = messages.findIndex((item) => item.message.id === active)
+
   return (
     <nav
       aria-label={t('chat.rail.label')}
-      className="absolute top-1/2 right-2 flex max-h-[70%] w-5 -translate-y-1/2 flex-col"
+      className="absolute top-1/2 right-3 flex max-h-[70%] w-5 -translate-y-1/2 flex-col"
     >
       <div
         ref={listRef}
@@ -90,57 +109,38 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
           overflowing ? 'snap-y snap-proximity justify-start' : 'justify-center'
         )}
       >
-        <div ref={contentRef} className="flex w-full flex-col items-center gap-1.5">
+        <div ref={contentRef} className="flex w-full flex-col items-end">
           {messages.map(({ message }, index) => {
-            const preview =
-              message.parts
-                .filter((part) => part.type === 'text')
-                .map((part) => part.text ?? '')
-                .join('\n')
-                .trim() || t('chat.rail.preview', { index: index + 1 })
+            const isActive = active === message.id
             return (
-              <HoverCard key={message.id} openDelay={140} closeDelay={80}>
-                <HoverCardTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    data-active={active === message.id}
-                    aria-current={active === message.id ? 'true' : undefined}
-                    aria-label={t('chat.rail.jump', { index: index + 1 })}
-                    className="group h-4 w-5 shrink-0 snap-center p-0 hover:bg-transparent"
-                    onClick={() => {
-                      setActive(message.id)
-                      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                      document
-                        .getElementById(`user-message-${message.id}`)
-                        ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
-                    }}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'h-0.5 w-3 rounded-full transition-[width,background-color,box-shadow] duration-150 group-hover:w-5',
-                        active === message.id
-                          ? 'bg-foreground shadow-[0_0_6px_var(--foreground)]'
-                          : 'bg-muted-foreground/35 group-hover:bg-muted-foreground/60'
-                      )}
-                    />
-                  </Button>
-                </HoverCardTrigger>
-                <HoverCardContent
-                  side="left"
-                  align="center"
-                  className="w-72 max-w-[min(18rem,calc(100vw-2rem))] p-3 text-xs"
-                >
-                  <p className="line-clamp-6 whitespace-pre-wrap wrap-break-word text-foreground">
-                    {preview}
-                  </p>
-                  <p className="mt-2 text-[10px] text-muted-foreground">
-                    {t('chat.rail.item', { index: index + 1 })}
-                  </p>
-                </HoverCardContent>
-              </HoverCard>
+              <Button
+                key={message.id}
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                data-active={isActive}
+                aria-current={isActive ? 'true' : undefined}
+                aria-label={t('chat.rail.jump', { index: index + 1 })}
+                className="group h-3 w-5 shrink-0 snap-center justify-end border-0 p-0 hover:bg-transparent"
+                onClick={() => {
+                  setActive(message.id)
+                  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                  document
+                    .getElementById(`user-message-${message.id}`)
+                    ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
+                }}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    'h-0.5 rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none',
+                    isActive
+                      ? 'bg-foreground'
+                      : 'bg-muted-foreground/30 group-hover:bg-muted-foreground/55'
+                  )}
+                  style={{ width: barWidth(index, activeIndex) }}
+                />
+              </Button>
             )
           })}
         </div>
