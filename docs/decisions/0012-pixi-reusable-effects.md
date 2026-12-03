@@ -18,7 +18,7 @@
 - 背景 application 使用独立 ticker，最高 30fps；空闲时字符与 aura 完全静止，只有点击空白处才启动波纹，波纹结束后重新冻结；`prefers-reduced-motion` 时限制为 2fps 并冻结字符与波纹；组件卸载、文档隐藏时停止/释放。
 - 背景字符场使用 glyph atlas + Sprite，不使用逐字 `Text`；新会话背景支持「打水漂 / 波纹 / 无」，默认打水漂；打水漂是一颗石子随机向任意方向跳 3–5 下的点击反馈，只产生局部字符提亮、椭圆水环和卡通水花，不注入波纹模式的径向波源；波纹模式本身只生成一个缓慢扩散的椭圆水环和局部字符提亮，不移动整个字符场。两者都只做装饰，不编码上下文/token 数据。
 - 不引入 `pixi-filters`、`@pixi/react`；效果优先用 Sprite/Graphics/Container。
-- 0011 中关于模型选择器 DOM 语义、动态加载、CSP、降级和减少动效的规则继续有效；其中“每个窗口只保留一个 Pixi Application”由本条扩展为“一个背景 Application + 一个 Dialog 效果 Application”。
+- 0011 中关于模型选择器 DOM 语义、动态加载、CSP、降级和 `prefers-reduced-motion` 的规则继续有效；其中“每个窗口只保留一个 Pixi Application”由本条扩展为“一个背景 Application + 一个 Dialog 效果 Application”。
 
 ## 后果
 

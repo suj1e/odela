@@ -2,10 +2,10 @@
 
 ## 约束
 
-- 桌面端是 Electron 应用：Electron 45 + electron-vite 6 + React 19.3 + TypeScript；Tailwind CSS 4；shadcn/ui（new-york，Radix）；Motion 14；pnpm 11。
+- 桌面端是 Electron 应用：Electron 45 + electron-vite 6 + React 19.3 + TypeScript；Tailwind CSS 4；shadcn/ui（radix-vega，Radix）；CSS / WAAPI 过渡 + PixiJS 效果层；pnpm 11。
 - 本机构建工具链用 Node 22.12+；Electron 45 自带 Node 24，只作运行时，不要求用 Node 24 跑工具。
 - browser pane 是唯一远程内容面：Electron `WebContentsView`，独立会话分区，按 untrusted 处理，不加载 preload、不暴露 Node。
-- 终端 pane 是 utility process + `node-pty`；不把 PTY 放进主进程或 renderer。
+- 终端 pane 当前由 main 的 `TerminalHost` + `node-pty` 持有；utility process 隔离待做，不把 PTY 放进 renderer。
 - `core` 与 `cli` 是 Go；core 是 headless daemon，cli 只连 desktop 的本地控制 socket。
 - `mobile` 是 React Native + Expo + TypeScript；经 relay 访问 core 的 remote gateway，不直接连 harness。
 - 跨端协议只存在于 `contracts/`；TS 类型生成到 `apps/desktop/src/shared/protocol`，Go 类型生成到 `apps/core/internal/protocol`、`apps/cli/internal/protocol`。
@@ -18,7 +18,6 @@
 | desktop main | `apps/desktop/src/main` | 窗口、core 客户端、控制 socket、browser 宿主、文件、更新 |
 | desktop preload | `apps/desktop/src/preload` | 只通过 `contextBridge` 暴露窄 IPC 面 |
 | desktop renderer | `apps/desktop/src/renderer` | React UI；不碰 Node 与 Electron API |
-| desktop utility | `apps/desktop/src/utility` | 终端等隔离 Node 进程 |
 | control | Electron main 本地 socket | `odela` CLI 的语义命令，见 ADR-0005 |
 | cli | `apps/cli` | Go；`--skills` 与 pane / browser / files 命令 |
 | mobile | `apps/mobile` | M2；配对与远程访问 |
@@ -64,6 +63,6 @@ mobile  ── relay 隧道 ─────────────────�
 - remote machines 的传输方式（直连、隧道或复用 relay）。
 - 移动端常驻 core/relay、设备级 token、端到端加密、审批仲裁与推送；见 `milestones/m2.md`。
 - host tools 的资源所有权：desktop 执行，core 转发；见 ADR-0009。
-- 更新的签名清单与 feed；托盘控制面、开机自启与崩溃自动重启。
+- 代码签名、公证与更严格的更新策略；托盘控制面、开机自启与崩溃自动重启。
 
 未定项先写 ADR，定了再更新这里。

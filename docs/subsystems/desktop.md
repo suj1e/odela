@@ -3,7 +3,7 @@
 ## 职责边界
 
 - Electron 桌面客户端，运行在 macOS 12+、Windows 10/11、Linux（x64/arm64）。
-- 技术栈：Electron 45 + electron-vite 6 + React 19.3 + TypeScript；Tailwind CSS 4；shadcn/ui（new-york，Radix）；Motion 14；pnpm 11。
+- 技术栈：Electron 45 + electron-vite 6 + React 19.3 + TypeScript；Tailwind CSS 4；shadcn/ui（radix-vega，Radix）；CSS / WAAPI + PixiJS 效果层；pnpm 11。
 - 负责桌面交互与本地能力：窗口、菜单、托盘（后续）、文件、通知、更新入口。
 - core 持有 session 与 harness 进程；desktop 走本地 IPC，不直接连 harness。
 - 启动时探测并拉起 core，窗口关闭不结束 core；core IPC 见 [ADR-0006](../decisions/0006-core-host-and-ipc.md)。
@@ -17,7 +17,6 @@
 | `src/main` | 窗口、菜单、core 客户端、renderer IPC 转发、控制 socket、browser 宿主、文件服务、更新 | 不写 React 组件；不把 token 交给 renderer |
 | `src/preload` | 窄 `contextBridge`，把指定 IPC 方法暴露给 renderer | 不暴露任意 `invoke(channel)`；不写业务逻辑 |
 | `src/renderer` | React UI、布局、本地 UI 状态 | 不 import Node / Electron / main 源码；不读文件系统 |
-| `src/utility` | 终端等隔离 Node 进程（`node-pty`） | 不承载 UI；不持有 core token |
 | `src/shared` | 生成的协议类型、共享 IPC 类型与常量 | 不放逻辑 |
 
 - 令牌只在 main 与 core 之间流转；renderer 只看到 workspace 数据。
@@ -73,7 +72,7 @@
 ## Terminal pane
 
 - 每个顶层 Terminal tab 对应一个 `node-pty` + xterm 实例；可以同时开多个 Terminal tab，无内部 tab strip。main 转发数据、resize 与 exit，关闭顶层 tab 即结束该终端进程。
-- 后续隔离：把 pty 移到 utility process，main 只做监督；接口保持不变。
+- 当前 PTY 在 main 的 `TerminalHost`；后续把 pty 移到 utility process，main 只做监督，接口保持不变。
 - 关闭 pane 时结束进程；异常退出给出退出码与原因。
 - 终端 I/O 不进 core 的 workspace transcript；需要给 agent 看的内容由 harness 工具产生。
 

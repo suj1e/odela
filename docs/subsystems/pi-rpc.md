@@ -25,14 +25,14 @@
 | AI Elements 模式 | 聊天、消息、工具卡等 AI 界面组合方式 |
 | Electron main | 窗口、系统对话框、通知、剪贴板、原生视图 |
 | 原生视图 | Browser pane 的 `WebContentsView` |
-| utility process | 终端 `node-pty` 等隔离 Node 进程 |
+| terminal host | main 的 `TerminalHost` + `node-pty`；utility 隔离待做 |
 
 | 界面 | 实现 | 它负责什么 |
 |---|---|---|
 | Shell / Sidebar | shadcn `Tabs` / `Command` / `Button` + Radix | 窗口布局、Spaces、会话列表、右栏 dock |
 | Header | shadcn `Button` / `DropdownMenu` / `Popover` | 标题、Session tree、Compact 入口 |
 | Composer | 编辑器 + shadcn `Button` / `Popover` | 输入、附件、图片、模型/推理/权限、发送/停止 |
-| Running line | renderer 组件 + Motion | 剑标、计时、当前动作、Working 流光 |
+| Running line | renderer 组件 + CSS / WAAPI | 剑标、计时、当前动作、Working 流光 |
 | Transcript | 原生滚动容器 + Markdown 渲染 + shadcn 卡片 | 用户消息、Markdown、thinking、工具卡、错误、完成 |
 | 请求卡 | shadcn `Dialog` / 表单控件 + Radix | 审批、单选、文本输入、编辑器 |
 | Queue strip | DOM 列表 + shadcn `Badge` | steer/follow-up chips |
@@ -40,7 +40,7 @@
 | Subagents pane | 列表 + 原生滚动 | 从工具结果和 `pi-subagents` widget 观察子代理 |
 | Files pane | 文件树 + 编辑器 + diff 视图 | 文件树、编辑、diff、预览 |
 | Browser pane | main `WebContentsView` + renderer 标签/地址栏 | 标签、地址栏、导航、页面内容 |
-| Terminal pane | utility process + `node-pty` + renderer 终端组件 | 终端 |
+| Terminal pane | main 的 `TerminalHost` + `node-pty` + renderer 终端组件 | 终端 |
 | Settings | shadcn `Tabs` / `Select` / `Switch` / `Slider` | 智能体、外观、通知、对话显示、Accounts（CLI-only） |
 | 系统交互 | Electron `dialog` / `Notification` / `clipboard` | 选目录、系统通知、粘贴图片/文件 |
 
@@ -62,7 +62,7 @@
 | Compact | shadcn `Popover` / `Button` | Pi `compact` |
 | 子代理 | 列表 + 原生滚动 | `task` 工具结果 + `pi-subagents` 的 `setWidget` |
 | 登录 | shadcn `Button` / 表单 | Pi 没有 auth RPC；Settings 显示 CLI-only |
-| Working Effect | renderer + Motion | 本地设置；只改变 Composer 外轮廓动画 |
+| Working state | renderer + CSS / WAAPI | Composer 渐变描边/呼吸光；不是设置项 |
 
 ## 3. Pi 官方命令
 
