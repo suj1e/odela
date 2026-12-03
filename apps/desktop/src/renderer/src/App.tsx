@@ -23,6 +23,7 @@ import { RemoveProjectDialog } from '@/features/sidebar/RemoveProjectDialog'
 import { SessionView } from '@/features/chat/SessionView'
 import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingDialog'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
+import { useSettings } from '@/features/settings/SettingsContext'
 import { UpdateDialog } from '@/features/updater/UpdateDialog'
 import { useUpdater } from '@/features/updater/useUpdater'
 import { SidePanel, RIGHT_TABS, type RightTab } from '@/features/side-panel/SidePanel'
@@ -30,12 +31,14 @@ import { useSidePanelTabs } from '@/features/side-panel/useSidePanelTabs'
 import { useRightDockLayout } from '@/features/side-panel/useRightDockLayout'
 import { Sidebar } from '@/features/sidebar/Sidebar'
 import { acknowledgeSeen, useSessionEvents } from '@/features/session/useSessionEvents'
+import { useNotificationClick } from '@/features/session/useNotificationClick'
 import { projectName } from '@/lib/project-name'
 
 const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
 
 export function App(): React.JSX.Element {
   const { t } = useTranslation()
+  const { settings } = useSettings()
   const [status, setStatus] = useState<AppStatus>(initialStatus)
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [activeSession, setActiveSession] = useState<SessionSummary | null>(null)
@@ -184,6 +187,8 @@ export function App(): React.JSX.Element {
     setActiveSession(session)
     acknowledgeSeen(session, setSessions, setActiveSession)
   }, [])
+
+  useNotificationClick(sessions, selectSession, setSessions)
 
   const toggleRightPanel = useCallback(() => {
     if (rightOpen) {
@@ -445,7 +450,7 @@ export function App(): React.JSX.Element {
         open={newSessionOpen}
         onOpenChange={setNewSessionOpen}
         defaultCwd={newSessionCwd}
-        defaultHarness={activeSession?.harnessId ?? 'omp'}
+        defaultHarness={settings.harness}
         onCreated={(session) => {
           setSessions((current) => [...current, session])
           setActiveSession(session)

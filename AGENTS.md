@@ -61,7 +61,7 @@
 - Pixi 只做效果层：canvas 必须 `aria-hidden`、`pointer-events: none`；文字、按钮、焦点、键盘、滚动和可访问性仍由 DOM 提供；不得用 canvas 重做 primitive 或布局。
 - 按需加载 `pixi.js`；一个窗口共享 effects renderer/ticker，不为每个组件各建 WebGL context；关闭或隐藏时停 ticker，销毁纹理与监听。
 - 预算：DPR 上限 2，粒子上限按场景定（模型选择器 ≤120），避免全屏滤镜；WebGL/WebGPU 初始化失败或 context lost 时回退静态 CSS，不阻塞功能。
-- `prefers-reduced-motion` 与设置里的“减少动效”停装饰动画；宠物默认可关，窗口隐藏或长时间 idle 时休眠；效果层不改状态与语义，失败不影响功能。
+- `prefers-reduced-motion` 停装饰动画；宠物默认可关，窗口隐藏或长时间 idle 时休眠；效果层不改状态与语义，失败不影响功能。
 
 ## 验证
 

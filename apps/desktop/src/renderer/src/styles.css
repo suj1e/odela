@@ -420,21 +420,6 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   font-variant-ligatures: contextual;
 }
 
-/* User-selected reduced motion: stop decorative animation without removing state. */
-html[data-reduce-motion="true"] *,
-html[data-reduce-motion="true"] *::before,
-html[data-reduce-motion="true"] *::after {
-  animation-duration: .001ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: .001ms !important;
-  scroll-behavior: auto !important;
-}
-
-/* Compact density: sidebar sessions and file rows lose 2-8px of height. */
-html[data-density="compact"] [data-compact-row] {
-  height: 1.75rem;
-}
-
 /* Markdown images must stay inside the chat column. */
 [data-streamdown="image-wrapper"] {
   max-width: 100%;
@@ -1508,11 +1493,6 @@ html[data-density="compact"] [data-compact-row] {
   .model-picker-slider-energy-sweep {
     display: none;
   }
-}
-
-html[data-reduce-motion="true"] .model-picker-slider-stars,
-html[data-reduce-motion="true"] .model-picker-slider-energy-sweep {
-  display: none;
 }
 
 @keyframes model-picker-star-sweep {

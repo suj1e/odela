@@ -8,10 +8,9 @@ export type EmptySessionEffect = 'skip' | 'ripple' | 'none'
 export interface DesktopSettings {
   language: DesktopLanguage
   harness: 'omp' | 'pi'
-  reduceMotion: boolean
-  compact: boolean
   turnAlerts: boolean
   approvalAlerts: boolean
+  groupResearch: boolean
   uiFont: UiFontChoice
   uiFontCustom: string
   monoFont: MonoFontChoice
@@ -22,17 +21,16 @@ export interface DesktopSettings {
 }
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
-  language: 'zh-CN',
+  language: 'en',
   harness: 'omp',
-  reduceMotion: false,
-  compact: false,
   turnAlerts: true,
   approvalAlerts: true,
+  groupResearch: false,
   uiFont: 'geist',
   uiFontCustom: '',
   monoFont: 'geist',
   monoFontCustom: '',
-  fontLigatures: false,
+  fontLigatures: true,
   emptySessionEffect: 'skip',
   accentColor: DEFAULT_ACCENT
 }
@@ -64,10 +62,9 @@ export function parseSettings(raw: string | null): DesktopSettings {
     return {
       language: isDesktopLanguage(record.language) ? record.language : DEFAULT_SETTINGS.language,
       harness: record.harness === 'pi' ? 'pi' : DEFAULT_SETTINGS.harness,
-      reduceMotion: booleanSetting(record.reduceMotion, DEFAULT_SETTINGS.reduceMotion),
-      compact: booleanSetting(record.compact, DEFAULT_SETTINGS.compact),
       turnAlerts: booleanSetting(record.turnAlerts, DEFAULT_SETTINGS.turnAlerts),
       approvalAlerts: booleanSetting(record.approvalAlerts, DEFAULT_SETTINGS.approvalAlerts),
+      groupResearch: booleanSetting(record.groupResearch, DEFAULT_SETTINGS.groupResearch),
       uiFont:
         typeof record.uiFont === 'string' && UI_FONTS.includes(record.uiFont as UiFontChoice)
           ? (record.uiFont as UiFontChoice)

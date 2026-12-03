@@ -33,9 +33,7 @@ export function SessionEmptyBackdrop(): React.JSX.Element | null {
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
-    const reducedMotion =
-      document.documentElement.dataset.reduceMotion === 'true' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const host = getPixiBackgroundHost()
     const parent = container.parentElement
     let cancelled = false

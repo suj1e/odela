@@ -1,4 +1,9 @@
 import { ipcMain } from 'electron'
+import { AGENTS_IPC, type AgentId } from '../shared/agents'
+import {
+  NOTIFICATION_IPC,
+  type NotificationPreferences
+} from '../shared/notifications'
 import type { AppStatus, SessionSummary, SubagentMessagesResult } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
 import type { WorkspaceSessionTree, WorkspaceSnapshot, WorkspaceUiAnswer } from '../shared/protocol'
@@ -6,14 +11,30 @@ import type { PromptImage } from '../shared/protocol'
 import type { ModelPickerResult } from '../shared/chat'
 import type { CoreService } from './core/service'
 import { setMainLanguage } from './i18n'
+import { installAgent, scanAgents } from './agents'
 
 export function registerAppIpc(
   getStatus: () => AppStatus,
-  setTheme: (theme: 'light' | 'dark' | 'system') => void
+  setTheme: (theme: 'light' | 'dark' | 'system') => void,
+  setNotifications: (preferences: NotificationPreferences) => void
 ): void {
   ipcMain.handle(IPC.appGetStatus, () => getStatus())
   ipcMain.handle(IPC.appSetTheme, (_event, theme: 'light' | 'dark' | 'system') => setTheme(theme))
   ipcMain.handle(IPC.appSetLanguage, (_event, language: unknown) => setMainLanguage(language))
+  ipcMain.handle(NOTIFICATION_IPC.setPreferences, (_event, preferences: NotificationPreferences) =>
+    setNotifications({
+      turnAlerts: preferences?.turnAlerts === true,
+      approvalAlerts: preferences?.approvalAlerts === true
+    })
+  )
+}
+
+export function registerAgentsIpc(): void {
+  ipcMain.handle(AGENTS_IPC.scan, () => scanAgents())
+  ipcMain.handle(AGENTS_IPC.install, (_event, agent: AgentId) => {
+    if (agent !== 'omp' && agent !== 'pi') throw new Error('unknown agent')
+    return installAgent(agent)
+  })
 }
 
 export function registerCoreIpc(

@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { AppStatus, CoreEvent, OmpApi, SessionSummary, SubagentMessagesResult } from '../shared/ipc'
+import { AGENTS_IPC } from '../shared/agents'
+import { NOTIFICATION_IPC, type NotificationClick, type NotificationPreferences } from '../shared/notifications'
 import { IPC } from '../shared/ipc'
 import type { ModelPickerResult } from '../shared/chat'
 import type {
@@ -27,11 +29,24 @@ const api: OmpApi = {
       ipcRenderer.invoke(IPC.appSetTheme, theme) as Promise<void>,
     setLanguage: (language: 'zh-CN' | 'en') =>
       ipcRenderer.invoke(IPC.appSetLanguage, language) as Promise<void>,
+    setNotifications: (preferences: NotificationPreferences) =>
+      ipcRenderer.invoke(NOTIFICATION_IPC.setPreferences, preferences) as Promise<void>,
     onStatus: (listener) => {
       const handler = (_event: Electron.IpcRendererEvent, status: AppStatus): void => listener(status)
       ipcRenderer.on(IPC.appStatus, handler)
       return () => ipcRenderer.off(IPC.appStatus, handler)
+    },
+    onNotificationClick: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: NotificationClick): void =>
+        listener(payload)
+      ipcRenderer.on(NOTIFICATION_IPC.clicked, handler)
+      return () => ipcRenderer.off(NOTIFICATION_IPC.clicked, handler)
     }
+  },
+  agents: {
+    scan: () => ipcRenderer.invoke(AGENTS_IPC.scan) as ReturnType<OmpApi['agents']['scan']>,
+    install: (agent) =>
+      ipcRenderer.invoke(AGENTS_IPC.install, agent) as ReturnType<OmpApi['agents']['install']>
   },
   core: {
     listSessions: () => ipcRenderer.invoke(IPC.coreListSessions) as Promise<SessionSummary[]>,

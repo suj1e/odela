@@ -69,9 +69,7 @@ export function ContextDetailPanel({
       live = false
     }
   }, [sessionId])
-  const reducedMotion =
-    document.documentElement.dataset.reduceMotion === 'true' ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const rows = [
     ['chat.context.detail.rows.input', latest?.inputTokens],
     ['chat.context.detail.rows.output', latest?.outputTokens],

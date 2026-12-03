@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FolderOpen, Loader2 } from 'lucide-react'
 import type { SessionSummary } from '@shared/ipc'
@@ -37,6 +37,14 @@ export function NewSessionDialog({
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (open) setHarness(defaultHarness)
+  }, [open, defaultHarness])
+
+  useEffect(() => {
+    if (open) setCwd(defaultCwd)
+  }, [open, defaultCwd])
 
   async function chooseFolder(): Promise<void> {
     setPicking(true)

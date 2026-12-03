@@ -11,11 +11,13 @@ import { SubagentCard } from './SubagentCard'
 import { SourcesBlock } from './SourcesBlock'
 import { ThinkingBlock } from './ThinkingBlock'
 import { ChainOfThought } from './ChainOfThought'
+import { ToolSteps } from './ChainOfThought'
 import { ChatTable } from './ChatTable'
 import { UserMessageText } from './UserMessageText'
 import { WaitingDots } from './WaitingDots'
 import { RichImage } from './RichImage'
 import { mathPlugin } from '@/lib/streamdown-math'
+import { useSettings } from '@/features/settings/SettingsContext'
 
 type MessagePart = NonNullable<WorkspaceMessage['parts']>[number]
 
@@ -49,6 +51,7 @@ export function MessageBody({
   thinkingDuration?: number
   sessionId: string
 }): React.JSX.Element {
+  const { settings } = useSettings()
   const user = message.role === 'user'
   const parts = message.parts ?? []
   const sources = message.sources?.length ? message.sources : sourcesFromTools(parts, tools)
@@ -103,9 +106,14 @@ export function MessageBody({
               </div>
             )
           case 'tools':
-            return (
+            return settings.groupResearch ? (
               <ChainOfThought
                 key={`chain-${segment.tools[0]?.id ?? message.id}`}
+                tools={segment.tools}
+              />
+            ) : (
+              <ToolSteps
+                key={`tools-${segment.tools[0]?.id ?? message.id}`}
                 tools={segment.tools}
               />
             )

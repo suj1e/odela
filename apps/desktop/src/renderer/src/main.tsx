@@ -4,6 +4,7 @@ import { App } from './App'
 import { ThemeProvider } from './components/theme-provider'
 import { installPreviewMock } from './preview/mock'
 import { applyAppearance } from './features/settings/appearance'
+import { SettingsProvider } from './features/settings/SettingsContext'
 import { loadSettings } from './features/settings/settings'
 import { initI18n } from './i18n'
 import './assets/fonts/fonts.css'
@@ -19,7 +20,9 @@ function bootstrap(): void {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-        <App />
+        <SettingsProvider>
+          <App />
+        </SettingsProvider>
       </ThemeProvider>
     </StrictMode>
   )

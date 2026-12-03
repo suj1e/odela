@@ -73,6 +73,26 @@ const MESSAGES = {
     zh: '启动中继失败。',
     en: 'Failed to start the relay.'
   },
+  'notification.done.title': {
+    zh: '会话已完成',
+    en: 'Session complete'
+  },
+  'notification.done.body': {
+    zh: '{{session}} 已完成',
+    en: '{{session}} is ready'
+  },
+  'notification.approval.title': {
+    zh: '等待你的审批',
+    en: 'Approval needed'
+  },
+  'notification.approval.body': {
+    zh: '{{session}} · {{request}}',
+    en: '{{session}} · {{request}}'
+  },
+  'notification.unknownSession': {
+    zh: '未命名会话',
+    en: 'Untitled session'
+  },
   'spaces.pickFolderTitle': {
     zh: '选择 space 文件夹',
     en: 'Choose a space folder'
@@ -85,7 +105,7 @@ const MESSAGES = {
 
 type MainMessageKey = keyof typeof MESSAGES
 
-let language: MainLanguage = 'zh'
+let language: MainLanguage = 'en'
 
 export function setMainLanguage(next: unknown): void {
   if (next === 'en') language = 'en'
