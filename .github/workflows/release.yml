@@ -174,7 +174,7 @@ jobs:
           
           Built from source tag \`${{ github.ref_name }}\`.
           
-          macOS builds are ad-hoc signed and not notarized; first launch requires approval in System Settings. Windows/Linux builds are unsigned; SmartScreen may show warnings.
+          macOS builds are ad-hoc signed and not notarized; first launch requires approval in System Settings, and in-app updates stay disabled until Developer ID signing is configured. Use the download page to update manually. Windows/Linux builds are unsigned; SmartScreen may show warnings.
           
           This release includes the updater feed metadata (\`latest*.yml\`).
           EOF
