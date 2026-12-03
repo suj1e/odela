@@ -46,7 +46,7 @@ export function UpdateDialog({
                   ? t('updater.title.error')
                   : t('updater.title.available')}
           </DialogTitle>
-          <DialogDescription className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+          <DialogDescription className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words select-text [overflow-wrap:anywhere]">
             {available
               ? state.manual
                 ? t('updater.description.manualAvailable', { version })

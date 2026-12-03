@@ -393,7 +393,7 @@ export function SettingsDialog({
                 title={t('settings.updates.version.title')}
                 description={t('settings.updates.version.description')}
               >
-                <Badge variant="outline">{version}</Badge>
+                <Badge variant="outline" className="select-text">{version}</Badge>
               </SettingsRow>
               <Separator />
               <SettingsRow
