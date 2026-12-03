@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.26] - 2026-12-03
+
+- fix(desktop): make chrome non-selectable while keeping content copyable (#135)
+
 ## [0.1.25] - 2026-12-03
 
 - fix(desktop): keep settings nav labels inside their pills (#133)
