@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.14] - 2026-12-03
+
+- feat(desktop): full-screen ocean onboarding (#110)
+- feat(desktop): agents, notifications, and settings refresh (#109)
+
 ## [0.1.13] - 2026-12-03
 
 - feat(desktop): add Chinese/English UI and harness select (#106)
