@@ -193,7 +193,10 @@ export function installPreviewMock(): void {
     app: {
       getStatus: async () => ({ core: 'connected', version: '0.1.0' }),
       setTheme: async () => {},
-      onStatus: noopOff
+      setLanguage: async () => {},
+      setNotifications: async () => {},
+      onStatus: noopOff,
+      onNotificationClick: noopOff
     },
     core: {
       listSessions: async () => sessions,
@@ -293,6 +296,18 @@ export function installPreviewMock(): void {
       queueClear: noop,
       respondUi: noop,
       onEvent: noopOff
+    },
+    agents: {
+      scan: async () => [
+        { id: 'omp', installed: true, path: '/Users/preview/.local/bin/omp', version: '0.19.1', installCommand: 'curl -fsSL https://omp.sh/install | sh' },
+        { id: 'pi', installed: false, installCommand: 'curl -fsSL https://pi.dev/install.sh | sh' }
+      ],
+      install: async (agent) => ({
+        id: agent,
+        ok: false,
+        output: 'Preview mode does not install agents.',
+        error: 'Preview mode'
+      })
     },
     browser: {
       create: async () => [

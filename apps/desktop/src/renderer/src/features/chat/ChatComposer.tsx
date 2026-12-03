@@ -124,11 +124,7 @@ export function ChatComposer({
         key: `command-${command.name}`,
         value: command.name,
         label: <span className="font-mono text-foreground">/{command.name}</span>,
-        description: command.description
-          ? command.description.startsWith('chat.')
-            ? t(command.description)
-            : command.description
-          : command.inputHint || '',
+        description: command.description || command.inputHint || '',
         hint:
           subcommands > 0
             ? t('chat.composer.subcommandCount', { count: subcommands })

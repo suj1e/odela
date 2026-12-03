@@ -24,7 +24,7 @@
 - PixiJS v8 在严格 CSP 下会拒绝运行；先动态加载 `pixi.js/unsafe-eval`。该入口实际安装不使用 `eval` 的 polyfill，不放开 Electron 的 `unsafe-eval` CSP。
 - 初始化失败、WebGL 上下文丢失或动态加载失败时隐藏 canvas，保留 CSS 动效；功能不依赖 PixiJS。
 - 粒子池上限 120；不引入 `pixi-filters` 和 `@pixi/react`，先用 Sprite/Graphics 足够。滑块不挂 Pixi：22 颗星尘、energy 渐变和刻度是 CSS/DOM，和 Prism 的 `upstream-client.js` 一致。
-- `prefers-reduced-motion` 或设置中的“减少动效”关闭 Pixi ticker 和 DOM 大动效；这是无障碍行为，不随 ultra 档位覆盖。
+- `prefers-reduced-motion` 关闭 Pixi ticker 和 DOM 大动效；这是无障碍行为，不随 ultra 档位覆盖。
 - 对话框需要自己的 canvas 才能出现在面板背景之上；因此共享 Application 的 canvas 在对话框打开时移动到对话框内，关闭后移出。同一时刻最多一个选择器，宠物后续复用同一个 Application 或独立的环境场景。
 
 ## 复审条件

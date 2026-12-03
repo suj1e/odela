@@ -23,7 +23,8 @@
 - 默认 UI 字体是打包的 Geist，中文走打包的 Noto Sans SC（按 unicode-range 子集加载），代码走 Geist Mono；`System` 保留为本机字体选项。
 - 字体只通过 `--font-ui` / `--font-code` 变量应用，不写死 font-family；自定义字体名经过白名单过滤，永远追加 Noto Sans SC 与系统 fallback。
 - 字号：聊天正文 14–15px、行高 1.65；中文标签不小于 12px，拉丁小标签 11px + `.06em`；token、耗时、百分比统一 `tabular-nums`。
-- 代码连字默认关闭，设置开启后通过 `data-font-ligatures` 生效。
+- 代码连字默认开启，设置关闭后通过 `data-font-ligatures` 生效。
+- 界面支持中文 / English，默认英文；用户内容、harness 原文、路径、命令、工具名和品牌名不翻译。
 - 换字体不能改变布局骨架：列表、标题、按钮都必须已有 truncate / 换行策略。
 
 ### 表面与主题
@@ -410,7 +411,7 @@ Model Selector 分两层，使用真实 core 数据，不复制 demo 的静态 p
 - 切换模型后按目标模型重新确定等级并调用 `model.set` / `thinking.set`。
 - 周期表键盘：roving tabindex；方向键移动、Home/End 到行首行尾、Enter/Space 切换、Esc 关闭。从完整表关闭后焦点回到 composer 模型触发器。
 - 动效对齐 Prism：单元格入场 175ms、可用格 24ms 错峰且最多 72ms；hover 120ms、按下 scale(.93)、详情交换 140ms；面板打开 230ms、关闭 200ms。PixiJS 只负责周期表的聚光、选中粒子和冲击波；滑块星尘/渐变是 DOM/CSS，与 Prism 原实现一致。canvas `aria-hidden` 且不接指针，DOM 是唯一交互面。初始化失败或 WebGL 丢失时保留 CSS 动效。
-- `prefers-reduced-motion` 或设置「减少动效」时关闭 Pixi ticker 和装饰动画。
+- `prefers-reduced-motion` 时关闭 Pixi ticker 和装饰动画。
 
 ### Message
 
@@ -451,7 +452,7 @@ Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪�
 - trigger 显示 `round(percent)% context`，点击打开居中 `Dialog`（约 560px），不是 HoverCard/Popover；关闭后焦点回到 trigger。
 - 左侧 rail 显示 `round(percent)%`、独立 WebGL2 水试管和 `used / limit`；右侧显示 `used / limit tok`、上下文进度条、当前模型、思考等级和用量明细。
 - 水试管只表达真实百分比：水位 = `contextUsage.percent`，刻度 = `contextWindow` 的 25/50/75%。水面、波纹、气泡、悬停涟漪和拖动/点击反馈都是装饰动画，不编码未提供的上下文构成。
-- 试管优先 WebGL2（固定步长浅水波 + 玻璃/弯月面/焦散/悬浮微粒）；上下文丢失时降级 2D canvas 和 CSS 试管。`prefers-reduced-motion` 或减少动效设置冻结水面、气泡和面板动画。
+- 试管优先 WebGL2（固定步长浅水波 + 玻璃/弯月面/焦散/悬浮微粒）；上下文丢失时降级 2D canvas 和 CSS 试管。`prefers-reduced-motion` 冻结水面、气泡和面板动画。
 - 上下文构成通过 `session.query` 的 `op: "context"` 请求 OMP 内置 `/context` 命令；core 只转发并解析 OMP 的 `command_output`，不在前端重算 token。分类、token、百分比和 Auto-Compact Buffer / Free Space 都按 OMP 返回的原值显示；没有该输出的 harness（如 Pi）隐藏整段，不补零、不猜分类。
 - OMP 的 `/context` 输出可能是汇总分类（System prompt / System tools / System context / Instruction files / Skills / Messages / Auto-compact / Free），也可能是更细的 TUI 行；解析器支持已知标签、缩进的子项和 `<0.1%` 显示。不要根据 token 反推缺失的子分类。
 - Input / Output / Reasoning / Cache Read / Cache Write 行来自最近一条 assistant message 的 `usage`；缺失的字段直接隐藏，不显示 0 或假数据。

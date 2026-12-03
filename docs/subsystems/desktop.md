@@ -43,7 +43,11 @@
 - composer 不提供审批模式控件；审批/压缩策略由 harness 拥有。模型选择先开紧凑 Popover（短列表 + 推理滑块 +「浏览全部模型」），再进 18×7 周期表 Dialog（搜索 + 详情井），触发器以紧凑刻度环显示思考等级，并显示会话上下文窗口；滑块使用 Prism 的 22 星尘与 energy 渐变；写 `model.set` / `thinking.set`；PixiJS 仅作效果层；不支持模型目录的 harness 回退为手动输入 model id。
 - OMP 的 `ask` 表单在 chat 内用 shadcn 表单控件渲染；提交以 `ui.response` 的 `data` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。
-- 界面默认中文；文案、空状态、加载、错误、禁用都要有具体文案。
+- 界面支持中文 / English，默认英文；语言在设置中切换并持久化，主进程和渲染进程同步；文案、空状态、加载、错误、禁用都要有具体文案。
+- 设置页分组：常规、智能体、外观、通知、对话显示、账号、远程访问、更新；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
+- 智能体页由 main 扫描 PATH 与常见安装目录，显示 OMP / Pi 的真实路径和版本；Install 必须展示官方命令和来源，用户确认后执行官方安装脚本，不自动提权。安装后重新扫描；进程 PATH 未刷新时提示重启。
+- 通知由 main 监听 core 事件：`session.updated(status=done)` 和审批类 `ui.requested`。仅在窗口未聚焦时发系统通知；点击通知聚焦窗口并打开对应会话。设置里的开关通过 IPC 同步给 main。
+- 对话显示页控制研究过程分组：默认关闭，工具/检索步骤按顺序内联；开启后收进 Researched 分组。Todo、Subagent、Thinking 不受影响。
 - Chat Markdown 表格的展开操作使用居中 Dialog，不使用 Streamdown 的全屏表格浮层。
 - Chat 行内数学启用 `singleDollarTextMath`；用户消息用 KaTeX 只渲染公式片段，其余文本保持原样。
 - 用户消息底部保留复制；assistant 每轮只在最后一段正文底部显示一个复制（常显，运行中不出现，复制该段正文）；不提供消息编辑按钮。

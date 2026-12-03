@@ -1,4 +1,5 @@
 import type { ModelPickerResult } from './chat'
+import type { AgentsApi } from './agents'
 import type { BrowserApi } from './browser'
 import type { FilesApi } from './files'
 import type { PaneApi } from './pane'
@@ -6,6 +7,7 @@ import type { RemoteApi } from './remote'
 import type { SpacesApi } from './spaces'
 import type { TerminalApi } from './terminal'
 import type { UpdaterApi } from './updater'
+import type { NotificationClick, NotificationPreferences } from './notifications'
 import type {
   PromptImage,
   WorkspaceAuthAccount,
@@ -41,6 +43,7 @@ export const IPC = {
   appGetStatus: 'app:get-status',
   appStatus: 'app:status',
   appSetTheme: 'app:set-theme',
+  appSetLanguage: 'app:set-language',
   coreListSessions: 'core:list-sessions',
   coreOpenSession: 'core:open-session',
   coreSessionDelete: 'core:delete-session',
@@ -86,7 +89,10 @@ export interface OmpApi {
   app: {
     getStatus: () => Promise<AppStatus>
     setTheme: (theme: 'light' | 'dark' | 'system') => Promise<void>
+    setLanguage: (language: 'zh-CN' | 'en') => Promise<void>
+    setNotifications: (preferences: NotificationPreferences) => Promise<void>
     onStatus: (listener: (status: AppStatus) => void) => () => void
+    onNotificationClick: (listener: (event: NotificationClick) => void) => () => void
   }
   core: {
     listSessions: () => Promise<SessionSummary[]>
@@ -183,6 +189,7 @@ export interface OmpApi {
     ) => Promise<void>
     onEvent: (listener: (event: CoreEvent) => void) => () => void
   }
+  agents: AgentsApi
   browser: BrowserApi
   files: FilesApi
   terminal: TerminalApi

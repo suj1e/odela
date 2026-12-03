@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import { autoUpdater } from 'electron-updater'
+import { mainT } from '../i18n'
 import type { UpdaterState } from '../../shared/updater'
 
 const AUTO_CHECK_INTERVAL_MS = 30 * 60 * 1000
@@ -46,7 +47,7 @@ export class UpdaterService {
 
   async check(): Promise<void> {
     if (!app.isPackaged) {
-      this.#set({ status: 'error', error: '开发模式不检查更新；请使用安装包验证' })
+      this.#set({ status: 'error', error: mainT('updater.devMode') })
       return
     }
     if (this.#checking || this.#state.status === 'downloading' || this.#state.status === 'downloaded') return
@@ -54,7 +55,7 @@ export class UpdaterService {
     try {
       await autoUpdater.checkForUpdates()
     } catch (error) {
-      this.#set({ status: 'error', error: error instanceof Error ? error.message : '检查更新失败' })
+      this.#set({ status: 'error', error: error instanceof Error ? error.message : mainT('updater.checkFailed') })
     } finally {
       this.#checking = false
     }
@@ -64,7 +65,7 @@ export class UpdaterService {
     try {
       await autoUpdater.downloadUpdate()
     } catch (error) {
-      this.#set({ status: 'error', error: error instanceof Error ? error.message : '下载更新失败' })
+      this.#set({ status: 'error', error: error instanceof Error ? error.message : mainT('updater.downloadFailed') })
     }
   }
 

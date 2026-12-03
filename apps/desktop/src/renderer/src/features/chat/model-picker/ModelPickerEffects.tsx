@@ -21,9 +21,7 @@ export function ModelPickerEffects({
     const container = hostRef.current
     apiRef.current = null
     if (!container) return
-    const reduced =
-      document.documentElement.dataset.reduceMotion === 'true' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) return
     let cancelled = false
     void getPixiEffectsHost()

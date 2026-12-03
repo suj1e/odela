@@ -46,7 +46,7 @@ export function initI18n(language: DesktopLanguage): typeof i18n {
     void i18n.use(initReactI18next).init({
       resources,
       lng: language,
-      fallbackLng: 'zh-CN',
+      fallbackLng: 'en',
       initAsync: false,
       interpolation: { escapeValue: false },
       returnNull: false

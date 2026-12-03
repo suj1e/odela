@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { mainT } from '../i18n'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { access, readFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
@@ -108,28 +109,31 @@ async function readCoreRemoteConfig(): Promise<CoreRemoteConfig> {
   try {
     raw = await readFile(file, 'utf8')
   } catch {
-    throw new Error('核心尚未开启远程访问（remote.json 不存在）。请先启动核心后重试。')
+    throw new Error(mainT('remote.missingState'))
   }
 
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)
   } catch {
-    throw new Error('remote.json 内容无效，无法读取核心远程端口。')
+    throw new Error(mainT('remote.invalidState'))
   }
 
   const record = parsed as Partial<CoreRemoteConfig> | null
   const port = record?.port
   const token = record?.token
   if (typeof port !== 'number' || !Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error('remote.json 缺少有效的 port。')
+    throw new Error(mainT('remote.missingPort'))
   }
   if (typeof token !== 'string' || token.length < 16) {
-    throw new Error('remote.json 缺少有效的 token。')
+    throw new Error(mainT('remote.missingToken'))
   }
   if (record?.protocolVersion !== PROTOCOL_VERSION) {
     throw new Error(
-      `核心远程协议版本不兼容（需要 ${PROTOCOL_VERSION}，实际 ${String(record?.protocolVersion ?? '未知')}）。`
+      mainT('remote.protocolMismatch', {
+        expected: String(PROTOCOL_VERSION),
+        actual: String(record?.protocolVersion ?? 'unknown')
+      })
     )
   }
   return {
@@ -200,14 +204,14 @@ export class RemoteService {
       const relay = await findRelayBinary()
       if (!relay) {
         throw new Error(
-          '未找到 relay 可执行文件。开发环境请先运行 just build-relay（build/relay/relay），或设置 ODELA_RELAY。'
+          mainT('remote.relayMissing')
         )
       }
       const lan = lanAddress()
-      if (!lan) throw new Error('未找到局域网 IPv4 地址，请检查网络连接。')
+      if (!lan) throw new Error(mainT('remote.noLan'))
 
       const port = await pickPort()
-      if (port === null) throw new Error('8787 起的端口都被占用，无法启动中继。')
+      if (port === null) throw new Error(mainT('remote.portsBusy'))
 
       if (this.#child) {
         const previous = this.#child
@@ -245,8 +249,10 @@ export class RemoteService {
       })
       child.once('exit', (code, signal) => {
         if (this.#child !== child) return
-        const reason = spawnState.failure ?? `退出码 ${code ?? signal ?? '未知'}`
-        const message = this.#redact(`中继进程已退出：${reason}`)
+        const reason = spawnState.failure ?? mainT('remote.exitCode', {
+          code: String(code ?? signal ?? 'unknown')
+        })
+        const message = this.#redact(mainT('remote.processExited', { reason }))
         this.#child = null
         this.#token = ''
         this.#set({
@@ -260,7 +266,9 @@ export class RemoteService {
       if (!healthy) {
         const detail = stderrTail.trim() || spawnState.failure?.trim() || ''
         const message = this.#redact(
-          `中继启动失败（${relay}）。${detail ? `输出：${detail}` : '请确认 relay 可执行且端口可用。'}`
+          detail
+            ? mainT('remote.startFailedOutput', { relay, detail })
+            : mainT('remote.startFailed', { relay })
         )
         this.#child = null
         this.#token = ''
@@ -268,7 +276,7 @@ export class RemoteService {
         throw new Error(message)
       }
       if (this.#child !== child || child.exitCode !== null) {
-        throw new Error('中继进程在就绪前退出。')
+        throw new Error(mainT('remote.exitedBeforeReady'))
       }
 
       const relayUrl = `http://${lan}:${port}/c/${core.token}`
@@ -281,7 +289,7 @@ export class RemoteService {
         protocolVersion: PROTOCOL_VERSION
       })
     } catch (error) {
-      const message = this.#redact(error instanceof Error ? error.message : '启动中继失败。')
+      const message = this.#redact(error instanceof Error ? error.message : mainT('remote.startFallback'))
       this.#child = null
       this.#token = ''
       this.#set({

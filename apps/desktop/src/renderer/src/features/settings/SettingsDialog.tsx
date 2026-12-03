@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Bell, Monitor, Moon, Palette, RefreshCw, RotateCcw, Settings2, Sun, UserRound, Wifi } from 'lucide-react'
+import {
+  Bell,
+  Bot,
+  MessagesSquare,
+  Monitor,
+  Moon,
+  Palette,
+  RefreshCw,
+  RotateCcw,
+  Settings2,
+  Sun,
+  UserRound,
+  Wifi
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { useTheme } from 'next-themes'
@@ -25,21 +38,16 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import {
-  DEFAULT_SETTINGS,
-  type DesktopSettings,
-  loadSettings,
-  SETTINGS_STORAGE_KEY
-} from './settings'
-import { applyAppearance } from './appearance'
 import { FontSettings } from './FontSettings'
+import { AgentsSettings } from './AgentsSettings'
+import { useSettings } from './SettingsContext'
 import { PaletteSetting } from './PaletteSetting'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
 import { AccountsSettings } from './AccountsSettings'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
 import { SettingsRow } from './SettingsRow'
 import { HarnessMark } from '@/features/harness/HarnessMark'
-import { LANGUAGES, setLanguage } from '@/i18n'
+import { LANGUAGES } from '@/i18n'
 
 export function SettingsDialog({
   open,
@@ -56,7 +64,7 @@ export function SettingsDialog({
 }): React.JSX.Element {
   const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
-  const [settings, setSettings] = useState<DesktopSettings>(loadSettings)
+  const { settings, set, reset } = useSettings()
   const [tab, setTab] = useState('general')
   const [updater, setUpdater] = useState<UpdaterState>({
     status: 'idle',
@@ -67,11 +75,6 @@ export function SettingsDialog({
     if (!authEnabled && tab === 'accounts') setTab('general')
   }, [authEnabled, tab])
 
-  useEffect(() => {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
-    applyAppearance(settings)
-    setLanguage(settings.language)
-  }, [settings])
 
   useEffect(() => {
     if (!open) return
@@ -88,9 +91,6 @@ export function SettingsDialog({
     }
   }, [open])
 
-  function set<K extends keyof DesktopSettings>(key: K, value: DesktopSettings[K]): void {
-    setSettings((current) => ({ ...current, [key]: value }))
-  }
 
   const sections: SettingsNavItem[] = [
     {
@@ -100,16 +100,28 @@ export function SettingsDialog({
       icon: Settings2
     },
     {
+      value: 'agents',
+      label: t('settings.nav.agents.label'),
+      description: t('settings.nav.agents.description'),
+      icon: Bot
+    },
+    {
       value: 'appearance',
       label: t('settings.nav.appearance.label'),
       description: t('settings.nav.appearance.description'),
       icon: Palette
     },
     {
-      value: 'alerts',
-      label: t('settings.nav.alerts.label'),
-      description: t('settings.nav.alerts.description'),
+      value: 'notifications',
+      label: t('settings.nav.notifications.label'),
+      description: t('settings.nav.notifications.description'),
       icon: Bell
+    },
+    {
+      value: 'conversation',
+      label: t('settings.nav.conversation.label'),
+      description: t('settings.nav.conversation.description'),
+      icon: MessagesSquare
     },
     ...(authEnabled
       ? [
@@ -181,10 +193,14 @@ export function SettingsDialog({
                     if (value === 'zh-CN' || value === 'en') set('language', value)
                   }}
                 >
-                  <SelectTrigger className="w-[150px]" aria-label={t('settings.general.language.aria')}>
+                  <SelectTrigger
+                    size="sm"
+                    className="w-[132px]"
+                    aria-label={t('settings.general.language.aria')}
+                  >
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent position="popper">
                     {LANGUAGES.map((language) => (
                       <SelectItem key={language.value} value={language.value}>
                         {language.label}
@@ -208,7 +224,7 @@ export function SettingsDialog({
                     <HarnessMark harness={settings.harness} className="size-4 shrink-0" />
                     <span>{settings.harness === 'omp' ? 'OMP' : 'Pi'}</span>
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent position="popper">
                     <SelectItem value="omp">
                       <HarnessMark harness="omp" className="size-4 shrink-0" />
                       OMP
@@ -219,16 +235,6 @@ export function SettingsDialog({
                     </SelectItem>
                   </SelectContent>
                 </Select>
-              </SettingsRow>
-              <Separator />
-              <SettingsRow
-                title={t('settings.general.reduceMotion.title')}
-                description={t('settings.general.reduceMotion.description')}
-              >
-                <Switch
-                  checked={settings.reduceMotion}
-                  onCheckedChange={(value) => set('reduceMotion', value)}
-                />
               </SettingsRow>
             </FieldGroup>
           </TabsContent>
@@ -276,16 +282,6 @@ export function SettingsDialog({
               </SettingsRow>
               <Separator />
               <SettingsRow
-                title={t('settings.appearance.compact.title')}
-                description={t('settings.appearance.compact.description')}
-              >
-                <Switch
-                  checked={settings.compact}
-                  onCheckedChange={(value) => set('compact', value)}
-                />
-              </SettingsRow>
-              <Separator />
-              <SettingsRow
                 title={t('settings.appearance.palette.title')}
                 description={t('settings.appearance.palette.description')}
               >
@@ -326,11 +322,15 @@ export function SettingsDialog({
             </FieldGroup>
           </TabsContent>
 
-          <TabsContent value="alerts">
+          <TabsContent value="agents">
+            <AgentsSettings open={open && tab === 'agents'} />
+          </TabsContent>
+
+          <TabsContent value="notifications">
             <FieldGroup className="gap-4">
               <SettingsRow
-                title={t('settings.alerts.turn.title')}
-                description={t('settings.alerts.turn.description')}
+                title={t('settings.notifications.turn.title')}
+                description={t('settings.notifications.turn.description')}
               >
                 <Switch
                   checked={settings.turnAlerts}
@@ -339,12 +339,26 @@ export function SettingsDialog({
               </SettingsRow>
               <Separator />
               <SettingsRow
-                title={t('settings.alerts.approval.title')}
-                description={t('settings.alerts.approval.description')}
+                title={t('settings.notifications.approval.title')}
+                description={t('settings.notifications.approval.description')}
               >
                 <Switch
                   checked={settings.approvalAlerts}
                   onCheckedChange={(value) => set('approvalAlerts', value)}
+                />
+              </SettingsRow>
+            </FieldGroup>
+          </TabsContent>
+
+          <TabsContent value="conversation">
+            <FieldGroup className="gap-4">
+              <SettingsRow
+                title={t('settings.conversation.groupResearch.title')}
+                description={t('settings.conversation.groupResearch.description')}
+              >
+                <Switch
+                  checked={settings.groupResearch}
+                  onCheckedChange={(value) => set('groupResearch', value)}
                 />
               </SettingsRow>
             </FieldGroup>
@@ -409,7 +423,7 @@ export function SettingsDialog({
             variant="ghost"
             size="sm"
             className="gap-1.5 text-muted-foreground"
-            onClick={() => setSettings(DEFAULT_SETTINGS)}
+            onClick={reset}
           >
             <RotateCcw data-icon="inline-start" />
             {t('settings.footer.reset')}

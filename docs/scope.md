@@ -15,7 +15,7 @@ odela 是以 Electron 桌面端为入口、由 Go `core` 托管多个 agent harn
 5. **安全默认**：审批没有可用 UI 时 fail closed；密钥进系统凭据存储；browser pane 是唯一远程内容面，一律按 untrusted 处理。
 6. **可验证**：`just check` + adapter conformance + 本地 smoke，不靠口头「跑过了」。
 7. **Agent 可控**：`odela` CLI 暴露语义命令；OMP / Pi 通过 shell 发现并控制 pane，不依赖坐标点击。
-8. **发布口径**：界面默认中文；License Apache-2.0；遥测默认关，崩溃报告 opt-in。
+8. **发布口径**：界面默认英文；License Apache-2.0；遥测默认关，崩溃报告 opt-in。
 
 ## 应用边界
 

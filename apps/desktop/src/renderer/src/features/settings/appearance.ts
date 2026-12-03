@@ -43,8 +43,6 @@ export function applyAppearance(settings: DesktopSettings): void {
   root.style.setProperty('--font-ui', uiStack(settings))
   root.style.setProperty('--font-code', monoStack(settings))
   root.dataset.fontLigatures = settings.fontLigatures ? 'on' : 'off'
-  root.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false'
-  root.dataset.density = settings.compact ? 'compact' : 'comfortable'
   root.dataset.emptySessionEffect = settings.emptySessionEffect
   const accent = normalizeAccent(settings.accentColor)
   root.dataset.accentColor = accent

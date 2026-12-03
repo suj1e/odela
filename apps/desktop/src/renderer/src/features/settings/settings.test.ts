@@ -2,16 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS, parseSettings } from './settings'
 
 describe('parseSettings', () => {
+  it('defaults to English with research grouping off', () => {
+    expect(DEFAULT_SETTINGS.language).toBe('en')
+    expect(DEFAULT_SETTINGS.groupResearch).toBe(false)
+    expect(DEFAULT_SETTINGS.fontLigatures).toBe(true)
+  })
+
   it('accepts valid values', () => {
     expect(
       parseSettings(
         JSON.stringify({
           language: 'en',
           harness: 'pi',
-          reduceMotion: true,
-          compact: true,
           turnAlerts: false,
           approvalAlerts: false,
+          groupResearch: true,
           uiFont: 'inter',
           uiFontCustom: 'IBM Plex Sans',
           monoFont: 'custom',
@@ -24,10 +29,9 @@ describe('parseSettings', () => {
     ).toEqual({
       language: 'en',
       harness: 'pi',
-      reduceMotion: true,
-      compact: true,
       turnAlerts: false,
       approvalAlerts: false,
+      groupResearch: true,
       uiFont: 'inter',
       uiFontCustom: 'IBM Plex Sans',
       monoFont: 'custom',
@@ -43,7 +47,7 @@ describe('parseSettings', () => {
     expect(parseSettings('{bad')).toEqual(DEFAULT_SETTINGS)
     expect(
       parseSettings(
-        JSON.stringify({ language: 'fr', harness: 'other', reduceMotion: 'yes', turnAlerts: 1 })
+        JSON.stringify({ language: 'fr', harness: 'other', groupResearch: 'yes', turnAlerts: 1 })
       )
     ).toEqual(DEFAULT_SETTINGS)
   })

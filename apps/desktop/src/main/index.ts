@@ -5,6 +5,7 @@ import type { AppStatus } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
 import { PANE_IPC, type PaneTarget } from '../shared/pane'
 import type { RemoteAccessInfo } from '../shared/remote'
+import { NOTIFICATION_IPC } from '../shared/notifications'
 import { REMOTE_IPC } from '../shared/remote'
 import { TERMINAL_IPC } from '../shared/terminal'
 import { UPDATER_IPC, type UpdaterState } from '../shared/updater'
@@ -18,7 +19,7 @@ import { startControlServer, type ControlServer } from './control/server'
 import { registerFilesIpc } from './files/ipc'
 import { FilesService } from './files/service'
 import { handleHostToolEvent, handleHostUriEvent } from './host-tools'
-import { registerAppIpc, registerCoreIpc } from './ipc'
+import { registerAgentsIpc, registerAppIpc, registerCoreIpc } from './ipc'
 import { registerRemoteIpc } from './remote/ipc'
 import { RemoteService } from './remote/service'
 import { createSpacesStore, registerSpacesIpc } from './spaces'
@@ -26,8 +27,10 @@ import { TerminalHost } from './terminal/host'
 import { registerTerminalIpc } from './terminal/ipc'
 import { registerUpdaterIpc } from './updater/ipc'
 import { UpdaterService } from './updater/service'
+import { NotificationService } from './notifications'
 
 app.setName('odela')
+if (process.platform === 'win32') app.setAppUserModelId('org.flooc.odela')
 
 // Keep the native window chrome on the renderer's canvas token.
 // Must stay in sync with --canvas in apps/desktop/src/renderer/src/styles.css.
@@ -43,6 +46,10 @@ let updaterService: UpdaterService | null = null
 let remoteService: RemoteService | null = null
 let appStatus: AppStatus = { core: 'connecting', version: app.getVersion() }
 const filesService = new FilesService()
+const notifications = new NotificationService(
+  () => mainWindow,
+  (sessionId) => mainWindow?.webContents.send(NOTIFICATION_IPC.clicked, { sessionId })
+)
 
 function setNativeTheme(theme: 'light' | 'dark' | 'system'): void {
   nativeTheme.themeSource = theme
@@ -165,10 +172,18 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
-  registerAppIpc(() => appStatus, setNativeTheme)
+  registerAppIpc(
+    () => appStatus,
+    setNativeTheme,
+    (preferences) => notifications.setPreferences(preferences)
+  )
+  registerAgentsIpc()
   registerCoreIpc(
     () => coreService,
-    (sessions) => filesService.setRoots(sessions.map((session) => session.cwd))
+    (sessions) => {
+      filesService.setRoots(sessions.map((session) => session.cwd))
+      notifications.setSessions(sessions)
+    }
   )
   registerFilesIpc(filesService)
   registerSpacesIpc(createSpacesStore())
@@ -192,6 +207,7 @@ app.whenReady().then(() => {
     })
     service.onEvent((event) => {
       broadcastCoreEvent(event)
+      notifications.handleEvent(event)
       if (event.type === 'host.uri.requested') {
         void handleHostUriEvent(event, service, filesService).catch((error) =>
           console.error('[host uri]', error)

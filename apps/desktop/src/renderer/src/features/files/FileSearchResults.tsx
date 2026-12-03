@@ -116,7 +116,6 @@ function SearchRows({
             type="button"
             variant="ghost"
             size="sm"
-            data-compact-row
             aria-current={selected === node.path ? 'true' : undefined}
             className={cn(
               'h-[30px] w-full justify-start gap-2 rounded-[7px] px-2 text-left text-[13px] font-normal text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -168,7 +167,6 @@ function SearchFolder({
         type="button"
         variant="ghost"
         size="sm"
-        data-compact-row
         aria-expanded={open}
         className="h-[30px] w-full justify-start gap-2 rounded-[7px] px-2 text-left text-[13px] font-normal text-muted-foreground hover:bg-muted hover:text-foreground"
         style={{ paddingLeft: `${8 + depth * 14}px` }}

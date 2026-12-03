@@ -64,6 +64,8 @@ export const emptyChatState: ChatState = {
   liveCompaction: null
 }
 
+export const TURN_FAILED_ERROR_KEY = 'chat.errors.turnFailed'
+
 export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
   const tools: Record<string, WorkspaceTool> = {}
   for (const tool of snapshot.tools ?? []) tools[tool.id] = tool
@@ -128,7 +130,7 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
         activeTurnId: undefined,
         error:
           event.status === 'failed'
-            ? (event.error?.message ?? 'chat.errors.turnFailed')
+            ? (event.error?.message ?? TURN_FAILED_ERROR_KEY)
             : state.error
       }
 

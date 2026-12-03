@@ -43,7 +43,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | Files pane | 文件树 + 编辑器 + diff 视图 | 文件树、编辑、diff、预览 |
 | Browser pane | main `WebContentsView` + renderer 标签/地址栏 | 标签、地址栏、导航、页面内容 |
 | Terminal pane | utility process + `node-pty` + renderer 终端组件 | 终端 |
-| Settings | shadcn `Tabs` / `Select` / `Switch` / `Slider` | 外观、减少动效、Working Effects、Accounts |
+| Settings | shadcn `Tabs` / `Select` / `Switch` / `Slider` | 智能体、外观、通知、对话显示、Accounts |
 | 系统交互 | Electron `dialog` / `Notification` / `clipboard` | 选目录、系统通知、粘贴图片/文件 |
 
 ## 2. UI/UX 是怎么接进来的

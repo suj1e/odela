@@ -131,7 +131,7 @@ export function FontSettings({
           className="mt-2 overflow-x-auto text-xs text-muted-foreground"
           style={{ fontFamily: 'var(--font-code)' }}
         >
-          const retry = (n: number) =&gt; n !== 0 &amp;&amp; n &gt;= 2 ? 'ok' : 'retry'
+          {t('settings.fonts.codePreview')}
         </pre>
       </div>
     </>

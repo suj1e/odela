@@ -59,6 +59,19 @@ export function ChainOfThought({
   )
 }
 
+export function ToolSteps({ tools }: { tools: WorkspaceTool[] }): React.JSX.Element | null {
+  if (tools.length === 0) return null
+  return (
+    <>
+      {tools.map((tool) => (
+        <Trace key={tool.id} className="my-1">
+          <Step tool={tool} />
+        </Trace>
+      ))}
+    </>
+  )
+}
+
 function Step({ tool }: { tool: WorkspaceTool }): React.JSX.Element {
   const { t } = useTranslation()
   const status = toolStatus(tool)
