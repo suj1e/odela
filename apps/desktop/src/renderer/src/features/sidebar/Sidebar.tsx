@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Archive,
+  Bot,
   ChevronRight,
   Folder,
   LoaderCircle,
@@ -142,20 +143,24 @@ export function Sidebar({
                 onValueChange={(value) => {
                   if (value === 'agents' || value === 'projects') setTab(value)
                 }}
-                className="min-w-0 flex-1 gap-0"
+                className="min-w-0 shrink-0 gap-0"
               >
-                <TabsList className="h-10 w-full rounded-xl bg-sidebar-accent p-1">
+                <TabsList className="h-10 w-auto rounded-xl bg-sidebar-accent p-1">
                   <TabsTrigger
                     value="agents"
-                    className="h-8 flex-1 rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
+                    aria-label={t('shell.tabs.agents')}
+                    title={t('shell.tabs.agents')}
+                    className="h-8 w-10 flex-none rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
                   >
-                    {t('shell.tabs.agents')}
+                    <Bot />
                   </TabsTrigger>
                   <TabsTrigger
                     value="projects"
-                    className="h-8 flex-1 rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
+                    aria-label={t('shell.tabs.projects')}
+                    title={t('shell.tabs.projects')}
+                    className="h-8 w-10 flex-none rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
                   >
-                    {t('shell.tabs.projects')}
+                    <Folder />
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="agents" className="sr-only">
@@ -172,7 +177,7 @@ export function Sidebar({
                     variant="outline"
                     size="icon-sm"
                     aria-label={t('shell.newSession')}
-                    className="border-sidebar-border bg-surface text-foreground"
+                    className="ml-auto border-sidebar-border bg-surface text-foreground"
                     onClick={() => onNewSession(newSessionCwd)}
                   >
                     <Plus />
@@ -234,7 +239,12 @@ export function Sidebar({
                       ) : (
                         <Folder className="shrink-0" strokeWidth={1.6} />
                       )}
-                      <span className="min-w-0 flex-1 truncate">{groupLabel}</span>
+                      <span
+                        className="min-w-0 flex-1 truncate"
+                        title={tab === 'projects' ? group.key : undefined}
+                      >
+                        {groupLabel}
+                      </span>
                       <Badge
                         variant="secondary"
                         className="h-4 rounded px-1.5 text-[10px] font-normal text-muted-foreground tabular-nums"
@@ -459,19 +469,11 @@ function groupSessions(sessions: SessionSummary[], tab: SidebarTab, rootLabel: s
     group.sessions.push(session)
     groups.set(key, group)
   }
-  const labels = new Map<string, number>()
-  for (const group of groups.values()) labels.set(group.label, (labels.get(group.label) ?? 0) + 1)
-  for (const [key, group] of groups) {
-    if ((labels.get(group.label) ?? 0) > 1) {
-      const path = key.split('/').filter(Boolean)
-      group.label = `${path.at(-2) ?? ''}/${path.at(-1) ?? group.label}`
-    }
-  }
   return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label))
 }
 
 function projectName(cwd: string, rootLabel: string): string {
-  const parts = cwd.split('/').filter(Boolean)
+  const parts = cwd.split(/[\\/]+/).filter(Boolean)
   return parts.length === 0 ? rootLabel : parts.at(-1)!
 }
 

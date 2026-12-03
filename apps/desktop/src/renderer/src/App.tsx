@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PanelLeft, PanelRight, Sparkles } from 'lucide-react'
+import { PanelLeft, PanelRight } from 'lucide-react'
 import type { AppStatus, SessionSummary } from '@shared/ipc'
 import type { WorkspaceSnapshot } from '@shared/protocol'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle
-} from '@/components/ui/empty'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { SessionInspectDialog } from '@/features/session/SessionInspectDialog'
 import { NewSessionDialog } from '@/features/session/NewSessionDialog'
@@ -21,7 +14,8 @@ import { RenameSessionDialog } from '@/features/session/RenameSessionDialog'
 import { RemoveSessionDialog } from '@/features/session/RemoveSessionDialog'
 import { RemoveProjectDialog } from '@/features/sidebar/RemoveProjectDialog'
 import { SessionView } from '@/features/chat/SessionView'
-import { isOnboarded, OnboardingDialog } from '@/features/onboarding/OnboardingDialog'
+import { EmptyWorkspace } from '@/features/session/EmptyWorkspace'
+import { isOnboarded, OnboardingFlow } from '@/features/onboarding/OnboardingFlow'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { useSettings } from '@/features/settings/SettingsContext'
 import { UpdateDialog } from '@/features/updater/UpdateDialog'
@@ -274,7 +268,7 @@ export function App(): React.JSX.Element {
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [openRightTab, toggleRightPanel])
-
+  if (onboardingOpen) return <OnboardingFlow onDone={() => setOnboardingOpen(false)} />
   return (
     <TooltipProvider>
       <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
@@ -389,15 +383,12 @@ export function App(): React.JSX.Element {
                     }}
                   />
                 ) : (
-                  <Empty className="border-0">
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <Sparkles />
-                      </EmptyMedia>
-                      <EmptyTitle>{t('shell.empty.title')}</EmptyTitle>
-                      <EmptyDescription>{t('shell.empty.description')}</EmptyDescription>
-                    </EmptyHeader>
-                  </Empty>
+                  <EmptyWorkspace
+                    onNewSession={() => {
+                      setNewSessionCwd('')
+                      setNewSessionOpen(true)
+                    }}
+                  />
                 )}
               </section>
             </ResizablePanel>
@@ -459,7 +450,7 @@ export function App(): React.JSX.Element {
       />
       <RemoveProjectDialog
         open={removeProjectOpen}
-        name={removeProject?.split('/').filter(Boolean).pop() ?? t('shell.projectFallback')}
+        name={removeProject ? projectName(removeProject) : t('shell.projectFallback')}
         count={sessions.filter((session) => session.cwd === removeProject).length}
         onOpenChange={setRemoveProjectOpen}
         onRemove={() => void removeProjectFolder()}
@@ -480,8 +471,11 @@ export function App(): React.JSX.Element {
           version={status.version}
           sessionId={activeSession?.id}
           authEnabled={capabilities?.auth ?? true}
+          onReplayOnboarding={() => {
+            setSettingsOpen(false)
+            setOnboardingOpen(true)
+          }}
         />
-        {onboardingOpen ? <OnboardingDialog onDone={() => setOnboardingOpen(false)} /> : null}
         <UpdateDialog
           open={updater.open}
           onOpenChange={updater.setOpen}

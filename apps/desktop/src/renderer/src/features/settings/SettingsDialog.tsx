@@ -54,13 +54,15 @@ export function SettingsDialog({
   onOpenChange,
   version,
   sessionId,
-  authEnabled = true
+  authEnabled = true,
+  onReplayOnboarding
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   version: string
   sessionId?: string
   authEnabled?: boolean
+  onReplayOnboarding?: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
@@ -236,6 +238,19 @@ export function SettingsDialog({
                   </SelectContent>
                 </Select>
               </SettingsRow>
+              {onReplayOnboarding ? (
+                <>
+                  <Separator />
+                  <SettingsRow
+                    title={t('settings.general.onboarding.title')}
+                    description={t('settings.general.onboarding.description')}
+                  >
+                    <Button variant="outline" size="sm" onClick={onReplayOnboarding}>
+                      {t('settings.general.onboarding.button')}
+                    </Button>
+                  </SettingsRow>
+                </>
+              ) : null}
             </FieldGroup>
           </TabsContent>
 
