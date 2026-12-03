@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -30,6 +31,7 @@ export function ContextMeter({
   thinking?: string
   sessionId?: string
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const value = Math.max(0, Math.min(100, percent))
 
   return (
@@ -39,18 +41,18 @@ export function ContextMeter({
           variant="outline"
           size="xs"
           className="rounded-full text-[10px] text-muted-foreground tabular-nums"
-          aria-label={`上下文用量 ${Math.round(value)}%`}
+          aria-label={t('chat.context.meter.aria', { percent: Math.round(value) })}
         >
-          {Math.round(value)}% context
+          {t('chat.context.meter.chip', { percent: Math.round(value) })}
         </Button>
       </DialogTrigger>
       <DialogContent
         showCloseButton
         className="ctx-detail-dialog max-h-[calc(100vh-2rem)] w-[560px] max-w-[calc(100vw-2rem)] gap-0 overflow-y-auto border-border p-0 sm:max-w-[560px]"
       >
-        <DialogTitle className="sr-only">上下文详情</DialogTitle>
+        <DialogTitle className="sr-only">{t('chat.context.detail.title')}</DialogTitle>
         <DialogDescription className="sr-only">
-          当前会话的上下文窗口、模型与用量。
+          {t('chat.context.detail.description')}
         </DialogDescription>
         <ContextDetailPanel
           sessionId={sessionId}

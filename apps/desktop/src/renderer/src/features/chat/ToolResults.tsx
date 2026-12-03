@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import {
   Check,
   CircleDashed,
@@ -26,12 +28,13 @@ export function TestResultsBlock({
 }: {
   results: TestResult[]
 }): React.JSX.Element | null {
+  const { t } = useTranslation()
   if (results.length === 0) return null
   const failed = results.filter((result) => result.status === 'failed').length
   const skipped = results.filter((result) => result.status === 'skipped').length
-  const title = `Ran ${results.length} tests${failed > 0 ? `, ${failed} failed` : ''}${
-    skipped > 0 ? `, ${skipped} skipped` : ''
-  }`
+  const title = `${t('chat.tools.tests.ran', { count: results.length })}${
+    failed > 0 ? t('chat.tools.tests.failedSuffix', { count: failed }) : ''
+  }${skipped > 0 ? t('chat.tools.tests.skippedSuffix', { count: skipped }) : ''}`
   const suites = groupSuites(results)
 
   return (
@@ -62,7 +65,10 @@ export function TestResultsBlock({
                         <FileCode />
                       </TraceIcon>
                       <TraceTitle>
-                        {suite}, {formatCounts(counts)}
+                        {t('chat.tools.tests.suite', {
+                          suite,
+                          counts: formatCounts(counts, t)
+                        })}
                       </TraceTitle>
                     </TraceLine>
                   </TraceCollapsibleTrigger>
@@ -84,6 +90,7 @@ export function TestResultsBlock({
 }
 
 function TestRow({ test }: { test: TestResult }): React.JSX.Element {
+  const { t } = useTranslation()
   if (test.status === 'failed') {
     return (
       <TraceCollapsible defaultOpen>
@@ -113,7 +120,11 @@ function TestRow({ test }: { test: TestResult }): React.JSX.Element {
       <TraceIcon>
         {test.status === 'skipped' ? <CircleDashed /> : <Check />}
       </TraceIcon>
-      <TraceTitle>{test.status === 'skipped' ? `Skipped ${test.name}` : test.name}</TraceTitle>
+      <TraceTitle>
+        {test.status === 'skipped'
+          ? t('chat.tools.tests.skipped', { name: test.name })
+          : test.name}
+      </TraceTitle>
     </TraceLine>
   )
 }
@@ -137,21 +148,21 @@ function countTests(tests: TestResult[]): { total: number; failed: number; skipp
   }
 }
 
-function formatCounts({
-  total,
-  failed,
-  skipped
-}: ReturnType<typeof countTests>): string {
+function formatCounts(
+  { total, failed, skipped }: ReturnType<typeof countTests>,
+  t: TFunction
+): string {
   return [
-    `${total} ${total === 1 ? 'test' : 'tests'}`,
-    failed > 0 ? `${failed} failed` : '',
-    skipped > 0 ? `${skipped} skipped` : ''
+    t('chat.tools.tests.counts', { count: total }),
+    failed > 0 ? t('chat.tools.tests.failedSuffix', { count: failed }) : '',
+    skipped > 0 ? t('chat.tools.tests.skippedSuffix', { count: skipped }) : ''
   ]
     .filter(Boolean)
-    .join(', ')
+    .join('')
 }
 
 export function StackTraceBlock({ stack }: { stack: string }): React.JSX.Element | null {
+  const { t } = useTranslation()
   const lines = stack
     .split('\n')
     .map((line) => line.trim())
@@ -170,7 +181,7 @@ export function StackTraceBlock({ stack }: { stack: string }): React.JSX.Element
           <TraceIcon>
             <Terminal />
           </TraceIcon>
-          <TraceTitle>Failed: {error}</TraceTitle>
+          <TraceTitle>{t('chat.tools.stack.failed', { error })}</TraceTitle>
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent className="flex flex-col gap-2">
@@ -193,7 +204,7 @@ export function StackTraceBlock({ stack }: { stack: string }): React.JSX.Element
                   <TraceIcon>
                     <Layers />
                   </TraceIcon>
-                  <TraceTitle>{internalFrames.length} framework frames</TraceTitle>
+                  <TraceTitle>{t('chat.tools.stack.frames', { count: internalFrames.length })}</TraceTitle>
                 </TraceLine>
               </TraceCollapsibleTrigger>
               <TraceCollapsibleContent>

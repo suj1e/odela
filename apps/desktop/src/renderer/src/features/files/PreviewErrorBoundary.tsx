@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CircleAlert } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 
@@ -8,6 +9,16 @@ interface PreviewErrorBoundaryProps {
 
 interface PreviewErrorBoundaryState {
   error: Error | null
+}
+
+function PreviewErrorAlert({ message }: { message: string }): React.JSX.Element {
+  const { t } = useTranslation()
+  return (
+    <Alert variant="destructive">
+      <CircleAlert />
+      <AlertDescription>{t('panes.files.previewFailed', { message })}</AlertDescription>
+    </Alert>
+  )
 }
 
 export class PreviewErrorBoundary extends Component<
@@ -28,12 +39,7 @@ export class PreviewErrorBoundary extends Component<
     if (this.state.error) {
       return (
         <div className="min-h-0 flex-1 overflow-auto bg-canvas p-6">
-          <Alert variant="destructive">
-            <CircleAlert />
-            <AlertDescription>
-              预览失败：{this.state.error.message}
-            </AlertDescription>
-          </Alert>
+          <PreviewErrorAlert message={this.state.error.message} />
         </div>
       )
     }

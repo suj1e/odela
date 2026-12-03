@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RIGHT_TABS, TAB_INSTANCE_POLICY } from './tabs'
+import { TAB_INSTANCE_POLICY } from './tabs'
 import type { RightTab, SidePanelTab } from './types'
 
 const INITIAL_BLANK_TAB: SidePanelTab = { key: 'new-1', kind: 'new' }
@@ -32,8 +32,7 @@ export function useSidePanelTabs({
   const nextInstance = useCallback((kind: RightTab): SidePanelTab => {
     const index = (instanceSeq.current[kind] ?? 0) + 1
     instanceSeq.current[kind] = index
-    const label = RIGHT_TABS.find((tab) => tab.id === kind)?.label ?? kind
-    return { key: `${kind}-${index}`, kind, title: `${label} ${index}` }
+    return { key: `${kind}-${index}`, kind, instance: index }
   }, [])
 
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import QRCode from 'qrcode'
 import { Copy, Play, QrCode, RefreshCw, Square } from 'lucide-react'
 import type { RemoteAccessInfo } from '@shared/remote'
@@ -10,6 +11,7 @@ import { Field, FieldContent, FieldDescription, FieldTitle } from '@/components/
 import { Separator } from '@/components/ui/separator'
 
 export function RemoteAccessSettings(): React.JSX.Element {
+  const { t } = useTranslation()
   const [info, setInfo] = useState<RemoteAccessInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -23,7 +25,8 @@ export function RemoteAccessSettings(): React.JSX.Element {
         if (active) setInfo(next)
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : '无法读取远程访问状态')
+        if (active)
+          setError(reason instanceof Error ? reason.message : t('settings.remote.errors.readStatus'))
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -43,7 +46,7 @@ export function RemoteAccessSettings(): React.JSX.Element {
     try {
       setInfo(action === 'start' ? await window.odela.remote.start() : await window.odela.remote.stop())
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '操作失败')
+      setError(reason instanceof Error ? reason.message : t('settings.remote.errors.actionFailed'))
     } finally {
       setBusy(false)
     }
@@ -59,11 +62,11 @@ export function RemoteAccessSettings(): React.JSX.Element {
       <Field orientation="horizontal" className="items-start">
         <FieldContent>
           <FieldTitle className="flex items-center gap-2">
-            远程访问
+            {t('settings.remote.title')}
             <StatusBadge status={status} />
           </FieldTitle>
           <FieldDescription className="text-xs">
-            手机与电脑需在同一局域网。中继为明文 HTTP/WS，仅用于可信网络；关闭应用会停止中继。
+            {t('settings.remote.description')}
           </FieldDescription>
         </FieldContent>
         <div className="flex gap-1.5">
@@ -75,7 +78,7 @@ export function RemoteAccessSettings(): React.JSX.Element {
               onClick={() => void run('stop')}
             >
               <Square data-icon="inline-start" />
-              停止中继
+              {t('settings.remote.actions.stop')}
             </Button>
           ) : (
             <Button size="sm" disabled={busy || status === 'starting'} onClick={() => void run('start')}>
@@ -84,7 +87,11 @@ export function RemoteAccessSettings(): React.JSX.Element {
               ) : (
                 <Play data-icon="inline-start" />
               )}
-              {status === 'error' ? '重试' : status === 'starting' ? '启动中…' : '启动中继'}
+              {status === 'error'
+                ? t('settings.remote.actions.retry')
+                : status === 'starting'
+                  ? t('settings.remote.actions.starting')
+                  : t('settings.remote.actions.start')}
             </Button>
           )}
         </div>
@@ -103,17 +110,15 @@ export function RemoteAccessSettings(): React.JSX.Element {
       ) : null}
 
       {loading && !info ? (
-        <p className="text-xs text-muted-foreground">正在读取远程访问状态…</p>
+        <p className="text-xs text-muted-foreground">{t('settings.remote.loading')}</p>
       ) : null}
 
       {status === 'starting' ? (
-        <p className="text-xs text-muted-foreground">正在启动中继并检查 healthz…</p>
+        <p className="text-xs text-muted-foreground">{t('settings.remote.startingDetail')}</p>
       ) : null}
 
       {!running && info && status !== 'starting' && !info.error ? (
-        <p className="text-xs text-muted-foreground">
-          中继未运行。启动后会在这里显示配对二维码和安装入口。
-        </p>
+        <p className="text-xs text-muted-foreground">{t('settings.remote.idleHint')}</p>
       ) : null}
 
       {running && info && pairingJson ? (
@@ -121,25 +126,33 @@ export function RemoteAccessSettings(): React.JSX.Element {
           <Separator />
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <div className="flex flex-col items-center gap-2">
-              <QrImage value={pairingJson} size={208} label="配对二维码" />
+              <QrImage
+                value={pairingJson}
+                size={208}
+                label={t('settings.remote.qr.label')}
+              />
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <QrCode className="size-3.5" />
-                用 odela 手机版扫描配对
+                {t('settings.remote.qr.scanHint')}
               </span>
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               <CopyRow
-                label="中继地址（baseUrl）"
+                label={t('settings.remote.copy.label')}
                 value={info.relayUrl ?? ''}
                 display={maskRelayUrl(info.relayUrl ?? '')}
               />
               <CopyRow
-                label="配对令牌（token）"
+                label={t('settings.remote.copy.tokenLabel')}
                 value={info.token ?? ''}
                 display="••••••••••••••••"
               />
               <div className="text-xs text-muted-foreground">
-                局域网地址 {info.lanAddress}:{info.relayPort} · 协议版本 {info.protocolVersion}
+                {t('settings.remote.lanAddress', {
+                  address: info.lanAddress,
+                  port: info.relayPort,
+                  version: info.protocolVersion
+                })}
               </div>
             </div>
           </div>
@@ -151,10 +164,13 @@ export function RemoteAccessSettings(): React.JSX.Element {
 }
 
 function StatusBadge({ status }: { status: RemoteAccessInfo['status'] }): React.JSX.Element {
-  if (status === 'running') return <Badge>运行中</Badge>
-  if (status === 'starting') return <Badge variant="secondary">启动中</Badge>
-  if (status === 'error') return <Badge variant="destructive">异常</Badge>
-  return <Badge variant="outline">未启动</Badge>
+  const { t } = useTranslation()
+  if (status === 'running') return <Badge>{t('settings.remote.status.running')}</Badge>
+  if (status === 'starting')
+    return <Badge variant="secondary">{t('settings.remote.status.starting')}</Badge>
+  if (status === 'error')
+    return <Badge variant="destructive">{t('settings.remote.status.error')}</Badge>
+  return <Badge variant="outline">{t('settings.remote.status.idle')}</Badge>
 }
 
 function QrImage({
@@ -166,6 +182,7 @@ function QrImage({
   size: number
   label: string
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [source, setSource] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -183,7 +200,7 @@ function QrImage({
         if (active) setSource(url)
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : '二维码生成失败')
+        if (active) setError(reason instanceof Error ? reason.message : t('settings.remote.qr.failed'))
       })
     return () => {
       active = false
@@ -207,7 +224,7 @@ function QrImage({
         className="flex items-center justify-center rounded-md border border-dashed text-xs text-muted-foreground"
         style={{ width: size, height: size }}
       >
-        生成中…
+        {t('settings.remote.qr.generating')}
       </div>
     )
   }
@@ -237,6 +254,7 @@ function CopyRow({
   value: string
   display?: string
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -261,7 +279,11 @@ function CopyRow({
         </code>
         <Button variant="outline" size="sm" className="shrink-0" onClick={() => void copy()}>
           <Copy data-icon="inline-start" />
-          {copied ? '已复制' : failed ? '复制失败' : '复制'}
+          {copied
+            ? t('settings.remote.copy.copied')
+            : failed
+              ? t('settings.remote.copy.failed')
+              : t('settings.remote.copy.button')}
         </Button>
       </div>
     </div>

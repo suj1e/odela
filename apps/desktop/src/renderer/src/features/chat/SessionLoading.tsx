@@ -1,4 +1,7 @@
+import { useTranslation } from 'react-i18next'
+
 export function SessionLoading(): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <div
       className="flex min-h-0 flex-1 items-center justify-center px-8 pb-8"
@@ -11,7 +14,7 @@ export function SessionLoading(): React.JSX.Element {
           <span className="session-loader-ring is-secondary" />
           <span className="session-loader-core" />
         </div>
-        <p className="text-xs text-muted-foreground">正在加载会话…</p>
+        <p className="text-xs text-muted-foreground">{t('chat.session.loading')}</p>
       </div>
     </div>
   )

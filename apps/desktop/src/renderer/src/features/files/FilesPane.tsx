@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { imageMimeType, type FileImage, type FileMetadata, type GitStatus } from '@shared/files'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { cn } from 'cn'
@@ -25,6 +26,7 @@ export function FilesPane({
   active?: boolean
   onTitleChange?: (title: string) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [selected, setSelected] = useState<string | null>(null)
   const [content, setContent] = useState('')
   const [saved, setSaved] = useState('')
@@ -77,8 +79,8 @@ export function FilesPane({
 
   useEffect(() => {
     const name = selected?.split('/').filter(Boolean).pop()
-    onTitleChange?.(name ?? 'Files')
-  }, [onTitleChange, selected])
+    onTitleChange?.(name ?? t('panes.tabs.files'))
+  }, [onTitleChange, selected, t])
 
   useEffect(() => {
     if (!root) {
@@ -158,7 +160,7 @@ export function FilesPane({
       setFocusDir(directoryOf(path))
       setError(null)
     } catch (openError) {
-      if (request === openRequest.current) setError(errorMessage(openError, '无法打开文件'))
+      if (request === openRequest.current) setError(errorMessage(openError, t('panes.files.unableToOpenFile')))
     } finally {
       if (request === openRequest.current) setOpening(false)
     }
@@ -186,7 +188,7 @@ export function FilesPane({
       setMeta(await window.odela.files.metadata(root, selected).catch(() => null))
       setRefreshToken((token) => token + 1)
     } catch (saveError) {
-      setError(errorMessage(saveError, '无法保存文件'))
+      setError(errorMessage(saveError, t('panes.files.unableToSaveFile')))
     }
   }
 
@@ -228,7 +230,7 @@ export function FilesPane({
       }
       setError(null)
     } catch (refreshError) {
-      setError(errorMessage(refreshError, '无法刷新文件'))
+      setError(errorMessage(refreshError, t('panes.files.unableToRefreshFile')))
     } finally {
       setTimeout(() => setRefreshing(false), 450)
     }
@@ -250,7 +252,7 @@ export function FilesPane({
     try {
       await window.odela.files.reveal(root, selected ?? focusDir)
     } catch (revealError) {
-      setError(errorMessage(revealError, '无法在文件管理器中显示'))
+      setError(errorMessage(revealError, t('panes.files.unableToReveal')))
     }
   }
 
@@ -263,7 +265,7 @@ export function FilesPane({
     try {
       await window.odela.files.openExternal(url)
     } catch (externalError) {
-      setError(errorMessage(externalError, '无法打开链接'))
+      setError(errorMessage(externalError, t('panes.files.unableToOpenLink')))
     }
   }
 

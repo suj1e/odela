@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { WorkspaceMessage } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,6 +25,7 @@ export function InlineCitations({ sources }: { sources: Source[] }): React.JSX.E
 }
 
 function InlineCitation({ source }: { source: Source }): React.JSX.Element {
+  const { t } = useTranslation()
   const host = hostname(source.url)
   const title = source.title ?? host
 
@@ -35,7 +37,7 @@ function InlineCitation({ source }: { source: Source }): React.JSX.Element {
           variant="secondary"
           size="xs"
           className="h-5 rounded-full px-1.5 text-[10px] font-normal"
-          aria-label={`查看来源 ${title}`}
+          aria-label={t('chat.citation.view', { title })}
         >
           {host}
         </Button>
@@ -43,7 +45,7 @@ function InlineCitation({ source }: { source: Source }): React.JSX.Element {
       <HoverCardContent align="start" className="flex w-64 flex-col gap-1">
         <div className="font-medium">{title}</div>
         <p className="text-xs text-muted-foreground">
-          {source.snippet ?? `来自 ${host} 的来源`}
+          {source.snippet ?? t('chat.sources.fallback', { host })}
         </p>
         <a
           href={source.url}
@@ -52,7 +54,7 @@ function InlineCitation({ source }: { source: Source }): React.JSX.Element {
           className="truncate text-xs text-muted-foreground underline-offset-4 hover:underline"
         >
           {host}
-          <span className="sr-only"> (opens in a new tab)</span>
+          <span className="sr-only">{t('chat.sources.openInNewTab')}</span>
         </a>
       </HoverCardContent>
     </HoverCard>

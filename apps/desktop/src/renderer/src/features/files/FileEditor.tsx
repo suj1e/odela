@@ -3,6 +3,7 @@ import CodeMirror from '@uiw/react-codemirror'
 import { undo, undoDepth } from '@codemirror/commands'
 import { EditorView } from '@codemirror/view'
 import { useTheme } from 'next-themes'
+import { useTranslation } from 'react-i18next'
 import { Undo2 } from 'lucide-react'
 import { cn } from 'cn'
 import type { LanguageSupport } from '@codemirror/language'
@@ -35,6 +36,7 @@ export function FileEditor({
   showUndo = true,
   onChange
 }: FileEditorProps): React.JSX.Element {
+  const { t } = useTranslation()
   const { resolvedTheme } = useTheme()
   const language = useMemo(() => (path ? languageFor(path) : null), [path])
   const [extensions, setExtensions] = useState<LanguageSupport[]>([])
@@ -67,7 +69,11 @@ export function FileEditor({
     () => [...extensions, EditorView.lineWrapping],
     [extensions]
   )
-  const status = dirty ? '未保存' : savedNotice ? '已保存' : null
+  const status = dirty
+    ? t('panes.files.unsaved')
+    : savedNotice
+      ? t('panes.files.saved')
+      : null
 
   function undoChange(): void {
     const view = viewRef.current
@@ -80,7 +86,7 @@ export function FileEditor({
     <>
       <div className="flex h-[38px] flex-[0_0_38px] items-center gap-2 border-b border-border px-4 text-[11px]">
         <span className="shrink-0 text-[11px] text-foreground/80">
-          {language?.name ?? '纯文本'}
+          {language?.name ?? t('panes.files.plainText')}
         </span>
         <div className="ml-auto flex min-w-0 items-center gap-2">
           {meta ? (
@@ -91,7 +97,7 @@ export function FileEditor({
           {badge ? (
             <span
               className={cn('shrink-0 font-mono text-[10px] font-semibold', badge.tone)}
-              title={badge.label}
+              title={t(badge.labelKey)}
             >
               {badge.letter}
             </span>
@@ -100,7 +106,7 @@ export function FileEditor({
             <span
               className={cn(
                 'shrink-0 text-[11px]',
-                status === '未保存' ? 'text-chart-3' : 'text-muted-foreground'
+                dirty ? 'text-chart-3' : 'text-muted-foreground'
               )}
             >
               {status}
@@ -112,11 +118,11 @@ export function FileEditor({
               variant="ghost"
               size="xs"
               className="h-6 gap-1 px-[7px] text-[11px]"
-              title="撤销上一步修改（⌘Z / Ctrl+Z）"
+              title={t('panes.files.undoTitle')}
               onClick={undoChange}
             >
               <Undo2 data-icon="inline-start" />
-              撤销
+              {t('panes.files.undo')}
             </Button>
           ) : null}
         </div>

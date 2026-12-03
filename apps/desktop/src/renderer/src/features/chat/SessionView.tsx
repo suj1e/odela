@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { MessageCircleDashed } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { ArrowDown, MessageCircleDashed } from 'lucide-react'
 import type {
   PromptImage,
   WorkspaceEvent,
@@ -50,6 +51,7 @@ import {
   type ChatState
 } from './session-state'
 import { answerCopyTarget, isGroupRunning } from './answer-actions'
+import { scrollToLatest } from './scroll-to-latest'
 export function SessionView({
   session,
   onSessionAction,
@@ -59,6 +61,7 @@ export function SessionView({
   onSessionAction?: (action: SessionAction) => void
   onSnapshot?: (snapshot: WorkspaceSnapshot) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [state, setState] = useState<ChatState>(emptyChatState)
   const [loading, setLoading] = useState(true)
   const [awaitingReply, setAwaitingReply] = useState(false)
@@ -98,7 +101,7 @@ export function SessionView({
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        const message = error instanceof Error ? error.message : 'session unavailable'
+        const message = error instanceof Error ? error.message : t('chat.errors.sessionUnavailable')
         setState((current) => ({ ...current, error: message }))
         setLoading(false)
       })
@@ -148,13 +151,6 @@ export function SessionView({
     .map((stream) => `${stream.text.length}:${stream.thinking.length}`)
     .join('|')
 
-  function scrollToLatest(): void {
-    const viewport = document.querySelector<HTMLElement>('[data-slot="message-scroller-viewport"]')
-    if (!viewport) return
-    requestAnimationFrame(() => {
-      viewport.scrollTop = viewport.scrollHeight
-    })
-  }
 
   useEffect(() => {
     if (!loading) scrollToLatest()
@@ -247,7 +243,7 @@ export function SessionView({
       setAwaitingReply(false)
       setState((current) => ({
         ...current,
-        error: error instanceof Error ? error.message : 'prompt failed'
+        error: error instanceof Error ? error.message : t('chat.errors.promptFailed')
       }))
     }
   }
@@ -261,7 +257,7 @@ export function SessionView({
     } catch (error) {
       setState((current) => ({
         ...current,
-        error: error instanceof Error ? error.message : 'abort failed'
+        error: error instanceof Error ? error.message : t('chat.errors.abortFailed')
       }))
     }
   }
@@ -291,7 +287,7 @@ export function SessionView({
     } catch (error) {
       setState((current) => ({
         ...current,
-        error: error instanceof Error ? error.message : 'answer failed'
+        error: error instanceof Error ? error.message : t('chat.errors.answerFailed')
       }))
     }
   }
@@ -302,7 +298,7 @@ export function SessionView({
     } catch (error) {
       setState((current) => ({
         ...current,
-        error: error instanceof Error ? error.message : 'cancel failed'
+        error: error instanceof Error ? error.message : t('chat.errors.cancelFailed')
       }))
     }
   }
@@ -315,7 +311,7 @@ export function SessionView({
     } catch (error) {
       setState((current) => ({
         ...current,
-        error: error instanceof Error ? error.message : 'queue update failed'
+        error: error instanceof Error ? error.message : t('chat.errors.queueFailed')
       }))
     }
   }
@@ -325,7 +321,7 @@ export function SessionView({
       {messages.length === 0 && !loading && !state.error ? <SessionEmptyBackdrop /> : null}
       {state.error ? (
         <Alert variant="destructive" className="mx-8 mt-4">
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{state.error.startsWith('chat.') ? t(state.error) : state.error}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -346,9 +342,9 @@ export function SessionView({
                         <EmptyMedia variant="icon">
                           <MessageCircleDashed />
                         </EmptyMedia>
-                        <EmptyTitle>这个会话还没有消息</EmptyTitle>
+                        <EmptyTitle>{t('chat.session.emptyTitle')}</EmptyTitle>
                         <EmptyDescription>
-                          输入任务开始对话；agent 可以读代码、运行命令并修改文件。
+                          {t('chat.session.emptyDescription')}
                         </EmptyDescription>
                       </EmptyHeader>
                     </Empty>
@@ -447,7 +443,10 @@ export function SessionView({
                 ) : null}
               </MessageScrollerContent>
             </MessageScrollerViewport>
-            <MessageScrollerButton />
+            <MessageScrollerButton aria-label={t('chat.session.scrollToEnd')}>
+              <ArrowDown className="size-4" />
+              <span className="sr-only">{t('chat.session.scrollToEnd')}</span>
+            </MessageScrollerButton>
             <UserMessageRail messages={userMessages} />
           </MessageScroller>
         </MessageScrollerProvider>

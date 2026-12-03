@@ -1,4 +1,5 @@
 import { Circle, CircleCheck, CircleDot, CircleSlash, ListChecks, ListTodo } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { WorkspaceTool } from '@shared/protocol'
 import {
   Trace,
@@ -55,6 +56,7 @@ export function TodoQueue({
   phases: TodoPhase[]
   streaming: boolean
 }): React.JSX.Element | null {
+  const { t } = useTranslation()
   const tasks = phases.flatMap((phase) => phase.tasks)
   if (tasks.length === 0) return null
 
@@ -67,7 +69,7 @@ export function TodoQueue({
       {pending.length > 0 ? (
         <QueueGroup
           icon={<ListTodo />}
-          title={`${pending.length} to do`}
+          title={t('chat.todoQueue.todo', { count: pending.length })}
           tasks={pending}
           streaming={streaming}
         />
@@ -75,7 +77,7 @@ export function TodoQueue({
       {completed.length > 0 ? (
         <QueueGroup
           icon={<ListChecks />}
-          title={`${completed.length} completed`}
+          title={t('chat.todoQueue.completed', { count: completed.length })}
           tasks={completed}
           streaming={streaming}
         />
@@ -83,7 +85,7 @@ export function TodoQueue({
       {abandoned.length > 0 ? (
         <QueueGroup
           icon={<CircleSlash />}
-          title={`${abandoned.length} abandoned`}
+          title={t('chat.todoQueue.abandoned', { count: abandoned.length })}
           tasks={abandoned}
           streaming={streaming}
         />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pause, Play, Plus, Target, Trash2 } from 'lucide-react'
 import type { WorkspaceGoal, WorkspaceGoalState } from '@shared/protocol'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
 
 export function GoalPane({ sessionId }: { sessionId: string }): React.JSX.Element {
+  const { t } = useTranslation()
   const [goal, setGoal] = useState<WorkspaceGoal | null>(null)
   const [state, setState] = useState<WorkspaceGoalState | null>(null)
   const [objective, setObjective] = useState('')
@@ -24,7 +26,7 @@ export function GoalPane({ sessionId }: { sessionId: string }): React.JSX.Elemen
       setState(event.state ?? null)
     })
     void window.odela.core.goal(sessionId, 'get').catch((reason: unknown) => {
-      if (active) setError(reason instanceof Error ? reason.message : '无法读取 goal')
+      if (active) setError(reason instanceof Error ? reason.message : t('session.goal.readFailed'))
     })
     return () => {
       active = false
@@ -45,7 +47,7 @@ export function GoalPane({ sessionId }: { sessionId: string }): React.JSX.Elemen
       )
       if (op === 'create') setObjective('')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'goal 操作失败')
+      setError(reason instanceof Error ? reason.message : t('session.goal.actionFailed'))
     } finally {
       setBusy(false)
     }
@@ -55,7 +57,7 @@ export function GoalPane({ sessionId }: { sessionId: string }): React.JSX.Elemen
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3">
         <Target className="size-3.5 text-muted-foreground" />
-        <span className="text-xs font-medium">Goal</span>
+        <span className="text-xs font-medium">{t('session.goal.header')}</span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3 text-xs">
         {error ? (
@@ -72,46 +74,48 @@ export function GoalPane({ sessionId }: { sessionId: string }): React.JSX.Elemen
                 {goal.tokenBudget ? ` / ${goal.tokenBudget.toLocaleString()}` : ''}
               </ItemDescription>
               {state?.mode ? (
-                <ItemDescription className="text-xs">mode: {state.mode}</ItemDescription>
+                <ItemDescription className="text-xs">
+                  {t('session.goal.mode', { mode: state.mode })}
+                </ItemDescription>
               ) : null}
             </ItemContent>
             <ItemActions className="justify-start">
               {goal.status === 'paused' ? (
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => void act('resume')}>
                   <Play data-icon="inline-start" />
-                  继续
+                  {t('session.goal.resume')}
                 </Button>
               ) : goal.status === 'active' ? (
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => void act('pause')}>
                   <Pause data-icon="inline-start" />
-                  暂停
+                  {t('session.goal.pause')}
                 </Button>
               ) : null}
               <Button size="sm" variant="outline" disabled={busy} onClick={() => void act('drop')}>
                 <Trash2 data-icon="inline-start" />
-                丢弃
+                {t('session.goal.drop')}
               </Button>
             </ItemActions>
           </Item>
         ) : (
           <FieldGroup className="gap-3">
-            <p className="text-muted-foreground">这个会话还没有 goal。</p>
+            <p className="text-muted-foreground">{t('session.goal.empty')}</p>
             <Field>
-              <FieldLabel htmlFor="goal-objective">Goal objective</FieldLabel>
+              <FieldLabel htmlFor="goal-objective">{t('session.goal.objectiveLabel')}</FieldLabel>
               <Input
                 id="goal-objective"
                 value={objective}
                 onChange={(event) => setObjective(event.target.value)}
-                placeholder="Goal objective"
+                placeholder={t('session.goal.objectivePlaceholder')}
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="goal-budget">Token budget（可选）</FieldLabel>
+              <FieldLabel htmlFor="goal-budget">{t('session.goal.budgetLabel')}</FieldLabel>
               <Input
                 id="goal-budget"
                 value={budget}
                 onChange={(event) => setBudget(event.target.value)}
-                placeholder="Token budget（可选）"
+                placeholder={t('session.goal.budgetPlaceholder')}
                 inputMode="numeric"
               />
             </Field>
@@ -122,7 +126,7 @@ export function GoalPane({ sessionId }: { sessionId: string }): React.JSX.Elemen
               onClick={() => void act('create')}
             >
               <Plus data-icon="inline-start" />
-              创建 goal
+              {t('session.goal.create')}
             </Button>
           </FieldGroup>
         )}

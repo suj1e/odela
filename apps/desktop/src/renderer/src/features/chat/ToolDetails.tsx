@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { WorkspaceTool } from '@shared/protocol'
 import {
   Bot,
@@ -110,10 +111,16 @@ export function toolStatus(tool: WorkspaceTool): 'running' | 'error' | undefined
   return undefined
 }
 
-export function toolTitle(tool: WorkspaceTool): string {
+export function toolTitle(tool: WorkspaceTool, t: TFunction): string {
   const summary = toolSummary(tool)
-  const verb = tool.status === 'running' ? 'Running' : tool.status === 'failed' ? 'Failed' : 'Ran'
-  return `${verb} ${tool.name}${summary ? ` · ${summary}` : ''}`
+  const key =
+    tool.status === 'running'
+      ? 'chat.tools.running'
+      : tool.status === 'failed'
+        ? 'chat.tools.failed'
+        : 'chat.tools.ran'
+  const title = t(key, { name: tool.name })
+  return summary ? `${title} · ${summary}` : title
 }
 
 export function toolSummary(tool: WorkspaceTool): string | null {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
 import type { FileEntry, GitFileStatus } from '@shared/files'
 import { Empty, EmptyTitle } from '@/components/ui/empty'
@@ -26,6 +27,7 @@ export interface FileTreeProps {
 }
 
 export function FileTree(props: FileTreeProps): React.JSX.Element {
+  const { t } = useTranslation()
   const { root, refreshToken, searchReset, onError } = props
   const [entries, setEntries] = useState<FileEntry[] | null>(null)
   const [loading, setLoading] = useState(false)
@@ -66,7 +68,7 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
         if (!cancelled) setEntries(next)
       })
       .catch((loadError: unknown) => {
-        if (!cancelled) onError(loadError instanceof Error ? loadError.message : '无法读取目录')
+        if (!cancelled) onError(loadError instanceof Error ? loadError.message : t('panes.files.unableToReadDirectory'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -74,7 +76,7 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
     return () => {
       cancelled = true
     }
-  }, [root, refreshToken, onError])
+  }, [root, refreshToken, onError, t])
 
   useEffect(() => {
     const needle = query.trim()
@@ -96,7 +98,7 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
         .catch((searchError: unknown) => {
           if (!cancelled) {
             setResults([])
-            onError(searchError instanceof Error ? searchError.message : '无法搜索文件')
+            onError(searchError instanceof Error ? searchError.message : t('panes.files.unableToSearchFiles'))
           }
         })
         .finally(() => {
@@ -108,7 +110,7 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [root, query, refreshToken, onError])
+  }, [root, query, refreshToken, onError, t])
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -119,8 +121,8 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
           </InputGroupAddon>
           <InputGroupInput
             value={query}
-            aria-label="搜索文件"
-            placeholder="搜索"
+            aria-label={t('panes.files.searchFiles')}
+            placeholder={t('panes.files.searchPlaceholder')}
             className="text-[13px]"
             autoComplete="off"
             spellCheck={false}
@@ -147,7 +149,9 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
         ))}
         {!query.trim() && entries && entries.length === 0 && !loading ? (
           <Empty className="gap-1 border-0 p-3 md:p-3">
-            <EmptyTitle className="text-xs font-normal text-muted-foreground">空目录</EmptyTitle>
+            <EmptyTitle className="text-xs font-normal text-muted-foreground">
+              {t('panes.files.emptyDirectory')}
+            </EmptyTitle>
           </Empty>
         ) : null}
         {!query.trim() && loading && !entries ? (

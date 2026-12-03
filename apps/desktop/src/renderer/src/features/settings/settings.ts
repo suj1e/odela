@@ -1,6 +1,6 @@
 export type UiFontChoice = 'geist' | 'inter' | 'noto' | 'system' | 'custom'
 export type MonoFontChoice = 'geist' | 'system' | 'custom'
-import { isDesktopLanguage, type DesktopLanguage } from '@/i18n'
+import { isDesktopLanguage, type DesktopLanguage } from '../../i18n/language'
 import { DEFAULT_ACCENT, normalizeAccent } from './palette'
 
 export type EmptySessionEffect = 'skip' | 'ripple' | 'none'

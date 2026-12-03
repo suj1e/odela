@@ -1,4 +1,5 @@
 import type { WorkspaceUiAnswer, WorkspaceUiRequest } from '@shared/protocol'
+import i18n from '../../i18n'
 
 export type UiFormField = NonNullable<WorkspaceUiRequest['fields']>[number]
 export type UiQuestion = NonNullable<WorkspaceUiRequest['questions']>[number]
@@ -41,24 +42,24 @@ export function initialFormValues(fields: UiFormField[]): FormValues {
 
 function textError(field: UiFormField, raw: string): string | null {
   const value = raw.trim()
-  if (!value) return field.required ? '必填' : null
+  if (!value) return field.required ? i18n.t('session.validation.required') : null
   const length = [...value].length
   if (field.minLength !== undefined && length < field.minLength) {
-    return `至少 ${field.minLength} 个字符`
+    return i18n.t('session.validation.minLength', { count: field.minLength })
   }
   if (field.maxLength !== undefined && length > field.maxLength) {
-    return `最多 ${field.maxLength} 个字符`
+    return i18n.t('session.validation.maxLength', { count: field.maxLength })
   }
   switch (field.inputType) {
     case 'email':
-      if (!EMAIL.test(value)) return '请输入有效的邮箱地址'
+      if (!EMAIL.test(value)) return i18n.t('session.validation.email')
       break
     case 'url':
       try {
         const url = new URL(value)
-        if (!url.hostname) return '请输入有效的网址'
+        if (!url.hostname) return i18n.t('session.validation.url')
       } catch {
-        return '请输入有效的网址'
+        return i18n.t('session.validation.url')
       }
       break
     case 'date': {
@@ -68,28 +69,31 @@ function textError(field: UiFormField, raw: string): string | null {
         Number.isNaN(date.getTime()) ||
         date.toISOString().slice(0, 10) !== value
       ) {
-        return '请输入有效日期'
+        return i18n.t('session.validation.date')
       }
       break
     }
     case 'time':
-      if (!TIME.test(value)) return '请输入有效时间'
+      if (!TIME.test(value)) return i18n.t('session.validation.time')
       break
     case 'datetime-local':
-      if (Number.isNaN(Date.parse(value))) return '请输入有效时间'
+      if (Number.isNaN(Date.parse(value))) return i18n.t('session.validation.time')
       break
     default:
       break
   }
   if (field.min !== undefined || field.max !== undefined) {
     const numeric = Number(value)
-    if (!Number.isFinite(numeric)) return '请输入数字'
-    if (field.min !== undefined && numeric < field.min) return `不小于 ${field.min}`
-    if (field.max !== undefined && numeric > field.max) return `不大于 ${field.max}`
+    if (!Number.isFinite(numeric)) return i18n.t('session.validation.number')
+    if (field.min !== undefined && numeric < field.min)
+      return i18n.t('session.validation.min', { value: field.min })
+    if (field.max !== undefined && numeric > field.max)
+      return i18n.t('session.validation.max', { value: field.max })
   }
   if (field.pattern) {
     try {
-      if (!new RegExp(`^(?:${field.pattern})$`).test(value)) return '格式不正确'
+      if (!new RegExp(`^(?:${field.pattern})$`).test(value))
+        return i18n.t('session.validation.pattern')
     } catch {
       // An invalid harness pattern must not make the form impossible to submit.
     }
@@ -105,9 +109,10 @@ function choiceError(field: UiFormField, value: FormValue, multiple: boolean): s
     : Array.isArray(value)
       ? value.slice(0, 1)
       : [value].filter(Boolean)
-  if (selected.length === 0) return field.required ? '必填' : null
+  if (selected.length === 0) return field.required ? i18n.t('session.validation.required') : null
   const allowed = new Set((field.options ?? []).filter((option) => !option.disabled).map((option) => option.value))
-  if (selected.some((option) => !allowed.has(option))) return '选择无效'
+  if (selected.some((option) => !allowed.has(option)))
+    return i18n.t('session.validation.invalidSelection')
   return null
 }
 
@@ -173,16 +178,16 @@ export function validateQuestions(
       ? draft.customInput.trim()
       : ''
     if (selected.length === 0 && !custom) {
-      errors[question.id] = '请选择或填写答案'
+      errors[question.id] = i18n.t('session.validation.chooseOption')
       continue
     }
     if (!question.multiple && selected.length > 1) {
-      errors[question.id] = '只能选择一个选项'
+      errors[question.id] = i18n.t('session.validation.singleOption')
       continue
     }
     const allowed = new Set(question.options.map((option) => option.value))
     if (selected.some((value) => !allowed.has(value))) {
-      errors[question.id] = '选择无效'
+      errors[question.id] = i18n.t('session.validation.invalidSelection')
     }
   }
   return errors

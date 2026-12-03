@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { Loader2 } from 'lucide-react'
 import type { WorkspaceMessage, WorkspaceSubagent } from '@shared/protocol'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -11,6 +13,7 @@ export function SubagentCard({
   sessionId: string
   subagent: WorkspaceSubagent
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const running = subagent.status === 'running'
   const done = subagent.status === 'completed'
   const failed = subagent.status === 'failed' || subagent.status === 'aborted'
@@ -30,7 +33,7 @@ export function SubagentCard({
         if (active) setTranscript(result.messages)
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : '无法读取子代理记录')
+        if (active) setError(reason instanceof Error ? reason.message : t('chat.subagent.readError'))
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -40,20 +43,30 @@ export function SubagentCard({
     }
   }, [open, transcript, sessionId, subagent.id, subagent.sessionFile])
 
-  const verb = done ? 'Ran' : running ? 'Running' : failed ? 'Failed' : 'Queued'
+  const titleKey = done
+    ? 'chat.subagent.titleRan'
+    : running
+      ? 'chat.subagent.titleRunning'
+      : failed
+        ? 'chat.subagent.titleFailed'
+        : 'chat.subagent.titleQueued'
   const status: TaskStatus = done ? 'done' : running ? 'running' : failed ? 'error' : 'pending'
-  const steps = subagentSteps(transcript, subagent, status)
+  const steps = subagentSteps(transcript, subagent, status, t)
   const description = subagent.task || subagent.assignment || subagent.description
   const metrics = [
-    subagent.tokens !== undefined ? `${subagent.tokens} tokens` : null,
+    subagent.tokens !== undefined ? t('chat.subagent.tokens', { tokens: subagent.tokens }) : null,
     subagent.contextWindow
-      ? `context ${Math.round(((subagent.contextTokens ?? 0) / subagent.contextWindow) * 100)}%`
+      ? t('chat.subagent.context', {
+          percent: Math.round(
+            ((subagent.contextTokens ?? 0) / subagent.contextWindow) * 100
+          )
+        })
       : null
   ].filter((item): item is string => Boolean(item))
 
   return (
     <TaskCard
-      title={`${verb} ${subagent.agent} subagent`}
+      title={t(titleKey, { agent: subagent.agent })}
       status={status}
       steps={steps}
       open={open}
@@ -73,17 +86,17 @@ export function SubagentCard({
         loading ? (
           <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
             <Loader2 className="size-3 animate-spin" />
-            读取子代理记录…
+            {t('chat.subagent.reading')}
           </p>
         ) : error ? (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : (
-          transcriptText(transcript)
+          transcriptText(transcript, t)
         )
       ) : (
-        <p className="text-[11px] text-muted-foreground">没有可读取的子代理记录。</p>
+        <p className="text-[11px] text-muted-foreground">{t('chat.subagent.noRecord')}</p>
       )}
     </TaskCard>
   )
@@ -92,13 +105,14 @@ export function SubagentCard({
 function subagentSteps(
   transcript: WorkspaceMessage[] | null,
   subagent: WorkspaceSubagent,
-  status: TaskStatus
+  status: TaskStatus,
+  t: TFunction
 ): TaskStep[] {
   const steps: TaskStep[] = []
   for (const message of transcript ?? []) {
     for (const part of message.parts) {
       if (part.type !== 'tool') continue
-      const label = part.toolName ?? 'tool'
+      const label = part.toolName ?? t('chat.subagent.toolFallback')
       const args = formatToolArgs(part.toolArgs)
       steps.push({
         title: args ? `${label} ${args}` : label,
@@ -118,7 +132,10 @@ function subagentSteps(
   return steps
 }
 
-function transcriptText(transcript: WorkspaceMessage[] | null): React.JSX.Element | null {
+function transcriptText(
+  transcript: WorkspaceMessage[] | null,
+  t: TFunction
+): React.JSX.Element | null {
   const text = (transcript ?? [])
     .flatMap((message) => message.parts)
     .filter((part) => part.type === 'text')
@@ -126,7 +143,7 @@ function transcriptText(transcript: WorkspaceMessage[] | null): React.JSX.Elemen
     .join('\n\n')
     .trim()
   if (!text) {
-    return <p className="text-[11px] text-muted-foreground">没有可显示的文本记录。</p>
+    return <p className="text-[11px] text-muted-foreground">{t('chat.subagent.noText')}</p>
   }
   return <p className="whitespace-pre-wrap text-xs text-muted-foreground">{text}</p>
 }

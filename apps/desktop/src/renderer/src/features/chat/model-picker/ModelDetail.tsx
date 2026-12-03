@@ -1,10 +1,11 @@
 import { Grid3X3, TriangleAlert } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { ModelPickerRow } from '@shared/chat'
 import { Badge } from '@/components/ui/badge'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Separator } from '@/components/ui/separator'
 import { EffortSlider } from './EffortSlider'
-import { type LevelSource, levelLabel } from './levels'
+import { type LevelSource, levelLabelKey } from './levels'
 
 export function ModelDetail({
   row,
@@ -29,6 +30,7 @@ export function ModelDetail({
   busy: boolean
   onLevelCommit: (level: string) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   if (!row) {
     return (
       <div className="model-picker-detail model-picker-detail-empty">
@@ -37,8 +39,8 @@ export function ModelDetail({
             <EmptyMedia variant="icon">
               <Grid3X3 />
             </EmptyMedia>
-            <EmptyTitle>没有可用模型</EmptyTitle>
-            <EmptyDescription>连接 harness 后，模型会出现在周期表中。</EmptyDescription>
+            <EmptyTitle>{t('chat.modelPicker.detail.emptyTitle')}</EmptyTitle>
+            <EmptyDescription>{t('chat.modelPicker.detail.emptyDescription')}</EmptyDescription>
           </EmptyHeader>
         </Empty>
       </div>
@@ -60,7 +62,7 @@ export function ModelDetail({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h3 className="truncate text-[15px] font-semibold tracking-tight">{row.name}</h3>
-              {selected ? <Badge variant="secondary">已选中</Badge> : null}
+              {selected ? <Badge variant="secondary">{t('chat.modelPicker.detail.selected')}</Badge> : null}
             </div>
             <p className="truncate text-[10.5px] text-muted-foreground">
               {row.provider}/{row.id}
@@ -69,20 +71,24 @@ export function ModelDetail({
         </div>
         <div className="model-picker-detail-tags">
           <Badge variant="outline" className="model-picker-level-badge">
-            {levels.length > 0 ? levelLabel(level) : '无推理档位'}
+            {levels.length > 0 ? t(levelLabelKey(level)) : t('chat.modelPicker.detail.noLevels')}
           </Badge>
-          {selected && contextLabel ? <Badge variant="outline">{contextLabel} 上下文</Badge> : null}
+          {selected && contextLabel ? (
+            <Badge variant="outline">
+              {t('chat.modelPicker.detail.context', { context: contextLabel })}
+            </Badge>
+          ) : null}
           {roles.map((role) => (
             <Badge key={`${role.role}-${role.label}`} variant="secondary">
               {role.label}
-              {role.auto ? <span className="opacity-60">·自动</span> : null}
+              {role.auto ? <span className="opacity-60">{t('chat.modelPicker.detail.auto')}</span> : null}
             </Badge>
           ))}
         </div>
         {row.overContext ? (
           <p className="model-picker-detail-warning">
             <TriangleAlert />
-            当前上下文超过该模型窗口，切换前会先压缩。
+            {t('chat.modelPicker.detail.overContext')}
           </p>
         ) : null}
       </div>

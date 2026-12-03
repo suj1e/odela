@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import i18n from '../../i18n'
+import zhSession from '../../i18n/locales/zh-CN/session.json'
 import type { UiFormField, UiQuestion, QuestionDraft } from './request-model'
+
 import {
   CUSTOM_OPTION,
   initialFormValues,
@@ -9,6 +12,19 @@ import {
   validateForm,
   validateQuestions
 } from './request-model'
+
+beforeAll(async () => {
+  if (!i18n.isInitialized) {
+    await i18n.init({
+      resources: { 'zh-CN': { translation: zhSession } },
+      lng: 'zh-CN',
+      fallbackLng: 'zh-CN',
+      initAsync: false,
+      interpolation: { escapeValue: false },
+      returnNull: false
+    })
+  }
+})
 
 function textField(overrides: Partial<UiFormField> = {}): UiFormField {
   return { name: 'name', label: 'Name', type: 'text', ...overrides }

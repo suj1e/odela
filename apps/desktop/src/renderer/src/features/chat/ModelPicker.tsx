@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronDown, Search, X } from 'lucide-react'
 import type { ModelPickerResult, ModelPickerRow } from '@shared/chat'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
@@ -14,11 +15,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { LevelRing } from './model-picker/LevelRing'
 import { ModelCompactPanel } from './model-picker/ModelCompactPanel'
 import { ModelGrid } from './model-picker/ModelGrid'
+import { ModelPickerOverflowList } from './model-picker/ModelPickerOverflowList'
 import { ModelDetail } from './model-picker/ModelDetail'
 import { ModelPickerEffects, type ModelPickerEffectsHandle } from './model-picker/ModelPickerEffects'
 import {
   LEVEL_ORDER,
-  levelLabel,
+  levelLabelKey,
   levelView,
   levelsFor,
   modelKey,
@@ -38,6 +40,7 @@ export function ModelPicker({
   thinking?: string
   contextWindow?: number
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [compactOpen, setCompactOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -79,7 +82,7 @@ export function ModelPicker({
       })
       .catch((reason: unknown) => {
         if (!active || sequence !== requestSequence.current) return
-        setError(reason instanceof Error ? reason.message : '模型加载失败')
+        setError(reason instanceof Error ? reason.message : t('chat.modelPicker.errors.loadFailed'))
       })
       .finally(() => {
         if (active && sequence === requestSequence.current) setLoading(false)
@@ -120,7 +123,8 @@ export function ModelPicker({
     Boolean(detailKey && userChosenLevels.has(detailKey))
   )
   const detailLevels = levelsFor(detailRow)
-  const modelName = selectedRow?.name ?? (model ? model.split('/').at(-1) : '模型')
+  const modelName =
+    selectedRow?.name ?? (model ? model.split('/').at(-1) : t('chat.modelPicker.trigger.defaultModel'))
   const canReason = selectedRow ? selectedLevels.length > 0 : Boolean(thinking)
   const chipLevel = selectedRow ? selected.level : thinking
   const contextLabel = formatContextWindow(contextWindow)
@@ -205,10 +209,10 @@ export function ModelPicker({
       }
       setError(
         modelChanged
-          ? '模型已切换，但推理等级设置失败'
+          ? t('chat.modelPicker.errors.switchPartial')
           : reason instanceof Error
             ? reason.message
-            : '模型切换失败'
+            : t('chat.modelPicker.errors.switchFailed')
       )
     } finally {
       setBusy(null)
@@ -240,7 +244,7 @@ export function ModelPicker({
           return next
         })
       }
-      setError(reason instanceof Error ? reason.message : '推理等级切换失败')
+      setError(reason instanceof Error ? reason.message : t('chat.modelPicker.errors.levelFailed'))
     } finally {
       setBusy(null)
     }
@@ -252,8 +256,16 @@ export function ModelPicker({
       type="button"
       size="sm"
       variant="outline"
-      aria-label={`模型：${modelName}${canReason ? `，推理：${levelLabel(chipLevel)}` : ''}${contextLabel ? `，上下文窗口 ${contextLabel}` : ''}`}
-      title={`${modelName}${canReason ? ` · 推理：${levelLabel(chipLevel)}` : ''}${contextLabel ? ` · 上下文：${contextLabel}` : ''}`}
+      aria-label={`${t('chat.modelPicker.trigger.ariaModel', { model: modelName })}${
+        canReason
+          ? t('chat.modelPicker.trigger.reasoning', { level: t(levelLabelKey(chipLevel)) })
+          : ''
+      }${contextLabel ? t('chat.modelPicker.trigger.context', { context: contextLabel }) : ''}`}
+      title={`${modelName}${
+        canReason
+          ? t('chat.modelPicker.trigger.titleReasoning', { level: t(levelLabelKey(chipLevel)) })
+          : ''
+      }${contextLabel ? t('chat.modelPicker.trigger.titleContext', { context: contextLabel }) : ''}`}
       className="max-w-64 gap-1.5 rounded-full px-2.5 text-xs"
     >
       <span className="truncate">{modelName}</span>
@@ -265,7 +277,9 @@ export function ModelPicker({
           {canReason ? (
             <span
               className="model-picker-level-ring-wrap"
-              title={`推理：${levelLabel(chipLevel)}`}
+              title={t('chat.modelPicker.effort.levelTitle', {
+                level: t(levelLabelKey(chipLevel))
+              })}
             >
               <LevelRing levels={ringLevels} level={chipLevel} />
             </span>
@@ -331,9 +345,9 @@ export function ModelPicker({
         <div className="model-picker-content">
           <header className="model-picker-header">
             <div className="min-w-0">
-              <DialogTitle className="text-base">全部模型</DialogTitle>
+              <DialogTitle className="text-base">{t('chat.modelPicker.dialog.title')}</DialogTitle>
               <DialogDescription className="mt-0.5 text-[11px]">
-                18×7 周期表；点击切换，悬停预览，下方调整推理强度。
+                {t('chat.modelPicker.dialog.description')}
               </DialogDescription>
             </div>
             <div className="model-picker-search">
@@ -344,8 +358,8 @@ export function ModelPicker({
                 <InputGroupInput
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="搜索模型、provider 或 id"
-                  aria-label="搜索模型"
+                  placeholder={t('chat.modelPicker.dialog.searchPlaceholder')}
+                  aria-label={t('chat.modelPicker.dialog.searchLabel')}
                   autoFocus
                   className="text-xs"
                 />
@@ -355,7 +369,7 @@ export function ModelPicker({
                       type="button"
                       size="icon-xs"
                       variant="ghost"
-                      aria-label="清除搜索"
+                      aria-label={t('chat.modelPicker.dialog.clearSearch')}
                       onClick={() => setQuery('')}
                     >
                       <X />
@@ -366,9 +380,18 @@ export function ModelPicker({
             </div>
             <div className="model-picker-count">
               {loading
-                ? '加载中…'
-                : `${matchedRows.length}${query ? ` / ${rows.length}` : ''} 个可用${
-                    (result?.total ?? rows.length) > rows.length ? ` · 共 ${result?.total}` : ''
+                ? t('chat.modelPicker.compact.loading')
+                : `${t(
+                    query
+                      ? 'chat.modelPicker.dialog.countOf'
+                      : 'chat.modelPicker.dialog.count',
+                    query
+                      ? { matched: matchedRows.length, total: rows.length }
+                      : { matched: matchedRows.length }
+                  )}${
+                    (result?.total ?? rows.length) > rows.length
+                      ? t('chat.modelPicker.dialog.countTotal', { total: result?.total })
+                      : ''
                   }`}
             </div>
           </header>
@@ -384,7 +407,7 @@ export function ModelPicker({
                     variant="outline"
                     onClick={() => setReloadToken((value) => value + 1)}
                   >
-                    重试
+                    {t('chat.actions.retry')}
                   </Button>
                 </AlertAction>
               </Alert>
@@ -405,46 +428,31 @@ export function ModelPicker({
               onClose={() => dialogOpenChange(false)}
             />
             {loading && rows.length === 0 ? (
-              <div className="model-picker-no-match">加载模型…</div>
+              <div className="model-picker-no-match">{t('chat.modelPicker.dialog.loadingModels')}</div>
             ) : null}
             {query && matchedRows.length === 0 && rows.length > 0 ? (
-              <div className="model-picker-no-match">没有匹配「{query}」的模型</div>
+              <div className="model-picker-no-match">
+                {t('chat.modelPicker.dialog.noMatch', { query })}
+              </div>
             ) : null}
             {table.overflow.length > 0 ? (
               <div className="model-picker-overflow">
-                表格只显示前 {table.bySlot.filter(Boolean).length} 个模型，其余请用搜索查找。
+                {t('chat.modelPicker.dialog.overflowAll', {
+                  shown: table.bySlot.filter(Boolean).length
+                })}
               </div>
             ) : (result?.total ?? 0) > rows.length ? (
               <div className="model-picker-overflow">
-                仅加载前 {rows.length} 个模型；搜索范围限于已加载目录。
+                {t('chat.modelPicker.dialog.overflowPartial', { count: rows.length })}
               </div>
             ) : null}
             {overflowMatches.length > 0 ? (
-              <div className="model-picker-overflow-list" aria-label="周期表外的搜索结果">
-                {overflowMatches.slice(0, 8).map((row) => {
-                  const key = modelKey(row)
-                  return (
-                    <Button
-                      key={key}
-                      type="button"
-                      size="sm"
-                      variant={key === selectedKey ? 'secondary' : 'outline'}
-                      className="h-7 max-w-64 justify-start gap-2 px-2 text-[11px]"
-                      onClick={() => void chooseModel(row)}
-                    >
-                      <span className="shrink-0 font-mono text-[9px] text-muted-foreground">
-                        {key ? codes.get(key) : '??'}
-                      </span>
-                      <span className="truncate">{row.name}</span>
-                    </Button>
-                  )
-                })}
-                {overflowMatches.length > 8 ? (
-                  <span className="self-center text-[10px] text-muted-foreground">
-                    还有 {overflowMatches.length - 8} 个，继续输入缩小范围
-                  </span>
-                ) : null}
-              </div>
+              <ModelPickerOverflowList
+                rows={overflowMatches}
+                codes={codes}
+                selectedKey={selectedKey}
+                onChoose={(row) => void chooseModel(row)}
+              />
             ) : null}
           </div>
 
@@ -463,9 +471,11 @@ export function ModelPicker({
           />
 
           <footer className="model-picker-footer">
-            <span className="model-picker-hints">←↑↓→ 移动 · Enter 切换 · Esc 关闭</span>
+            <span className="model-picker-hints">{t('chat.modelPicker.dialog.hints')}</span>
             {table.overflow.length > 0 ? (
-              <span className="model-picker-hints">共 {rows.length} 个</span>
+              <span className="model-picker-hints">
+                {t('chat.modelPicker.dialog.total', { count: rows.length })}
+              </span>
             ) : null}
           </footer>
         </div>

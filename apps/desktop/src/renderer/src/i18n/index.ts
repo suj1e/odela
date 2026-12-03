@@ -11,12 +11,14 @@ import zhChat from './locales/zh-CN/chat.json'
 import zhSession from './locales/zh-CN/session.json'
 import zhSettings from './locales/zh-CN/settings.json'
 
-export const LANGUAGES = [
-  { value: 'zh-CN', label: '中文' },
-  { value: 'en', label: 'English' }
-] as const
+import { LANGUAGES, type DesktopLanguage } from './language'
 
-export type DesktopLanguage = (typeof LANGUAGES)[number]['value']
+export { isDesktopLanguage, LANGUAGES, type DesktopLanguage } from './language'
+
+export function setLanguage(language: DesktopLanguage): void {
+  void i18n.changeLanguage(language)
+  document.documentElement.lang = language
+}
 
 const resources = {
   'zh-CN': {
@@ -39,23 +41,13 @@ const resources = {
   }
 }
 
-const supported = new Set<string>(LANGUAGES.map((language) => language.value))
-
-export function isDesktopLanguage(value: unknown): value is DesktopLanguage {
-  return typeof value === 'string' && supported.has(value)
-}
-
-export function setLanguage(language: DesktopLanguage): void {
-  void i18n.changeLanguage(language)
-  document.documentElement.lang = language
-}
-
 export function initI18n(language: DesktopLanguage): typeof i18n {
   if (!i18n.isInitialized) {
     void i18n.use(initReactI18next).init({
       resources,
       lng: language,
       fallbackLng: 'zh-CN',
+      initAsync: false,
       interpolation: { escapeValue: false },
       returnNull: false
     })

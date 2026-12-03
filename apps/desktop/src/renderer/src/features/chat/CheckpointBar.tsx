@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { WorkspaceSessionEntry, WorkspaceSessionTree } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import { Marker, MarkerContent } from '@/components/ui/marker'
@@ -9,6 +10,7 @@ export function CheckpointBar({
   tree: WorkspaceSessionTree | null
   onRestore: (entry: WorkspaceSessionEntry) => void
 }): React.JSX.Element | null {
+  const { t } = useTranslation()
   if (!tree || tree.entries.length === 0) return null
   const leaf = tree.leafId
   const entry = [...tree.entries].reverse().find((item) => item.id !== leaf)
@@ -21,10 +23,10 @@ export function CheckpointBar({
         <Button
           size="xs"
           variant="outline"
-          aria-label={`Restore to ${entry.label ?? entry.kind}`}
+          aria-label={t('chat.checkpoint.restoreAria', { label: entry.label ?? entry.kind })}
           onClick={() => onRestore(entry)}
         >
-          Restore
+          {t('chat.actions.restore')}
         </Button>
       </MarkerContent>
     </Marker>

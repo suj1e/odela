@@ -16,12 +16,12 @@ describe('OMP context composition', () => {
     )
     expect(parsed?.contextWindow).toBe(1_000_000)
     expect(parsed?.categories.map((row) => [row.label, row.tokens])).toEqual([
-      ['系统提示词', 3835],
-      ['系统工具', 6818],
-      ['指令文件', 1720],
-      ['技能', 436],
-      ['自动压缩缓冲', 310000],
-      ['空闲空间', 660000]
+      ['chat.context.composition.systemPrompt', 3835],
+      ['chat.context.composition.systemTools', 6818],
+      ['chat.context.composition.instructionFiles', 1720],
+      ['chat.context.composition.skills', 436],
+      ['chat.context.composition.autoCompactBuffer', 310000],
+      ['chat.context.composition.freeSpace', 660000]
     ])
   })
 
@@ -47,10 +47,10 @@ describe('OMP context composition', () => {
       ].join('\n')
     )
     expect(parsed?.categories).toHaveLength(16)
-    expect(parsed?.categories[0]).toEqual(expect.objectContaining({ label: '系统提示词', tokens: 8600, percent: 0.9, depth: 0 }))
-    expect(parsed?.categories.find((row) => row.label === '工具输出')).toEqual(expect.objectContaining({ tokens: 125000, percent: 12.5, depth: 0 }))
+    expect(parsed?.categories[0]).toEqual(expect.objectContaining({ label: 'chat.context.composition.systemPrompt', tokens: 8600, percent: 0.9, depth: 0 }))
+    expect(parsed?.categories.find((row) => row.label === 'chat.context.composition.toolOutput')).toEqual(expect.objectContaining({ tokens: 125000, percent: 12.5, depth: 0 }))
     expect(parsed?.categories.find((row) => row.label === 'bash')).toEqual(expect.objectContaining({ tokens: 83000, percent: 8.3, depth: 1 }))
-    expect(parsed?.categories.at(-1)).toEqual(expect.objectContaining({ label: '空闲空间', tokens: 436000, percent: 43.6, depth: 0 }))
+    expect(parsed?.categories.at(-1)).toEqual(expect.objectContaining({ label: 'chat.context.composition.freeSpace', tokens: 436000, percent: 43.6, depth: 0 }))
   })
 
   it('returns undefined when no composition rows are present', () => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, LayoutGrid } from 'lucide-react'
 import { cn } from 'cn'
 import type { ModelPickerRow } from '@shared/chat'
@@ -11,7 +12,7 @@ import {
   CommandList
 } from '@/components/ui/command'
 import { EffortSlider } from './EffortSlider'
-import { type LevelSource, levelLabel, levelsFor, modelKey } from './levels'
+import { type LevelSource, levelLabelKey, levelsFor, modelKey } from './levels'
 import { providerColor } from './slots'
 
 export function ModelCompactPanel({
@@ -49,6 +50,7 @@ export function ModelCompactPanel({
   onBrowse: () => void
   onRetry: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -80,8 +82,14 @@ export function ModelCompactPanel({
       }}
     >
       <div className="model-compact-head">
-        <span>模型</span>
-        <span>{loading ? '加载中…' : `${total} 个可用${contextLabel ? ` · ${contextLabel}` : ''}`}</span>
+        <span>{t('chat.modelPicker.compact.model')}</span>
+        <span>
+          {loading
+            ? t('chat.modelPicker.compact.loading')
+            : `${t('chat.modelPicker.compact.available', { count: total })}${
+                contextLabel ? ` · ${contextLabel}` : ''
+              }`}
+        </span>
       </div>
       {error ? (
         <div className="px-2 pb-1">
@@ -89,19 +97,19 @@ export function ModelCompactPanel({
             <AlertDescription className="text-[10.5px]">{error}</AlertDescription>
             <AlertAction>
               <Button type="button" size="xs" variant="outline" onClick={onRetry}>
-                重试
+                {t('chat.actions.retry')}
               </Button>
             </AlertAction>
           </Alert>
         </div>
       ) : null}
-      <Command shouldFilter={false} aria-label="模型短列表" className="model-compact-command">
+      <Command shouldFilter={false} aria-label={t('chat.modelPicker.compact.listLabel')} className="model-compact-command">
         <CommandList className="model-compact-list">
           {loading && rows.length === 0 ? (
-            <div className="model-compact-empty">加载模型…</div>
+            <div className="model-compact-empty">{t('chat.modelPicker.compact.loadingModels')}</div>
           ) : null}
           {!loading && rows.length === 0 ? (
-            <div className="model-compact-empty">暂无可用模型</div>
+            <div className="model-compact-empty">{t('chat.modelPicker.compact.empty')}</div>
           ) : null}
           {rows.length > 0 ? (
             <CommandGroup>
@@ -132,12 +140,12 @@ export function ModelCompactPanel({
                     </span>
                     <span className="model-compact-name">{row.name}</span>
                     {hasLevels ? (
-                      <span className="model-compact-level">{levelLabel(level)}</span>
+                      <span className="model-compact-level">{t(levelLabelKey(level))}</span>
                     ) : null}
                     {row.overContext ? (
                       <span
                         className="model-compact-flag"
-                        title="当前上下文超过该模型窗口，切换前会先压缩"
+                        title={t('chat.modelPicker.compact.overContextTitle')}
                       >
                         !
                       </span>
@@ -163,7 +171,7 @@ export function ModelCompactPanel({
           />
         </div>
       ) : (
-        <div className="model-compact-effort-note">该模型不支持调节推理等级</div>
+        <div className="model-compact-effort-note">{t('chat.modelPicker.compact.unsupported')}</div>
       )}
       <Button
         type="button"
@@ -173,7 +181,7 @@ export function ModelCompactPanel({
         onClick={onBrowse}
       >
         <LayoutGrid data-icon="inline-start" />
-        浏览全部模型
+        {t('chat.modelPicker.compact.browseAll')}
         <span className="model-compact-browse-count">{total}</span>
       </Button>
     </div>

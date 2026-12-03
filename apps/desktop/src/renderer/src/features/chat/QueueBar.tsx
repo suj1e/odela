@@ -1,4 +1,5 @@
 import { ArrowUp, ListOrdered, Trash2, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   Trace,
@@ -30,6 +31,7 @@ export function QueueBar({
   onPromote: (message: string) => void
   onClear: () => void
 }): React.JSX.Element | null {
+  const { t } = useTranslation()
   const total = steering.length + followUp.length
   if (total === 0) return null
 
@@ -41,7 +43,7 @@ export function QueueBar({
             <TraceIcon>
               <ListOrdered />
             </TraceIcon>
-            <TraceTitle>Queued messages</TraceTitle>
+            <TraceTitle>{t('chat.queue.title')}</TraceTitle>
             <TraceDescription>{total}</TraceDescription>
           </TraceLine>
         </TraceCollapsibleTrigger>
@@ -52,13 +54,16 @@ export function QueueBar({
               return messages.map((message) => (
                 <TraceLine key={`${queue}-${message}`}>
                   <TraceTitle>
-                    <span className="text-muted-foreground">{queue}</span> {message}
+                    <span className="text-muted-foreground">
+                      {queue === 'steering' ? t('chat.queue.steering') : t('chat.queue.followUp')}
+                    </span>{' '}
+                    {message}
                   </TraceTitle>
                   {queue === 'followUp' && canPromote ? (
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      aria-label="提升"
+                      aria-label={t('chat.queue.promote')}
                       onClick={() => onPromote(message)}
                     >
                       <ArrowUp />
@@ -68,7 +73,7 @@ export function QueueBar({
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      aria-label="移除"
+                      aria-label={t('chat.queue.remove')}
                       onClick={() => onRemove(queue, message)}
                     >
                       <X />
@@ -81,7 +86,7 @@ export function QueueBar({
           {canClear ? (
             <Button variant="ghost" size="xs" className="mt-1 gap-1" onClick={onClear}>
               <Trash2 />
-              Clear
+              {t('chat.actions.clear')}
             </Button>
           ) : null}
         </TraceCollapsibleContent>

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import type { DisplayMessage } from './session-state'
 
 export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): React.JSX.Element | null {
+  const { t } = useTranslation()
   const [active, setActive] = useState<string | null>(null)
   const [overflowing, setOverflowing] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
@@ -78,7 +80,7 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
 
   return (
     <nav
-      aria-label="用户消息导航"
+      aria-label={t('chat.rail.label')}
       className="absolute top-1/2 right-2 flex max-h-[70%] w-5 -translate-y-1/2 flex-col"
     >
       <div
@@ -95,7 +97,7 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
                 .filter((part) => part.type === 'text')
                 .map((part) => part.text ?? '')
                 .join('\n')
-                .trim() || `用户消息 ${index + 1}`
+                .trim() || t('chat.rail.preview', { index: index + 1 })
             return (
               <HoverCard key={message.id} openDelay={140} closeDelay={80}>
                 <HoverCardTrigger asChild>
@@ -105,7 +107,7 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
                     size="icon-xs"
                     data-active={active === message.id}
                     aria-current={active === message.id ? 'true' : undefined}
-                    aria-label={`跳到第 ${index + 1} 条用户消息`}
+                    aria-label={t('chat.rail.jump', { index: index + 1 })}
                     className="group h-4 w-5 shrink-0 snap-center p-0 hover:bg-transparent"
                     onClick={() => {
                       setActive(message.id)
@@ -135,7 +137,7 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
                     {preview}
                   </p>
                   <p className="mt-2 text-[10px] text-muted-foreground">
-                    第 {index + 1} 条用户消息 · 点击跳转
+                    {t('chat.rail.item', { index: index + 1 })}
                   </p>
                 </HoverCardContent>
               </HoverCard>

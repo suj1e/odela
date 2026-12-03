@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ExternalLink, ShieldCheck } from 'lucide-react'
 import type { WorkspaceUiAnswer, WorkspaceUiRequest } from '@shared/protocol'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -39,13 +40,14 @@ export function UiRequestDialog({
   onAnswer: (value: WorkspaceUiAnswer) => void
   onCancel: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const fields = request.fields ?? []
   const questions = request.questions ?? []
   const [attempted, setAttempted] = useState(false)
   const [value, setValue] = useState(request.defaultValue ?? '')
   const [formValues, setFormValues] = useState<FormValues>(() => initialFormValues(fields))
   const formErrors = validateForm(fields, formValues)
-  const inputError = request.required && !value.trim() ? '必填' : null
+  const inputError = request.required && !value.trim() ? t('chat.uiRequest.required') : null
   const dismiss = (next: boolean): void => {
     if (!next) onCancel()
   }
@@ -60,7 +62,7 @@ export function UiRequestDialog({
     ? [
         {
           id: request.id,
-          question: request.message ?? '请选择一个选项',
+          question: request.message ?? t('chat.uiRequest.selectOption'),
           options: request.options,
           multiple: request.multiple
         }
@@ -74,19 +76,21 @@ export function UiRequestDialog({
           <DialogHeader>
             <DialogTitle>{request.title}</DialogTitle>
             <DialogDescription className="sr-only">
-              {request.message ?? '确认是否继续这个操作。'}
+              {request.message ?? t('chat.uiRequest.confirmDescription')}
             </DialogDescription>
           </DialogHeader>
           <Alert>
             <ShieldCheck />
-            <AlertTitle>需要确认</AlertTitle>
+            <AlertTitle>{t('chat.uiRequest.confirmTitle')}</AlertTitle>
             <AlertDescription>{request.message ?? request.title}</AlertDescription>
           </Alert>
           <DialogFooter>
             <Button variant="outline" onClick={() => onAnswer({ confirmed: false })}>
-              拒绝
+              {t('chat.actions.deny')}
             </Button>
-            <Button onClick={() => onAnswer({ confirmed: true })}>允许</Button>
+            <Button onClick={() => onAnswer({ confirmed: true })}>
+              {t('chat.actions.allow')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -100,7 +104,7 @@ export function UiRequestDialog({
           <DialogHeader>
             <DialogTitle>{request.title}</DialogTitle>
             <DialogDescription className="sr-only">
-              {request.message ?? '回答问题后继续。'}
+              {request.message ?? t('chat.uiRequest.answerDescription')}
             </DialogDescription>
           </DialogHeader>
           <ScrollArea className="max-h-[min(58vh,540px)] pr-2">
@@ -123,7 +127,7 @@ export function UiRequestDialog({
           <DialogHeader>
             <DialogTitle>{request.title}</DialogTitle>
             <DialogDescription className="sr-only">
-              {request.message ?? '请选择一个选项。'}
+              {request.message ?? t('chat.uiRequest.selectDescription')}
             </DialogDescription>
           </DialogHeader>
           <ScrollArea className="max-h-[min(58vh,540px)] pr-2">
@@ -154,7 +158,7 @@ export function UiRequestDialog({
           <DialogHeader>
             <DialogTitle>{request.title}</DialogTitle>
             <DialogDescription className="sr-only">
-              {request.message ?? '填写表单后提交。'}
+              {request.message ?? t('chat.uiRequest.formDescription')}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -178,8 +182,8 @@ export function UiRequestDialog({
             ) : null}
             {attempted && Object.keys(formErrors).length > 0 ? (
               <Alert variant="destructive">
-                <AlertTitle>无法提交</AlertTitle>
-                <AlertDescription>请修正标出的字段后重试。</AlertDescription>
+                <AlertTitle>{t('chat.uiRequest.invalidTitle')}</AlertTitle>
+                <AlertDescription>{t('chat.uiRequest.invalidDescription')}</AlertDescription>
               </Alert>
             ) : null}
             <ScrollArea className="max-h-[min(52vh,480px)] pr-2">
@@ -194,9 +198,9 @@ export function UiRequestDialog({
             </ScrollArea>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onCancel}>
-                取消
+                {t('chat.actions.cancel')}
               </Button>
-              <Button type="submit">提交</Button>
+              <Button type="submit">{t('chat.actions.submit')}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -211,21 +215,21 @@ export function UiRequestDialog({
           <DialogHeader>
             <DialogTitle>{request.title}</DialogTitle>
             <DialogDescription>
-              {request.message ?? '这个请求需要打开外部链接。'}
+              {request.message ?? t('chat.uiRequest.openUrlDescription')}
             </DialogDescription>
           </DialogHeader>
           <Alert>
             <ExternalLink />
-            <AlertTitle>外部链接</AlertTitle>
+            <AlertTitle>{t('chat.uiRequest.externalLink')}</AlertTitle>
             <AlertDescription className="break-all">{request.url}</AlertDescription>
           </Alert>
           <DialogFooter>
             <Button variant="outline" onClick={onCancel}>
-              取消
+              {t('chat.actions.cancel')}
             </Button>
             <Button asChild>
               <a href={request.url} target="_blank" rel="noreferrer">
-                打开链接
+                {t('chat.uiRequest.openLink')}
                 <ExternalLink data-icon="inline-end" />
               </a>
             </Button>
@@ -243,7 +247,10 @@ export function UiRequestDialog({
         <DialogHeader>
           <DialogTitle>{request.title}</DialogTitle>
           <DialogDescription>
-            {request.message ?? (isEditor ? '编辑内容后提交。' : '输入内容后提交。')}
+            {request.message ??
+              (isEditor
+                ? t('chat.uiRequest.editDescription')
+                : t('chat.uiRequest.inputDescription'))}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -265,7 +272,11 @@ export function UiRequestDialog({
           <FieldGroup>
             <Field data-invalid={attempted && Boolean(inputError)}>
               <FieldLabel htmlFor="ui-request-input" className="text-xs font-medium">
-                {isEditor ? '内容' : request.secret ? '密钥' : '回答'}
+                {isEditor
+                  ? t('chat.uiRequest.label.editor')
+                  : request.secret
+                    ? t('chat.uiRequest.label.secret')
+                    : t('chat.uiRequest.label.answer')}
                 {request.required ? (
                   <span aria-hidden className="text-destructive">
                     *
@@ -313,13 +324,13 @@ export function UiRequestDialog({
               <span className="mr-auto flex items-center gap-1 text-[11px] text-muted-foreground">
                 <Kbd>⌘</Kbd>
                 <Kbd>↵</Kbd>
-                提交
+                {t('chat.uiRequest.submitShortcut')}
               </span>
             ) : null}
             <Button type="button" variant="outline" onClick={onCancel}>
-              取消
+              {t('chat.actions.cancel')}
             </Button>
-            <Button type="submit">提交</Button>
+            <Button type="submit">{t('chat.actions.submit')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -18,30 +18,19 @@ export const TAB_INSTANCE_POLICY: Record<RightTab, TabInstancePolicy> = {
 
 export const RIGHT_TABS: Array<{
   id: RightTab
-  label: string
+  labelKey: string
   icon: typeof GitCompare
   shortcut: string
 }> = [
-  { id: 'changes', label: 'Changes', icon: GitCompare, shortcut: '⌘⇧D' },
-  { id: 'browser', label: 'Browser', icon: Globe2, shortcut: '⌘⇧B' },
-  { id: 'files', label: 'Files', icon: Folder, shortcut: '⌘⇧F' },
-  { id: 'terminal', label: 'Terminal', icon: TerminalSquare, shortcut: '⌘J' },
-  { id: 'subagents', label: 'Subagents', icon: Bot, shortcut: '⌘⇧A' },
-  { id: 'history', label: 'History', icon: History, shortcut: '⌘⇧H' },
-  { id: 'goal', label: 'Goal', icon: Target, shortcut: '⌘⇧G' },
-  { id: 'recap', label: 'Recap', icon: MessageSquareQuote, shortcut: '⌘⇧R' }
+  { id: 'changes', labelKey: 'panes.tabs.changes', icon: GitCompare, shortcut: '⌘⇧D' },
+  { id: 'browser', labelKey: 'panes.tabs.browser', icon: Globe2, shortcut: '⌘⇧B' },
+  { id: 'files', labelKey: 'panes.tabs.files', icon: Folder, shortcut: '⌘⇧F' },
+  { id: 'terminal', labelKey: 'panes.tabs.terminal', icon: TerminalSquare, shortcut: '⌘J' },
+  { id: 'subagents', labelKey: 'panes.tabs.subagents', icon: Bot, shortcut: '⌘⇧A' },
+  { id: 'history', labelKey: 'panes.tabs.history', icon: History, shortcut: '⌘⇧H' },
+  { id: 'goal', labelKey: 'panes.tabs.goal', icon: Target, shortcut: '⌘⇧G' },
+  { id: 'recap', labelKey: 'panes.tabs.recap', icon: MessageSquareQuote, shortcut: '⌘⇧R' }
 ]
-
-export const INITIAL_TITLES: Record<RightTab, string> = {
-  changes: 'Changes',
-  browser: 'Browser',
-  files: 'Files',
-  terminal: 'Terminal',
-  subagents: 'Subagents',
-  history: 'History',
-  goal: 'Goal',
-  recap: 'Recap'
-}
 
 export const TAB_TINT: Record<RightTab, string> = {
   changes: 'text-chart-2',

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { FormErrors, FormValue, FormValues, UiFormField } from './request-model'
 import { cn } from 'cn'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -36,6 +37,7 @@ export function FormFields({
   disabled,
   onChange
 }: FormFieldsProps): React.JSX.Element {
+  const { t } = useTranslation()
   const baseId = useId()
   let focusPending = true
 
@@ -100,7 +102,7 @@ export function FormFields({
                     autoFocus={autoFocus}
                     className="w-full"
                   >
-                    <SelectValue placeholder={field.placeholder ?? '请选择'} />
+                    <SelectValue placeholder={field.placeholder ?? t('session.form.selectPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>

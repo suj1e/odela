@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Download, ExternalLink, History, Search, X } from 'lucide-react'
 import type { RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import type {
   BrowserDownload,
   BrowserFindResult,
@@ -12,11 +13,11 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/co
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatBytes } from '@/lib/format'
 
-const DOWNLOAD_STATE_LABEL: Record<BrowserDownload['state'], string> = {
-  progressing: '下载中',
-  completed: '已完成',
-  cancelled: '已取消',
-  interrupted: '已中断'
+const DOWNLOAD_STATE_KEY: Record<BrowserDownload['state'], string> = {
+  progressing: 'panes.browser.downloadState.progressing',
+  completed: 'panes.browser.downloadState.completed',
+  cancelled: 'panes.browser.downloadState.cancelled',
+  interrupted: 'panes.browser.downloadState.interrupted'
 }
 
 
@@ -34,24 +35,32 @@ export function HistoryPopover({
   onClear: () => void
   onOpen: (entry: BrowserHistoryEntry) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon-xs" aria-label="历史记录" title="历史记录">
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={t('panes.browser.history')}
+          title={t('panes.browser.history')}
+        >
           <History />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
-          <span className="text-xs font-medium">历史记录</span>
+          <span className="text-xs font-medium">{t('panes.browser.history')}</span>
           <Button variant="ghost" size="xs" disabled={entries.length === 0} onClick={onClear}>
-            清除
+            {t('panes.browser.clear')}
           </Button>
         </div>
         <div className="max-h-64 overflow-y-auto p-1">
           {entries.length === 0 ? (
             <Empty className="gap-1 border-0 p-4 md:p-4">
-              <EmptyTitle className="text-xs font-normal text-muted-foreground">暂无历史</EmptyTitle>
+              <EmptyTitle className="text-xs font-normal text-muted-foreground">
+                {t('panes.browser.noHistory')}
+              </EmptyTitle>
             </Empty>
           ) : (
             entries.map((entry) => (
@@ -91,10 +100,17 @@ export function DownloadsPopover({
   onClear: () => void
   onOpen: (id: string) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon-xs" className="relative" aria-label="下载" title="下载">
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          className="relative"
+          aria-label={t('panes.browser.downloads')}
+          title={t('panes.browser.downloads')}
+        >
           <Download />
           {downloads.length > 0 ? (
             <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-primary" />
@@ -103,15 +119,17 @@ export function DownloadsPopover({
       </PopoverTrigger>
       <PopoverContent align="end" className="w-96 p-0">
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
-          <span className="text-xs font-medium">下载</span>
+          <span className="text-xs font-medium">{t('panes.browser.downloads')}</span>
           <Button variant="ghost" size="xs" disabled={downloads.length === 0} onClick={onClear}>
-            清除
+            {t('panes.browser.clear')}
           </Button>
         </div>
         <div className="max-h-72 overflow-y-auto p-1">
           {downloads.length === 0 ? (
             <Empty className="gap-1 border-0 p-4 md:p-4">
-              <EmptyTitle className="text-xs font-normal text-muted-foreground">暂无下载</EmptyTitle>
+              <EmptyTitle className="text-xs font-normal text-muted-foreground">
+                {t('panes.browser.noDownloads')}
+              </EmptyTitle>
             </Empty>
           ) : (
             downloads.map((item) => (
@@ -121,7 +139,7 @@ export function DownloadsPopover({
                     {item.filename}
                   </ItemTitle>
                   <ItemDescription className="text-[10px]">
-                    {DOWNLOAD_STATE_LABEL[item.state]}
+                    {t(DOWNLOAD_STATE_KEY[item.state])}
                     {item.state === 'progressing'
                       ? ` · ${formatBytes(item.receivedBytes)} / ${formatBytes(item.totalBytes)}`
                       : item.totalBytes > 0
@@ -136,8 +154,8 @@ export function DownloadsPopover({
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label="打开"
-                    title="打开"
+                    aria-label={t('panes.browser.open')}
+                    title={t('panes.browser.open')}
                     disabled={item.state !== 'completed'}
                     onClick={() => onOpen(item.id)}
                   >
@@ -168,6 +186,7 @@ export function FindBar({
   onStep: (forward: boolean) => void
   onClose: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const total = result?.matches.length ?? 0
   const active = result && result.activeMatch >= 0 ? result.activeMatch + 1 : 0
 
@@ -190,9 +209,9 @@ export function FindBar({
               onClose()
             }
           }}
-          placeholder="在页面中查找"
+          placeholder={t('panes.browser.find')}
           className="text-xs"
-          aria-label="在页面中查找"
+          aria-label={t('panes.browser.find')}
         />
         <InputGroupText className="min-w-16 justify-center text-[11px] tabular-nums">
           {active}/{total}
@@ -200,7 +219,7 @@ export function FindBar({
         <InputGroupAddon align="inline-end" className="gap-0">
           <InputGroupButton
             size="icon-xs"
-            aria-label="上一个匹配"
+            aria-label={t('panes.browser.previousMatch')}
             disabled={!query}
             onClick={() => onStep(false)}
           >
@@ -208,7 +227,7 @@ export function FindBar({
           </InputGroupButton>
           <InputGroupButton
             size="icon-xs"
-            aria-label="下一个匹配"
+            aria-label={t('panes.browser.nextMatch')}
             disabled={!query}
             onClick={() => onStep(true)}
           >
@@ -216,7 +235,12 @@ export function FindBar({
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
-      <Button variant="ghost" size="icon-xs" aria-label="关闭查找" onClick={onClose}>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={t('panes.browser.closeFind')}
+        onClick={onClose}
+      >
         <X />
       </Button>
     </div>

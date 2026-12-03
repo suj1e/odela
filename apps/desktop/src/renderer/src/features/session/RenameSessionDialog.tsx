@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -22,22 +23,23 @@ export function RenameSessionDialog({
   onValueChange: (value: string) => void
   onSave: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>重命名会话</DialogTitle>
+          <DialogTitle>{t('session.rename.title')}</DialogTitle>
         </DialogHeader>
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="session-title" className="sr-only">
-              会话标题
+              {t('session.rename.label')}
             </FieldLabel>
             <Input
               id="session-title"
               value={value}
               onChange={(event) => onValueChange(event.target.value)}
-              placeholder="会话标题"
+              placeholder={t('session.rename.placeholder')}
               autoFocus
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
@@ -49,8 +51,8 @@ export function RenameSessionDialog({
           </Field>
         </FieldGroup>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
-          <Button disabled={!value.trim()} onClick={onSave}>保存</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('session.rename.cancel')}</Button>
+          <Button disabled={!value.trim()} onClick={onSave}>{t('session.rename.save')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

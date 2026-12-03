@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowRight, Check, Folder, Globe2, Sparkles } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -18,6 +19,7 @@ export function isOnboarded(): boolean {
 }
 
 export function OnboardingDialog({ onDone }: { onDone: () => void }): React.JSX.Element {
+  const { t } = useTranslation()
   const [step, setStep] = useState(0)
 
   function finish(): void {
@@ -34,45 +36,49 @@ export function OnboardingDialog({ onDone }: { onDone: () => void }): React.JSX.
             odela 0.1
           </Badge>
           <DialogTitle>
-            {step === 0 ? '本地优先的 agent 工作台' : step === 1 ? '核心已经在本机运行' : '开始工作'}
+            {step === 0
+              ? t('onboarding.title.intro')
+              : step === 1
+                ? t('onboarding.title.core')
+                : t('onboarding.title.start')}
           </DialogTitle>
           <DialogDescription>
             {step === 0
-              ? 'desktop 负责界面，core 持有 session 和 OMP / Pi 进程；关窗不会结束会话。'
+              ? t('onboarding.description.intro')
               : step === 1
-                ? '左侧是 core 的会话。右侧可以打开浏览器、文件和终端，全部在当前 workspace 内工作。'
-                : '所有操作都在本机完成；密钥不会进入 renderer，浏览器页面按 untrusted 处理。'}
+                ? t('onboarding.description.core')
+                : t('onboarding.description.start')}
           </DialogDescription>
         </DialogHeader>
 
         <ul className="flex flex-col gap-2 rounded-lg border border-border bg-state-hover p-3 text-xs text-muted-foreground">
           <li className="flex items-center gap-2">
             <Check className="size-3.5 text-chart-2" />
-            core 探测、拉起与 token 都在 main
+            {t('onboarding.feature.core')}
           </li>
           <li className="flex items-center gap-2">
             <Globe2 className="size-3.5" />
-            browser 使用独立 session 分区
+            {t('onboarding.feature.browser')}
           </li>
           <li className="flex items-center gap-2">
             <Folder className="size-3.5" />
-            files 与 terminal 绑定当前 session 的 cwd
+            {t('onboarding.feature.files')}
           </li>
         </ul>
 
         <DialogFooter>
           {step > 0 ? (
             <Button variant="ghost" onClick={() => setStep((current) => current - 1)}>
-              上一步
+              {t('onboarding.action.back')}
             </Button>
           ) : null}
           {step < 2 ? (
             <Button className="gap-1.5" onClick={() => setStep((current) => current + 1)}>
-              下一步
+              {t('onboarding.action.next')}
               <ArrowRight data-icon="inline-end" />
             </Button>
           ) : (
-            <Button onClick={finish}>开始使用</Button>
+            <Button onClick={finish}>{t('onboarding.action.finish')}</Button>
           )}
         </DialogFooter>
       </DialogContent>

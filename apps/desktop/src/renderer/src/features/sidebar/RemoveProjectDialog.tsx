@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -21,21 +22,22 @@ export function RemoveProjectDialog({
   onOpenChange: (open: boolean) => void
   onRemove: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>移除文件夹</DialogTitle>
+          <DialogTitle>{t('shell.removeProject.title')}</DialogTitle>
           <DialogDescription>
-            移除「{name}」及其下 {count} 个会话？此操作会删除这些会话记录。
+            {t('shell.removeProject.description', { name, count })}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
+            {t('shell.removeProject.cancel')}
           </Button>
           <Button variant="destructive" onClick={onRemove}>
-            移除
+            {t('shell.removeProject.confirm')}
           </Button>
         </DialogFooter>
       </DialogContent>

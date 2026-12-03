@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { LucideIcon } from 'lucide-react'
 import { TabsList, TabsTrigger } from '@/components/ui/tabs'
 
@@ -9,9 +10,10 @@ export interface SettingsNavItem {
 }
 
 export function SettingsNav({ sections }: { sections: SettingsNavItem[] }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <TabsList
-      aria-label="设置分类"
+      aria-label={t('settings.nav.ariaLabel')}
       className="flex w-full flex-col items-stretch gap-0.5 bg-transparent p-0"
     >
       {sections.map((section) => {

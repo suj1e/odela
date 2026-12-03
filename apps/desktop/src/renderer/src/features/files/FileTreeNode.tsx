@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronRight, Loader2 } from 'lucide-react'
 import type { FileEntry } from '@shared/files'
 import { Button } from '@/components/ui/button'
@@ -31,6 +32,7 @@ export function TreeNode({
   entry,
   iconApi
 }: TreeNodeProps): React.JSX.Element {
+  const { t } = useTranslation()
   const isDirectory = entry.type === 'directory'
   const [open, setOpen] = useState(false)
   const [children, setChildren] = useState<FileEntry[] | null>(null)
@@ -51,7 +53,7 @@ export function TreeNode({
         if (!cancelled) setChildren(next)
       })
       .catch((loadError: unknown) => {
-        if (!cancelled) onError(loadError instanceof Error ? loadError.message : '无法读取目录')
+        if (!cancelled) onError(loadError instanceof Error ? loadError.message : t('panes.files.unableToReadDirectory'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -59,7 +61,7 @@ export function TreeNode({
     return () => {
       cancelled = true
     }
-  }, [open, isDirectory, root, entry.path, refreshToken, onError])
+  }, [open, isDirectory, root, entry.path, refreshToken, onError, t])
 
   const status = statusByPath.get(entry.path)
   const badge = status ? gitBadge(status.kind) : null
@@ -86,7 +88,7 @@ export function TreeNode({
         {badge ? (
           <span
             className={cn('w-3 shrink-0 text-center font-mono text-[10px] font-semibold', badge.tone)}
-            title={badge.label}
+            title={t(badge.labelKey)}
           >
             {badge.letter}
           </span>
@@ -126,7 +128,7 @@ export function TreeNode({
           {badge ? (
             <span
               className={cn('w-3 shrink-0 text-center font-mono text-[10px] font-semibold', badge.tone)}
-              title={badge.label}
+              title={t(badge.labelKey)}
             >
               {badge.letter}
             </span>
@@ -136,7 +138,7 @@ export function TreeNode({
       <CollapsibleContent>
         <div className="ml-[14px] flex flex-col">
           {children === null ? null : children.length === 0 ? (
-            <p className="py-1 text-[10px] text-muted-foreground">空目录</p>
+            <p className="py-1 text-[10px] text-muted-foreground">{t('panes.files.emptyDirectory')}</p>
           ) : (
             children.map((child) => (
               <TreeNode

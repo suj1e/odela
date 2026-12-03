@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { GitBranch, GitFork, History, RefreshCw, RotateCcw, Tag } from 'lucide-react'
 import type { WorkspaceSessionEntry, WorkspaceSessionTree } from '@shared/protocol'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -32,6 +33,7 @@ export function HistoryPane({
   sessionId: string
   onChanged: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [tree, setTree] = useState<WorkspaceSessionTree | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -55,7 +57,7 @@ export function HistoryPane({
       setCanFork(snapshot.capabilities?.fork ?? true)
       setHarnessId(snapshot.session.harnessId)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '无法读取会话历史')
+      setError(reason instanceof Error ? reason.message : t('session.history.readFailed'))
     } finally {
       setLoading(false)
     }
@@ -76,7 +78,7 @@ export function HistoryPane({
       await load()
       onChanged()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '会话操作失败')
+      setError(reason instanceof Error ? reason.message : t('session.history.actionFailed'))
     } finally {
       setBusy(false)
     }
@@ -92,7 +94,7 @@ export function HistoryPane({
       await load()
       onChanged()
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '标签保存失败')
+      setError(reason instanceof Error ? reason.message : t('session.history.labelSaveFailed'))
     } finally {
       setBusy(false)
     }
@@ -115,12 +117,12 @@ export function HistoryPane({
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3">
         <History className="size-3.5 text-muted-foreground" />
-        <span className="text-xs font-medium">Session history</span>
+        <span className="text-xs font-medium">{t('session.history.header')}</span>
         <Button
           variant="ghost"
           size="icon-xs"
           className="ml-auto"
-          aria-label="刷新历史"
+          aria-label={t('session.history.refresh')}
           onClick={() => void load()}
         >
           <RefreshCw className={cn(loading && 'animate-spin')} />
@@ -146,7 +148,7 @@ export function HistoryPane({
               <EmptyMedia variant="icon">
                 <History />
               </EmptyMedia>
-              <EmptyTitle className="text-sm">这个会话还没有历史节点</EmptyTitle>
+              <EmptyTitle className="text-sm">{t('session.history.empty')}</EmptyTitle>
             </EmptyHeader>
           </Empty>
         ) : null}
@@ -171,7 +173,7 @@ export function HistoryPane({
                   variant="ghost"
                   size="icon-xs"
                   className="opacity-0 group-hover:opacity-100"
-                  aria-label="历史节点操作"
+                  aria-label={t('session.history.actionsAria')}
                   disabled={busy}
                 >
                   <RotateCcw />
@@ -184,7 +186,7 @@ export function HistoryPane({
                     onSelect={() => void act('restore', entry)}
                   >
                     <RotateCcw />
-                    恢复到这里
+                    {t('session.history.restore')}
                   </DropdownMenuItem>
                   {canBranch ? (
                     <DropdownMenuItem
@@ -192,13 +194,13 @@ export function HistoryPane({
                       onSelect={() => void act('branch', entry)}
                     >
                       <GitBranch />
-                      切换到此分支
+                      {t('session.history.branch')}
                     </DropdownMenuItem>
                   ) : null}
                   {canFork && (harnessId !== 'pi' || entry.kind === 'user') ? (
                     <DropdownMenuItem onSelect={() => void act('fork', entry)}>
                       <GitFork />
-                      从这里 fork
+                      {t('session.history.fork')}
                     </DropdownMenuItem>
                   ) : null}
                 </DropdownMenuGroup>
@@ -211,7 +213,7 @@ export function HistoryPane({
                         setLabel(entry.label ?? '')
                       }}>
                         <Tag />
-                        设置标签
+                        {t('session.history.setLabel')}
                       </DropdownMenuItem>
                     </DropdownMenuGroup>
                   </>
@@ -225,25 +227,25 @@ export function HistoryPane({
       <Dialog open={Boolean(labelEntry)} onOpenChange={(next) => !next && setLabelEntry(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>设置历史标签</DialogTitle>
+            <DialogTitle>{t('session.history.labelDialogTitle')}</DialogTitle>
           </DialogHeader>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="history-label" className="sr-only">
-                标签
+                {t('session.history.label')}
               </FieldLabel>
               <Input
                 id="history-label"
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
-                placeholder="标签"
+                placeholder={t('session.history.labelPlaceholder')}
                 autoFocus
               />
             </Field>
           </FieldGroup>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setLabelEntry(null)}>取消</Button>
-            <Button disabled={busy} onClick={() => void saveLabel()}>保存</Button>
+            <Button variant="outline" onClick={() => setLabelEntry(null)}>{t('session.history.cancel')}</Button>
+            <Button disabled={busy} onClick={() => void saveLabel()}>{t('session.history.save')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

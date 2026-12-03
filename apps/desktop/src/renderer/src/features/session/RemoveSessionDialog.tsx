@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { SessionSummary } from '@shared/ipc'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,21 +21,22 @@ export function RemoveSessionDialog({
   onOpenChange: (open: boolean) => void
   onRemove: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>移除会话</DialogTitle>
+          <DialogTitle>{t('session.remove.title')}</DialogTitle>
           <DialogDescription>
-            {session ? `移除「${session.title || session.cwd}」？` : ''}
+            {session ? t('session.remove.description', { title: session.title || session.cwd }) : ''}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
+            {t('session.remove.cancel')}
           </Button>
           <Button variant="destructive" onClick={onRemove}>
-            移除
+            {t('session.remove.confirm')}
           </Button>
         </DialogFooter>
       </DialogContent>

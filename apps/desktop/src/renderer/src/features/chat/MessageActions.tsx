@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MessageFooter } from '@/components/ui/message'
@@ -15,6 +16,7 @@ export function MessageActions({
   text: string
   user: boolean
 }): React.JSX.Element | null {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -31,7 +33,10 @@ export function MessageActions({
 
   return (
     <MessageFooter className={user ? undefined : 'px-0'}>
-      <MessageAction label={copied ? '已复制' : '复制'} onClick={copy}>
+      <MessageAction
+        label={copied ? t('chat.actions.copied') : t('chat.actions.copy')}
+        onClick={copy}
+      >
         {copied ? <Check /> : <Copy />}
       </MessageAction>
     </MessageFooter>

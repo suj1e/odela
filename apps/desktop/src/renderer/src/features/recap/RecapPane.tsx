@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MessageSquareQuote, Send, Square, X } from 'lucide-react'
 import type { WorkspaceBtwRecord } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,7 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empt
 import { Item, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
 
 export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Element {
+  const { t } = useTranslation()
   const [records, setRecords] = useState<WorkspaceBtwRecord[]>([])
   const [question, setQuestion] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -52,7 +54,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
         })
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : '无法读取 recap')
+        if (active) setError(reason instanceof Error ? reason.message : t('session.recap.readFailed'))
       })
     return () => {
       active = false
@@ -69,7 +71,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
       await window.odela.core.btwAsk(sessionId, text)
       setQuestion('')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '侧问失败')
+      setError(reason instanceof Error ? reason.message : t('session.recap.askFailed'))
     } finally {
       setBusy(false)
     }
@@ -79,7 +81,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
     try {
       await window.odela.core.btwCancel(sessionId, record.id)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '取消侧问失败')
+      setError(reason instanceof Error ? reason.message : t('session.recap.cancelFailed'))
     }
   }
 
@@ -89,9 +91,9 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3">
         <MessageSquareQuote className="size-3.5 text-muted-foreground" />
-        <span className="text-xs font-medium">Recap / Side question</span>
+        <span className="text-xs font-medium">{t('session.recap.header')}</span>
         {running ? (
-          <Button variant="ghost" size="icon-xs" className="ml-auto" aria-label="取消侧问" onClick={() => void cancel(running)}>
+          <Button variant="ghost" size="icon-xs" className="ml-auto" aria-label={t('session.recap.cancelAria')} onClick={() => void cancel(running)}>
             <X />
           </Button>
         ) : null}
@@ -101,7 +103,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
           <InputGroupInput
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder="问一个不进入主 transcript 的问题"
+            placeholder={t('session.recap.placeholder')}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault()
@@ -112,7 +114,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
           <InputGroupAddon align="inline-end">
             <InputGroupButton
               size="icon-xs"
-              aria-label="发送侧问"
+              aria-label={t('session.recap.sendAria')}
               disabled={busy || !question.trim()}
               onClick={() => void ask()}
             >
@@ -129,7 +131,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
               <EmptyMedia variant="icon">
                 <MessageSquareQuote />
               </EmptyMedia>
-              <EmptyTitle>还没有侧问记录</EmptyTitle>
+              <EmptyTitle>{t('session.recap.empty')}</EmptyTitle>
             </EmptyHeader>
           </Empty>
         ) : null}
@@ -138,7 +140,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
             <ItemContent>
               <ItemTitle className="line-clamp-none">{record.question}</ItemTitle>
               <ItemDescription className="whitespace-pre-wrap">
-                {record.answer || (record.status === 'running' ? '思考中…' : '')}
+                {record.answer || (record.status === 'running' ? t('session.recap.thinking') : '')}
               </ItemDescription>
             </ItemContent>
             <Badge variant={record.status === 'running' ? 'secondary' : 'outline'}>

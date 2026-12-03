@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import { HexColorPicker } from 'react-colorful'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ export function PaletteSetting({
   color: string
   onChange: (value: string) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [draft, setDraft] = useState(color)
 
   useEffect(() => {
@@ -44,11 +46,11 @@ export function PaletteSetting({
           color={HEX_PATTERN.test(draft) ? draft : color}
           onChange={setDraft}
           onChangeEnd={commit}
-          aria-label="选择强调色"
+          aria-label={t('settings.palette.ariaLabel')}
         />
         <Input
           value={draft}
-          aria-label="强调色十六进制"
+          aria-label={t('settings.palette.hexAriaLabel')}
           className="h-8 font-mono text-xs"
           spellCheck={false}
           onChange={(event) => {
@@ -68,9 +70,9 @@ export function PaletteSetting({
               type="button"
               variant="outline"
               size="icon-xs"
-              aria-label={preset.name}
+              aria-label={t(`settings.palette.presets.${preset.id}`)}
               aria-pressed={color.toLowerCase() === preset.color}
-              title={preset.name}
+              title={t(`settings.palette.presets.${preset.id}`)}
               className={cn(
                 "size-6 rounded-full border-2 p-0",
                 color.toLowerCase() === preset.color && "ring-2 ring-ring ring-offset-2"

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -23,29 +24,36 @@ export function UpdateDialog({
   onConfirm: () => void
   onRetry: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const available = state.status === 'available'
   const downloading = state.status === 'downloading'
   const downloaded = state.status === 'downloaded'
   const failed = state.status === 'error'
-  const version = state.availableVersion ? ` ${state.availableVersion}` : ''
+  const version = state.availableVersion ?? ''
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {downloaded ? '更新已准备好' : downloading ? '正在下载更新' : failed ? '更新失败' : '发现新版本'}
+            {downloaded
+              ? t('updater.title.ready')
+              : downloading
+                ? t('updater.title.downloading')
+                : failed
+                  ? t('updater.title.error')
+                  : t('updater.title.available')}
           </DialogTitle>
           <DialogDescription>
             {available
-              ? `odela${version} 可用。确认后会自动下载、静默安装并重启。`
+              ? t('updater.description.available', { version })
               : downloading
-                ? `正在下载 odela${version}，完成后会自动安装并重启。`
+                ? t('updater.description.downloading', { version })
                 : downloaded
-                  ? `odela${version} 已下载完成，现在重启安装。`
+                  ? t('updater.description.ready', { version })
                   : failed
-                    ? (state.error ?? '检查更新失败，请稍后重试。')
-                    : '正在检查更新。'}
+                    ? (state.error ?? t('updater.description.errorFallback'))
+                    : t('updater.description.checking')}
           </DialogDescription>
         </DialogHeader>
 
@@ -62,23 +70,23 @@ export function UpdateDialog({
           {available ? (
             <>
               <Button variant="outline" onClick={() => onOpenChange(false)}>
-                稍后
+                {t('updater.action.later')}
               </Button>
-              <Button onClick={onConfirm}>下载并安装</Button>
+              <Button onClick={onConfirm}>{t('updater.action.downloadAndInstall')}</Button>
             </>
           ) : null}
-          {downloaded ? <Button onClick={onConfirm}>立即重启安装</Button> : null}
+          {downloaded ? <Button onClick={onConfirm}>{t('updater.action.restartNow')}</Button> : null}
           {downloading ? (
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              后台下载
+              {t('updater.action.background')}
             </Button>
           ) : null}
           {failed ? (
             <>
               <Button variant="outline" onClick={() => onOpenChange(false)}>
-                关闭
+                {t('updater.action.close')}
               </Button>
-              <Button onClick={onRetry}>重试</Button>
+              <Button onClick={onRetry}>{t('updater.action.retry')}</Button>
             </>
           ) : null}
         </DialogFooter>

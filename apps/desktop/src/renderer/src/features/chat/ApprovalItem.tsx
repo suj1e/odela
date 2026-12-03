@@ -1,4 +1,5 @@
 import { ShieldCheck } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { WorkspaceUiAnswer, WorkspaceUiRequest } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,6 +18,7 @@ export function ApprovalItem({
   request: WorkspaceUiRequest
   onAnswer: (value: WorkspaceUiAnswer) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <Item variant="outline" size="sm" className="my-1">
       <ItemMedia variant="icon">
@@ -24,23 +26,23 @@ export function ApprovalItem({
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{request.title}</ItemTitle>
-        <ItemDescription>{request.message ?? '允许继续执行这个操作。'}</ItemDescription>
+        <ItemDescription>{request.message ?? t('chat.approval.defaultMessage')}</ItemDescription>
       </ItemContent>
       <ItemActions>
         <Button
           size="sm"
           variant="outline"
-          aria-label={`拒绝 ${request.title}`}
+          aria-label={t('chat.approval.denyAria', { title: request.title })}
           onClick={() => onAnswer({ confirmed: false })}
         >
-          拒绝
+          {t('chat.actions.deny')}
         </Button>
         <Button
           size="sm"
-          aria-label={`允许 ${request.title}`}
+          aria-label={t('chat.approval.allowAria', { title: request.title })}
           onClick={() => onAnswer({ confirmed: true })}
         >
-          允许
+          {t('chat.actions.allow')}
         </Button>
       </ItemActions>
     </Item>

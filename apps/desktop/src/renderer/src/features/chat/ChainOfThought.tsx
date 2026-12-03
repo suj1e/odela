@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CircleAlert,
   CircleCheck,
@@ -21,6 +22,7 @@ export function ChainOfThought({
 }: {
   tools: WorkspaceTool[]
 }): React.JSX.Element | null {
+  const { t } = useTranslation()
   const [open, setOpen] = useState<boolean>()
   if (tools.length === 0) return null
 
@@ -29,8 +31,10 @@ export function ChainOfThought({
   const failed = tools.filter((tool) => toolStatus(tool) === 'error').length
   const status = active ? 'running' : failed > 0 ? 'error' : undefined
   const title = active
-    ? 'Researching'
-    : `Researched in ${tools.length} ${tools.length === 1 ? 'step' : 'steps'}${failed > 0 ? `, ${failed} failed` : ''}`
+    ? t('chat.research.running')
+    : `${t('chat.research.steps', { count: tools.length })}${
+        failed > 0 ? t('chat.research.failedSuffix', { count: failed }) : ''
+      }`
 
   return (
     <Trace className="my-2">
@@ -56,13 +60,14 @@ export function ChainOfThought({
 }
 
 function Step({ tool }: { tool: WorkspaceTool }): React.JSX.Element {
+  const { t } = useTranslation()
   const status = toolStatus(tool)
   const line = (
     <TraceLine status={status}>
       <TraceIcon>
         <ToolGlyph tool={tool} />
       </TraceIcon>
-      <TraceTitle>{toolTitle(tool)}</TraceTitle>
+      <TraceTitle>{toolTitle(tool, t)}</TraceTitle>
     </TraceLine>
   )
 

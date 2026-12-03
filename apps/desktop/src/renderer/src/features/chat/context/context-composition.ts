@@ -11,25 +11,25 @@ export interface ContextComposition {
   contextWindow?: number
 }
 
-const LABELS: Record<string, string> = {
-  'system prompt': '系统提示词',
-  'system tools': '系统工具',
-  'system context': '系统上下文',
-  'instruction files': '指令文件',
-  skills: '技能',
-  messages: '消息',
-  'built-in tools': '内置工具',
-  'custom tools': '自定义工具',
-  'user / developer messages': '用户/开发者消息',
-  'assistant messages': '助手消息',
-  'assistant thinking': '助手思考',
-  'tool calls': '工具调用',
-  'tool output': '工具输出',
-  'auto-compact buf': '自动压缩缓冲',
-  'auto compact buffer': '自动压缩缓冲',
-  'auto-compact buffer': '自动压缩缓冲',
-  free: '空闲空间',
-  'free space': '空闲空间'
+const LABEL_KEYS: Record<string, string> = {
+  'system prompt': 'chat.context.composition.systemPrompt',
+  'system tools': 'chat.context.composition.systemTools',
+  'system context': 'chat.context.composition.systemContext',
+  'instruction files': 'chat.context.composition.instructionFiles',
+  skills: 'chat.context.composition.skills',
+  messages: 'chat.context.composition.messages',
+  'built-in tools': 'chat.context.composition.builtInTools',
+  'custom tools': 'chat.context.composition.customTools',
+  'user / developer messages': 'chat.context.composition.userDeveloperMessages',
+  'assistant messages': 'chat.context.composition.assistantMessages',
+  'assistant thinking': 'chat.context.composition.assistantThinking',
+  'tool calls': 'chat.context.composition.toolCalls',
+  'tool output': 'chat.context.composition.toolOutput',
+  'auto-compact buf': 'chat.context.composition.autoCompactBuffer',
+  'auto compact buffer': 'chat.context.composition.autoCompactBuffer',
+  'auto-compact buffer': 'chat.context.composition.autoCompactBuffer',
+  free: 'chat.context.composition.freeSpace',
+  'free space': 'chat.context.composition.freeSpace'
 }
 
 function idFor(label: string): string {
@@ -41,7 +41,7 @@ function idFor(label: string): string {
 }
 
 function labelFor(label: string): string | undefined {
-  return LABELS[label.trim().toLowerCase()]
+  return LABEL_KEYS[label.trim().toLowerCase()]
 }
 
 function parseTokens(value: string): number | undefined {

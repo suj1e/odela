@@ -7,6 +7,7 @@ import {
   Pencil,
   Sparkles
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { SessionSummary } from '@shared/ipc'
 import type { WorkspaceSnapshot } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
@@ -47,6 +48,7 @@ export function SessionMenu({
   onHistory: () => void
   onInfo: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const supports = (op: string): boolean =>
     (capabilities?.runtimeControls as string[] | undefined)?.includes(op) ??
     capabilities?.runtimeControl === true
@@ -67,8 +69,8 @@ export function SessionMenu({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="会话操作"
-          title="会话操作"
+          aria-label={t('session.menu.actionsAria')}
+          title={t('session.menu.actionsAria')}
           disabled={!session}
         >
           <MoreHorizontal />
@@ -78,18 +80,18 @@ export function SessionMenu({
         <DropdownMenuGroup>
           <DropdownMenuItem onSelect={onNew}>
             <Sparkles />
-            新建会话
+            {t('session.menu.new')}
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem onSelect={onRename}>
             <Pencil />
-            重命名会话
+            {t('session.menu.rename')}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={capabilities?.compaction === false} onSelect={onCompact}>
             <Archive />
-            压缩上下文
+            {t('session.menu.compact')}
           </DropdownMenuItem>
         </DropdownMenuGroup>
         {anyRuntime ? (
@@ -97,7 +99,7 @@ export function SessionMenu({
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <Sparkles />
-                运行控制
+                {t('session.menu.runtime')}
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="w-52">
                 <DropdownMenuGroup>
@@ -106,7 +108,7 @@ export function SessionMenu({
                       checked={runtime?.autoCompactionEnabled ?? false}
                       onCheckedChange={(checked) => onControl('auto-compaction', checked)}
                     >
-                      自动压缩
+                      {t('session.menu.autoCompaction')}
                     </DropdownMenuCheckboxItem>
                   ) : null}
                   {supports('fast-mode') ? (
@@ -114,7 +116,7 @@ export function SessionMenu({
                       checked={runtime?.fastModeEnabled ?? false}
                       onCheckedChange={(checked) => onControl('fast-mode', checked)}
                     >
-                      Fast mode
+                      {t('session.menu.fastMode')}
                     </DropdownMenuCheckboxItem>
                   ) : null}
                   {supports('auto-retry') ? (
@@ -122,7 +124,7 @@ export function SessionMenu({
                       checked={runtime?.autoRetryEnabled ?? false}
                       onCheckedChange={(checked) => onControl('auto-retry', checked)}
                     >
-                      自动重试
+                      {t('session.menu.autoRetry')}
                     </DropdownMenuCheckboxItem>
                   ) : null}
                   {supports('slow-mode') ? (
@@ -131,49 +133,49 @@ export function SessionMenu({
                       disabled={runtime?.slowModeSupported === false}
                       onCheckedChange={(checked) => onControl('slow-mode', checked)}
                     >
-                      Slow mode
+                      {t('session.menu.slowMode')}
                     </DropdownMenuCheckboxItem>
                   ) : null}
                   {anyQueueMode ? (
                     <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>队列调度</DropdownMenuSubTrigger>
+                      <DropdownMenuSubTrigger>{t('session.menu.queue')}</DropdownMenuSubTrigger>
                       <DropdownMenuSubContent className="w-52">
                         <DropdownMenuGroup>
                           {supports('steering-mode') ? (
                             <>
-                              <DropdownMenuLabel>Steering</DropdownMenuLabel>
+                              <DropdownMenuLabel>{t('session.menu.steering')}</DropdownMenuLabel>
                               <DropdownMenuRadioGroup
                                 value={runtime?.steeringMode ?? 'one-at-a-time'}
                                 onValueChange={(mode) => onControl('steering-mode', undefined, mode)}
                               >
-                                <DropdownMenuRadioItem value="one-at-a-time">one at a time</DropdownMenuRadioItem>
-                                <DropdownMenuRadioItem value="all">all</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="one-at-a-time">{t('session.menu.oneAtATime')}</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="all">{t('session.menu.all')}</DropdownMenuRadioItem>
                               </DropdownMenuRadioGroup>
                             </>
                           ) : null}
                           {supports('follow-up-mode') ? (
                             <>
                               <DropdownMenuSeparator />
-                              <DropdownMenuLabel>Follow-up</DropdownMenuLabel>
+                              <DropdownMenuLabel>{t('session.menu.followUp')}</DropdownMenuLabel>
                               <DropdownMenuRadioGroup
                                 value={runtime?.followUpMode ?? 'one-at-a-time'}
                                 onValueChange={(mode) => onControl('follow-up-mode', undefined, mode)}
                               >
-                                <DropdownMenuRadioItem value="one-at-a-time">one at a time</DropdownMenuRadioItem>
-                                <DropdownMenuRadioItem value="all">all</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="one-at-a-time">{t('session.menu.oneAtATime')}</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="all">{t('session.menu.all')}</DropdownMenuRadioItem>
                               </DropdownMenuRadioGroup>
                             </>
                           ) : null}
                           {supports('interrupt-mode') ? (
                             <>
                               <DropdownMenuSeparator />
-                              <DropdownMenuLabel>Interrupt</DropdownMenuLabel>
+                              <DropdownMenuLabel>{t('session.menu.interrupt')}</DropdownMenuLabel>
                               <DropdownMenuRadioGroup
                                 value={runtime?.interruptMode ?? 'immediate'}
                                 onValueChange={(mode) => onControl('interrupt-mode', undefined, mode)}
                               >
-                                <DropdownMenuRadioItem value="immediate">immediate</DropdownMenuRadioItem>
-                                <DropdownMenuRadioItem value="wait">wait</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="immediate">{t('session.menu.immediate')}</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="wait">{t('session.menu.wait')}</DropdownMenuRadioItem>
                               </DropdownMenuRadioGroup>
                             </>
                           ) : null}
@@ -182,22 +184,22 @@ export function SessionMenu({
                     </DropdownMenuSub>
                   ) : null}
                   {supports('cycle-model') ? (
-                    <DropdownMenuItem onSelect={() => onControl('cycle-model')}>切换模型</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => onControl('cycle-model')}>{t('session.menu.cycleModel')}</DropdownMenuItem>
                   ) : null}
                   {supports('cycle-thinking') ? (
-                    <DropdownMenuItem onSelect={() => onControl('cycle-thinking')}>切换推理</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => onControl('cycle-thinking')}>{t('session.menu.cycleThinking')}</DropdownMenuItem>
                   ) : null}
                   {supports('abort-retry') ? (
-                    <DropdownMenuItem onSelect={() => onControl('abort-retry')}>停止自动重试</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => onControl('abort-retry')}>{t('session.menu.abortRetry')}</DropdownMenuItem>
                   ) : null}
                   {supports('cache-warming') ? (
                     <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>缓存预热</DropdownMenuSubTrigger>
+                      <DropdownMenuSubTrigger>{t('session.menu.cacheWarming')}</DropdownMenuSubTrigger>
                       <DropdownMenuSubContent className="w-44">
                         <DropdownMenuGroup>
-                          <DropdownMenuItem onSelect={() => onControl('cache-warming', undefined, 'off')}>off</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => onControl('cache-warming', undefined, 'streaming')}>streaming</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => onControl('cache-warming', undefined, 'idle')}>idle</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => onControl('cache-warming', undefined, 'off')}>{t('session.menu.cacheOff')}</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => onControl('cache-warming', undefined, 'streaming')}>{t('session.menu.cacheStreaming')}</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => onControl('cache-warming', undefined, 'idle')}>{t('session.menu.cacheIdle')}</DropdownMenuItem>
                         </DropdownMenuGroup>
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
@@ -210,11 +212,11 @@ export function SessionMenu({
         <DropdownMenuGroup>
           <DropdownMenuItem onSelect={onHistory}>
             <History />
-            会话历史
+            {t('session.menu.history')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onInfo}>
             <FileJson />
-            会话信息
+            {t('session.menu.info')}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

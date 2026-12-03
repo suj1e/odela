@@ -6,6 +6,7 @@ describe('parseSettings', () => {
     expect(
       parseSettings(
         JSON.stringify({
+          language: 'en',
           harness: 'pi',
           reduceMotion: true,
           compact: true,
@@ -21,6 +22,7 @@ describe('parseSettings', () => {
         })
       )
     ).toEqual({
+      language: 'en',
       harness: 'pi',
       reduceMotion: true,
       compact: true,
@@ -40,7 +42,9 @@ describe('parseSettings', () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS)
     expect(parseSettings('{bad')).toEqual(DEFAULT_SETTINGS)
     expect(
-      parseSettings(JSON.stringify({ harness: 'other', reduceMotion: 'yes', turnAlerts: 1 }))
+      parseSettings(
+        JSON.stringify({ language: 'fr', harness: 'other', reduceMotion: 'yes', turnAlerts: 1 })
+      )
     ).toEqual(DEFAULT_SETTINGS)
   })
 
