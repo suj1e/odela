@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.22] - 2026-12-03
+
+- fix(desktop): make the rail lens hover-only and notify Discord on release (#127)
+
 ## [0.1.21] - 2026-12-03
 
 - feat(desktop): add a lens message rail and arrowless thin scrollbars (#125)
