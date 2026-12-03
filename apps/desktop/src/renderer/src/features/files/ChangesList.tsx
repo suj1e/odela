@@ -48,7 +48,9 @@ export function ChangesList({ files, selected, onSelect }: ChangesListProps): Re
               </span>
             </span>
               {file.staged && !file.untracked ? (
-                <span className="size-1.5 shrink-0 rounded-full bg-chart-2" title={t('panes.files.staged')} />
+                <Hint label={t('panes.files.staged')}>
+                <span className="size-1.5 shrink-0 rounded-full bg-chart-2" />
+              </Hint>
               ) : null}
             </Button>
           </Hint>

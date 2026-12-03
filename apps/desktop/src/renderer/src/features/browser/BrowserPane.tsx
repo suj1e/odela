@@ -189,14 +189,15 @@ export function BrowserPane({
         </InputGroup>
 
         {agentControlled ? (
-          <Badge
-            variant="outline"
-            className="h-8 shrink-0 gap-1.5 rounded-lg px-2 text-[11px] font-normal text-muted-foreground"
-            title={t('panes.browser.agentControlled')}
-          >
-            <Bot className="size-3.5" />
-            agent
-          </Badge>
+          <Hint label={t('panes.browser.agentControlled')}>
+            <Badge
+              variant="outline"
+              className="h-8 shrink-0 gap-1.5 rounded-lg px-2 text-[11px] font-normal text-muted-foreground"
+            >
+              <Bot className="size-3.5" />
+              agent
+            </Badge>
+          </Hint>
         ) : null}
 
         <Hint label={t('panes.browser.openExternal')}>

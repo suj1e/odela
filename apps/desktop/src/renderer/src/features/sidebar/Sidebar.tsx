@@ -242,12 +242,9 @@ export function Sidebar({
                       ) : (
                         <Folder className="shrink-0" strokeWidth={1.6} />
                       )}
-                      <span
-                        className="min-w-0 flex-1 truncate"
-                        title={tab === 'projects' ? group.key : undefined}
-                      >
-                        {groupLabel}
-                      </span>
+                      <Hint label={tab === 'projects' ? group.key : undefined}>
+                        <span className="min-w-0 flex-1 truncate">{groupLabel}</span>
+                      </Hint>
                       <Badge
                         variant="secondary"
                         className="h-4 rounded px-1.5 text-[10px] font-normal text-muted-foreground tabular-nums"
@@ -375,11 +372,12 @@ function SessionRow({
         onClick={onSelect}
         className="h-9 w-full min-w-0 items-center gap-2 rounded-xl px-2 pr-7"
       >
-        <span
-          className={cn('size-1.5 shrink-0 rounded-full', status.dot)}
-          title={disconnected ? t('shell.disconnected') : undefined}
-          aria-label={disconnected ? t('shell.disconnected') : undefined}
-        />
+        <Hint label={disconnected ? t('shell.disconnected') : undefined}>
+          <span
+            className={cn('size-1.5 shrink-0 rounded-full', status.dot)}
+            aria-label={disconnected ? t('shell.disconnected') : undefined}
+          />
+        </Hint>
         <HarnessBadge harness={session.harnessId} />
         <span className="min-w-0 flex-1 truncate text-[14px] leading-5 font-medium tracking-[-0.01em]">
           {sessionLabel(session, t('shell.root'))}
@@ -429,13 +427,14 @@ function SessionRow({
 function HarnessBadge({ harness }: { harness: SessionSummary['harnessId'] }): React.JSX.Element {
   const pi = harness === 'pi'
   return (
-    <span
-      className="flex size-5 shrink-0 items-center justify-center"
-      title={pi ? 'Pi' : 'OMP'}
-      aria-label={pi ? 'Pi' : 'OMP'}
-    >
-      <HarnessMark harness={harness} className={pi ? 'size-4' : 'size-4 rounded-[3px]'} />
-    </span>
+    <Hint label={pi ? 'Pi' : 'OMP'}>
+      <span
+        className="flex size-5 shrink-0 items-center justify-center"
+        aria-label={pi ? 'Pi' : 'OMP'}
+      >
+        <HarnessMark harness={harness} className={pi ? 'size-4' : 'size-4 rounded-[3px]'} />
+      </span>
+    </Hint>
   )
 }
 

@@ -13,12 +13,13 @@ export function Hint({
   sideOffset = 6,
   children
 }: {
-  label: ReactNode
+  label?: ReactNode
   side?: ComponentProps<typeof TooltipContent>['side']
   align?: ComponentProps<typeof TooltipContent>['align']
   sideOffset?: number
   children: ReactElement
 }): React.JSX.Element {
+  if (label === undefined || label === null || label === '') return children
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>

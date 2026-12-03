@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from 'next-themes'
 import { formatCompactNumber } from '@/lib/format'
 import { Badge } from '@/components/ui/badge'
+import { Hint } from '@/features/hints/Hint'
 import { levelLabelKey } from '../model-picker/levels'
 import { ContextVial, type ContextVialHandle } from './ContextVial'
 import { parseContextComposition, type ContextComposition } from './context-composition'
@@ -134,61 +135,71 @@ export function ContextDetailPanel({
               {compositionSegments.map((category) => {
                 const width = compositionWindow > 0 ? (category.tokens / compositionWindow) * 100 : 0
                 return (
-                  <span
+                  <Hint
                     key={category.id}
-                    className="ctx-detail-bar-segment"
-                    data-category={category.id}
-                    style={{ width: `${ready ? Math.max(category.tokens > 0 ? 0.6 : 0, Math.min(100, width)) : 0}%` }}
-                    title={`${t(category.label)} · ${formatCompactNumber(category.tokens)} tokens`}
-                    data-hovered={hovered === category.id || undefined}
-                    onPointerEnter={() => {
-                      setHovered(category.id)
-                      vialRef.current?.pulse(0.7 + Math.min(0.5, width / 50))
-                    }}
-                  />
+                    label={`${t(category.label)} · ${formatCompactNumber(category.tokens)} tokens`}
+                  >
+                    <span
+                      className="ctx-detail-bar-segment"
+                      data-category={category.id}
+                      style={{ width: `${ready ? Math.max(category.tokens > 0 ? 0.6 : 0, Math.min(100, width)) : 0}%` }}
+                      data-hovered={hovered === category.id || undefined}
+                      onPointerEnter={() => {
+                        setHovered(category.id)
+                        vialRef.current?.pulse(0.7 + Math.min(0.5, width / 50))
+                      }}
+                    />
+                  </Hint>
                 )
               })}
               {remainingPercent > 0.15 ? (
-                <span
-                  className="ctx-detail-bar-segment"
-                  data-category="free"
-                  style={{ width: `${ready ? remainingPercent : 0}%`, flex: '1 0 auto' }}
-                  title={t('chat.context.detail.freeBar', {
+                <Hint
+                  label={t('chat.context.detail.freeBar', {
                     tokens: formatCompactNumber(remainingTokens)
                   })}
-                  data-hovered={hovered === 'free' || undefined}
-                  onPointerEnter={() => {
-                    setHovered('free')
-                    vialRef.current?.pulse(0.35)
-                  }}
-                />
+                >
+                  <span
+                    className="ctx-detail-bar-segment"
+                    data-category="free"
+                    style={{ width: `${ready ? remainingPercent : 0}%`, flex: '1 0 auto' }}
+                    data-hovered={hovered === 'free' || undefined}
+                    onPointerEnter={() => {
+                      setHovered('free')
+                      vialRef.current?.pulse(0.35)
+                    }}
+                  />
+                </Hint>
               ) : null}
             </>
           ) : (
             <>
-              <span
-                className="ctx-detail-bar-used"
-                style={{ width: `${ready ? usedPercent : 0}%` }}
-                title={t('chat.context.detail.tokensUsed', { tokens: formatCompactNumber(used) })}
-                data-hovered={hovered === 'used' || undefined}
-                onPointerEnter={() => {
-                  setHovered('used')
-                  vialRef.current?.pulse(1.2)
-                }}
-              />
-              <span
-                className="ctx-detail-bar-free"
-                title={t('chat.context.detail.tokensFree', {
+              <Hint label={t('chat.context.detail.tokensUsed', { tokens: formatCompactNumber(used) })}>
+                <span
+                  className="ctx-detail-bar-used"
+                  style={{ width: `${ready ? usedPercent : 0}%` }}
+                  data-hovered={hovered === 'used' || undefined}
+                  onPointerEnter={() => {
+                    setHovered('used')
+                    vialRef.current?.pulse(1.2)
+                  }}
+                />
+              </Hint>
+              <Hint
+                label={t('chat.context.detail.tokensFree', {
                   tokens: formatCompactNumber(
                     limit !== undefined && used !== undefined ? Math.max(0, limit - used) : undefined
                   )
                 })}
-                data-hovered={hovered === 'free' || undefined}
-                onPointerEnter={() => {
-                  setHovered('free')
-                  vialRef.current?.pulse(0.5)
-                }}
-              />
+              >
+                <span
+                  className="ctx-detail-bar-free"
+                  data-hovered={hovered === 'free' || undefined}
+                  onPointerEnter={() => {
+                    setHovered('free')
+                    vialRef.current?.pulse(0.5)
+                  }}
+                />
+              </Hint>
             </>
           )}
         </div>

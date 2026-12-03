@@ -96,12 +96,11 @@ export function FileEditor({
             </span>
           ) : null}
           {badge ? (
-            <span
-              className={cn('shrink-0 font-mono text-[10px] font-semibold', badge.tone)}
-              title={t(badge.labelKey)}
-            >
-              {badge.letter}
-            </span>
+            <Hint label={t(badge.labelKey)}>
+              <span className={cn('shrink-0 font-mono text-[10px] font-semibold', badge.tone)}>
+                {badge.letter}
+              </span>
+            </Hint>
           ) : null}
           {status ? (
             <span

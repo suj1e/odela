@@ -9,6 +9,7 @@ import {
   CollapsibleTrigger
 } from '@/components/ui/collapsible'
 import { cn } from 'cn'
+import { Hint } from '@/features/hints/Hint'
 import type { FileTreeProps } from './FileTree'
 import { FileIcon } from './FileIcon'
 import { gitBadge } from './git-display'
@@ -85,12 +86,11 @@ export function TreeNode({
         </span>
         <span className="min-w-0 flex-1 truncate">{entry.name}</span>
         {badge ? (
-          <span
-            className={cn('w-3 shrink-0 text-center font-mono text-[10px] font-semibold', badge.tone)}
-            title={t(badge.labelKey)}
-          >
-            {badge.letter}
-          </span>
+          <Hint label={t(badge.labelKey)}>
+            <span className={cn('w-3 shrink-0 text-center font-mono text-[10px] font-semibold', badge.tone)}>
+              {badge.letter}
+            </span>
+          </Hint>
         ) : null}
       </Button>
     )
@@ -124,12 +124,11 @@ export function TreeNode({
           <span className="min-w-0 flex-1 truncate">{entry.name}</span>
           {loading ? <Loader2 className="size-3.5 shrink-0 animate-spin" /> : null}
           {badge ? (
-            <span
-              className={cn('w-3 shrink-0 text-center font-mono text-[10px] font-semibold', badge.tone)}
-              title={t(badge.labelKey)}
-            >
-              {badge.letter}
-            </span>
+            <Hint label={t(badge.labelKey)}>
+              <span className={cn('w-3 shrink-0 text-center font-mono text-[10px] font-semibold', badge.tone)}>
+                {badge.letter}
+              </span>
+            </Hint>
           ) : null}
         </Button>
       </CollapsibleTrigger>
