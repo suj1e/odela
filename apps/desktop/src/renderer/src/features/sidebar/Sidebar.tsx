@@ -473,7 +473,7 @@ function groupSessions(sessions: SessionSummary[], tab: SidebarTab, rootLabel: s
 }
 
 function projectName(cwd: string, rootLabel: string): string {
-  const parts = cwd.split('/').filter(Boolean)
+  const parts = cwd.split(/[\\/]+/).filter(Boolean)
   return parts.length === 0 ? rootLabel : parts.at(-1)!
 }
 

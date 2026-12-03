@@ -450,7 +450,7 @@ export function App(): React.JSX.Element {
       />
       <RemoveProjectDialog
         open={removeProjectOpen}
-        name={removeProject?.split('/').filter(Boolean).pop() ?? t('shell.projectFallback')}
+        name={removeProject ? projectName(removeProject) : t('shell.projectFallback')}
         count={sessions.filter((session) => session.cwd === removeProject).length}
         onOpenChange={setRemoveProjectOpen}
         onRemove={() => void removeProjectFolder()}
