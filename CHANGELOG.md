@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.25] - 2026-12-03
+
+- fix(desktop): keep settings nav labels inside their pills (#133)
+
 ## [0.1.24] - 2026-12-03
 
 - fix(desktop): make mac updater safe and contain long error text (#131)
