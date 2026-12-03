@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.21] - 2026-12-03
+
+- feat(desktop): add a lens message rail and arrowless thin scrollbars (#125)
+
 ## [0.1.20] - 2026-12-03
 
 - fix(desktop): style truncated text and path hints (#123)
