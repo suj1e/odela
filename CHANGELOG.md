@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.19] - 2026-12-03
+
+- fix(desktop): unify hover hints on the styled tooltip (#121)
+
 ## [0.1.18] - 2026-12-03
 
 - fix(core): restart stale daemon after desktop updates (#119)
