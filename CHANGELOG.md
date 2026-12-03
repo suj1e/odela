@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.18] - 2026-12-03
+
+- fix(core): restart stale daemon after desktop updates (#119)
+
 ## [0.1.17] - 2026-12-03
 
 - fix(desktop): collapse completed research steps and slim installer (#117)
