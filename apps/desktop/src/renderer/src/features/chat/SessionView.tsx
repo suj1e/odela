@@ -48,7 +48,8 @@ import {
   displayMessages,
   emptyChatState,
   fromSnapshot,
-  type ChatState
+  type ChatState,
+  TURN_FAILED_ERROR_KEY
 } from './session-state'
 import { answerCopyTarget, isGroupRunning } from './answer-actions'
 import { scrollToLatest } from './scroll-to-latest'
@@ -321,7 +322,7 @@ export function SessionView({
       {messages.length === 0 && !loading && !state.error ? <SessionEmptyBackdrop /> : null}
       {state.error ? (
         <Alert variant="destructive" className="mx-8 mt-4">
-          <AlertDescription>{state.error.startsWith('chat.') ? t(state.error) : state.error}</AlertDescription>
+          <AlertDescription>{state.error === TURN_FAILED_ERROR_KEY ? t(TURN_FAILED_ERROR_KEY) : state.error}</AlertDescription>
         </Alert>
       ) : null}
 
