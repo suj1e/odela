@@ -13,6 +13,8 @@ export interface UpdaterState {
   availableVersion?: string
   percent?: number
   error?: string
+  /** macOS ad-hoc builds cannot pass Squirrel's signature check; send users to the download page. */
+  manual?: boolean
 }
 
 export interface UpdaterApi {

@@ -489,6 +489,7 @@ export function App(): React.JSX.Element {
           state={updater.state}
           onConfirm={() => void updater.confirm()}
           onRetry={() => void updater.retry()}
+          onManualDownload={() => void window.odela.files.openExternal('https://odela.beer/download')}
         />
       </div>
     </TooltipProvider>

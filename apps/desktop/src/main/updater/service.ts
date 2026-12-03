@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { app } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { mainT } from '../i18n'
@@ -5,14 +6,37 @@ import type { UpdaterState } from '../../shared/updater'
 
 const AUTO_CHECK_INTERVAL_MS = 30 * 60 * 1000
 
+/**
+ * Squirrel.Mac validates an update against the running bundle's designated
+ * requirement. An ad-hoc signature pins that requirement to the current
+ * cdhash, so no later build can ever satisfy it. Only Developer ID builds can
+ * use in-app installation; ad-hoc builds must send users to the download page.
+ */
+function canInstallUpdates(): boolean {
+  if (process.platform !== 'darwin') return true
+  const result = spawnSync(
+    '/usr/bin/codesign',
+    ['-dv', '--verbose=4', app.getPath('exe')],
+    { encoding: 'utf8' }
+  )
+  return /Authority=Developer ID Application/.test(`${result.stdout ?? ''}${result.stderr ?? ''}`)
+}
+
 export class UpdaterService {
-  #state: UpdaterState = { status: 'idle', version: app.getVersion() }
+  #state: UpdaterState
   #timer: ReturnType<typeof setInterval> | null = null
   #checking = false
+  readonly #manualUpdates: boolean
   readonly #onStatus: (state: UpdaterState) => void
 
   constructor(onStatus: (state: UpdaterState) => void) {
     this.#onStatus = onStatus
+    this.#manualUpdates = !canInstallUpdates()
+    this.#state = {
+      status: 'idle',
+      version: app.getVersion(),
+      manual: this.#manualUpdates
+    }
     autoUpdater.autoDownload = false
     autoUpdater.autoInstallOnAppQuit = false
 
@@ -62,6 +86,7 @@ export class UpdaterService {
   }
 
   async download(): Promise<void> {
+    if (this.#manualUpdates) return
     try {
       await autoUpdater.downloadUpdate()
     } catch (error) {
@@ -70,11 +95,17 @@ export class UpdaterService {
   }
 
   install(): void {
+    if (this.#manualUpdates) return
     autoUpdater.quitAndInstall(true, true)
   }
 
   #set(patch: Partial<UpdaterState>): void {
-    this.#state = { ...this.#state, ...patch, version: app.getVersion() }
+    this.#state = {
+      ...this.#state,
+      ...patch,
+      version: app.getVersion(),
+      manual: this.#manualUpdates
+    }
     this.#onStatus(this.#state)
   }
 }

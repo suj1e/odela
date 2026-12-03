@@ -100,6 +100,7 @@
 - 终端进程退出：pane 显示退出码；不影响其他 pane。
 - 原生视图与 DOM 层叠：忘记隐藏 view 时会出现遮挡；评审和验收都要覆盖。
 - 安装包未公证：macOS 为 ad-hoc 签名，首次打开需在系统设置放行；Windows SmartScreen 警告；不是运行时缺陷。
+- macOS 自动更新需要 Developer ID 签名；ad-hoc 构建只提示新版本并打开下载页，不能应用内安装。
 - 窗口关闭后 desktop 进程退出；session 由 core 继续持有。
 
 ## 怎么验证

@@ -16,13 +16,15 @@ export function UpdateDialog({
   onOpenChange,
   state,
   onConfirm,
-  onRetry
+  onRetry,
+  onManualDownload
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   state: UpdaterState
   onConfirm: () => void
   onRetry: () => void
+  onManualDownload: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const available = state.status === 'available'
@@ -34,7 +36,7 @@ export function UpdateDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader className="min-w-0">
           <DialogTitle>
             {downloaded
               ? t('updater.title.ready')
@@ -44,9 +46,11 @@ export function UpdateDialog({
                   ? t('updater.title.error')
                   : t('updater.title.available')}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
             {available
-              ? t('updater.description.available', { version })
+              ? state.manual
+                ? t('updater.description.manualAvailable', { version })
+                : t('updater.description.available', { version })
               : downloading
                 ? t('updater.description.downloading', { version })
                 : downloaded
@@ -66,8 +70,16 @@ export function UpdateDialog({
           </div>
         ) : null}
 
-        <DialogFooter>
-          {available ? (
+        <DialogFooter className="flex-wrap">
+          {available && state.manual ? (
+            <>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                {t('updater.action.later')}
+              </Button>
+              <Button onClick={onManualDownload}>{t('updater.action.downloadManual')}</Button>
+            </>
+          ) : null}
+          {available && !state.manual ? (
             <>
               <Button variant="outline" onClick={() => onOpenChange(false)}>
                 {t('updater.action.later')}
