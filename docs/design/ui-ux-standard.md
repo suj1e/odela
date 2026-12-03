@@ -524,7 +524,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - `MessageBody.tsx`：消息 part → Message/Bubble/Tool/Thinking/Sources。
 - `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`QueueBar.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestDialog.tsx`。
 - `FilesPane.tsx` / `FileTree.tsx` / `FileEditor.tsx` / `ChangesPane.tsx` / `DiffView.tsx`。
-- `BrowserPane.tsx`、`TerminalPane.tsx`、`SubagentsPane.tsx`、`SettingsDialog.tsx`、`OnboardingDialog.tsx`、`SpacesList.tsx`。
+- `BrowserPane.tsx`、`TerminalPane.tsx`、`SubagentsPane.tsx`、`SettingsDialog.tsx`、`OnboardingFlow.tsx`、`SpacesList.tsx`。
 
 这些文件只能组合受保护组件、写业务状态和布局，不能复刻 primitive/focus trap/菜单关闭/滚动物理。
 

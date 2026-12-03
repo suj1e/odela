@@ -70,7 +70,7 @@ odela files open AGENTS.md
 - 顶栏齿轮打开设置；常规/智能体/外观/通知/对话显示/账号/远程访问/更新 可见。
 - 外观改动立即保存；禁用遥测。
 - 更新段显示当前版本、检查更新与自动检查开关；点检查更新由 Electron main 执行。feed 未配置时给出可读的「无更新 / 未配置」状态。
-- 首次启动的 onboarding 可跳过/完成，完成后不再出现。
+- 首次启动的 onboarding 为全屏两步（Welcome / Choose agent），可跳过或 Open odela；不创建 session，完成后不再自动出现。设置 → 常规可重新查看。
 
 ## 7. 恢复
 

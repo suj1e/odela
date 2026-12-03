@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Archive,
+  Bot,
   ChevronRight,
   Folder,
   LoaderCircle,
@@ -142,20 +143,24 @@ export function Sidebar({
                 onValueChange={(value) => {
                   if (value === 'agents' || value === 'projects') setTab(value)
                 }}
-                className="min-w-0 flex-1 gap-0"
+                className="min-w-0 shrink-0 gap-0"
               >
-                <TabsList className="h-10 w-full rounded-xl bg-sidebar-accent p-1">
+                <TabsList className="h-10 w-auto rounded-xl bg-sidebar-accent p-1">
                   <TabsTrigger
                     value="agents"
-                    className="h-8 flex-1 rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
+                    aria-label={t('shell.tabs.agents')}
+                    title={t('shell.tabs.agents')}
+                    className="h-8 w-10 flex-none rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
                   >
-                    {t('shell.tabs.agents')}
+                    <Bot />
                   </TabsTrigger>
                   <TabsTrigger
                     value="projects"
-                    className="h-8 flex-1 rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
+                    aria-label={t('shell.tabs.projects')}
+                    title={t('shell.tabs.projects')}
+                    className="h-8 w-10 flex-none rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
                   >
-                    {t('shell.tabs.projects')}
+                    <Folder />
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="agents" className="sr-only">
@@ -172,7 +177,7 @@ export function Sidebar({
                     variant="outline"
                     size="icon-sm"
                     aria-label={t('shell.newSession')}
-                    className="border-sidebar-border bg-surface text-foreground"
+                    className="ml-auto border-sidebar-border bg-surface text-foreground"
                     onClick={() => onNewSession(newSessionCwd)}
                   >
                     <Plus />
