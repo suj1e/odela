@@ -5,12 +5,15 @@ import { ThemeProvider } from './components/theme-provider'
 import { installPreviewMock } from './preview/mock'
 import { applyAppearance } from './features/settings/appearance'
 import { loadSettings } from './features/settings/settings'
+import { initI18n } from './i18n'
 import './assets/fonts/fonts.css'
 import './styles.css'
 
 function bootstrap(): void {
   installPreviewMock()
-  applyAppearance(loadSettings())
+  const settings = loadSettings()
+  applyAppearance(settings)
+  initI18n(settings.language)
 
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

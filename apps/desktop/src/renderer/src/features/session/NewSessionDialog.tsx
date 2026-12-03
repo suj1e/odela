@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FolderOpen, Loader2 } from 'lucide-react'
 import type { SessionSummary } from '@shared/ipc'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -29,6 +30,7 @@ export function NewSessionDialog({
   defaultHarness: 'omp' | 'pi'
   onCreated: (session: SessionSummary) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [harness, setHarness] = useState<'omp' | 'pi'>(defaultHarness)
   const [cwd, setCwd] = useState(defaultCwd)
   const [model, setModel] = useState('')
@@ -43,7 +45,7 @@ export function NewSessionDialog({
       const picked = await window.odela.spaces.pickFolder()
       if (picked) setCwd(picked)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '无法打开文件夹选择器')
+      setError(reason instanceof Error ? reason.message : t('session.new.pickFailed'))
     } finally {
       setPicking(false)
     }
@@ -63,7 +65,7 @@ export function NewSessionDialog({
       onCreated(session)
       onOpenChange(false)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '无法创建会话')
+      setError(reason instanceof Error ? reason.message : t('session.new.createFailed'))
     } finally {
       setBusy(false)
     }
@@ -73,12 +75,12 @@ export function NewSessionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>新建会话</DialogTitle>
-          <DialogDescription>选择 harness 和工作目录，core 会创建新的 native session。</DialogDescription>
+          <DialogTitle>{t('session.new.title')}</DialogTitle>
+          <DialogDescription>{t('session.new.description')}</DialogDescription>
         </DialogHeader>
         <FieldGroup className="gap-4">
           <Field>
-            <FieldLabel>Harness</FieldLabel>
+            <FieldLabel>{t('session.new.harness')}</FieldLabel>
             <ToggleGroup
               type="single"
               value={harness}
@@ -91,13 +93,13 @@ export function NewSessionDialog({
             </ToggleGroup>
           </Field>
           <Field>
-            <FieldLabel htmlFor="session-cwd">文件夹</FieldLabel>
+            <FieldLabel htmlFor="session-cwd">{t('session.new.folder')}</FieldLabel>
             <InputGroup>
               <InputGroupInput
                 id="session-cwd"
                 value={cwd}
                 readOnly
-                placeholder="通过系统选择器选择文件夹"
+                placeholder={t('session.new.folderPlaceholder')}
                 title={cwd}
                 className="font-mono text-xs"
               />
@@ -109,13 +111,13 @@ export function NewSessionDialog({
                   onClick={() => void chooseFolder()}
                 >
                   {picking ? <Loader2 className="animate-spin" /> : <FolderOpen data-icon="inline-start" />}
-                  选择
+                  {t('session.new.choose')}
                 </InputGroupButton>
               </InputGroupAddon>
             </InputGroup>
           </Field>
           <Field>
-            <FieldLabel htmlFor="session-model">模型（可选）</FieldLabel>
+            <FieldLabel htmlFor="session-model">{t('session.new.model')}</FieldLabel>
             <Input
               id="session-model"
               value={model}
@@ -130,9 +132,9 @@ export function NewSessionDialog({
           ) : null}
         </FieldGroup>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('session.new.cancel')}</Button>
           <Button disabled={busy || picking || !cwd.trim()} onClick={() => void create()}>
-            {busy ? '创建中…' : '创建会话'}
+            {busy ? t('session.new.creating') : t('session.new.create')}
           </Button>
         </DialogFooter>
       </DialogContent>

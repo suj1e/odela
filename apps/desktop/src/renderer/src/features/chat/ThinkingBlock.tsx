@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Brain, Lightbulb } from 'lucide-react'
 import {
   Trace,
@@ -21,8 +22,13 @@ export function ThinkingBlock({
   streaming?: boolean
   duration?: number
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [open, setOpen] = useState<boolean>()
-  const title = running ? 'Thinking' : duration !== undefined ? `Thought for ${duration}s` : 'Thought'
+  const title = running
+    ? t('chat.thinking.running')
+    : duration !== undefined
+      ? t('chat.thinking.thoughtFor', { duration })
+      : t('chat.thinking.thought')
 
   const line = (
     <TraceLine status={running ? 'running' : undefined}>

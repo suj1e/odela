@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowUp, ChevronDown, Plus, Square, X } from 'lucide-react'
 import type { PromptImage, WorkspaceSlashCommand } from '@shared/protocol'
 import { cn } from 'cn'
@@ -68,6 +69,7 @@ export function ChatComposer({
   onSend,
   onStop
 }: ChatComposerProps): React.JSX.Element {
+  const { t } = useTranslation()
   const [draft, setDraft] = useState('')
   const [images, setImages] = useState<PromptImage[]>([])
   const [sending, setSending] = useState(false)
@@ -122,8 +124,15 @@ export function ChatComposer({
         key: `command-${command.name}`,
         value: command.name,
         label: <span className="font-mono text-foreground">/{command.name}</span>,
-        description: command.description || command.inputHint || '',
-        hint: subcommands > 0 ? `${subcommands} 个子命令` : command.source || undefined,
+        description: command.description
+          ? command.description.startsWith('chat.')
+            ? t(command.description)
+            : command.description
+          : command.inputHint || '',
+        hint:
+          subcommands > 0
+            ? t('chat.composer.subcommandCount', { count: subcommands })
+            : command.source || undefined,
         run: () => chooseCommand(command.name)
       })
     }
@@ -229,14 +238,18 @@ export function ChatComposer({
     <div ref={composerRef} className="chat-rail shrink-0 pb-4">
       {slashContext ? (
         <SlashCommandMenu
-          heading={slashContext.mode === 'subcommand' ? `/${slashContext.command.name}` : '命令'}
+          heading={
+            slashContext.mode === 'subcommand'
+              ? `/${slashContext.command.name}`
+              : t('chat.composer.heading')
+          }
           items={slashItems}
           activeIndex={activeSlashIndex}
           onHover={setSlashIndex}
           empty={
             slashContext.mode === 'subcommand'
-              ? '没有匹配的子命令。'
-              : '没有匹配的命令。'
+              ? t('chat.composer.noSubcommands')
+              : t('chat.composer.noCommands')
           }
         />
       ) : null}
@@ -267,7 +280,7 @@ export function ChatComposer({
                 </AttachmentMedia>
                 <AttachmentActions>
                   <AttachmentAction
-                    aria-label="移除图片"
+                    aria-label={t('chat.composer.removeImage')}
                     onClick={() =>
                       setImages((current) => current.filter((_, imageIndex) => imageIndex !== index))
                     }
@@ -294,7 +307,7 @@ export function ChatComposer({
               void addImages(event.clipboardData.files)
             }
           }}
-          placeholder="继续输入，或用 / 呼出命令"
+          placeholder={t('chat.composer.placeholder')}
           className="min-h-14 px-2 text-sm"
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return
@@ -370,7 +383,7 @@ export function ChatComposer({
         {prediction && draft.trim() ? (
           <div className="flex items-center gap-1.5 px-2 pb-1 text-[11px] text-muted-foreground">
             <Kbd>Tab</Kbd>
-            接受预测：{prediction}
+            {t('chat.composer.acceptPrediction', { prediction })}
           </div>
         ) : null}
         <InputGroupAddon align="block-end" className="flex-nowrap gap-1.5 overflow-hidden">
@@ -379,7 +392,7 @@ export function ChatComposer({
             size="icon-sm"
             variant="outline"
             className="rounded-full"
-            aria-label="添加图片"
+            aria-label={t('chat.composer.addImage')}
             onClick={() => fileInputRef.current?.click()}
           >
             <Plus />
@@ -414,9 +427,16 @@ export function ChatComposer({
                     size="sm"
                     variant="outline"
                     className="gap-1 rounded-full px-2 text-[10px]"
-                    aria-label={`排队方式：${effectiveQueueMode === 'steer' ? '插入当前' : '下一轮'}`}
+                    aria-label={t('chat.composer.queueModeAria', {
+                      mode:
+                        effectiveQueueMode === 'steer'
+                          ? t('chat.composer.steerShort')
+                          : t('chat.composer.followUpShort')
+                    })}
                   >
-                    {effectiveQueueMode === 'steer' ? '插入' : '下一轮'}
+                    {effectiveQueueMode === 'steer'
+                      ? t('chat.composer.steerShort')
+                      : t('chat.composer.followUpShort')}
                     <ChevronDown data-icon="inline-end" />
                   </InputGroupButton>
                 </DropdownMenuTrigger>
@@ -424,12 +444,12 @@ export function ChatComposer({
                   <DropdownMenuGroup>
                     {canSteer ? (
                       <DropdownMenuItem onSelect={() => setQueueMode('steer')}>
-                        插入当前 turn
+                        {t('chat.composer.steer')}
                       </DropdownMenuItem>
                     ) : null}
                     {canFollowUp ? (
                       <DropdownMenuItem onSelect={() => setQueueMode('followUp')}>
-                        下一轮发送
+                        {t('chat.composer.followUp')}
                       </DropdownMenuItem>
                     ) : null}
                   </DropdownMenuGroup>
@@ -447,7 +467,7 @@ export function ChatComposer({
                 type={running ? 'button' : 'submit'}
                 size="icon-sm"
                 variant="default"
-                aria-label={running ? '排队发送' : '发送'}
+                aria-label={running ? t('chat.composer.queueSend') : t('chat.composer.send')}
                 className="rounded-full"
                 disabled={!canSend}
                 {...(running ? { onClick: () => void send() } : {})}
@@ -459,7 +479,7 @@ export function ChatComposer({
               <InputGroupButton
                 type="button"
                 size="icon-sm"
-                aria-label="停止"
+                aria-label={t('chat.composer.stop')}
                 className="rounded-full"
                 onClick={() => void onStop()}
               >

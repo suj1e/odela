@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { PanelLeft, PanelRight, Sparkles } from 'lucide-react'
 import type { AppStatus, SessionSummary } from '@shared/ipc'
 import type { WorkspaceSnapshot } from '@shared/protocol'
@@ -34,6 +35,7 @@ import { projectName } from '@/lib/project-name'
 const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
 
 export function App(): React.JSX.Element {
+  const { t } = useTranslation()
   const [status, setStatus] = useState<AppStatus>(initialStatus)
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [activeSession, setActiveSession] = useState<SessionSummary | null>(null)
@@ -82,7 +84,7 @@ export function App(): React.JSX.Element {
       setRenameOpen(false)
       await refreshSessions()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '重命名失败')
+      toast.error(error instanceof Error ? error.message : t('shell.toast.renameFailed'))
     }
   }
 
@@ -98,7 +100,7 @@ export function App(): React.JSX.Element {
       setSessions(remaining)
       await refreshSessions()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '移除失败')
+      toast.error(error instanceof Error ? error.message : t('shell.toast.removeFailed'))
     }
   }
 
@@ -112,7 +114,7 @@ export function App(): React.JSX.Element {
       setRemoveProject(null)
       await refreshSessions()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '移除文件夹失败')
+      toast.error(error instanceof Error ? error.message : t('shell.toast.removeFolderFailed'))
     }
   }
 
@@ -122,7 +124,7 @@ export function App(): React.JSX.Element {
       await window.odela.core.compact(activeSession.id)
       await refreshSessions()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '压缩失败')
+      toast.error(error instanceof Error ? error.message : t('shell.toast.compactFailed'))
     }
   }
 
@@ -299,7 +301,7 @@ export function App(): React.JSX.Element {
                           return refreshSessions()
                         })
                         .catch((error: unknown) =>
-                          toast.error(error instanceof Error ? error.message : '归档失败')
+                          toast.error(error instanceof Error ? error.message : t('shell.toast.archiveFailed'))
                         )
                     }}
                     onRemoveProject={(cwd) => {
@@ -328,9 +330,9 @@ export function App(): React.JSX.Element {
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={sidebarOpen ? '收起左侧栏' : '展开左侧栏'}
+                      aria-label={sidebarOpen ? t('shell.toggleSidebar.collapse') : t('shell.toggleSidebar.expand')}
                       aria-pressed={sidebarOpen}
-                      title={sidebarOpen ? '收起左侧栏' : '展开左侧栏'}
+                      title={sidebarOpen ? t('shell.toggleSidebar.collapse') : t('shell.toggleSidebar.expand')}
                       onClick={() => setSidebarOpen((open) => !open)}
                     >
                       <PanelLeft />
@@ -342,7 +344,7 @@ export function App(): React.JSX.Element {
                       {activeSession?.title || activeSession?.cwd || 'odela'}
                     </h1>
                     <p className="max-w-full truncate text-[10px] text-muted-foreground">
-                      {activeSession ? projectName(activeSession.cwd) : 'local workspace'}
+                      {activeSession ? projectName(activeSession.cwd) : t('shell.workspace')}
                     </p>
                   </div>
 
@@ -350,7 +352,7 @@ export function App(): React.JSX.Element {
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label="切换右栏"
+                      aria-label={t('shell.toggleRightPanel')}
                       aria-pressed={rightOpen}
                       onClick={toggleRightPanel}
                     >
@@ -387,10 +389,8 @@ export function App(): React.JSX.Element {
                       <EmptyMedia variant="icon">
                         <Sparkles />
                       </EmptyMedia>
-                      <EmptyTitle>选择一个 session</EmptyTitle>
-                      <EmptyDescription>
-                        左侧按项目或 agent 分组；右侧面板可用快捷键切换。
-                      </EmptyDescription>
+                      <EmptyTitle>{t('shell.empty.title')}</EmptyTitle>
+                      <EmptyDescription>{t('shell.empty.description')}</EmptyDescription>
                     </EmptyHeader>
                   </Empty>
                 )}
@@ -454,7 +454,7 @@ export function App(): React.JSX.Element {
       />
       <RemoveProjectDialog
         open={removeProjectOpen}
-        name={removeProject?.split('/').filter(Boolean).pop() ?? '项目'}
+        name={removeProject?.split('/').filter(Boolean).pop() ?? t('shell.projectFallback')}
         count={sessions.filter((session) => session.cwd === removeProject).length}
         onOpenChange={setRemoveProjectOpen}
         onRemove={() => void removeProjectFolder()}

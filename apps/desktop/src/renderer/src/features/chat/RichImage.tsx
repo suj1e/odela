@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import type { InlineImage } from '@shared/protocol'
@@ -15,7 +16,8 @@ export function RichImage({
   image: InlineImage
   compact?: boolean
 }): React.JSX.Element {
-  const alt = image.alt?.trim() || 'Generated image'
+  const { t } = useTranslation()
+  const alt = image.alt?.trim() || t('chat.image.generatedAlt')
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -42,7 +44,7 @@ export function RichImage({
         ref={triggerRef}
         type="button"
         variant="ghost"
-        aria-label={`查看大图：${alt}`}
+        aria-label={t('chat.image.view', { alt })}
         aria-haspopup="dialog"
         className={
           compact
@@ -82,8 +84,8 @@ export function RichImage({
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="关闭大图"
-                title="关闭大图"
+                aria-label={t('chat.image.close')}
+                title={t('chat.image.close')}
                 className="absolute top-12 right-4 z-10 size-10 rounded-full bg-white/15 text-white hover:bg-white/25 hover:text-white"
                 onClick={() => setOpen(false)}
               >

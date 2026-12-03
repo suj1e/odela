@@ -1,4 +1,5 @@
 import { ArrowUpRight, Globe } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { WorkspaceMessage } from '@shared/protocol'
 import {
   Trace,
@@ -13,6 +14,7 @@ import {
 type Source = NonNullable<WorkspaceMessage['sources']>[number]
 
 export function SourcesBlock({ sources }: { sources: Source[] }): React.JSX.Element | null {
+  const { t } = useTranslation()
   const unique = [...new Map(sources.map((source) => [source.url, source])).values()].filter(
     (source) => /^https?:\/\//i.test(source.url)
   )
@@ -26,7 +28,7 @@ export function SourcesBlock({ sources }: { sources: Source[] }): React.JSX.Elem
             <TraceIcon>
               <Globe />
             </TraceIcon>
-            <TraceTitle>Used {unique.length} sources</TraceTitle>
+            <TraceTitle>{t('chat.sources.used', { count: unique.length })}</TraceTitle>
           </TraceLine>
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent>
@@ -44,7 +46,7 @@ export function SourcesBlock({ sources }: { sources: Source[] }): React.JSX.Elem
                     <ArrowUpRight />
                   </TraceIcon>
                 </TraceLine>
-                <span className="sr-only"> (opens in a new tab)</span>
+                <span className="sr-only">{t('chat.sources.openInNewTab')}</span>
               </a>
             ))}
           </Trace>

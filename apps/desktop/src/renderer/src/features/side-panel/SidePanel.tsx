@@ -1,5 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { CircleDot, Maximize2, Minimize2, Plus, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -73,7 +74,12 @@ function Pane({ active, children }: { active: boolean; children: ReactNode }): R
 }
 
 function PaneFallback(): React.JSX.Element {
-  return <div className="flex h-full items-center justify-center text-xs text-muted-foreground">加载中…</div>
+  const { t } = useTranslation()
+  return (
+    <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+      {t('panes.tabs.loading')}
+    </div>
+  )
 }
 export function SidePanel({
   open,
@@ -94,6 +100,7 @@ export function SidePanel({
   onToggleMaximize,
   onReorderTabs
 }: SidePanelProps): React.JSX.Element {
+  const { t } = useTranslation()
   const [titles, setTitles] = useState<Record<string, string>>({})
   const [dragKey, setDragKey] = useState<string | null>(null)
   const tabsRef = useRef<HTMLDivElement>(null)
@@ -109,7 +116,7 @@ export function SidePanel({
     active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     if (active && active === active.parentElement?.lastElementChild) {
       container
-        .querySelector<HTMLElement>('button[aria-label="新建标签页"]')
+        .querySelector<HTMLElement>('button[data-new-tab]')
         ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
   }, [activeTab, open, tabs])
@@ -144,9 +151,15 @@ export function SidePanel({
                 const active = activeTab === tab.key
                 const isNew = tab.kind === 'new'
                 const meta = tab.kind === 'new' ? null : tabMeta(tab.kind)
-                const title = isNew ? '新标签页' : titles[tab.key] || tab.title || meta!.label
+                const metaLabel = meta ? t(meta.labelKey) : ''
+                const fallbackTitle = tab.instance
+                  ? t('panes.tabs.instanceTitle', { name: metaLabel, number: tab.instance })
+                  : metaLabel
+                const title = isNew
+                  ? t('panes.tabs.new')
+                  : titles[tab.key] || tab.title || fallbackTitle
                 const Icon = isNew ? CircleDot : meta!.icon
-                const tooltip = isNew ? title : `${title} · ${meta!.label} (${meta!.shortcut})`
+                const tooltip = isNew ? title : `${title} · ${metaLabel} (${meta!.shortcut})`
                 return (
                   <Fragment key={tab.key}>
                     {index > 0 && tabs[index - 1].key !== activeTab && !active ? (
@@ -195,7 +208,7 @@ export function SidePanel({
                             type="button"
                             variant="ghost"
                             size="icon-xs"
-                            aria-label={`关闭 ${title}`}
+                            aria-label={t('panes.tabs.close', { name: title })}
                             className="ml-auto size-4 shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
                             onClick={() => onCloseTab(tab.key)}
                           >
@@ -212,8 +225,9 @@ export function SidePanel({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="新建标签页"
-              title="新建标签页"
+              aria-label={t('panes.tabs.newTab')}
+              title={t('panes.tabs.newTab')}
+              data-new-tab
               className="ml-1 h-[34px] w-8 shrink-0 text-muted-foreground hover:bg-accent"
               onClick={onNewTab}
             >
@@ -225,8 +239,8 @@ export function SidePanel({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={maximized ? '还原右侧栏' : '最大化右侧栏'}
-              title={maximized ? '还原' : '最大化'}
+              aria-label={maximized ? t('panes.tabs.restore') : t('panes.tabs.maximize')}
+              title={maximized ? t('panes.tabs.restoreShort') : t('panes.tabs.maximizeShort')}
               className="h-[30px] w-8 shrink-0 text-muted-foreground"
               onClick={onToggleMaximize}
             >
@@ -235,8 +249,8 @@ export function SidePanel({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="关闭右侧栏"
-              title="关闭"
+              aria-label={t('panes.tabs.closePanel')}
+              title={t('panes.tabs.closeShort')}
               className="h-[30px] w-8 shrink-0 text-muted-foreground"
               onClick={onHide}
             >
@@ -317,8 +331,8 @@ export function SidePanel({
           className="gap-0 overflow-hidden rounded-2xl border border-border bg-surface p-0 shadow-2xl data-open:animate-none data-closed:animate-none data-[side=right]:inset-y-auto data-[side=right]:top-11 data-[side=right]:right-2 data-[side=right]:bottom-2 data-[side=right]:h-auto data-[side=right]:w-[min(520px,calc(100vw-1rem))] data-[side=right]:sm:max-w-[520px]"
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>右侧栏</SheetTitle>
-            <SheetDescription>会话工具面板</SheetDescription>
+            <SheetTitle>{t('panes.tabs.sidePanel')}</SheetTitle>
+            <SheetDescription>{t('panes.tabs.sidePanelDescription')}</SheetDescription>
           </SheetHeader>
           {body}
         </SheetContent>
@@ -328,7 +342,7 @@ export function SidePanel({
 
   return (
     <aside
-      aria-label="右侧栏"
+      aria-label={t('panes.tabs.sidePanel')}
       className={cn(
         !open
           ? 'hidden'

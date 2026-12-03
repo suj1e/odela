@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import type { ModelPickerRow } from '@shared/chat'
 import { GRID_COLUMNS } from './slots'
@@ -34,6 +35,7 @@ export function ModelCell({
   onSelect: (row: ModelPickerRow, event: React.MouseEvent<HTMLElement>) => void
   onKeyDown: (event: React.KeyboardEvent<HTMLElement>, slot: number) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   if (!row) {
     return (
       <div
@@ -60,7 +62,11 @@ export function ModelCell({
       aria-disabled={busy || undefined}
       aria-rowindex={rowIndex}
       aria-colindex={columnIndex}
-      aria-label={`${row.name}，${row.provider}${row.overContext ? '，上下文超限' : ''}`}
+      aria-label={t('chat.modelPicker.cell.aria', {
+        name: row.name,
+        provider: row.provider,
+        overContext: row.overContext ? t('chat.modelPicker.cell.overContext') : ''
+      })}
       tabIndex={focusable ? 0 : -1}
       title={`${row.name} · ${row.provider}/${row.id}`}
       className={cn('model-picker-cell', selected && 'is-selected', busy && 'is-busy')}

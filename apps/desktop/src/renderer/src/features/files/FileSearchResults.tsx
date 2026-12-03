@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronRight, Search } from 'lucide-react'
 import {
   FILES_SEARCH_LIMIT,
@@ -90,6 +91,7 @@ function SearchRows({
   statusByPath,
   onOpen
 }: SearchRowsProps): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <>
       {nodes.map((node) => {
@@ -130,7 +132,7 @@ function SearchRows({
             {badge ? (
               <span
                 className={cn('shrink-0 font-mono text-[10px] font-semibold', badge.tone)}
-                title={badge.label}
+                title={t(badge.labelKey)}
               >
                 {badge.letter}
               </span>
@@ -205,6 +207,7 @@ export function FileSearchResults({
   statusByPath,
   onOpen
 }: FileSearchResultsProps): React.JSX.Element {
+  const { t } = useTranslation()
   if (searching) {
     return (
       <div className="flex flex-col gap-2 px-2 py-2">
@@ -222,8 +225,8 @@ export function FileSearchResults({
           <EmptyMedia variant="icon" className="mb-1 size-8">
             <Search />
           </EmptyMedia>
-          <EmptyTitle className="text-xs font-normal">没有匹配的文件</EmptyTitle>
-          <EmptyDescription className="text-[10px]">试试其他关键词</EmptyDescription>
+          <EmptyTitle className="text-xs font-normal">{t('panes.files.noMatchingFiles')}</EmptyTitle>
+          <EmptyDescription className="text-[10px]">{t('panes.files.tryOtherKeywords')}</EmptyDescription>
         </EmptyHeader>
       </Empty>
     )
@@ -241,7 +244,7 @@ export function FileSearchResults({
       />
       {results.length >= FILES_SEARCH_LIMIT ? (
         <p className="px-2 py-1 text-[10px] text-muted-foreground">
-          仅显示前 {FILES_SEARCH_LIMIT} 项
+          {t('panes.files.searchLimit', { limit: FILES_SEARCH_LIMIT })}
         </p>
       ) : null}
     </div>

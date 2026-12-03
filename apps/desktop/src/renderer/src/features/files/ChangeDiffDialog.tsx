@@ -6,6 +6,7 @@ import {
   WrapText,
   X
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import type { GitDiff, GitFileStatus } from '@shared/files'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -60,6 +61,7 @@ export function ChangeDiffDialog({
   selectedPath,
   onSelectPath
 }: ChangeDiffDialogProps): React.JSX.Element | null {
+  const { t } = useTranslation()
   const [staged, setStaged] = useState(false)
   const [wrap, setWrap] = useState(false)
   const [diff, setDiff] = useState<GitDiff | null>(null)
@@ -98,7 +100,7 @@ export function ChangeDiffDialog({
         if (!cancelled) setDiff(next)
       })
       .catch((diffError: unknown) => {
-        if (!cancelled) setError(errorMessage(diffError, '无法读取 diff'))
+        if (!cancelled) setError(errorMessage(diffError, t('panes.files.unableToReadDiff')))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -106,7 +108,7 @@ export function ChangeDiffDialog({
     return () => {
       cancelled = true
     }
-  }, [open, root, selectedFile, staged])
+  }, [open, root, selectedFile, staged, t])
 
   if (!selectedFile || !badge) return null
 
@@ -135,8 +137,8 @@ export function ChangeDiffDialog({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="上一个文件"
-              title="上一个文件"
+              aria-label={t('panes.files.previousFile')}
+              title={t('panes.files.previousFile')}
               disabled={!hasPrevious}
               onClick={() => onSelectPath(files[selectedIndex - 1]?.path ?? selectedFile.path)}
             >
@@ -145,8 +147,8 @@ export function ChangeDiffDialog({
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="下一个文件"
-              title="下一个文件"
+              aria-label={t('panes.files.nextFile')}
+              title={t('panes.files.nextFile')}
               disabled={!hasNext}
               onClick={() => onSelectPath(files[selectedIndex + 1]?.path ?? selectedFile.path)}
             >
@@ -155,15 +157,15 @@ export function ChangeDiffDialog({
             <Button
               variant={wrap ? 'secondary' : 'ghost'}
               size="icon-sm"
-              aria-label={wrap ? '关闭自动换行' : '自动换行'}
+              aria-label={wrap ? t('panes.files.wrapOff') : t('panes.files.wrapOn')}
               aria-pressed={wrap}
-              title={wrap ? '关闭自动换行' : '自动换行'}
+              title={wrap ? t('panes.files.wrapOff') : t('panes.files.wrapOn')}
               onClick={() => setWrap((current) => !current)}
             >
               <WrapText />
             </Button>
             <DialogClose asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="关闭 diff">
+              <Button variant="ghost" size="icon-sm" aria-label={t('panes.files.closeDiff')}>
                 <X />
               </Button>
             </DialogClose>
@@ -177,7 +179,7 @@ export function ChangeDiffDialog({
             </DialogDescription>
             {selectedFile.untracked ? (
               <Badge variant="outline" className="shrink-0 text-[10px]">
-                未跟踪
+                {t('panes.files.untracked')}
               </Badge>
             ) : selectedFile.staged ? (
               <ToggleGroup
@@ -190,8 +192,8 @@ export function ChangeDiffDialog({
                   if (value) setStaged(value === 'staged')
                 }}
               >
-                <ToggleGroupItem value="all">全部</ToggleGroupItem>
-                <ToggleGroupItem value="staged">已暂存</ToggleGroupItem>
+                <ToggleGroupItem value="all">{t('panes.files.all')}</ToggleGroupItem>
+                <ToggleGroupItem value="staged">{t('panes.files.staged')}</ToggleGroupItem>
               </ToggleGroup>
             ) : null}
           </div>
@@ -204,19 +206,19 @@ export function ChangeDiffDialog({
         ) : null}
         {diff?.truncated ? (
           <div className="shrink-0 border-b border-border px-4 py-1 text-[10px] text-muted-foreground">
-            diff 过长，已截断显示。
+            {t('panes.files.diffTruncated')}
           </div>
         ) : null}
         {loading ? (
           <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="size-4 animate-spin" />
-            读取 diff…
+            {t('panes.files.readingDiff')}
           </div>
         ) : diff?.text ? (
           <DiffView text={diff.text} wrap={wrap} />
         ) : (
           <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-center text-xs text-muted-foreground">
-            没有可显示的差异（二进制文件或内容未变化）。
+            {t('panes.files.noDiff')}
           </div>
         )}
       </DialogContent>

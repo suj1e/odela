@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Bell, Monitor, Moon, Palette, RefreshCw, RotateCcw, Settings2, Sun, UserRound, Wifi } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { useTheme } from 'next-themes'
 import type { UpdaterState } from '@shared/updater'
-import type { WorkspaceAuthAccount, WorkspaceAuthProvider } from '@shared/protocol'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,18 +13,15 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { Empty, EmptyTitle } from '@/components/ui/empty'
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLegend,
-  FieldSet,
-  FieldTitle
-} from '@/components/ui/field'
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
+import { FieldGroup } from '@/components/ui/field'
 import { Separator } from '@/components/ui/separator'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -38,8 +35,11 @@ import { applyAppearance } from './appearance'
 import { FontSettings } from './FontSettings'
 import { PaletteSetting } from './PaletteSetting'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
+import { AccountsSettings } from './AccountsSettings'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
 import { SettingsRow } from './SettingsRow'
+import { HarnessMark } from '@/features/harness/HarnessMark'
+import { LANGUAGES, setLanguage } from '@/i18n'
 
 export function SettingsDialog({
   open,
@@ -54,6 +54,7 @@ export function SettingsDialog({
   sessionId?: string
   authEnabled?: boolean
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const { theme, setTheme } = useTheme()
   const [settings, setSettings] = useState<DesktopSettings>(loadSettings)
   const [tab, setTab] = useState('general')
@@ -61,10 +62,6 @@ export function SettingsDialog({
     status: 'idle',
     version
   })
-  const [providers, setProviders] = useState<WorkspaceAuthProvider[]>([])
-  const [accounts, setAccounts] = useState<WorkspaceAuthAccount[]>([])
-  const [authError, setAuthError] = useState<string | null>(null)
-  const [authBusy, setAuthBusy] = useState(false)
 
   useEffect(() => {
     if (!authEnabled && tab === 'accounts') setTab('general')
@@ -73,37 +70,8 @@ export function SettingsDialog({
   useEffect(() => {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
     applyAppearance(settings)
+    setLanguage(settings.language)
   }, [settings])
-
-  async function loadAuth(): Promise<void> {
-    if (!sessionId) return
-    setAuthError(null)
-    try {
-      const [nextProviders, nextAccounts] = await Promise.all([
-        window.odela.core.authProviders(sessionId),
-        window.odela.core.authAccounts(sessionId)
-      ])
-      setProviders(nextProviders)
-      setAccounts(nextAccounts)
-    } catch (reason) {
-      setAuthError(reason instanceof Error ? reason.message : '无法读取账号')
-    }
-  }
-
-  useEffect(() => {
-    if (!open || !authEnabled || !sessionId) return
-    let active = true
-    void loadAuth()
-    const off = window.odela.core.onEvent((event) => {
-      if (!active || event.sessionId !== sessionId || event.type !== 'ui.requested') return
-      if (event.request.method === 'open_url') setAuthError('登录窗口已打开，完成后点刷新')
-    })
-    return () => {
-      active = false
-      off()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, sessionId, authEnabled])
 
   useEffect(() => {
     if (!open) return
@@ -127,42 +95,42 @@ export function SettingsDialog({
   const sections: SettingsNavItem[] = [
     {
       value: 'general',
-      label: '常规',
-      description: '语言、默认 harness 与动效。',
+      label: t('settings.nav.general.label'),
+      description: t('settings.nav.general.description'),
       icon: Settings2
     },
     {
       value: 'appearance',
-      label: '外观',
-      description: '主题、强调色、字体与空会话效果。',
+      label: t('settings.nav.appearance.label'),
+      description: t('settings.nav.appearance.description'),
       icon: Palette
     },
     {
       value: 'alerts',
-      label: '提醒',
-      description: '完成与等待审批时的提醒。',
+      label: t('settings.nav.alerts.label'),
+      description: t('settings.nav.alerts.description'),
       icon: Bell
     },
     ...(authEnabled
       ? [
           {
             value: 'accounts',
-            label: '账号',
-            description: 'OMP 登录与已保存凭据。',
+            label: t('settings.nav.accounts.label'),
+            description: t('settings.nav.accounts.description'),
             icon: UserRound
           }
         ]
       : []),
     {
       value: 'remote',
-      label: '远程访问',
-      description: '手机与远程客户端连接。',
+      label: t('settings.nav.remote.label'),
+      description: t('settings.nav.remote.description'),
       icon: Wifi
     },
     {
       value: 'updates',
-      label: '更新',
-      description: '版本与更新通道。',
+      label: t('settings.nav.updates.label'),
+      description: t('settings.nav.updates.description'),
       icon: RefreshCw
     }
   ]
@@ -181,9 +149,9 @@ export function SettingsDialog({
         <DialogHeader className="border-b border-border px-6 py-4 pr-12 text-left">
           <DialogTitle data-settings-title tabIndex={-1} className="flex items-center gap-2 outline-none focus:outline-none focus-visible:outline-none">
             <Settings2 className="size-4" />
-            设置
+            {t('settings.dialog.title')}
           </DialogTitle>
-          <DialogDescription>本地偏好保存在这台机器上。</DialogDescription>
+          <DialogDescription>{t('settings.dialog.description')}</DialogDescription>
         </DialogHeader>
 
         <Tabs
@@ -203,30 +171,60 @@ export function SettingsDialog({
               </div>
               <TabsContent value="general">
             <FieldGroup className="gap-4">
-              <SettingsRow title="界面语言" description="当前版本默认中文。">
-                <Badge variant="secondary">中文</Badge>
+              <SettingsRow
+                title={t('settings.general.language.title')}
+                description={t('settings.general.language.description')}
+              >
+                <Select
+                  value={settings.language}
+                  onValueChange={(value) => {
+                    if (value === 'zh-CN' || value === 'en') set('language', value)
+                  }}
+                >
+                  <SelectTrigger className="w-[150px]" aria-label={t('settings.general.language.aria')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {LANGUAGES.map((language) => (
+                      <SelectItem key={language.value} value={language.value}>
+                        {language.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </SettingsRow>
               <Separator />
-              <SettingsRow title="默认 harness" description="新会话默认使用的 agent runtime。">
-                <ToggleGroup
-                  type="single"
-                  size="sm"
-                  spacing={1}
+              <SettingsRow
+                title={t('settings.general.harness.title')}
+                description={t('settings.general.harness.description')}
+              >
+                <Select
                   value={settings.harness}
                   onValueChange={(value) => {
                     if (value === 'omp' || value === 'pi') set('harness', value)
                   }}
                 >
-                  <ToggleGroupItem value="omp" variant="outline">
-                    OMP
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="pi" variant="outline">
-                    Pi
-                  </ToggleGroupItem>
-                </ToggleGroup>
+                  <SelectTrigger className="w-[190px]" aria-label={t('settings.general.harness.aria')}>
+                    <HarnessMark harness={settings.harness} className="size-4 shrink-0" />
+                    <span>{settings.harness === 'omp' ? 'OMP' : 'Pi'}</span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="omp">
+                      <HarnessMark harness="omp" className="size-4 shrink-0" />
+                      OMP
+                    </SelectItem>
+                    <SelectItem value="pi">
+                      <HarnessMark harness="pi" className="size-4 shrink-0" />
+                      Pi
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </SettingsRow>
               <Separator />
-              <SettingsRow title="减少动效" description="关闭流光、弹出和过渡动画。">
+              <SettingsRow
+                title={t('settings.general.reduceMotion.title')}
+                description={t('settings.general.reduceMotion.description')}
+              >
                 <Switch
                   checked={settings.reduceMotion}
                   onCheckedChange={(value) => set('reduceMotion', value)}
@@ -237,7 +235,10 @@ export function SettingsDialog({
 
           <TabsContent value="appearance">
             <FieldGroup className="gap-4">
-              <SettingsRow title="主题" description="跟随系统，或固定浅色/深色。">
+              <SettingsRow
+                title={t('settings.appearance.theme.title')}
+                description={t('settings.appearance.theme.description')}
+              >
                 <ToggleGroup
                   type="single"
                   size="sm"
@@ -247,36 +248,57 @@ export function SettingsDialog({
                     if (value === 'light' || value === 'dark' || value === 'system') setTheme(value)
                   }}
                 >
-                  <ToggleGroupItem value="light" variant="outline" aria-label="浅色">
+                  <ToggleGroupItem
+                    value="light"
+                    variant="outline"
+                    aria-label={t('settings.appearance.theme.light')}
+                  >
                     <Sun data-icon="inline-start" />
-                    浅色
+                    {t('settings.appearance.theme.light')}
                   </ToggleGroupItem>
-                  <ToggleGroupItem value="dark" variant="outline" aria-label="深色">
+                  <ToggleGroupItem
+                    value="dark"
+                    variant="outline"
+                    aria-label={t('settings.appearance.theme.dark')}
+                  >
                     <Moon data-icon="inline-start" />
-                    深色
+                    {t('settings.appearance.theme.dark')}
                   </ToggleGroupItem>
-                  <ToggleGroupItem value="system" variant="outline" aria-label="跟随系统">
+                  <ToggleGroupItem
+                    value="system"
+                    variant="outline"
+                    aria-label={t('settings.appearance.theme.system')}
+                  >
                     <Monitor data-icon="inline-start" />
-                    系统
+                    {t('settings.appearance.theme.system')}
                   </ToggleGroupItem>
                 </ToggleGroup>
               </SettingsRow>
               <Separator />
-              <SettingsRow title="紧凑布局" description="减小 session 与文件列表的行高。">
+              <SettingsRow
+                title={t('settings.appearance.compact.title')}
+                description={t('settings.appearance.compact.description')}
+              >
                 <Switch
                   checked={settings.compact}
                   onCheckedChange={(value) => set('compact', value)}
                 />
               </SettingsRow>
               <Separator />
-              <SettingsRow title="调色板" description="强调色、渐变和空会话效果会一起变化。">
+              <SettingsRow
+                title={t('settings.appearance.palette.title')}
+                description={t('settings.appearance.palette.description')}
+              >
                 <PaletteSetting
                   color={settings.accentColor}
                   onChange={(value) => set('accentColor', value)}
                 />
               </SettingsRow>
               <Separator />
-              <SettingsRow title="新会话背景" description="空会话里点击空白处触发的效果。">
+              <SettingsRow
+                title={t('settings.appearance.emptySession.title')}
+                description={t('settings.appearance.emptySession.description')}
+              >
                 <ToggleGroup
                   type="single"
                   size="sm"
@@ -289,13 +311,13 @@ export function SettingsDialog({
                   }}
                 >
                   <ToggleGroupItem value="skip" variant="outline">
-                    打水漂
+                    {t('settings.appearance.emptySession.skip')}
                   </ToggleGroupItem>
                   <ToggleGroupItem value="ripple" variant="outline">
-                    波纹
+                    {t('settings.appearance.emptySession.ripple')}
                   </ToggleGroupItem>
                   <ToggleGroupItem value="none" variant="outline">
-                    无
+                    {t('settings.appearance.emptySession.none')}
                   </ToggleGroupItem>
                 </ToggleGroup>
               </SettingsRow>
@@ -306,14 +328,20 @@ export function SettingsDialog({
 
           <TabsContent value="alerts">
             <FieldGroup className="gap-4">
-              <SettingsRow title="turn 完成" description="agent 完成一轮时提醒。">
+              <SettingsRow
+                title={t('settings.alerts.turn.title')}
+                description={t('settings.alerts.turn.description')}
+              >
                 <Switch
                   checked={settings.turnAlerts}
                   onCheckedChange={(value) => set('turnAlerts', value)}
                 />
               </SettingsRow>
               <Separator />
-              <SettingsRow title="等待审批" description="工具需要确认时提醒。">
+              <SettingsRow
+                title={t('settings.alerts.approval.title')}
+                description={t('settings.alerts.approval.description')}
+              >
                 <Switch
                   checked={settings.approvalAlerts}
                   onCheckedChange={(value) => set('approvalAlerts', value)}
@@ -323,92 +351,7 @@ export function SettingsDialog({
           </TabsContent>
 
           <TabsContent value="accounts">
-            <FieldGroup className="gap-4">
-              <Field orientation="horizontal" className="items-start">
-                <FieldContent>
-                  <FieldTitle>OMP 账号</FieldTitle>
-                  <FieldDescription>登录状态由 OMP 管理；Pi 只显示 CLI 状态。</FieldDescription>
-                </FieldContent>
-                <Button variant="outline" size="sm" onClick={() => void loadAuth()}>刷新</Button>
-              </Field>
-              {authError ? (
-                <Alert variant="destructive">
-                  <AlertDescription>{authError}</AlertDescription>
-                </Alert>
-              ) : null}
-              {providers.length === 0 ? (
-                <Empty className="flex-none gap-1 border-0 p-3 md:p-3">
-                  <EmptyTitle className="text-xs font-normal text-muted-foreground">
-                    当前 harness 没有可用的登录 provider。
-                  </EmptyTitle>
-                </Empty>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  {providers.map((provider) => (
-                    <Item key={provider.id} variant="outline" size="sm">
-                      <ItemContent>
-                        <ItemTitle>{provider.name}</ItemTitle>
-                        <ItemDescription>
-                          {provider.authenticated ? '已登录' : provider.available ? '未登录' : '不可用'}
-                        </ItemDescription>
-                      </ItemContent>
-                      <ItemActions>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={authBusy || !provider.available || !sessionId}
-                          onClick={() => {
-                            if (!sessionId) return
-                            setAuthBusy(true)
-                            setAuthError(null)
-                            void window.odela.core.authLogin(sessionId, provider.id)
-                              .then(() => loadAuth())
-                              .catch((reason: unknown) => setAuthError(reason instanceof Error ? reason.message : '登录失败'))
-                              .finally(() => setAuthBusy(false))
-                          }}
-                        >
-                          {provider.authenticated ? '重新登录' : '登录'}
-                        </Button>
-                      </ItemActions>
-                    </Item>
-                  ))}
-                </div>
-              )}
-              {accounts.length > 0 ? (
-                <FieldSet>
-                  <FieldLegend variant="label" className="text-xs text-muted-foreground">
-                    已保存的凭据
-                  </FieldLegend>
-                  <FieldGroup className="gap-2">
-                    {accounts.map((account) => (
-                      <Item key={`${account.provider}-${account.credentialId}`} variant="outline" size="sm">
-                        <ItemContent>
-                          <ItemTitle>{account.label || account.provider}</ItemTitle>
-                          <ItemDescription>{account.detail || account.type}</ItemDescription>
-                        </ItemContent>
-                        <ItemActions>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={authBusy || !sessionId}
-                            onClick={() => {
-                              if (!sessionId) return
-                              setAuthBusy(true)
-                              void window.odela.core.authLogout(sessionId, account.provider, account.credentialId)
-                                .then(() => loadAuth())
-                                .catch((reason: unknown) => setAuthError(reason instanceof Error ? reason.message : '登出失败'))
-                                .finally(() => setAuthBusy(false))
-                            }}
-                          >
-                            移除
-                          </Button>
-                        </ItemActions>
-                      </Item>
-                    ))}
-                  </FieldGroup>
-                </FieldSet>
-              ) : null}
-            </FieldGroup>
+            <AccountsSettings open={open} sessionId={sessionId} />
           </TabsContent>
 
           <TabsContent value="remote">
@@ -417,11 +360,17 @@ export function SettingsDialog({
 
           <TabsContent value="updates">
             <FieldGroup className="gap-4">
-              <SettingsRow title="版本" description="当前安装的桌面版本。">
+              <SettingsRow
+                title={t('settings.updates.version.title')}
+                description={t('settings.updates.version.description')}
+              >
                 <Badge variant="outline">{version}</Badge>
               </SettingsRow>
               <Separator />
-              <SettingsRow title="检查更新" description={updaterDescription(updater)}>
+              <SettingsRow
+                title={t('settings.updates.check.title')}
+                description={updaterDescription(updater, t)}
+              >
                 <div className="flex gap-1.5">
                   {updater.status === 'available' ? (
                     <Button
@@ -429,12 +378,12 @@ export function SettingsDialog({
                       size="sm"
                       onClick={() => void window.odela.updater.download()}
                     >
-                      下载更新
+                      {t('settings.updates.download')}
                     </Button>
                   ) : null}
                   {updater.status === 'downloaded' ? (
                     <Button size="sm" onClick={() => void window.odela.updater.install()}>
-                      安装并重启
+                      {t('settings.updates.install')}
                     </Button>
                   ) : null}
                   <Button
@@ -443,7 +392,9 @@ export function SettingsDialog({
                     disabled={updater.status === 'checking' || updater.status === 'downloading'}
                     onClick={() => void window.odela.updater.check()}
                   >
-                    {updater.status === 'checking' ? '检查中…' : '检查更新'}
+                    {updater.status === 'checking'
+                      ? t('settings.updates.check.checking')
+                      : t('settings.updates.check.button')}
                   </Button>
                 </div>
               </SettingsRow>
@@ -461,10 +412,10 @@ export function SettingsDialog({
             onClick={() => setSettings(DEFAULT_SETTINGS)}
           >
             <RotateCcw data-icon="inline-start" />
-            恢复默认
+            {t('settings.footer.reset')}
           </Button>
           <Button size="sm" onClick={() => onOpenChange(false)}>
-            完成
+            {t('settings.footer.done')}
           </Button>
         </div>
       </DialogContent>
@@ -472,21 +423,23 @@ export function SettingsDialog({
   )
 }
 
-function updaterDescription(state: UpdaterState): string {
+function updaterDescription(state: UpdaterState, t: TFunction): string {
   switch (state.status) {
     case 'checking':
-      return '正在检查更新…'
+      return t('settings.updater.checking')
     case 'available':
-      return `发现 ${state.availableVersion ?? '新版本'}，可以下载。`
+      return t('settings.updater.available', {
+        version: state.availableVersion ?? t('settings.updater.availableFallback')
+      })
     case 'not-available':
-      return '当前已是最新版本。'
+      return t('settings.updater.latest')
     case 'downloading':
-      return `下载中 ${Math.round(state.percent ?? 0)}%。`
+      return t('settings.updater.downloading', { percent: Math.round(state.percent ?? 0) })
     case 'downloaded':
-      return '更新已下载，安装会重启应用。'
+      return t('settings.updater.downloaded')
     case 'error':
-      return state.error ?? '更新失败。'
+      return state.error ?? t('settings.updater.error')
     default:
-      return '更新包必须使用 Developer ID 签名；当前 macOS 包为 ad-hoc 签名、未公证。'
+      return t('settings.updater.note')
   }
 }

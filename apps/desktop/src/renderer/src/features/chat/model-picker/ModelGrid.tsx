@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ModelPickerRow } from '@shared/chat'
 import type { ModelPickerEffectsHandle } from './ModelPickerEffects'
 import { ModelCell } from './ModelCell'
@@ -35,6 +36,7 @@ export function ModelGrid({
   onSelect: (row: ModelPickerRow) => void
   onClose: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const gridRef = useRef<HTMLDivElement>(null)
   const codes = useMemo(() => shortCodes(rows), [rows])
   const selectedSlot = selectedKey ? table.slotByKey.get(selectedKey) : undefined
@@ -116,7 +118,7 @@ export function ModelGrid({
     <div
       ref={gridRef}
       role="grid"
-      aria-label="模型周期表"
+      aria-label={t('chat.modelPicker.grid.label')}
       aria-rowcount={GRID_ROWS}
       aria-colcount={GRID_COLUMNS}
       aria-busy={busy || undefined}

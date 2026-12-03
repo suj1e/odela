@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useTheme } from 'next-themes'
 import { formatCompactNumber } from '@/lib/format'
 import { Badge } from '@/components/ui/badge'
-import { levelLabel } from '../model-picker/levels'
+import { levelLabelKey } from '../model-picker/levels'
 import { ContextVial, type ContextVialHandle } from './ContextVial'
 import { parseContextComposition, type ContextComposition } from './context-composition'
 import type { TokenUsage } from './context-usage'
@@ -32,6 +33,7 @@ export function ContextDetailPanel({
   model?: string
   thinking?: string
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const { resolvedTheme } = useTheme()
   const vialRef = useRef<ContextVialHandle>(null)
   const [hovered, setHovered] = useState<string | null>(null)
@@ -71,19 +73,19 @@ export function ContextDetailPanel({
     document.documentElement.dataset.reduceMotion === 'true' ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const rows = [
-    ['输入', latest?.inputTokens],
-    ['输出', latest?.outputTokens],
-    ['推理', latest?.reasoningTokens],
-    ['缓存读取', latest?.cacheReadTokens],
-    ['缓存写入', latest?.cacheWriteTokens]
+    ['chat.context.detail.rows.input', latest?.inputTokens],
+    ['chat.context.detail.rows.output', latest?.outputTokens],
+    ['chat.context.detail.rows.reasoning', latest?.reasoningTokens],
+    ['chat.context.detail.rows.cacheRead', latest?.cacheReadTokens],
+    ['chat.context.detail.rows.cacheWrite', latest?.cacheWriteTokens]
   ].filter((row): row is [string, number] => typeof row[1] === 'number' && Number.isFinite(row[1]))
   const sessionRows = totals
     ? [
-        ['输入', totals.inputTokens],
-        ['输出', totals.outputTokens],
-        ['推理', totals.reasoningTokens],
-        ['缓存读取', totals.cacheReadTokens],
-        ['缓存写入', totals.cacheWriteTokens]
+        ['chat.context.detail.rows.input', totals.inputTokens],
+        ['chat.context.detail.rows.output', totals.outputTokens],
+        ['chat.context.detail.rows.reasoning', totals.reasoningTokens],
+        ['chat.context.detail.rows.cacheRead', totals.cacheReadTokens],
+        ['chat.context.detail.rows.cacheWrite', totals.cacheWriteTokens]
       ].filter((row): row is [string, number] => typeof row[1] === 'number' && row[1] > 0)
     : []
 
@@ -108,12 +110,15 @@ export function ContextDetailPanel({
       <div className="ctx-detail-main">
         <header className="ctx-detail-head">
           <div>
-            <h3>上下文窗口</h3>
+            <h3>{t('chat.context.detail.window')}</h3>
             <p>
-              {Math.round(usedPercent)}% 已用 · {Math.max(0, Math.round(freePercent))}% 剩余
+              {t('chat.context.detail.usedFree', {
+                used: Math.round(usedPercent),
+                free: Math.max(0, Math.round(freePercent))
+              })}
             </p>
           </div>
-          <Badge variant="outline">当前会话</Badge>
+          <Badge variant="outline">{t('chat.context.detail.currentSession')}</Badge>
         </header>
 
         <div className="ctx-detail-amount">
@@ -124,7 +129,7 @@ export function ContextDetailPanel({
           className="ctx-detail-bar"
           onPointerEnter={() => vialRef.current?.pulse(0.8)}
           onPointerLeave={() => setHovered(null)}
-          aria-label="上下文构成"
+          aria-label={t('chat.context.detail.barLabel')}
         >
           {compositionSegments.length > 0 ? (
             <>
@@ -136,7 +141,7 @@ export function ContextDetailPanel({
                     className="ctx-detail-bar-segment"
                     data-category={category.id}
                     style={{ width: `${ready ? Math.max(category.tokens > 0 ? 0.6 : 0, Math.min(100, width)) : 0}%` }}
-                    title={`${category.label} · ${formatCompactNumber(category.tokens)} tokens`}
+                    title={`${t(category.label)} · ${formatCompactNumber(category.tokens)} tokens`}
                     data-hovered={hovered === category.id || undefined}
                     onPointerEnter={() => {
                       setHovered(category.id)
@@ -150,7 +155,9 @@ export function ContextDetailPanel({
                   className="ctx-detail-bar-segment"
                   data-category="free"
                   style={{ width: `${ready ? remainingPercent : 0}%`, flex: '1 0 auto' }}
-                  title={`Free · ${formatCompactNumber(remainingTokens)} tokens`}
+                  title={t('chat.context.detail.freeBar', {
+                    tokens: formatCompactNumber(remainingTokens)
+                  })}
                   data-hovered={hovered === 'free' || undefined}
                   onPointerEnter={() => {
                     setHovered('free')
@@ -164,7 +171,7 @@ export function ContextDetailPanel({
               <span
                 className="ctx-detail-bar-used"
                 style={{ width: `${ready ? usedPercent : 0}%` }}
-                title={`${formatCompactNumber(used)} tokens`}
+                title={t('chat.context.detail.tokensUsed', { tokens: formatCompactNumber(used) })}
                 data-hovered={hovered === 'used' || undefined}
                 onPointerEnter={() => {
                   setHovered('used')
@@ -173,7 +180,11 @@ export function ContextDetailPanel({
               />
               <span
                 className="ctx-detail-bar-free"
-                title={`${formatCompactNumber(limit !== undefined && used !== undefined ? Math.max(0, limit - used) : undefined)} tokens free`}
+                title={t('chat.context.detail.tokensFree', {
+                  tokens: formatCompactNumber(
+                    limit !== undefined && used !== undefined ? Math.max(0, limit - used) : undefined
+                  )
+                })}
                 data-hovered={hovered === 'free' || undefined}
                 onPointerEnter={() => {
                   setHovered('free')
@@ -187,8 +198,14 @@ export function ContextDetailPanel({
         {composition ? (
           <section className="ctx-detail-section">
             <div className="ctx-detail-section-head">
-              <span>上下文构成</span>
-              <span>{composition.contextWindow ? `${formatCompactNumber(composition.contextWindow)} 窗口` : 'OMP'}</span>
+              <span>{t('chat.context.detail.composition')}</span>
+              <span>
+                {composition.contextWindow
+                  ? t('chat.context.detail.windowSuffix', {
+                      window: formatCompactNumber(composition.contextWindow)
+                    })
+                  : 'OMP'}
+              </span>
             </div>
             <div className="ctx-detail-composition">
               {composition.categories.map((category) => (
@@ -199,7 +216,7 @@ export function ContextDetailPanel({
                   data-kind={category.id === 'free' || category.id === 'free-space' || category.id === 'auto-compact-buffer' ? 'muted' : undefined}
                 >
                   <i className="ctx-detail-composition-dot" data-category={category.id} aria-hidden="true" />
-                  <span>{category.label}</span>
+                  <span>{t(category.label)}</span>
                   <strong>{formatCompactNumber(category.tokens)}</strong>
                   <em>{category.percent < 0.1 ? '<0.1%' : `${category.percent.toFixed(1)}%`}</em>
                 </div>
@@ -210,18 +227,18 @@ export function ContextDetailPanel({
 
         <div className="ctx-detail-facts">
           <div>
-            <span>当前模型</span>
+            <span>{t('chat.context.detail.model')}</span>
             <strong>{model ? model.split('/').at(-1) : '—'}</strong>
           </div>
           <div>
-            <span>思考等级</span>
-            <strong>{thinking ? levelLabel(thinking) : '—'}</strong>
+            <span>{t('chat.context.detail.thinkingLevel')}</span>
+            <strong>{thinking ? t(levelLabelKey(thinking)) : '—'}</strong>
           </div>
         </div>
 
         <section className="ctx-detail-section">
           <div className="ctx-detail-section-head">
-            <span>最近一轮</span>
+            <span>{t('chat.context.detail.latestTurn')}</span>
             {latest?.totalTokens !== undefined ? (
               <span>{formatCompactNumber(latest.totalTokens)} tok</span>
             ) : null}
@@ -230,20 +247,20 @@ export function ContextDetailPanel({
             <div className="ctx-detail-token-grid">
               {rows.map(([label, value]) => (
                 <div key={label}>
-                  <span>{label}</span>
+                  <span>{t(label)}</span>
                   <strong>{formatCompactNumber(value)}</strong>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="ctx-detail-empty">暂无本轮用量</p>
+            <p className="ctx-detail-empty">{t('chat.context.detail.empty')}</p>
           )}
         </section>
 
         {sessionRows.length > 0 ? (
           <section className="ctx-detail-section">
             <div className="ctx-detail-section-head">
-              <span>会话累计</span>
+              <span>{t('chat.context.detail.sessionTotal')}</span>
               {totals?.totalTokens !== undefined ? (
                 <span>{formatCompactNumber(totals.totalTokens)} tok</span>
               ) : null}
@@ -251,7 +268,7 @@ export function ContextDetailPanel({
             <div className="ctx-detail-token-grid">
               {sessionRows.map(([label, value]) => (
                 <div key={label}>
-                  <span>{label}</span>
+                  <span>{t(label)}</span>
                   <strong>{formatCompactNumber(value)}</strong>
                 </div>
               ))}

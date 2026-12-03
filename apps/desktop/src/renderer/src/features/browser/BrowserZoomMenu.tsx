@@ -1,4 +1,5 @@
 import { ZoomIn, ZoomOut } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,6 +30,7 @@ export function BrowserZoomMenu({
   disabled: boolean
   onApply: (zoom: number) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
@@ -36,8 +38,8 @@ export function BrowserZoomMenu({
           variant="ghost"
           size="xs"
           className="min-w-11 tabular-nums text-[11px]"
-          aria-label="缩放"
-          title="缩放"
+          aria-label={t('panes.browser.zoom')}
+          title={t('panes.browser.zoom')}
         >
           {Math.round(zoom * 100)}%
         </Button>
@@ -46,19 +48,19 @@ export function BrowserZoomMenu({
         <DropdownMenuGroup>
           <DropdownMenuItem disabled={disabled} onSelect={() => onApply(zoom * 1.1)}>
             <ZoomIn />
-            放大
+            {t('panes.browser.zoomIn')}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={disabled} onSelect={() => onApply(zoom / 1.1)}>
             <ZoomOut />
-            缩小
+            {t('panes.browser.zoomOut')}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={disabled} onSelect={() => onApply(1)}>
-            重置为 100%
+            {t('panes.browser.zoomReset')}
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="text-[10px] text-muted-foreground">预设</DropdownMenuLabel>
+          <DropdownMenuLabel className="text-[10px] text-muted-foreground">{t('panes.browser.zoomPresets')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={presetZoom === undefined ? '' : String(presetZoom)}
             onValueChange={(value) => onApply(Number(value))}

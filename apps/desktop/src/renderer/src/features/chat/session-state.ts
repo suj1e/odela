@@ -128,7 +128,7 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
         activeTurnId: undefined,
         error:
           event.status === 'failed'
-            ? (event.error?.message ?? 'Turn failed')
+            ? (event.error?.message ?? 'chat.errors.turnFailed')
             : state.error
       }
 

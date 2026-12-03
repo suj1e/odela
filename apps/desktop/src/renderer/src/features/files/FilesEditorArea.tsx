@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { FileImage, FileMetadata, GitChangeKind } from '@shared/files'
 import { FilesEditorEmpty } from './FilesEmpty'
 import { FileImagePreview } from './FileImagePreview'
@@ -44,6 +45,7 @@ export function FilesEditorArea({
   opening,
   onChange
 }: FilesEditorAreaProps): React.JSX.Element {
+  const { t } = useTranslation()
   if (!path) return <FilesEditorEmpty opening={opening} />
   if (image && !previewKind) return <FileImagePreview image={image} meta={meta} />
 
@@ -78,7 +80,7 @@ export function FilesEditorArea({
     <Suspense
       fallback={
         <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-          加载编辑器…
+          {t('panes.files.loadingEditor')}
         </div>
       }
     >

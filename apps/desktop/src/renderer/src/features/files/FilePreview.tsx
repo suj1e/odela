@@ -3,6 +3,7 @@ import { cjk } from '@streamdown/cjk'
 import { code } from '@streamdown/code'
 import { createMermaidPlugin } from '@streamdown/mermaid'
 import { useTheme } from 'next-themes'
+import { useTranslation } from 'react-i18next'
 import { Streamdown, type Components } from 'streamdown'
 import { imageMimeType } from '@shared/files'
 import { mathPlugin } from '@/lib/streamdown-math'
@@ -71,6 +72,7 @@ function MarkdownImage({
   root,
   ...props
 }: ImageProps & { root: string; currentPath: string }): React.JSX.Element {
+  const { t } = useTranslation()
   const source = typeof src === 'string' ? src : ''
   const [resolved, setResolved] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
@@ -110,10 +112,10 @@ function MarkdownImage({
   }, [currentPath, root, source])
 
   if (failed) {
-    return <span className="text-xs text-muted-foreground">{alt || '图片无法加载'}</span>
+    return <span className="text-xs text-muted-foreground">{alt || t('panes.files.imageLoadFailed')}</span>
   }
   if (!resolved) {
-    return <span className="text-xs text-muted-foreground">加载图片…</span>
+    return <span className="text-xs text-muted-foreground">{t('panes.files.loadingImage')}</span>
   }
 
   return <img {...props} src={resolved} alt={alt ?? ''} data-streamdown="image" />

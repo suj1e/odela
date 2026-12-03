@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { Archive, Check, LoaderCircle, TriangleAlert } from 'lucide-react'
 import type { WorkspaceCompaction } from '@shared/protocol'
 import { cn } from 'cn'
@@ -7,20 +9,20 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { formatCompactNumber } from '@/lib/format'
 
-const REASON_LABELS: Record<string, string> = {
-  manual: '手动压缩',
-  threshold: '上下文接近上限',
-  overflow: '上下文溢出',
-  incomplete: '输出不完整',
-  idle: '空闲整理',
-  unknown: '压缩'
+const REASON_LABEL_KEYS: Record<string, string> = {
+  manual: 'chat.compaction.reasons.manual',
+  threshold: 'chat.compaction.reasons.threshold',
+  overflow: 'chat.compaction.reasons.overflow',
+  incomplete: 'chat.compaction.reasons.incomplete',
+  idle: 'chat.compaction.reasons.idle',
+  unknown: 'chat.compaction.reasons.unknown'
 }
 
-function reasonLabel(reason: string | undefined): string {
-  return REASON_LABELS[reason ?? 'unknown'] ?? '压缩'
+function reasonLabel(reason: string | undefined, t: TFunction): string {
+  return t(REASON_LABEL_KEYS[reason ?? 'unknown'] ?? REASON_LABEL_KEYS.unknown!)
 }
 
-function tokensText(compaction: WorkspaceCompaction): string | null {
+function tokensText(compaction: WorkspaceCompaction, t: TFunction): string | null {
   const before = compaction.tokensBefore
   const after = compaction.tokensAfter ?? compaction.estimatedTokensAfter
   if (before === undefined && after === undefined) return null
@@ -28,7 +30,7 @@ function tokensText(compaction: WorkspaceCompaction): string | null {
   if (after === undefined) return `${beforeText} tokens`
   const afterText =
     compaction.tokensAfter === undefined
-      ? `约 ${formatCompactNumber(after)}`
+      ? t('chat.compaction.approx', { tokens: formatCompactNumber(after) })
       : formatCompactNumber(after)
   return `${beforeText} → ${afterText}`
 }
@@ -42,11 +44,12 @@ export function CompactionNotice({
   compaction: WorkspaceCompaction
   timestamp?: string
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const active = phase === 'started'
   const failed = !active && Boolean(compaction.errorMessage) && !compaction.aborted && !compaction.skipped
   const skipped = Boolean(compaction.skipped) || Boolean(compaction.aborted)
-  const tokens = tokensText(compaction)
+  const tokens = tokensText(compaction, t)
   const summary = compaction.summary?.trim()
 
   return (
@@ -60,7 +63,7 @@ export function CompactionNotice({
             failed && 'border-destructive/30 text-destructive hover:text-destructive'
           )}
           onClick={() => setOpen(true)}
-          aria-label={active ? '正在压缩上下文，查看详情' : '上下文压缩详情'}
+          aria-label={active ? t('chat.compaction.ariaActive') : t('chat.compaction.aria')}
         >
           {active ? (
             <LoaderCircle className="size-3.5 animate-spin" />
@@ -73,12 +76,14 @@ export function CompactionNotice({
           )}
           <span className="truncate">
             {active
-              ? `正在压缩上下文 · ${reasonLabel(compaction.reason)}`
+              ? t('chat.compaction.active', { reason: reasonLabel(compaction.reason, t) })
               : failed
-                ? '压缩失败，点击查看'
+                ? t('chat.compaction.failedShort')
                 : skipped
-                  ? '已跳过上下文压缩'
-                  : `上下文已压缩 · ${tokens ?? reasonLabel(compaction.reason)}`}
+                  ? t('chat.compaction.skipped')
+                  : t('chat.compaction.done', {
+                      detail: tokens ?? reasonLabel(compaction.reason, t)
+                    })}
           </span>
         </button>
         <span className="h-px flex-1 bg-border" />
@@ -87,36 +92,36 @@ export function CompactionNotice({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[min(720px,90vh)] gap-3 sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>上下文压缩</DialogTitle>
+            <DialogTitle>{t('chat.compaction.title')}</DialogTitle>
             <DialogDescription>
-              {reasonLabel(compaction.reason)}
+              {reasonLabel(compaction.reason, t)}
               {timestamp ? ` · ${new Date(timestamp).toLocaleString()}` : ''}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 text-sm">
             {tokens ? (
               <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2">
-                <span className="text-muted-foreground">上下文用量</span>
+                <span className="text-muted-foreground">{t('chat.compaction.usage')}</span>
                 <span className="font-medium tabular-nums">{tokens}</span>
               </div>
             ) : null}
             {compaction.method || compaction.action ? (
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>压缩方式</span>
+                <span>{t('chat.compaction.method')}</span>
                 <span>{compaction.method ?? compaction.action}</span>
               </div>
             ) : null}
             {failed ? (
               <Alert variant="destructive">
                 <TriangleAlert />
-                <AlertTitle>压缩失败</AlertTitle>
+                <AlertTitle>{t('chat.compaction.failed')}</AlertTitle>
                 <AlertDescription>{compaction.errorMessage}</AlertDescription>
               </Alert>
             ) : null}
             {compaction.warning ? (
               <Alert>
                 <TriangleAlert />
-                <AlertTitle>警告</AlertTitle>
+                <AlertTitle>{t('chat.compaction.warning')}</AlertTitle>
                 <AlertDescription>{compaction.warning}</AlertDescription>
               </Alert>
             ) : null}
@@ -125,7 +130,7 @@ export function CompactionNotice({
                 <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">{summary}</p>
               </ScrollArea>
             ) : active ? (
-              <p className="text-xs text-muted-foreground">压缩完成后会在这里显示摘要。</p>
+              <p className="text-xs text-muted-foreground">{t('chat.compaction.summaryPending')}</p>
             ) : null}
           </div>
         </DialogContent>

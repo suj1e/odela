@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { DesktopSettings, MonoFontChoice, UiFontChoice } from './settings'
 import { fontAvailable } from './appearance'
 import { Input } from '@/components/ui/input'
@@ -5,18 +6,18 @@ import { Field, FieldContent, FieldDescription, FieldTitle } from '@/components/
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
-const UI_FONTS: Array<{ value: UiFontChoice; label: string }> = [
-  { value: 'geist', label: 'Geist' },
-  { value: 'inter', label: 'Inter' },
-  { value: 'noto', label: 'Noto' },
-  { value: 'system', label: '系统' },
-  { value: 'custom', label: '自定义' }
+const UI_FONTS: Array<{ value: UiFontChoice; labelKey: string }> = [
+  { value: 'geist', labelKey: 'settings.fonts.geist' },
+  { value: 'inter', labelKey: 'settings.fonts.inter' },
+  { value: 'noto', labelKey: 'settings.fonts.noto' },
+  { value: 'system', labelKey: 'settings.fonts.system' },
+  { value: 'custom', labelKey: 'settings.fonts.custom' }
 ]
 
-const MONO_FONTS: Array<{ value: MonoFontChoice; label: string }> = [
-  { value: 'geist', label: 'Geist Mono' },
-  { value: 'system', label: '系统' },
-  { value: 'custom', label: '自定义' }
+const MONO_FONTS: Array<{ value: MonoFontChoice; labelKey: string }> = [
+  { value: 'geist', labelKey: 'settings.fonts.geistMono' },
+  { value: 'system', labelKey: 'settings.fonts.system' },
+  { value: 'custom', labelKey: 'settings.fonts.custom' }
 ]
 
 export function FontSettings({
@@ -26,6 +27,7 @@ export function FontSettings({
   settings: DesktopSettings
   set: <K extends keyof DesktopSettings>(key: K, value: DesktopSettings[K]) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const customUnavailable =
     settings.uiFont === 'custom' &&
     settings.uiFontCustom.trim() !== '' &&
@@ -38,10 +40,8 @@ export function FontSettings({
   return (
     <>
       <Field>
-        <FieldTitle>界面字体</FieldTitle>
-        <FieldDescription>
-          Latin 用打包字体；中文默认 Noto Sans SC，“系统”则用本机字体。
-        </FieldDescription>
+        <FieldTitle>{t('settings.fonts.ui.title')}</FieldTitle>
+        <FieldDescription>{t('settings.fonts.ui.description')}</FieldDescription>
         <ToggleGroup
           type="single"
           size="sm"
@@ -53,7 +53,7 @@ export function FontSettings({
         >
           {UI_FONTS.map((font) => (
             <ToggleGroupItem key={font.value} value={font.value} variant="outline">
-              {font.label}
+              {t(font.labelKey)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -61,23 +61,23 @@ export function FontSettings({
 
       {settings.uiFont === 'custom' ? (
         <Field>
-          <FieldTitle>界面字体名称</FieldTitle>
+          <FieldTitle>{t('settings.fonts.uiCustom.title')}</FieldTitle>
           <Input
             value={settings.uiFontCustom}
-            placeholder="例如 Fira Sans"
+            placeholder={t('settings.fonts.uiCustom.placeholder')}
             onChange={(event) => set('uiFontCustom', event.target.value)}
           />
           {customUnavailable ? (
             <FieldDescription className="text-destructive">
-              本机未找到该字体，会回退到 Noto Sans SC 与系统字体。
+              {t('settings.fonts.uiCustom.unavailable')}
             </FieldDescription>
           ) : null}
         </Field>
       ) : null}
 
       <Field>
-        <FieldTitle>代码字体</FieldTitle>
-        <FieldDescription>代码块、行内代码与等宽数字。</FieldDescription>
+        <FieldTitle>{t('settings.fonts.mono.title')}</FieldTitle>
+        <FieldDescription>{t('settings.fonts.mono.description')}</FieldDescription>
         <ToggleGroup
           type="single"
           size="sm"
@@ -90,7 +90,7 @@ export function FontSettings({
         >
           {MONO_FONTS.map((font) => (
             <ToggleGroupItem key={font.value} value={font.value} variant="outline">
-              {font.label}
+              {t(font.labelKey)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -98,15 +98,15 @@ export function FontSettings({
 
       {settings.monoFont === 'custom' ? (
         <Field>
-          <FieldTitle>代码字体名称</FieldTitle>
+          <FieldTitle>{t('settings.fonts.monoCustom.title')}</FieldTitle>
           <Input
             value={settings.monoFontCustom}
-            placeholder="例如 JetBrains Mono"
+            placeholder={t('settings.fonts.monoCustom.placeholder')}
             onChange={(event) => set('monoFontCustom', event.target.value)}
           />
           {monoUnavailable ? (
             <FieldDescription className="text-destructive">
-              本机未找到该字体，会回退到系统等宽字体。
+              {t('settings.fonts.monoCustom.unavailable')}
             </FieldDescription>
           ) : null}
         </Field>
@@ -114,8 +114,8 @@ export function FontSettings({
 
       <Field orientation="horizontal">
         <FieldContent>
-          <FieldTitle>代码连字</FieldTitle>
-          <FieldDescription>让 =&gt;、!== 之类的符号连写；默认关闭。</FieldDescription>
+          <FieldTitle>{t('settings.fonts.ligatures.title')}</FieldTitle>
+          <FieldDescription>{t('settings.fonts.ligatures.description')}</FieldDescription>
         </FieldContent>
         <Switch
           checked={settings.fontLigatures}
@@ -125,7 +125,7 @@ export function FontSettings({
 
       <div className="rounded-lg border border-border bg-state-hover p-3">
         <p className="text-sm" style={{ fontFamily: 'var(--font-ui)' }}>
-          今晚 20:30 发版 · Context 46.5k / 512k · 缓存命中 74%
+          {t('settings.fonts.preview')}
         </p>
         <pre
           className="mt-2 overflow-x-auto text-xs text-muted-foreground"

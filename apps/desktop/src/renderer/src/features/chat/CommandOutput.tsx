@@ -1,4 +1,5 @@
 import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { CodeBlock, CodeBlockContent } from '@/components/ui/code-block'
 import {
   Trace,
@@ -16,6 +17,7 @@ function isBootstrapOutput(output: CommandOutputState): boolean {
 }
 
 export function CommandOutputs({ outputs }: { outputs: CommandOutputState[] }): React.JSX.Element | null {
+  const { t } = useTranslation()
   const visible = outputs.filter((output) => !isBootstrapOutput(output))
   if (visible.length === 0) return null
   return (
@@ -33,14 +35,14 @@ export function CommandOutputs({ outputs }: { outputs: CommandOutputState[] }): 
                   <LoaderCircle className="animate-spin" />
                 )}
               </TraceIcon>
-              <TraceTitle>Command output</TraceTitle>
+              <TraceTitle>{t('chat.commandOutput.title')}</TraceTitle>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
             <CodeBlock size="sm">
               <CodeBlockContent
                 wrap
-                aria-label="Command output"
+                aria-label={t('chat.commandOutput.title')}
                 className="max-h-48 overflow-y-auto overscroll-contain"
               >
                 {output.error || output.text}

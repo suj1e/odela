@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FolderOpen, FolderPlus, Loader2 } from 'lucide-react'
 import type { Space, SpaceHarness } from '@shared/spaces'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -32,13 +33,14 @@ export function AddSpaceDialog({
   space?: Space | null
   onSaved?: (space: Space) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const editing = space !== null
   const [name, setName] = useState('')
   const [harness, setHarness] = useState<SpaceHarness>('omp')
   const [folder, setFolder] = useState('')
   const [picking, setPicking] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ text: string; field?: 'name' | 'folder' } | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -57,7 +59,10 @@ export function AddSpaceDialog({
       const picked = await window.odela.spaces.pickFolder()
       if (picked) setFolder(picked)
     } catch (pickError) {
-      setError(pickError instanceof Error ? pickError.message : '无法打开文件夹选择器')
+      setError({
+        text:
+          pickError instanceof Error ? pickError.message : t('spaces.form.error.pickerFailed')
+      })
     } finally {
       setPicking(false)
     }
@@ -67,11 +72,11 @@ export function AddSpaceDialog({
     event.preventDefault()
     const trimmed = name.trim()
     if (!trimmed) {
-      setError('请填写 space 名称')
+      setError({ text: t('spaces.form.error.nameRequired'), field: 'name' })
       return
     }
     if (!editing && !folder) {
-      setError('请选择 space 文件夹')
+      setError({ text: t('spaces.form.error.folderRequired'), field: 'folder' })
       return
     }
     setSaving(true)
@@ -83,14 +88,16 @@ export function AddSpaceDialog({
       onSaved?.(saved)
       onOpenChange(false)
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : '保存 space 失败')
+      setError({
+        text: saveError instanceof Error ? saveError.message : t('spaces.form.error.saveFailed')
+      })
     } finally {
       setSaving(false)
     }
   }
 
-  const nameInvalid = error === '请填写 space 名称'
-  const folderInvalid = error === '请选择 space 文件夹'
+  const nameInvalid = error?.field === 'name'
+  const folderInvalid = error?.field === 'folder'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -98,22 +105,20 @@ export function AddSpaceDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FolderPlus className="size-4" />
-            {editing ? '编辑 space' : '添加 space'}
+            {editing ? t('spaces.form.titleEdit') : t('spaces.form.titleAdd')}
           </DialogTitle>
-          <DialogDescription>
-            space 把本地文件夹和 harness 绑定在一起；会话只按文件夹与 harness 匹配。
-          </DialogDescription>
+          <DialogDescription>{t('spaces.form.description')}</DialogDescription>
         </DialogHeader>
 
         <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
           <FieldGroup className="gap-4">
             <Field data-invalid={folderInvalid}>
-              <FieldLabel htmlFor="space-folder">文件夹</FieldLabel>
+              <FieldLabel htmlFor="space-folder">{t('spaces.form.folderLabel')}</FieldLabel>
               <InputGroup>
                 <InputGroupInput
                   id="space-folder"
                   value={folder}
-                  placeholder="通过系统选择器选择一个文件夹"
+                  placeholder={t('spaces.form.folderPlaceholder')}
                   readOnly
                   title={folder}
                   aria-invalid={folderInvalid}
@@ -132,33 +137,33 @@ export function AddSpaceDialog({
                       ) : (
                         <FolderOpen data-icon="inline-start" />
                       )}
-                      选择
+                      {t('spaces.form.choose')}
                     </InputGroupButton>
                   </InputGroupAddon>
                 )}
               </InputGroup>
               <FieldDescription className="text-xs">
                 {editing
-                  ? '文件夹创建后不可更改。'
-                  : '只能通过系统选择器添加，renderer 不能自行填写路径。'}
+                  ? t('spaces.form.folderLocked')
+                  : t('spaces.form.folderPickerOnly')}
               </FieldDescription>
             </Field>
 
             <Field data-invalid={nameInvalid}>
-              <FieldLabel htmlFor="space-name">名称</FieldLabel>
+              <FieldLabel htmlFor="space-name">{t('spaces.form.nameLabel')}</FieldLabel>
               <Input
                 id="space-name"
                 value={name}
                 maxLength={80}
                 autoFocus
-                placeholder="例如 odela desktop"
+                placeholder={t('spaces.form.namePlaceholder')}
                 aria-invalid={nameInvalid}
                 onChange={(event) => setName(event.target.value)}
               />
             </Field>
 
             <FieldSet>
-              <FieldLegend variant="label">Harness</FieldLegend>
+              <FieldLegend variant="label">{t('spaces.form.harnessLabel')}</FieldLegend>
               <ToggleGroup
                 type="single"
                 value={harness}
@@ -179,7 +184,7 @@ export function AddSpaceDialog({
 
             {error ? (
               <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
+                <AlertDescription>{error.text}</AlertDescription>
               </Alert>
             ) : null}
           </FieldGroup>
@@ -191,11 +196,11 @@ export function AddSpaceDialog({
               disabled={saving}
               onClick={() => onOpenChange(false)}
             >
-              取消
+              {t('spaces.cancel')}
             </Button>
             <Button type="submit" disabled={saving || picking}>
               {saving ? <Loader2 data-icon="inline-start" className="animate-spin" /> : null}
-              {editing ? '保存' : '创建 space'}
+              {editing ? t('spaces.form.save') : t('spaces.form.create')}
             </Button>
           </DialogFooter>
         </form>

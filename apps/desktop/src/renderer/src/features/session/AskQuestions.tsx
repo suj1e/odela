@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -36,6 +37,7 @@ export function AskQuestions({
   onAnswer,
   onCancel
 }: AskQuestionsProps): React.JSX.Element {
+  const { t } = useTranslation()
   const [drafts, setDrafts] = useState(() => initialQuestionDrafts(questions))
   const [attempted, setAttempted] = useState(false)
   const errors = attempted ? validateQuestions(questions, drafts) : {}
@@ -116,7 +118,7 @@ export function AskQuestions({
                           {option.label}
                           {question.recommended === optionIndex ? (
                             <Badge variant="secondary" className="ml-1.5 text-[10px]">
-                              推荐
+                              {t('session.ask.recommended')}
                             </Badge>
                           ) : null}
                         </FieldLabel>
@@ -151,12 +153,12 @@ export function AskQuestions({
                           htmlFor={`question-${question.id}-custom`}
                           className="text-xs font-normal"
                         >
-                          其他（自定义回答）
+                          {t('session.ask.other')}
                         </FieldLabel>
                         {draft.selectedOptions.includes(CUSTOM_OPTION) ? (
                           <Input
                             value={draft.customInput}
-                            placeholder="输入回答"
+                            placeholder={t('session.ask.customPlaceholder')}
                             aria-invalid={Boolean(errors[question.id])}
                             aria-describedby={errors[question.id] ? errorId : undefined}
                             onChange={(event) =>
@@ -203,7 +205,7 @@ export function AskQuestions({
                           {option.label}
                           {question.recommended === optionIndex ? (
                             <Badge variant="secondary" className="ml-1.5 text-[10px]">
-                              推荐
+                              {t('session.ask.recommended')}
                             </Badge>
                           ) : null}
                         </FieldLabel>
@@ -227,12 +229,12 @@ export function AskQuestions({
                           htmlFor={`question-${question.id}-custom`}
                           className="text-xs font-normal"
                         >
-                          其他（自定义回答）
+                          {t('session.ask.other')}
                         </FieldLabel>
                         {draft.selectedOptions.includes(CUSTOM_OPTION) ? (
                           <Input
                             value={draft.customInput}
-                            placeholder="输入回答"
+                            placeholder={t('session.ask.customPlaceholder')}
                             autoFocus
                             aria-invalid={Boolean(errors[question.id])}
                             aria-describedby={errors[question.id] ? errorId : undefined}
@@ -257,13 +259,13 @@ export function AskQuestions({
 
       <div className="sticky bottom-0 z-10 flex items-center justify-between gap-2 border-t border-border/70 bg-surface pt-3">
         <p className="text-xs text-muted-foreground">
-          {hasErrors ? '请完成所有问题后提交' : '⌘↵ 提交，方向键切换选项'}
+          {hasErrors ? t('session.ask.incompleteHint') : t('session.ask.shortcutHint')}
         </p>
         <div className="flex items-center gap-2">
           <Button type="button" variant="outline" onClick={onCancel}>
-            取消
+            {t('session.ask.cancel')}
           </Button>
-          <Button type="submit">提交</Button>
+          <Button type="submit">{t('session.ask.submit')}</Button>
         </div>
       </div>
     </form>

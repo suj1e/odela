@@ -1,14 +1,14 @@
 import type { ModelPickerRow } from '@shared/chat'
 
-const LEVEL_LABELS: Record<string, string> = {
-  auto: '自动',
-  off: '关闭',
-  minimal: '极低',
-  low: '低',
-  medium: '中',
-  high: '高',
-  xhigh: '极高',
-  max: '最高'
+const LEVEL_LABEL_KEYS: Record<string, string> = {
+  auto: 'chat.modelPicker.levels.auto',
+  off: 'chat.modelPicker.levels.off',
+  minimal: 'chat.modelPicker.levels.minimal',
+  low: 'chat.modelPicker.levels.low',
+  medium: 'chat.modelPicker.levels.medium',
+  high: 'chat.modelPicker.levels.high',
+  xhigh: 'chat.modelPicker.levels.xhigh',
+  max: 'chat.modelPicker.levels.max'
 }
 
 export const LEVEL_ORDER = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
@@ -23,8 +23,8 @@ export function levelsFor(row: ModelPickerRow | undefined): string[] {
   return Array.isArray(row?.thinking) ? row.thinking : []
 }
 
-export function levelLabel(level: string | undefined): string {
-  return level ? (LEVEL_LABELS[level] ?? level) : '—'
+export function levelLabelKey(level: string | undefined): string {
+  return level ? (LEVEL_LABEL_KEYS[level] ?? level) : '—'
 }
 
 export function levelIndex(levels: string[], level: string | undefined): number {
@@ -79,15 +79,15 @@ export function ringFraction(levels: string[], level: string | undefined): numbe
   return levelIndex(levels, level) / (levels.length - 1)
 }
 
-export function levelSourceLabel(source: LevelSource): string {
+export function levelSourceLabelKey(source: LevelSource): string {
   switch (source) {
     case 'remembered':
-      return '已记住'
+      return 'chat.modelPicker.sources.remembered'
     case 'session':
-      return '会话当前'
+      return 'chat.modelPicker.sources.session'
     case 'default':
-      return '模型默认'
+      return 'chat.modelPicker.sources.default'
     default:
-      return '不可调'
+      return 'chat.modelPicker.sources.none'
   }
 }

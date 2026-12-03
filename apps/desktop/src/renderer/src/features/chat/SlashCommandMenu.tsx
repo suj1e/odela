@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Command,
   CommandEmpty,
@@ -30,11 +31,12 @@ export function SlashCommandMenu({
   onHover: (index: number) => void
   empty: string
 }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <div className="mb-2 overflow-hidden rounded-lg border border-border bg-popover shadow-lg">
       <Command
         shouldFilter={false}
-        aria-label="斜杠命令"
+        aria-label={t('chat.composer.slashMenuLabel')}
         value={items[activeIndex]?.value ?? ''}
         onValueChange={(value) => {
           const index = items.findIndex((item) => item.value === value)

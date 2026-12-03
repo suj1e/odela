@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import type { GitFileStatus } from '@shared/files'
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,7 @@ interface ChangesListProps {
 }
 
 export function ChangesList({ files, selected, onSelect }: ChangesListProps): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-1">
       {files.map((file) => {
@@ -23,7 +25,7 @@ export function ChangesList({ files, selected, onSelect }: ChangesListProps): Re
             key={file.path}
             type="button"
             variant="ghost"
-            title={`${file.path} · ${badge.label}`}
+            title={`${file.path} · ${t(badge.labelKey)}`}
             aria-haspopup="dialog"
             className={cn(
               'h-auto w-full justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal hover:bg-muted',
@@ -46,7 +48,7 @@ export function ChangesList({ files, selected, onSelect }: ChangesListProps): Re
               </span>
             </span>
             {file.staged && !file.untracked ? (
-              <span className="size-1.5 shrink-0 rounded-full bg-chart-2" title="已暂存" />
+              <span className="size-1.5 shrink-0 rounded-full bg-chart-2" title={t('panes.files.staged')} />
             ) : null}
           </Button>
         )

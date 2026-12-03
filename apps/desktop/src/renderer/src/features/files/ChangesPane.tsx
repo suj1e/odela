@@ -7,6 +7,7 @@ import {
   Loader2,
   RefreshCw
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import type { GitStatus } from '@shared/files'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -27,6 +28,7 @@ export function ChangesPane({
   root: string
   active?: boolean
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [status, setStatus] = useState<GitStatus | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
@@ -61,7 +63,7 @@ export function ChangesPane({
       .catch((loadError: unknown) => {
         if (cancelled) return
         setStatus(null)
-        setError(errorMessage(loadError, '无法读取 git 状态'))
+        setError(errorMessage(loadError, t('panes.files.unableToReadGitStatus')))
       })
       .finally(() => {
         if (!cancelled) setLoadingStatus(false)
@@ -69,7 +71,7 @@ export function ChangesPane({
     return () => {
       cancelled = true
     }
-  }, [root, reloadToken])
+  }, [root, reloadToken, t])
 
   useEffect(() => {
     if (!status) return
@@ -84,7 +86,7 @@ export function ChangesPane({
   if (!root) {
     return (
       <div className="p-4 text-sm text-muted-foreground">
-        先选择左侧一个会话，Changes 会使用该会话的 workspace。
+        {t('panes.files.noWorkspace')}
       </div>
     )
   }
@@ -97,8 +99,8 @@ export function ChangesPane({
           {status?.isRepo
             ? (status.branch ?? (status.detached ? 'detached HEAD' : 'HEAD'))
             : loadingStatus
-              ? '读取 git…'
-              : '不是 git 仓库'}
+              ? t('panes.files.readingGit')
+              : t('panes.files.notGitRepo')}
         </span>
         {status?.isRepo && (status.ahead > 0 || status.behind > 0) ? (
           <span className="flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground">
@@ -119,13 +121,13 @@ export function ChangesPane({
         <span className="flex-1" />
         {status?.isRepo && status.files.length > 0 ? (
           <Badge variant="secondary" className="text-[10px]">
-            {status.files.length} 个变更
+            {t('panes.files.fileCount', { count: status.files.length })}
           </Badge>
         ) : null}
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="刷新变更"
+          aria-label={t('panes.files.refreshChanges')}
           onClick={() => setReloadToken((token) => token + 1)}
         >
           <RefreshCw className={cn(loadingStatus && 'animate-spin')} />
@@ -141,11 +143,11 @@ export function ChangesPane({
       {!status ? (
         <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-xs text-muted-foreground">
           {loadingStatus ? <Loader2 className="size-4 animate-spin" /> : null}
-          {loadingStatus ? '读取 git 状态…' : '没有 git 状态'}
+          {loadingStatus ? t('panes.files.readingGit') : t('panes.files.noGitStatus')}
         </div>
       ) : !status.isRepo ? (
         <div className="flex min-h-0 flex-1 items-center justify-center p-4 text-center text-xs text-muted-foreground">
-          当前 workspace 不是 git 仓库，无法列出变更。
+          {t('panes.files.notRepoHint')}
         </div>
       ) : status.files.length === 0 ? (
         <Empty className="min-h-0 flex-1 border-0">
@@ -153,7 +155,7 @@ export function ChangesPane({
             <EmptyMedia variant="icon">
               <Check />
             </EmptyMedia>
-            <EmptyTitle className="text-sm">工作区没有未提交的变更</EmptyTitle>
+            <EmptyTitle className="text-sm">{t('panes.files.noChanges')}</EmptyTitle>
           </EmptyHeader>
         </Empty>
       ) : (

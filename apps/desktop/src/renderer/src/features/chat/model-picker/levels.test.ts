@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ModelPickerRow } from '@shared/chat'
-import { levelLabel, levelSource, levelView, levelsFor, preferredLevel, ringFraction } from './levels'
+import { levelLabelKey, levelSource, levelView, levelsFor, preferredLevel, ringFraction } from './levels'
 
 function row(thinking: string[] | undefined, thinkingLevel?: string): ModelPickerRow {
   return { provider: 'magpie', id: 'test', name: 'Test', thinking, thinkingLevel }
@@ -45,8 +45,8 @@ describe('model picker levels', () => {
 
   it('returns every supported level and labels known values', () => {
     expect(levelsFor(row(['auto', 'off', 'low', 'medium', 'high', 'xhigh', 'max']))).toHaveLength(7)
-    expect(levelLabel('auto')).toBe('自动')
-    expect(levelLabel('off')).toBe('关闭')
-    expect(levelLabel('custom')).toBe('custom')
+    expect(levelLabelKey('auto')).toBe('chat.modelPicker.levels.auto')
+    expect(levelLabelKey('off')).toBe('chat.modelPicker.levels.off')
+    expect(levelLabelKey('custom')).toBe('custom')
   })
 })

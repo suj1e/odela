@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Boxes,
   ChevronRight,
@@ -57,6 +58,7 @@ export function SpacesList({
   onSelectSpace?: (space: Space) => void
   onSelectSession?: (space: Space, session: WorkspaceSession) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [spaces, setSpaces] = useState<Space[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -81,7 +83,7 @@ export function SpacesList({
       })
       .catch((error: unknown) => {
         if (!active) return
-        setLoadError(error instanceof Error ? error.message : '无法读取本地 spaces')
+        setLoadError(error instanceof Error ? error.message : t('spaces.loadFailed'))
         setLoading(false)
       })
     return () => {
@@ -107,7 +109,7 @@ export function SpacesList({
       setExpandedId(selected.id)
       onSelectSpace?.(selected)
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '无法打开 space')
+      setActionError(error instanceof Error ? error.message : t('spaces.openFailed'))
     }
   }
 
@@ -137,7 +139,7 @@ export function SpacesList({
         current.map((item) => (item.id === updated.id ? updated : item))
       )
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '无法记录上次会话')
+      setActionError(error instanceof Error ? error.message : t('spaces.recordSessionFailed'))
     }
   }
 
@@ -151,7 +153,7 @@ export function SpacesList({
       if (expandedId === deleting.id) setExpandedId(null)
       setDeleting(null)
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '无法删除 space')
+      setActionError(error instanceof Error ? error.message : t('spaces.deleteFailed'))
     } finally {
       setBusyId(null)
     }
@@ -162,7 +164,7 @@ export function SpacesList({
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
           <Boxes className="size-3" />
-          Spaces
+          {t('spaces.title')}
           <Badge variant="outline" className="text-[10px]">
             {spaces.length}
           </Badge>
@@ -170,8 +172,8 @@ export function SpacesList({
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label="添加 space"
-          title="添加 space"
+          aria-label={t('spaces.add')}
+          title={t('spaces.add')}
           onClick={() => {
             setEditing(null)
             setDialogOpen(true)
@@ -191,7 +193,7 @@ export function SpacesList({
               className="w-fit"
               onClick={() => setReloadToken((token) => token + 1)}
             >
-              重试
+              {t('spaces.retry')}
             </Button>
           </AlertDescription>
         </Alert>
@@ -203,7 +205,7 @@ export function SpacesList({
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label="关闭错误提示"
+            aria-label={t('spaces.dismissError')}
             onClick={() => setActionError(null)}
           >
             <X />
@@ -214,7 +216,7 @@ export function SpacesList({
       {loading ? (
         <div className="flex items-center gap-2 px-2 py-3 text-xs text-muted-foreground">
           <Loader2 className="size-3.5 animate-spin" />
-          加载 spaces…
+          {t('spaces.loading')}
         </div>
       ) : null}
 
@@ -224,8 +226,8 @@ export function SpacesList({
             <EmptyMedia variant="icon">
               <Boxes />
             </EmptyMedia>
-            <EmptyTitle className="text-xs">还没有本地 space</EmptyTitle>
-            <EmptyDescription className="text-xs">添加文件夹后即可在这里看到本地会话。</EmptyDescription>
+            <EmptyTitle className="text-xs">{t('spaces.empty.title')}</EmptyTitle>
+            <EmptyDescription className="text-xs">{t('spaces.empty.description')}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button
@@ -237,7 +239,7 @@ export function SpacesList({
               }}
             >
               <Plus data-icon="inline-start" />
-              添加文件夹
+              {t('spaces.addFolder')}
             </Button>
           </EmptyContent>
         </Empty>
@@ -281,9 +283,9 @@ export function SpacesList({
       >
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>删除 space</DialogTitle>
+            <DialogTitle>{t('spaces.delete.title')}</DialogTitle>
             <DialogDescription>
-              移除「{deleting?.name ?? ''}」只会删除本地绑定，不会删除文件夹或任何会话。
+              {t('spaces.delete.description', { name: deleting?.name ?? '' })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -293,7 +295,7 @@ export function SpacesList({
               disabled={busyId !== null}
               onClick={() => setDeleting(null)}
             >
-              取消
+              {t('spaces.cancel')}
             </Button>
             <Button
               type="button"
@@ -302,7 +304,7 @@ export function SpacesList({
               onClick={() => void deleteSpace()}
             >
               {busyId !== null ? <Loader2 className="animate-spin" /> : <Trash2 />}
-              删除
+              {t('spaces.deleteConfirm')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -332,6 +334,7 @@ function SpaceRow({
   onDelete: (space: Space) => void
   onSelectSession: (space: Space, session: WorkspaceSession) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const matches = filterSessions(space, sessions).sort((a, b) => b.lastSeq - a.lastSeq)
   const lastSessionVisible =
     space.lastSessionId !== null && matches.some((session) => session.id === space.lastSessionId)
@@ -387,7 +390,7 @@ function SpaceRow({
               size="icon-xs"
               variant="ghost"
               className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
-              aria-label={`管理 ${space.name}`}
+              aria-label={t('spaces.manage', { name: space.name })}
               disabled={busy}
             >
               <MoreHorizontal />
@@ -397,11 +400,11 @@ function SpaceRow({
             <DropdownMenuGroup>
               <DropdownMenuItem onSelect={() => onEdit(space)}>
                 <Pencil />
-                编辑
+                {t('spaces.edit')}
               </DropdownMenuItem>
               <DropdownMenuItem variant="destructive" onSelect={() => onDelete(space)}>
                 <Trash2 />
-                删除
+                {t('spaces.deleteAction')}
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
@@ -413,8 +416,8 @@ function SpaceRow({
           {matches.length === 0 ? (
             <p className="px-2 py-2 text-[11px] leading-relaxed text-muted-foreground">
               {sessions.length === 0
-                ? '还没有可用的本地会话。'
-                : `这个文件夹下还没有 ${space.harness} 会话。`}
+                ? t('spaces.noSessions')
+                : t('spaces.noHarnessSessions', { harness: space.harness })}
             </p>
           ) : (
             matches.map((session) => (
@@ -437,8 +440,8 @@ function SpaceRow({
                     <span
                       className={cn('size-1.5 rounded-full', STATUS_COLORS[session.status])}
                     />
-                    {session.status}
-                    {session.id === space.lastSessionId ? ' · 上次' : ''}
+                    {t(`shell.status.${session.status}`)}
+                    {session.id === space.lastSessionId ? t('spaces.previousSuffix') : ''}
                   </span>
                 </span>
               </Button>
@@ -446,7 +449,7 @@ function SpaceRow({
           )}
 
           {space.lastSessionId && !lastSessionVisible ? (
-            <p className="px-2 py-1 text-[10px] text-muted-foreground">上次会话已不在列表中。</p>
+            <p className="px-2 py-1 text-[10px] text-muted-foreground">{t('spaces.previousMissing')}</p>
           ) : null}
         </div>
       ) : null}

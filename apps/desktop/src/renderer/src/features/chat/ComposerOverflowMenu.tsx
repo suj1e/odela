@@ -1,4 +1,5 @@
 import { MoreHorizontal } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { InputGroupButton } from '@/components/ui/input-group'
 import {
   DropdownMenu,
@@ -22,6 +23,7 @@ export function ComposerOverflowMenu({
   canFollowUp: boolean
   onQueueMode: (mode: 'steer' | 'followUp') => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -30,7 +32,7 @@ export function ComposerOverflowMenu({
           size="icon-sm"
           variant="outline"
           className="rounded-full"
-          aria-label="更多输入选项"
+          aria-label={t('chat.composer.moreOptions')}
         >
           <MoreHorizontal />
         </InputGroupButton>
@@ -38,15 +40,15 @@ export function ComposerOverflowMenu({
       <DropdownMenuContent align="start" side="top" className="w-52">
         {running && canQueue ? (
           <DropdownMenuGroup>
-            <DropdownMenuLabel>发送方式</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('chat.composer.sendMode')}</DropdownMenuLabel>
             {canSteer ? (
               <DropdownMenuItem onSelect={() => onQueueMode('steer')}>
-                插入当前 turn
+                {t('chat.composer.steer')}
               </DropdownMenuItem>
             ) : null}
             {canFollowUp ? (
               <DropdownMenuItem onSelect={() => onQueueMode('followUp')}>
-                下一轮发送
+                {t('chat.composer.followUp')}
               </DropdownMenuItem>
             ) : null}
           </DropdownMenuGroup>

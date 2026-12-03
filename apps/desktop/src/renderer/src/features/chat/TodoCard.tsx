@@ -1,4 +1,5 @@
 import { Circle, Route } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import {
   Trace,
   TraceCollapsible,
@@ -11,6 +12,7 @@ import {
 } from '@/components/ui/trace'
 
 export function TodoCard({ phases }: { phases: string[] }): React.JSX.Element | null {
+  const { t } = useTranslation()
   if (phases.length === 0) return null
 
   return (
@@ -21,8 +23,8 @@ export function TodoCard({ phases }: { phases: string[] }): React.JSX.Element | 
             <TraceIcon>
               <Route />
             </TraceIcon>
-            <TraceTitle>Plan</TraceTitle>
-            <TraceDescription>{phases.length} steps</TraceDescription>
+            <TraceTitle>{t('chat.todo.plan')}</TraceTitle>
+            <TraceDescription>{t('chat.todo.steps', { count: phases.length })}</TraceDescription>
           </TraceLine>
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent>

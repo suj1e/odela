@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Slider as SliderPrimitive } from 'radix-ui'
 import { cn } from 'cn'
 import { STARS, starfieldFor, starTiming } from './effort-slider'
-import { type LevelSource, levelIndex, levelLabel, levelSourceLabel } from './levels'
+import { type LevelSource, levelIndex, levelLabelKey, levelSourceLabelKey } from './levels'
 
 export function EffortSlider({
   levels,
@@ -21,6 +22,7 @@ export function EffortSlider({
   compact?: boolean
   onCommit: (level: string) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const selectedIndex = levelIndex(levels, value)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -34,15 +36,15 @@ export function EffortSlider({
     return (
       <div className={cn('model-picker-effort', compact && 'is-compact')} data-disabled="true">
         <div className="model-picker-effort-head">
-          <span className="model-picker-effort-label">推理等级</span>
-          <span className="model-picker-effort-value">不可调</span>
+          <span className="model-picker-effort-label">{t('chat.modelPicker.effort.label')}</span>
+          <span className="model-picker-effort-value">{t('chat.modelPicker.effort.notAdjustable')}</span>
         </div>
         <div className="model-picker-effort-empty">
-          该模型不支持调节推理等级
+          {t('chat.modelPicker.effort.unsupported')}
         </div>
         <div className="model-picker-effort-meta">
-          <span>{levelSourceLabel(source)}</span>
-          <span>0 档</span>
+          <span>{t(levelSourceLabelKey(source))}</span>
+          <span>{t('chat.modelPicker.effort.stops', { count: 0 })}</span>
         </div>
       </div>
     )
@@ -59,9 +61,9 @@ export function EffortSlider({
   return (
     <div className={cn('model-picker-effort', compact && 'is-compact')} data-disabled={disabled ? 'true' : undefined}>
       <div className="model-picker-effort-head">
-        <span className="model-picker-effort-label">推理等级</span>
+        <span className="model-picker-effort-label">{t('chat.modelPicker.effort.label')}</span>
         <span key={shownLevel} className="model-picker-effort-value">
-          {levelLabel(shownLevel)}
+          {t(levelLabelKey(shownLevel))}
         </span>
       </div>
       <div className="relative">
@@ -82,8 +84,8 @@ export function EffortSlider({
             const level = levels[next]
             if (level) onCommit(level)
           }}
-          aria-label="推理等级"
-          aria-valuetext={levelLabel(shownLevel)}
+          aria-label={t('chat.modelPicker.effort.aria')}
+          aria-valuetext={t(levelLabelKey(shownLevel))}
           className={cn('model-picker-slider', dragging && 'is-dragging')}
           onPointerDown={(event) => {
             setDragging(true)
@@ -168,8 +170,10 @@ export function EffortSlider({
             <SliderPrimitive.Range className="hidden" />
           </SliderPrimitive.Track>
           <SliderPrimitive.Thumb
-            aria-label={`推理等级：${levelLabel(shownLevel)}`}
-            aria-valuetext={levelLabel(shownLevel)}
+            aria-label={t('chat.modelPicker.effort.ariaLevel', {
+              level: t(levelLabelKey(shownLevel))
+            })}
+            aria-valuetext={t(levelLabelKey(shownLevel))}
             data-at-start={shownIndex === 0 ? 'true' : undefined}
             data-at-end={shownIndex === max ? 'true' : undefined}
             className="model-picker-slider-thumb"
@@ -177,8 +181,10 @@ export function EffortSlider({
         </SliderPrimitive.Root>
       </div>
       <div className="model-picker-effort-meta">
-        <span>{editable ? levelSourceLabel(source) : '选中后可调'}</span>
-        <span>{levels.length} 档</span>
+        <span>
+          {editable ? t(levelSourceLabelKey(source)) : t('chat.modelPicker.effort.adjustAfterSelect')}
+        </span>
+        <span>{t('chat.modelPicker.effort.stops', { count: levels.length })}</span>
       </div>
     </div>
   )

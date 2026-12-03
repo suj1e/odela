@@ -1,4 +1,5 @@
 import { useState, type ComponentProps } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Maximize2 } from 'lucide-react'
 import {
   TableCopyDropdown,
@@ -21,6 +22,7 @@ export function ChatTable({
   node: _node,
   ...props
 }: ComponentProps<'table'> & ExtraProps): React.JSX.Element {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
 
   return (
@@ -36,8 +38,8 @@ export function ChatTable({
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label="在弹窗中查看表格"
-            title="在弹窗中查看表格"
+            aria-label={t('chat.table.view')}
+            title={t('chat.table.view')}
             onClick={() => setOpen(true)}
           >
             <Maximize2 />
@@ -57,8 +59,8 @@ export function ChatTable({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-h-[80vh] w-[min(92vw,1100px)] max-w-[min(92vw,1100px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(92vw,1100px)]">
           <DialogHeader className="shrink-0 border-b border-border px-4 py-3 text-left">
-            <DialogTitle className="text-sm">表格</DialogTitle>
-            <DialogDescription className="sr-only">完整表格内容</DialogDescription>
+            <DialogTitle className="text-sm">{t('chat.table.title')}</DialogTitle>
+            <DialogDescription className="sr-only">{t('chat.table.description')}</DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-auto p-4">
             <table className="w-full border-collapse border border-border text-sm">

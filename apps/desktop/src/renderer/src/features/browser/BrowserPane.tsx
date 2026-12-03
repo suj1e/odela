@@ -6,6 +6,7 @@ import {
   Bot,
   RotateCw
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { normalizeInputUrl } from '@shared/browser'
 import type { BrowserTab } from '@shared/browser'
@@ -25,6 +26,7 @@ export function BrowserPane({
   agentControlled?: boolean
   onTitleChange?: (title: string) => void
 }): React.JSX.Element {
+  const { t } = useTranslation()
   const [tab, setTab] = useState<BrowserTab | null>(null)
   const [address, setAddress] = useState('')
   const contentRef = useRef<HTMLDivElement>(null)
@@ -34,7 +36,7 @@ export function BrowserPane({
   const closeTimer = useRef<number | undefined>(undefined)
 
   function reportError(error: unknown): void {
-    toast.error(error instanceof Error ? error.message : '浏览器操作失败')
+    toast.error(error instanceof Error ? error.message : t('panes.browser.actionFailed'))
   }
 
   useEffect(() => {
@@ -74,16 +76,16 @@ export function BrowserPane({
 
   useEffect(() => {
     if (!tab || (!tab.title && !tab.url)) return
-    let fallback = 'Browser'
+    let fallback = t('panes.tabs.browser')
     if (tab.url) {
       try {
-        fallback = new URL(tab.url).hostname || 'Browser'
+        fallback = new URL(tab.url).hostname || t('panes.tabs.browser')
       } catch {
-        fallback = 'Browser'
+        fallback = t('panes.tabs.browser')
       }
     }
     onTitleChange?.(tab.title.trim() || fallback)
-  }, [onTitleChange, tab?.title, tab?.url])
+  }, [onTitleChange, t, tab?.title, tab?.url])
 
   useEffect(() => {
     const element = contentRef.current
@@ -124,7 +126,7 @@ export function BrowserPane({
     if (!tab) return
     const url = normalizeInputUrl(address)
     if (!url) {
-      toast.error('仅支持 http/https 地址')
+      toast.error(t('panes.browser.invalidUrl'))
       return
     }
     window.odela.browser.navigate(tab.id, url).then(() => setAddress(url)).catch(reportError)
@@ -141,7 +143,7 @@ export function BrowserPane({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="后退"
+          aria-label={t('panes.browser.back')}
           disabled={!tab?.canGoBack}
           onClick={() => tab && void window.odela.browser.back(tab.id).catch(reportError)}
         >
@@ -150,7 +152,7 @@ export function BrowserPane({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="前进"
+          aria-label={t('panes.browser.forward')}
           disabled={!tab?.canGoForward}
           onClick={() => tab && void window.odela.browser.forward(tab.id).catch(reportError)}
         >
@@ -159,7 +161,7 @@ export function BrowserPane({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="刷新"
+          aria-label={t('panes.browser.reload')}
           disabled={!tab}
           onClick={() => tab && void window.odela.browser.reload(tab.id).catch(reportError)}
         >
@@ -181,7 +183,7 @@ export function BrowserPane({
             }}
             placeholder="https://"
             className="h-8 rounded-lg px-2.5 text-xs"
-            aria-label="地址"
+            aria-label={t('panes.browser.address')}
           />
         </InputGroup>
 
@@ -189,7 +191,7 @@ export function BrowserPane({
           <Badge
             variant="outline"
             className="h-8 shrink-0 gap-1.5 rounded-lg px-2 text-[11px] font-normal text-muted-foreground"
-            title="此标签页由 agent 控制"
+            title={t('panes.browser.agentControlled')}
           >
             <Bot className="size-3.5" />
             agent
@@ -199,8 +201,8 @@ export function BrowserPane({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="在外部浏览器打开"
-          title="在外部浏览器打开"
+          aria-label={t('panes.browser.openExternal')}
+          title={t('panes.browser.openExternal')}
           disabled={!tab?.url}
           onClick={openExternal}
         >

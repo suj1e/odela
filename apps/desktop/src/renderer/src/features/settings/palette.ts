@@ -1,11 +1,11 @@
 export const DEFAULT_ACCENT = '#14b8a6'
 
 export const ACCENT_PRESETS = [
-  { name: '薄荷', color: '#14b8a6' },
-  { name: '海蓝', color: '#2563eb' },
-  { name: '紫罗兰', color: '#7c3aed' },
-  { name: '琥珀', color: '#d97706' },
-  { name: '珊瑚', color: '#e11d48' }
+  { id: 'mint', name: '薄荷', color: '#14b8a6' },
+  { id: 'ocean', name: '海蓝', color: '#2563eb' },
+  { id: 'violet', name: '紫罗兰', color: '#7c3aed' },
+  { id: 'amber', name: '琥珀', color: '#d97706' },
+  { id: 'coral', name: '珊瑚', color: '#e11d48' }
 ] as const
 
 export interface ResolvedPalette {
