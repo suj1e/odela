@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.16] - 2026-12-03
+
+- fix(desktop): use streamdown icon for table expand (#115)
+
 ## [0.1.15] - 2026-12-03
 
 - fix(desktop): align chat table toolbar (#113)
