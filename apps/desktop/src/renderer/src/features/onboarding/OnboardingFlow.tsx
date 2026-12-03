@@ -10,6 +10,7 @@ import {
 } from '@shared/agents'
 import odelaIcon from '@/assets/odela-icon.png'
 import { Button } from '@/components/ui/button'
+import { cn } from 'cn'
 import { useSettings } from '@/features/settings/SettingsContext'
 import { OnboardingOcean } from './OnboardingOcean'
 import { OnboardingWelcome as Welcome } from './OnboardingWelcome'
@@ -96,24 +97,38 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }): React.JSX.El
   const selectedInstalled = selectedState?.installed ?? false
   const anyInstalled = agents.some((agent) => agent.installed)
   const stepNumber = String(step + 1).padStart(2, '0')
+  const isMac = window.odela.platform === 'darwin'
+  const isWindows = window.odela.platform === 'win32'
 
   return (
     <div className="onboarding-shell relative flex h-full min-h-0 flex-col overflow-hidden">
       <OnboardingOcean />
       <div className="onboarding-veil" />
       <header
-        className="relative z-10 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border/40 px-6 md:px-10"
+        className={cn(
+          'relative z-10 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border/40 [-webkit-app-region:drag]',
+          isMac
+            ? 'pl-[88px] pr-6 md:pr-10'
+            : isWindows
+              ? 'pl-6 pr-[150px] md:pl-10'
+              : 'pl-6 pr-6 md:pl-10 md:pr-10'
+        )}
         data-onboarding-content
       >
         <div className="flex items-center gap-2.5">
-          <img src={odelaIcon} alt="" className="size-7 rounded-lg" />
+          <img src={odelaIcon} alt="" className="size-7 rounded-lg" draggable={false} />
           <span className="text-sm font-semibold tracking-tight">odela</span>
         </div>
         <div className="flex items-center gap-4">
           <span className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground">
             {t('onboarding.step', { current: stepNumber, total: '02' })}
           </span>
-          <Button variant="ghost" size="sm" onClick={skip}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="[-webkit-app-region:no-drag]"
+            onClick={skip}
+          >
             {t('onboarding.skip')}
           </Button>
         </div>

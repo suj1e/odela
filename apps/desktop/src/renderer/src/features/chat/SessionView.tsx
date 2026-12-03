@@ -14,10 +14,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   MessageScroller,
   MessageScrollerButton,
-  MessageScrollerContent,
   MessageScrollerItem,
-  MessageScrollerProvider,
-  MessageScrollerViewport
+  MessageScrollerProvider
 } from '@/components/ui/message-scroller'
 import {
   Empty,
@@ -37,6 +35,7 @@ import { ChatComposer } from './ChatComposer'
 import { summarizeUsage } from './context/context-usage'
 import type { SessionAction } from './composer-options'
 import { UserMessageRail } from './UserMessageRail'
+import { ChatViewport } from './ChatViewport'
 import { SessionLoading } from './SessionLoading'
 import { SessionEmptyBackdrop } from './SessionEmptyBackdrop'
 import { TypingWave } from './TypingWave'
@@ -331,119 +330,114 @@ export function SessionView({
       ) : (
         <MessageScrollerProvider autoScroll>
           <MessageScroller>
-            <MessageScrollerViewport className="chat-scroll-gutter">
-              <MessageScrollerContent
-                aria-busy={state.running}
-                className="chat-rail py-8"
-              >
-                {messages.length === 0 ? (
-                  <MessageScrollerItem messageId="empty">
-                    <Empty className="h-full border-0">
-                      <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                          <MessageCircleDashed />
-                        </EmptyMedia>
-                        <EmptyTitle>{t('chat.session.emptyTitle')}</EmptyTitle>
-                        <EmptyDescription>
-                          {t('chat.session.emptyDescription')}
-                        </EmptyDescription>
-                      </EmptyHeader>
-                    </Empty>
-                  </MessageScrollerItem>
-                ) : null}
-                {timeline.map((item) => {
-                  if (item.kind === 'compaction') {
-                    return (
-                      <MessageScrollerItem
-                        key={`compaction-${item.entry.id}`}
-                        messageId={`compaction-${item.entry.id}`}
-                      >
-                        <CompactionNotice
-                          phase="ended"
-                          compaction={item.entry.compaction!}
-                          timestamp={item.entry.timestamp}
-                        />
-                      </MessageScrollerItem>
-                    )
-                  }
-                  const { group } = item
-                  const lastTextMessageId = answerCopyTarget(group)
-                  const groupRunning = isGroupRunning(
-                    group,
-                    messageGroups,
-                    state.running,
-                    state.activeTurnId
-                  )
+            <ChatViewport ariaBusy={state.running}>
+              {messages.length === 0 ? (
+                <MessageScrollerItem messageId="empty">
+                  <Empty className="h-full border-0">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <MessageCircleDashed />
+                      </EmptyMedia>
+                      <EmptyTitle>{t('chat.session.emptyTitle')}</EmptyTitle>
+                      <EmptyDescription>
+                        {t('chat.session.emptyDescription')}
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                </MessageScrollerItem>
+              ) : null}
+              {timeline.map((item) => {
+                if (item.kind === 'compaction') {
                   return (
-                    <MessageScrollerItem key={group.id} messageId={group.id}>
-                      <MessageGroup className="w-full">
-                        {group.items.map(
-                          ({ message, streaming, streamingText, streamingThinking, thinkingDuration }) => (
-                            <Message
-                              key={message.id}
-                              align={message.role === 'user' ? 'end' : 'start'}
-                              id={
-                                message.role === 'user'
-                                  ? `user-message-${message.id}`
-                                  : `assistant-message-${message.id}`
-                              }
-                            >
-                              <MessageContent>
-                                <MessageBody
-                                  message={message}
-                                  tools={state.tools}
-                                  subagents={state.subagents}
-                                  running={state.running && streaming}
-                                  streamingText={Boolean(state.running && !state.error && streamingText)}
-                                  streamingThinking={Boolean(
-                                    state.running && !state.error && streamingThinking
-                                  )}
-                                  waitingForNextStep={waitingForNextStep && message.id === activeAssistant?.message.id}
-                                  showActions={!groupRunning && message.id === lastTextMessageId}
-                                  thinkingDuration={thinkingDuration}
-                                  sessionId={session.id}
-                                />
-                              </MessageContent>
-                            </Message>
-                          )
-                        )}
-                      </MessageGroup>
+                    <MessageScrollerItem
+                      key={`compaction-${item.entry.id}`}
+                      messageId={`compaction-${item.entry.id}`}
+                    >
+                      <CompactionNotice
+                        phase="ended"
+                        compaction={item.entry.compaction!}
+                        timestamp={item.entry.timestamp}
+                      />
                     </MessageScrollerItem>
                   )
-                })}
-                {state.liveCompaction ? (
-                  <MessageScrollerItem messageId={`live-compaction-${state.liveCompaction.seq}`}>
-                    <CompactionNotice
-                      phase={state.liveCompaction.phase}
-                      compaction={state.liveCompaction.compaction}
-                    />
+                }
+                const { group } = item
+                const lastTextMessageId = answerCopyTarget(group)
+                const groupRunning = isGroupRunning(
+                  group,
+                  messageGroups,
+                  state.running,
+                  state.activeTurnId
+                )
+                return (
+                  <MessageScrollerItem key={group.id} messageId={group.id}>
+                    <MessageGroup className="w-full">
+                      {group.items.map(
+                        ({ message, streaming, streamingText, streamingThinking, thinkingDuration }) => (
+                          <Message
+                            key={message.id}
+                            align={message.role === 'user' ? 'end' : 'start'}
+                            id={
+                              message.role === 'user'
+                                ? `user-message-${message.id}`
+                                : `assistant-message-${message.id}`
+                            }
+                          >
+                            <MessageContent>
+                              <MessageBody
+                                message={message}
+                                tools={state.tools}
+                                subagents={state.subagents}
+                                running={state.running && streaming}
+                                streamingText={Boolean(state.running && !state.error && streamingText)}
+                                streamingThinking={Boolean(
+                                  state.running && !state.error && streamingThinking
+                                )}
+                                waitingForNextStep={waitingForNextStep && message.id === activeAssistant?.message.id}
+                                showActions={!groupRunning && message.id === lastTextMessageId}
+                                thinkingDuration={thinkingDuration}
+                                sessionId={session.id}
+                              />
+                            </MessageContent>
+                          </Message>
+                        )
+                      )}
+                    </MessageGroup>
                   </MessageScrollerItem>
-                ) : null}
-                {approval ? (
-                  <MessageScrollerItem messageId={`approval-${approval.id}`}>
-                    <ApprovalItem
-                      request={approval}
-                      onAnswer={(value) => void answer(approval, value)}
-                    />
-                  </MessageScrollerItem>
-                ) : null}
-                <MessageScrollerItem messageId="command-outputs">
-                  <CommandOutputs outputs={state.commandOutputs} />
+                )
+              })}
+              {state.liveCompaction ? (
+                <MessageScrollerItem messageId={`live-compaction-${state.liveCompaction.seq}`}>
+                  <CompactionNotice
+                    phase={state.liveCompaction.phase}
+                    compaction={state.liveCompaction.compaction}
+                  />
                 </MessageScrollerItem>
-                {state.snapshot?.state?.todoPhases?.length && !hasTodoQueue ? (
-                  <MessageScrollerItem messageId="todo-plan">
-                    <TodoCard phases={state.snapshot.state.todoPhases} />
-                  </MessageScrollerItem>
-                ) : null}
-                {awaitingReply ? (
-                  <MessageScrollerItem messageId="awaiting-reply">
-                    <div className="flex py-2">
-                      <TypingWave />
-                    </div>
-                  </MessageScrollerItem>
-                ) : null}
-              </MessageScrollerContent>
-            </MessageScrollerViewport>
+              ) : null}
+              {approval ? (
+                <MessageScrollerItem messageId={`approval-${approval.id}`}>
+                  <ApprovalItem
+                    request={approval}
+                    onAnswer={(value) => void answer(approval, value)}
+                  />
+                </MessageScrollerItem>
+              ) : null}
+              <MessageScrollerItem messageId="command-outputs">
+                <CommandOutputs outputs={state.commandOutputs} />
+              </MessageScrollerItem>
+              {state.snapshot?.state?.todoPhases?.length && !hasTodoQueue ? (
+                <MessageScrollerItem messageId="todo-plan">
+                  <TodoCard phases={state.snapshot.state.todoPhases} />
+                </MessageScrollerItem>
+              ) : null}
+              {awaitingReply ? (
+                <MessageScrollerItem messageId="awaiting-reply">
+                  <div className="flex py-2">
+                    <TypingWave />
+                  </div>
+                </MessageScrollerItem>
+              ) : null}
+            </ChatViewport>
             <MessageScrollerButton aria-label={t('chat.session.scrollToEnd')}>
               <ArrowDown className="size-4" />
               <span className="sr-only">{t('chat.session.scrollToEnd')}</span>
