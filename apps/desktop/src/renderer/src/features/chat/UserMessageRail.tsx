@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import type { DisplayMessage } from './session-state'
 
 const BAR_BASE = 8
@@ -115,40 +116,61 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
           {messages.map(({ message }, index) => {
             const isActive = active === message.id
             const isFocused = hovered !== null ? index === hovered : isActive
+            const preview =
+              message.parts
+                .filter((part) => part.type === 'text')
+                .map((part) => part.text ?? '')
+                .join('\n')
+                .trim() || t('chat.rail.preview', { index: index + 1 })
             return (
-              <Button
-                key={message.id}
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                data-active={isActive}
-                aria-current={isActive ? 'true' : undefined}
-                aria-label={t('chat.rail.jump', { index: index + 1 })}
-                className="group h-3 w-5 shrink-0 snap-center justify-end border-0 p-0 hover:bg-transparent"
-                onPointerEnter={() => setHovered(index)}
-                onFocus={() => setHovered(index)}
-                onBlur={() => setHovered(null)}
-                onClick={() => {
-                  setActive(message.id)
-                  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                  document
-                    .getElementById(`user-message-${message.id}`)
-                    ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
-                }}
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    'h-0.5 rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none',
-                    isFocused
-                      ? 'bg-foreground'
-                      : isActive
-                        ? 'bg-muted-foreground/60'
-                        : 'bg-muted-foreground/30'
-                  )}
-                  style={{ width: barWidth(index, lensIndex) }}
-                />
-              </Button>
+              <HoverCard key={message.id} openDelay={140} closeDelay={80}>
+                <HoverCardTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    data-active={isActive}
+                    aria-current={isActive ? 'true' : undefined}
+                    aria-label={t('chat.rail.jump', { index: index + 1 })}
+                    className="group h-3 w-5 shrink-0 snap-center justify-end border-0 p-0 hover:bg-transparent"
+                    onPointerEnter={() => setHovered(index)}
+                    onFocus={() => setHovered(index)}
+                    onBlur={() => setHovered(null)}
+                    onClick={() => {
+                      setActive(message.id)
+                      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                      document
+                        .getElementById(`user-message-${message.id}`)
+                        ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
+                    }}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'h-0.5 rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none',
+                        isFocused
+                          ? 'bg-foreground'
+                          : isActive
+                            ? 'bg-muted-foreground/60'
+                            : 'bg-muted-foreground/30'
+                      )}
+                      style={{ width: barWidth(index, lensIndex) }}
+                    />
+                  </Button>
+                </HoverCardTrigger>
+                <HoverCardContent
+                  side="left"
+                  align="center"
+                  className="w-72 max-w-[min(18rem,calc(100vw-2rem))] p-3 text-xs"
+                >
+                  <p className="line-clamp-6 whitespace-pre-wrap wrap-break-word text-foreground">
+                    {preview}
+                  </p>
+                  <p className="mt-2 text-[10px] text-muted-foreground">
+                    {t('chat.rail.item', { index: index + 1 })}
+                  </p>
+                </HoverCardContent>
+              </HoverCard>
             )
           })}
         </div>

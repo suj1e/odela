@@ -292,9 +292,11 @@ button {
   background: rgb(47 107 86 / 20%);
 }
 
+/* Keep non-chat surfaces arrowless, but make the painted bar compact. The chat
+   viewport opts out below and renders its own overlay. */
 *::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
 }
 
 *::-webkit-scrollbar-button {
@@ -308,19 +310,21 @@ button {
 }
 
 *::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
+  border: 0;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
-  background-clip: content-box;
+  background: color-mix(in oklab, var(--muted-foreground) 28%, transparent);
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
-  background-clip: content-box;
+  background: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
 }
 
 *::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+.scrollbar-thin {
+  scrollbar-width: auto;
 }
 
 .no-scrollbar {
@@ -340,12 +344,16 @@ button {
   isolation: isolate;
 }
 
-.chat-scroll-gutter {
-  scrollbar-gutter: stable both-edges;
-  /* The message viewport also carries Tailwind's `.scrollbar-thin`; override it
-     so Chromium uses the custom pseudo-element scrollbar below. */
-  scrollbar-width: auto;
-  scrollbar-color: auto;
+.chat-scroll-viewport {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scrollbar-gutter: auto;
+}
+
+.chat-scroll-viewport::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .chat-rail {
