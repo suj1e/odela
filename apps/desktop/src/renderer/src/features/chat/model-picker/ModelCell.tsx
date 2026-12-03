@@ -2,6 +2,7 @@ import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import type { ModelPickerRow } from '@shared/chat'
+import { Hint } from '@/features/hints/Hint'
 import { GRID_COLUMNS } from './slots'
 
 export function ModelCell({
@@ -50,43 +51,44 @@ export function ModelCell({
   const columnIndex = (slot % GRID_COLUMNS) + 1
 
   return (
-    <button
-      type="button"
-      role="gridcell"
-      data-grid-slot={slot}
-      data-selected={selected ? 'true' : undefined}
-      data-hovered={hovered ? 'true' : undefined}
-      data-dimmed={dimmed ? 'true' : undefined}
-      data-over-context={row.overContext ? 'true' : undefined}
-      aria-selected={selected}
-      aria-disabled={busy || undefined}
-      aria-rowindex={rowIndex}
-      aria-colindex={columnIndex}
-      aria-label={t('chat.modelPicker.cell.aria', {
-        name: row.name,
-        provider: row.provider,
-        overContext: row.overContext ? t('chat.modelPicker.cell.overContext') : ''
-      })}
-      tabIndex={focusable ? 0 : -1}
-      title={`${row.name} · ${row.provider}/${row.id}`}
-      className={cn('model-picker-cell', selected && 'is-selected', busy && 'is-busy')}
-      style={
-        {
-          '--cell-color': color?.css ?? 'var(--chart-1)',
-          '--cell-delay': `${Math.min(72, staggerIndex * 24)}ms`
-        } as React.CSSProperties
-      }
-      onFocus={() => onFocus(row)}
-      onPointerEnter={(event) => onHover(row, event)}
-      onPointerMove={(event) => onHover(row, event)}
-      onClick={(event) => {
-        if (!busy) onSelect(row, event)
-      }}
-      onKeyDown={(event) => onKeyDown(event, slot)}
-    >
-      <span className="model-picker-cell-code">{code}</span>
-      {row.overContext ? <span className="model-picker-cell-flag">!</span> : null}
-      {selected ? <Check className="model-picker-cell-check" aria-hidden="true" /> : null}
-    </button>
+    <Hint label={`${row.name} · ${row.provider}/${row.id}`}>
+      <button
+        type="button"
+        role="gridcell"
+        data-grid-slot={slot}
+        data-selected={selected ? 'true' : undefined}
+        data-hovered={hovered ? 'true' : undefined}
+        data-dimmed={dimmed ? 'true' : undefined}
+        data-over-context={row.overContext ? 'true' : undefined}
+        aria-selected={selected}
+        aria-disabled={busy || undefined}
+        aria-rowindex={rowIndex}
+        aria-colindex={columnIndex}
+        aria-label={t('chat.modelPicker.cell.aria', {
+          name: row.name,
+          provider: row.provider,
+          overContext: row.overContext ? t('chat.modelPicker.cell.overContext') : ''
+        })}
+        tabIndex={focusable ? 0 : -1}
+        className={cn('model-picker-cell', selected && 'is-selected', busy && 'is-busy')}
+        style={
+          {
+            '--cell-color': color?.css ?? 'var(--chart-1)',
+            '--cell-delay': `${Math.min(72, staggerIndex * 24)}ms`
+          } as React.CSSProperties
+        }
+        onFocus={() => onFocus(row)}
+        onPointerEnter={(event) => onHover(row, event)}
+        onPointerMove={(event) => onHover(row, event)}
+        onClick={(event) => {
+          if (!busy) onSelect(row, event)
+        }}
+        onKeyDown={(event) => onKeyDown(event, slot)}
+      >
+        <span className="model-picker-cell-code">{code}</span>
+        {row.overContext ? <span className="model-picker-cell-flag">!</span> : null}
+        {selected ? <Check className="model-picker-cell-check" aria-hidden="true" /> : null}
+      </button>
+    </Hint>
   )
 }

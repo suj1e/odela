@@ -374,12 +374,11 @@ function SpaceRow({
                 {space.harness}
               </Badge>
             </span>
-            <span
-              className="block truncate text-[10px] text-muted-foreground"
-              title={space.folder}
-            >
-              {space.folder}
-            </span>
+            <Hint label={space.folder}>
+              <span className="block truncate text-[10px] text-muted-foreground">
+                {space.folder}
+              </span>
+            </Hint>
           </span>
           <Badge variant="outline" className="text-[9px] tabular-nums">
             {matches.length}

@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Hint } from '@/features/hints/Hint'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
@@ -115,15 +116,18 @@ export function AddSpaceDialog({
             <Field data-invalid={folderInvalid}>
               <FieldLabel htmlFor="space-folder">{t('spaces.form.folderLabel')}</FieldLabel>
               <InputGroup>
-                <InputGroupInput
-                  id="space-folder"
-                  value={folder}
-                  placeholder={t('spaces.form.folderPlaceholder')}
-                  readOnly
-                  title={folder}
-                  aria-invalid={folderInvalid}
-                  className="font-mono text-xs"
-                />
+                <Hint label={folder}>
+                  <span className="flex min-w-0 flex-1">
+                    <InputGroupInput
+                      id="space-folder"
+                      value={folder}
+                      placeholder={t('spaces.form.folderPlaceholder')}
+                      readOnly
+                      aria-invalid={folderInvalid}
+                      className="font-mono text-xs"
+                    />
+                  </span>
+                </Hint>
                 {editing ? null : (
                   <InputGroupAddon align="inline-end">
                     <InputGroupButton

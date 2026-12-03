@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, LayoutGrid } from 'lucide-react'
 import { cn } from 'cn'
+import { Hint } from '@/features/hints/Hint'
 import type { ModelPickerRow } from '@shared/chat'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -120,17 +121,21 @@ export function ModelCompactPanel({
                 const level = levelForRow(row)
                 const hasLevels = levelsFor(row).length > 0
                 return (
-                  <CommandItem
+                  <Hint
                     key={key}
-                    value={key}
-                    disabled={busy}
-                    onSelect={() => onSelect(row)}
-                    aria-current={selected ? 'true' : undefined}
-                    data-compact-selected={selected ? 'true' : undefined}
-                    tabIndex={selected ? 0 : -1}
-                    title={`${row.name} · ${row.provider}/${row.id}`}
-                    className={cn('model-compact-row', selected && 'is-selected')}
+                    label={`${row.name} · ${row.provider}/${row.id}${
+                      row.overContext ? ` · ${t('chat.modelPicker.compact.overContextTitle')}` : ''
+                    }`}
                   >
+                    <CommandItem
+                      value={key}
+                      disabled={busy}
+                      onSelect={() => onSelect(row)}
+                      aria-current={selected ? 'true' : undefined}
+                      data-compact-selected={selected ? 'true' : undefined}
+                      tabIndex={selected ? 0 : -1}
+                      className={cn('model-compact-row', selected && 'is-selected')}
+                    >
                     <span
                       className="model-compact-code"
                       style={{ '--cell-color': color.css } as React.CSSProperties}
@@ -142,16 +147,12 @@ export function ModelCompactPanel({
                     {hasLevels ? (
                       <span className="model-compact-level">{t(levelLabelKey(level))}</span>
                     ) : null}
-                    {row.overContext ? (
-                      <span
-                        className="model-compact-flag"
-                        title={t('chat.modelPicker.compact.overContextTitle')}
-                      >
-                        !
-                      </span>
-                    ) : null}
-                    {selected ? <Check className="model-compact-check" aria-hidden="true" /> : null}
-                  </CommandItem>
+                      {row.overContext ? (
+                        <span className="model-compact-flag">!</span>
+                      ) : null}
+                      {selected ? <Check className="model-compact-check" aria-hidden="true" /> : null}
+                    </CommandItem>
+                  </Hint>
                 )
               })}
             </CommandGroup>
