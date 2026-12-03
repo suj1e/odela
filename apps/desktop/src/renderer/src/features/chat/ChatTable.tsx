@@ -31,19 +31,24 @@ export function ChatTable({
         data-streamdown="table-wrapper"
         className="my-4 flex flex-col gap-2 rounded-lg border border-border bg-state-hover p-2"
       >
-        <div className="flex items-center justify-end gap-1">
-          <TableCopyDropdown />
-          <TableDownloadButton />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label={t('chat.table.view')}
-            title={t('chat.table.view')}
-            onClick={() => setOpen(true)}
-          >
-            <Maximize2 />
-          </Button>
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate pl-1 text-xs font-medium text-muted-foreground">
+            {t('chat.table.title')}
+          </span>
+          <div className="flex shrink-0 items-center gap-1">
+            <TableCopyDropdown />
+            <TableDownloadButton />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t('chat.table.view')}
+              title={t('chat.table.view')}
+              onClick={() => setOpen(true)}
+            >
+              <Maximize2 className="size-3.5" strokeWidth={1.5} />
+            </Button>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table
