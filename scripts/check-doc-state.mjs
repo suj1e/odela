@@ -60,19 +60,22 @@ async function appStatuses(file, namePattern) {
 const rootApps = await appStatuses("README.md", /^`apps\/([a-z]+)`$/);
 const appsReadme = await appStatuses("apps/README.md", /^`([a-z]+)`$/);
 
-if (rootApps.size === 0) errors.push("README.md: 找不到应用状态表");
+// README.md is product-facing and need not carry an engineering status table.
+// When it does, keep it in sync with apps/README.md; otherwise apps/README.md is
+// the source of truth for application status.
 if (appsReadme.size === 0) errors.push("apps/README.md: 找不到应用状态表");
-
-for (const [app, status] of rootApps) {
-  const other = appsReadme.get(app);
-  if (other === undefined) {
-    errors.push(`apps/README.md: 缺少 ${app} 行（README.md 有）`);
-  } else if (other !== status) {
-    errors.push(`应用 ${app} 状态不一致：README.md「${status}」 vs apps/README.md「${other}」`);
+if (rootApps.size > 0) {
+  for (const [app, status] of rootApps) {
+    const other = appsReadme.get(app);
+    if (other === undefined) {
+      errors.push(`apps/README.md: 缺少 ${app} 行（README.md 有）`);
+    } else if (other !== status) {
+      errors.push(`应用 ${app} 状态不一致：README.md「${status}」 vs apps/README.md「${other}」`);
+    }
   }
-}
-for (const app of appsReadme.keys()) {
-  if (!rootApps.has(app)) errors.push(`README.md: 缺少 ${app} 行（apps/README.md 有）`);
+  for (const app of appsReadme.keys()) {
+    if (!rootApps.has(app)) errors.push(`README.md: 缺少 ${app} 行（apps/README.md 有）`);
+  }
 }
 
 // 2. 状态说「未开始/初始化」时不能已有实现；说「已实现」时必须有。

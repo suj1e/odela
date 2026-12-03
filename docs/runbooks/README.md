@@ -5,7 +5,7 @@
 | 页面 | 用途 |
 | --- | --- |
 | `local-acceptance.md` | 发布前本地验收步骤与预期结果 |
-| [../release.md](../release.md) | 打包、发布、验证；签名在 M1 之后 |
+| [../release.md](../release.md) | 打包、发布、验证；代码签名/公证未接入 |
 | `rollback.md` | 撤回版本、恢复数据（待写） |
 | `incident.md` | 止损、取证、恢复、复盘（待写） |
 

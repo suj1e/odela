@@ -27,14 +27,14 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | AI Elements 模式 | 聊天、消息、工具卡等 AI 界面组合方式 |
 | Electron main | 窗口、系统对话框、通知、剪贴板、原生视图 |
 | 原生视图 | Browser pane 的 `WebContentsView` |
-| utility process | 终端 `node-pty` 等隔离 Node 进程 |
+| terminal host | main 的 `TerminalHost` + `node-pty`；utility 隔离待做 |
 
 | 界面 | 实现 | 它负责什么 |
 |---|---|---|
 | Shell / Sidebar | shadcn `Tabs` / `Command` / `Button` + Radix | 窗口布局、Spaces、会话列表、右栏 dock |
 | Header | shadcn `Button` / `DropdownMenu` / `Popover` | 标题、Session tree、Goal、Compact、Recap 入口 |
 | Composer | 编辑器 + shadcn `Button` / `Popover` | 输入、附件、图片、模型/推理/权限、发送/停止 |
-| Running line | renderer 组件 + Motion | 剑标、计时、当前动作、Working 流光 |
+| Running line | renderer 组件 + CSS / WAAPI | 剑标、计时、当前动作、Working 流光 |
 | Transcript | 原生滚动容器 + Markdown 渲染 + shadcn 卡片 | 用户消息、Markdown、thinking、工具卡、错误、完成 |
 | 请求卡 | shadcn `Dialog` / 表单控件 + Radix | 审批、确认、选择、输入、OMP 表单 |
 | Queue strip | DOM 列表 + shadcn `Badge` | steer/follow-up chips |
@@ -42,7 +42,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | Subagents pane / SubagentCard | 列表 + 原生滚动 | 子代理活动与 transcript；有 parentToolId 时内联 |
 | Files pane | 文件树 + 编辑器 + diff 视图 | 文件树、编辑、diff、预览 |
 | Browser pane | main `WebContentsView` + renderer 标签/地址栏 | 标签、地址栏、导航、页面内容 |
-| Terminal pane | utility process + `node-pty` + renderer 终端组件 | 终端 |
+| Terminal pane | main 的 `TerminalHost` + `node-pty` + renderer 终端组件 | 终端 |
 | Settings | shadcn `Tabs` / `Select` / `Switch` / `Slider` | 智能体、外观、通知、对话显示、Accounts |
 | 系统交互 | Electron `dialog` / `Notification` / `clipboard` | 选目录、系统通知、粘贴图片/文件 |
 
@@ -64,7 +64,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | Goal / BTW / Compact | shadcn `Popover` / `Button` + Markdown | OMP goal/BTW/compact → 对应卡片 |
 | 子代理 | 列表 + 原生滚动 | OMP subagent 事件和子 transcript → Subagents pane / SubagentCard |
 | 登录 | shadcn `Button` / 表单 | OMP auth → Settings → Accounts |
-| Working Effect | renderer + Motion | 本地设置，不属于 OMP；只改变 Composer 外轮廓动画 |
+| Working state | renderer + CSS / WAAPI | Composer 渐变描边/呼吸光；不是设置项 |
 
 ## 3. OMP 命令（官方 + adapter 扩展）
 

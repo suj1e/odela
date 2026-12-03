@@ -15,9 +15,9 @@
 | 窗口、菜单、托盘、通知、全局快捷键、剪贴板、系统对话框 | Electron 主进程 API（`BrowserWindow`、`Menu`、`Tray`、`Notification`、`globalShortcut`、`clipboard`、`dialog`） | 直接调系统 API 或自造抽象 |
 | 按钮、输入、tabs、菜单、popover、对话框、表格 | shadcn/ui + Radix（`Dialog`、`Popover`、`Tabs`、`Select`、`Command` 等） | 自写 primitive、focus trap、点击外部关闭 |
 | 聊天、消息、工具卡等 AI 界面 | AI Elements 模式 + shadcn/ui 组合 | 每个功能自造一套消息/输入组件 |
-| 过渡与动效 | Motion 14 | 手写 rAF 动画、堆叠的 CSS keyframes |
+| 过渡与动效 | CSS / WAAPI；PixiJS 只做效果层 | 手写 rAF 动画、堆叠的 CSS keyframes |
 | 浏览器 pane | Electron `WebContentsView` | iframe 或自嵌浏览器内核 |
-| 终端 | utility process + `node-pty` | 主进程直接开 PTY、手写终端模拟器 |
+| 终端 | main 的 `TerminalHost` + `node-pty`；utility 隔离待做 | renderer 直接开 PTY、手写终端模拟器 |
 | 系统凭据 | Electron `safeStorage` 或系统凭据存储 | 明文令牌、自己加密 |
 | 文件监视 | `fs.watch` / `chokidar`（若已有） | 轮询整个工作区 |
 | OMP / Pi 协议 | 官方 RPC 客户端或生成的 wire 类型 | 手写 JSONL 解析、帧关联、分片重组 |
@@ -36,14 +36,14 @@
 
 - 一个文件一个主类型或一个明确关注点。文件名说明它是什么：`session-manager.ts`、`omp-adapter.go`，不要 `index.ts` 里堆全部逻辑，也不要 `misc.ts`。
 - 一个包一个职责。禁止 `utils/`、`common/`、`helpers/`、`misc/` 垃圾场；`shared` 只放跨进程类型与生成的协议类型，不放逻辑。
-- desktop 分层：`src/main` 只做窗口、IPC、core 客户端、控制 socket、browser 宿主；`src/preload` 只做窄 `contextBridge`；`src/renderer` 只做 React UI；`src/utility` 只放隔离 Node 进程；`src/shared` 只放类型与常量。
+- desktop 分层：`src/main` 只做窗口、IPC、core 客户端、控制 socket、browser 宿主；`src/preload` 只做窄 `contextBridge`；`src/renderer` 只做 React UI；`src/shared` 只放类型与常量。
 - renderer 不 import Node 内置模块、Electron 模块或 main 的源码；main 不写 React 组件；preload 不写业务逻辑。
 - Go 多 module：`apps/core`、`apps/cli` 各自 `go.mod`；`contracts/` 只有 OpenAPI + JSON Schema + examples；生成代码放各 module 的 `internal/protocol/`，不共享 Go 包。
 - 禁止 god file。同一文件不能同时做 transport、协议编解码、领域逻辑、持久化、UI。例如：
   - `src/main/index.ts` 里同时放窗口、core 客户端、控制 server、browser 宿主 → 拆成 `window.ts`、`core-client.ts`、`control-server.ts`、`browser-host.ts`。
   - `App.tsx` 里同时放 workspace 状态、IPC 调用和展示 → 拆成 `state/`、`ipc/`、`components/`。
   - OMP / Pi 各一个 adapter 包；`harness/adapter.go` 只放接口、能力与注册表，不 import `omp` / `pi`；公共帧处理放 `harness/ndjson`，禁止在 adapter 里写 `switch harness == "omp"`。
-- 依赖方向固定：renderer → shared；preload → shared；main / utility → shared；shared 不 import 任何进程代码。Go 侧 `apps` → `internal`；adapter 不 import UI；transport 不 import UI；UI 不解析协议；`contracts` 不 import 实现。
+- 依赖方向固定：renderer → shared；preload → shared；main → shared；shared 不 import 任何进程代码。Go 侧 `apps` → `internal`；adapter 不 import UI；transport 不 import UI；UI 不解析协议；`contracts` 不 import 实现。
 - 预算：文件超过 300 行要在 PR 说明为什么不能拆；超过 500 行 `just check` 直接失败。函数超过 60 行评审触发，超过 100 行必须拆。嵌套超过 3 层拆；参数超过 5 个改用 struct / options 对象。
 - 导出 API 写注释说明「为什么」，不写代码已经说清的「是什么」。
 - 测试与代码同包或同目录；fake 放各自目录下的 `fake`；生产代码里不放 test-only 分支。
@@ -56,7 +56,7 @@
 - IPC 面保持最小：一个方法一个意图，传可序列化对象；不在 preload 暴露任意 `invoke(channel, ...)`。
 - 组件优先用 shadcn/ui 生成到仓库里的源码 + Radix 行为；需要新 primitive 时先加 shadcn 组件，不手写。
 - 样式用 Tailwind token 与主题变量；颜色、间距、圆角不写一次性魔法值。
-- 动效用 Motion，只做过渡与状态反馈；不对 `WebContentsView` 的 bounds 做动画，不给原生视图做 DOM 遮罩。
+- 动效用 CSS / WAAPI，PixiJS 只出现在 effect layer；不对 `WebContentsView` 的 bounds 做动画，不给原生视图做 DOM 遮罩。
 - 尊重 `prefers-reduced-motion`；动画不能阻塞输入或改变滚动位置。
 - 状态分层：workspace / server 状态与本地 UI 状态分开；不为方便引入可变全局单例。
 - browser pane：`contextIsolation` 开启、`nodeIntegration` 关闭、独立 session 分区；不加载应用 preload，不把令牌或文件系统能力暴露给页面。

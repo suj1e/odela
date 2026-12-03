@@ -1,33 +1,82 @@
 # odela
 
-跨端 agent 工作台：Electron 桌面端为入口，Go `core` 托管多个 agent harness，`odela` CLI 通过桌面端的本地控制 socket 操作界面，手机在 M2 经 relay 接入。
+**把 agent 放回你的桌面。**
 
-## 应用
+odela 是一个本地优先的 agent 工作台：在同一个窗口里运行 OMP 或 Pi，查看会话、改代码、开浏览器、跑终端。你的项目留在自己的机器上；模型请求只发送给你选择的 provider。
 
-| 目录 | 是什么 | 技术栈 | 状态 |
-| --- | --- | --- | --- |
-| `apps/desktop` | 桌面客户端 | Electron 45 + React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui (Radix) + Motion | M1 开发中 |
-| `apps/cli` | `odela` CLI | Go；连 desktop 的本地控制 socket | M1 开发中 |
-| `apps/mobile` | 手机端 | React Native + Expo + TypeScript | M2 MVP 实现中 |
-| `apps/relay` | 手机端跨网络中继 | Go | M2 MVP 实现中 |
-| `apps/core` | 网关、会话宿主与 harness 适配 | Go（headless daemon） | M1 已实现 |
+[下载 odela](https://odela.beer/download) · [公开版本与更新](https://github.com/suj1e/odela-releases)
 
-## 文档
+支持 macOS、Windows 和 Linux。macOS 包为 ad-hoc 签名、未公证；Windows / Linux 包未签名，首次打开可能触发系统安全提示。
 
-- 文档地图：`docs/README.md`
-- 产品范围与核心需求：`docs/scope.md`
-- 里程碑与发布：`docs/roadmap.md`
-- M1 范围与执行：`docs/milestones/m1.md`
-- 架构与边界：`docs/tech-design.md`
-- 本地开发：`DEVELOPMENT.md`
-- 参与贡献：`CONTRIBUTING.md`
-- 网站：独立仓库 https://github.com/suj1e/odela-website
-- 下载与发布产物：https://github.com/suj1e/odela-releases
+## 不只是聊天窗口
 
-## 状态
+大多数 agent 工具把你困在一个输入框里。odela 把 agent 放回工作现场：
 
-桌面端正在从旧实现切换到 Electron；core 核心能力已可用，CLI 接线随桌面端迁移。发布状态见 `docs/status.md`、`docs/roadmap.md`。
+- **会话有归处**：继续、分支、恢复，按项目整理，不会淹没在临时窗口里
+- **文件就在旁边**：浏览、编辑、查看 diff，不用在编辑器和终端之间来回切换
+- **浏览器是真实浏览器**：登录、导航、表单、截图，和 agent 共用同一个工作上下文
+- **终端不是截图**：真正的 PTY、多标签、可交互，agent 和你看到的是同一个 shell
+- **审批属于 agent**：odela 不替你决定权限策略，只把审批清晰地交到你手上
+- **完成与审批会找到你**：窗口在后台时发系统通知，点击直接回到对应会话
+
+## 本地优先，不是云端工作区
+
+odela 没有把你的项目搬到服务器：
+
+- 会话与文件留在本机
+- 密钥和登录状态由 harness 管理，不进入 renderer
+- 浏览器页面按 untrusted 处理，使用独立会话分区
+- odela 不需要账号；模型账号由你选择的 provider 管理
+
+你仍然可以使用云端模型——请求只会发送给你选择的 provider。差别在于，工作区始终是你的。
+
+## 选你喜欢的 agent
+
+OMP 和 Pi 都是第一等公民：
+
+- 启动时检测本机安装
+- 在设置里查看真实路径与版本
+- 一键运行官方安装方式
+- 新会话默认使用你选择的 agent，也可以随时切换
+
+odela 是薄壳：agent 拥有自己的模型、工具和策略；odela 负责把它们放进一个真正可用的桌面。
+
+## 一个窗口，完成整个任务
+
+```text
+会话  ──  文件  ──  浏览器  ──  终端
+        \         |         /
+            同一个项目
+```
+
+- 三栏工作区，聊天与工具共享同一个项目目录
+- 全屏首次引导，两步开始：选择 agent，打开 odela
+- 浅色 / 深色主题、可配置字体、代码连字
+- 研究步骤默认内联；需要时再收进 Researched 分组
+- 系统通知与更新入口都在设置里，随时可控
+
+## 开始
+
+1. 从 [odela.beer/download](https://odela.beer/download) 下载对应平台安装包
+2. 首次启动选择 OMP 或 Pi；没有安装时可以直接走官方安装
+3. 打开项目，开始你的第一个会话
+
+## 给开发者
+
+odela 是开源项目，采用 Apache-2.0 许可。
+
+- 架构与边界：[`docs/tech-design.md`](docs/tech-design.md)
+- 本地开发：[`DEVELOPMENT.md`](DEVELOPMENT.md)
+- 贡献与评审：[`CONTRIBUTING.md`](CONTRIBUTING.md)、[`REVIEW.md`](REVIEW.md)
+- 文档地图：[`docs/README.md`](docs/README.md)
+- 各应用说明：[`apps/README.md`](apps/README.md)
+
+```bash
+just install
+just dev
+just check
+```
 
 ## 许可
 
-Apache-2.0，见 `LICENSE`。
+Apache-2.0，见 [`LICENSE`](LICENSE)。
