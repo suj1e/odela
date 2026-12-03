@@ -44,7 +44,7 @@ import {
 } from '@/components/ui/sidebar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Hint } from '@/features/hints/Hint'
 import { HarnessMark } from '@/features/harness/HarnessMark'
 import { SidebarStatus } from './SidebarStatus'
 import { UpdateButton } from './UpdateButton'
@@ -146,22 +146,28 @@ export function Sidebar({
                 className="min-w-0 shrink-0 gap-0"
               >
                 <TabsList className="h-10 w-auto rounded-xl bg-sidebar-accent p-1">
-                  <TabsTrigger
-                    value="agents"
-                    aria-label={t('shell.tabs.agents')}
-                    title={t('shell.tabs.agents')}
-                    className="h-8 w-10 flex-none rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
-                  >
-                    <Bot />
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="projects"
-                    aria-label={t('shell.tabs.projects')}
-                    title={t('shell.tabs.projects')}
-                    className="h-8 w-10 flex-none rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
-                  >
-                    <Folder />
-                  </TabsTrigger>
+                  <Hint label={t('shell.tabs.agents')}>
+                    <span className="flex">
+                      <TabsTrigger
+                        value="agents"
+                        aria-label={t('shell.tabs.agents')}
+                        className="h-8 w-10 flex-none rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
+                      >
+                        <Bot />
+                      </TabsTrigger>
+                    </span>
+                  </Hint>
+                  <Hint label={t('shell.tabs.projects')}>
+                    <span className="flex">
+                      <TabsTrigger
+                        value="projects"
+                        aria-label={t('shell.tabs.projects')}
+                        className="h-8 w-10 flex-none rounded-lg text-sm text-muted-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground"
+                      >
+                        <Folder />
+                      </TabsTrigger>
+                    </span>
+                  </Hint>
                 </TabsList>
                 <TabsContent value="agents" className="sr-only">
                   {t('shell.tabs.agents')}
@@ -171,20 +177,17 @@ export function Sidebar({
                 </TabsContent>
               </Tabs>
 
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label={t('shell.newSession')}
-                    className="ml-auto border-sidebar-border bg-surface text-foreground"
-                    onClick={() => onNewSession(newSessionCwd)}
-                  >
-                    <Plus />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{t('shell.newSession')}</TooltipContent>
-              </Tooltip>
+              <Hint label={t('shell.newSession')} side="bottom">
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label={t('shell.newSession')}
+                  className="ml-auto border-sidebar-border bg-surface text-foreground"
+                  onClick={() => onNewSession(newSessionCwd)}
+                >
+                  <Plus />
+                </Button>
+              </Hint>
             </div>
 
             <InputGroup className="h-8 bg-surface">
@@ -384,22 +387,23 @@ function SessionRow({
       </SidebarMenuButton>
 
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <SidebarMenuAction
-            aria-label={working ? t('shell.session.runningActions') : t('shell.session.actions')}
-            aria-busy={working || undefined}
-            title={working ? t('shell.session.runningActions') : t('shell.session.actions')}
-          >
-            {working ? (
-              <>
-                <LoaderCircle className="animate-spin group-hover/menu-item:hidden group-focus-within/menu-item:hidden motion-reduce:animate-none" />
-                <MoreVertical className="hidden group-hover/menu-item:block group-focus-within/menu-item:block" />
-              </>
-            ) : (
-              <MoreVertical />
-            )}
-          </SidebarMenuAction>
-        </DropdownMenuTrigger>
+        <Hint label={working ? t('shell.session.runningActions') : t('shell.session.actions')}>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuAction
+              aria-label={working ? t('shell.session.runningActions') : t('shell.session.actions')}
+              aria-busy={working || undefined}
+            >
+              {working ? (
+                <>
+                  <LoaderCircle className="animate-spin group-hover/menu-item:hidden group-focus-within/menu-item:hidden motion-reduce:animate-none" />
+                  <MoreVertical className="hidden group-hover/menu-item:block group-focus-within/menu-item:block" />
+                </>
+              ) : (
+                <MoreVertical />
+              )}
+            </SidebarMenuAction>
+          </DropdownMenuTrigger>
+        </Hint>
         <DropdownMenuContent align="start" side="right">
           <DropdownMenuGroup>
             <DropdownMenuItem onSelect={onRename}>

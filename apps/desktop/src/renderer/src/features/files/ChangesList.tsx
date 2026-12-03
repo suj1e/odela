@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import type { GitFileStatus } from '@shared/files'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/features/hints/Hint'
 import { gitBadge } from './git-display'
 
 interface ChangesListProps {
@@ -21,18 +22,17 @@ export function ChangesList({ files, selected, onSelect }: ChangesListProps): Re
           ? file.path.slice(0, file.path.lastIndexOf('/'))
           : ''
         return (
-          <Button
-            key={file.path}
-            type="button"
-            variant="ghost"
-            title={`${file.path} · ${t(badge.labelKey)}`}
-            aria-haspopup="dialog"
-            className={cn(
-              'h-auto w-full justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal hover:bg-muted',
-              selected === file.path && 'bg-muted'
-            )}
-            onClick={() => onSelect(file.path)}
-          >
+          <Hint key={file.path} label={`${file.path} · ${t(badge.labelKey)}`}>
+            <Button
+              type="button"
+              variant="ghost"
+              aria-haspopup="dialog"
+              className={cn(
+                'h-auto w-full justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal hover:bg-muted',
+                selected === file.path && 'bg-muted'
+              )}
+              onClick={() => onSelect(file.path)}
+            >
             <span
               className={cn(
                 'w-3 shrink-0 text-center font-mono text-[10px] font-semibold',
@@ -47,10 +47,11 @@ export function ChangesList({ files, selected, onSelect }: ChangesListProps): Re
                 {file.origPath ? `${file.origPath} → ${file.path}` : directory || '.'}
               </span>
             </span>
-            {file.staged && !file.untracked ? (
-              <span className="size-1.5 shrink-0 rounded-full bg-chart-2" title={t('panes.files.staged')} />
-            ) : null}
-          </Button>
+              {file.staged && !file.untracked ? (
+                <span className="size-1.5 shrink-0 rounded-full bg-chart-2" title={t('panes.files.staged')} />
+              ) : null}
+            </Button>
+          </Hint>
         )
       })}
     </div>

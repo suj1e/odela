@@ -13,6 +13,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { cn } from 'cn'
+import { Hint } from '@/features/hints/Hint'
 
 export function ChatTable({
   children,
@@ -36,15 +37,16 @@ export function ChatTable({
           <div className="flex shrink-0 items-center gap-1">
             <TableCopyDropdown />
             <TableDownloadButton />
-            <button
-              type="button"
-              className="cursor-pointer rounded-md p-1 text-muted-foreground transition-all hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-              aria-label={t('chat.table.view')}
-              title={t('chat.table.view')}
-              onClick={() => setOpen(true)}
-            >
-              <TableExpandIcon />
-            </button>
+            <Hint label={t('chat.table.view')}>
+              <button
+                type="button"
+                className="cursor-pointer rounded-md p-1 text-muted-foreground transition-all hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                aria-label={t('chat.table.view')}
+                onClick={() => setOpen(true)}
+              >
+                <TableExpandIcon />
+              </button>
+            </Hint>
           </div>
         </div>
         <div className="overflow-x-auto">

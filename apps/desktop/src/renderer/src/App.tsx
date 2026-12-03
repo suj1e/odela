@@ -5,6 +5,7 @@ import type { AppStatus, SessionSummary } from '@shared/ipc'
 import type { WorkspaceSnapshot } from '@shared/protocol'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
+import { Hint } from '@/features/hints/Hint'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -326,16 +327,20 @@ export function App(): React.JSX.Element {
               <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-canvas">
                 <header className="relative flex h-[58px] shrink-0 items-center border-b border-border px-3">
                   <div className="flex min-w-0 items-center">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={sidebarOpen ? t('shell.toggleSidebar.collapse') : t('shell.toggleSidebar.expand')}
-                      aria-pressed={sidebarOpen}
-                      title={sidebarOpen ? t('shell.toggleSidebar.collapse') : t('shell.toggleSidebar.expand')}
-                      onClick={() => setSidebarOpen((open) => !open)}
+                    <Hint
+                      label={sidebarOpen ? t('shell.toggleSidebar.collapse') : t('shell.toggleSidebar.expand')}
+                      side="bottom"
                     >
-                      <PanelLeft />
-                    </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={sidebarOpen ? t('shell.toggleSidebar.collapse') : t('shell.toggleSidebar.expand')}
+                        aria-pressed={sidebarOpen}
+                        onClick={() => setSidebarOpen((open) => !open)}
+                      >
+                        <PanelLeft />
+                      </Button>
+                    </Hint>
                   </div>
 
                   <div className="pointer-events-none absolute top-1/2 left-1/2 flex w-[min(60%,34rem)] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center">
@@ -348,15 +353,17 @@ export function App(): React.JSX.Element {
                   </div>
 
                   <div className="ml-auto flex items-center gap-0.5">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={t('shell.toggleRightPanel')}
-                      aria-pressed={rightOpen}
-                      onClick={toggleRightPanel}
-                    >
-                      <PanelRight />
-                    </Button>
+                    <Hint label={t('shell.toggleRightPanel')} side="bottom">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t('shell.toggleRightPanel')}
+                        aria-pressed={rightOpen}
+                        onClick={toggleRightPanel}
+                      >
+                        <PanelRight />
+                      </Button>
+                    </Hint>
                   </div>
                 </header>
 

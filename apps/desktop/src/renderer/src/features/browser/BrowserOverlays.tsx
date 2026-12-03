@@ -7,6 +7,7 @@ import type {
   BrowserHistoryEntry
 } from '@shared/browser'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/features/hints/Hint'
 import { Empty, EmptyTitle } from '@/components/ui/empty'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText } from '@/components/ui/input-group'
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
@@ -38,16 +39,19 @@ export function HistoryPopover({
   const { t } = useTranslation()
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={t('panes.browser.history')}
-          title={t('panes.browser.history')}
-        >
-          <History />
-        </Button>
-      </PopoverTrigger>
+      <Hint label={t('panes.browser.history')}>
+        <span className="inline-flex">
+          <PopoverTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t('panes.browser.history')}
+            >
+              <History />
+            </Button>
+          </PopoverTrigger>
+        </span>
+      </Hint>
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <span className="text-xs font-medium">{t('panes.browser.history')}</span>
@@ -103,20 +107,23 @@ export function DownloadsPopover({
   const { t } = useTranslation()
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          className="relative"
-          aria-label={t('panes.browser.downloads')}
-          title={t('panes.browser.downloads')}
-        >
-          <Download />
-          {downloads.length > 0 ? (
-            <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-primary" />
-          ) : null}
-        </Button>
-      </PopoverTrigger>
+      <Hint label={t('panes.browser.downloads')}>
+        <span className="inline-flex">
+          <PopoverTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="relative"
+              aria-label={t('panes.browser.downloads')}
+            >
+              <Download />
+              {downloads.length > 0 ? (
+                <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-primary" />
+              ) : null}
+            </Button>
+          </PopoverTrigger>
+        </span>
+      </Hint>
       <PopoverContent align="end" className="w-96 p-0">
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <span className="text-xs font-medium">{t('panes.browser.downloads')}</span>
@@ -151,16 +158,17 @@ export function DownloadsPopover({
                   </ItemDescription>
                 </ItemContent>
                 <ItemActions>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={t('panes.browser.open')}
-                    title={t('panes.browser.open')}
-                    disabled={item.state !== 'completed'}
-                    onClick={() => onOpen(item.id)}
-                  >
-                    <ExternalLink />
-                  </Button>
+                  <Hint label={t('panes.browser.open')}>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={t('panes.browser.open')}
+                      disabled={item.state !== 'completed'}
+                      onClick={() => onOpen(item.id)}
+                    >
+                      <ExternalLink />
+                    </Button>
+                  </Hint>
                 </ItemActions>
               </Item>
             ))

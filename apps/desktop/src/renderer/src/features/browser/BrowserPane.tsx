@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group'
 import { cn } from 'cn'
+import { Hint } from '@/features/hints/Hint'
 
 export function BrowserPane({
   active,
@@ -198,16 +199,17 @@ export function BrowserPane({
           </Badge>
         ) : null}
 
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t('panes.browser.openExternal')}
-          title={t('panes.browser.openExternal')}
-          disabled={!tab?.url}
-          onClick={openExternal}
-        >
-          <ArrowUpRight />
-        </Button>
+        <Hint label={t('panes.browser.openExternal')}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t('panes.browser.openExternal')}
+            disabled={!tab?.url}
+            onClick={openExternal}
+          >
+            <ArrowUpRight />
+          </Button>
+        </Hint>
       </div>
 
       <div ref={contentRef} className="relative min-h-0 flex-1 bg-canvas" />

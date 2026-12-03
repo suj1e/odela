@@ -3,11 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MessageFooter } from '@/components/ui/message'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip'
+import { Hint } from '@/features/hints/Hint'
 
 export function MessageActions({
   text,
@@ -49,15 +45,10 @@ function MessageAction({
   ...props
 }: React.ComponentProps<typeof Button> & { label: string }): React.JSX.Element {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={label} {...props}>
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        <p>{label}</p>
-      </TooltipContent>
-    </Tooltip>
+    <Hint label={label}>
+      <Button variant="ghost" size="icon-sm" aria-label={label} {...props}>
+        {children}
+      </Button>
+    </Hint>
   )
 }

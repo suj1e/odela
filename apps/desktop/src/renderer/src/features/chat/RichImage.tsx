@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import type { InlineImage } from '@shared/protocol'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/features/hints/Hint'
 
 const dataUrl = (image: InlineImage): string =>
   image.data.startsWith('data:') ? image.data : `data:${image.mimeType};base64,${image.data}`
@@ -79,18 +80,19 @@ export function RichImage({
                 className="max-h-[90vh] max-w-[92vw] rounded-xl object-contain"
                 onClick={(event) => event.stopPropagation()}
               />
-              <Button
-                ref={closeRef}
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={t('chat.image.close')}
-                title={t('chat.image.close')}
-                className="absolute top-12 right-4 z-10 size-10 rounded-full bg-white/15 text-white hover:bg-white/25 hover:text-white"
-                onClick={() => setOpen(false)}
-              >
-                <X className="size-5" />
-              </Button>
+              <Hint label={t('chat.image.close')}>
+                <Button
+                  ref={closeRef}
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('chat.image.close')}
+                  className="absolute top-12 right-4 z-10 size-10 rounded-full bg-white/15 text-white hover:bg-white/25 hover:text-white"
+                  onClick={() => setOpen(false)}
+                >
+                  <X className="size-5" />
+                </Button>
+              </Hint>
             </div>,
             document.body
           )

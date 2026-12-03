@@ -3,6 +3,7 @@ import { Code2, Eye, Folder, PanelRight, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from 'cn'
+import { Hint } from '@/features/hints/Hint'
 
 interface BreadcrumbPart {
   name: string
@@ -102,57 +103,66 @@ export function FilesToolbar({
             aria-label={t('panes.files.fileView')}
             className="h-[30px] rounded-full border border-input bg-muted/20 p-0.5"
           >
-            <ToggleGroupItem
-              value="preview"
-              aria-label={t('panes.files.preview')}
-              title={t('panes.files.preview')}
-              className="h-[24px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
-            >
-              <Eye />
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="source"
-              aria-label={t('panes.files.source')}
-              title={t('panes.files.source')}
-              className="h-[24px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
-            >
-              <Code2 />
-            </ToggleGroupItem>
+            <Hint label={t('panes.files.preview')}>
+              <span className="inline-flex">
+                <ToggleGroupItem
+                  value="preview"
+                  aria-label={t('panes.files.preview')}
+                  className="h-[24px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
+                >
+                  <Eye />
+                </ToggleGroupItem>
+              </span>
+            </Hint>
+            <Hint label={t('panes.files.source')}>
+              <span className="inline-flex">
+                <ToggleGroupItem
+                  value="source"
+                  aria-label={t('panes.files.source')}
+                  className="h-[24px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
+                >
+                  <Code2 />
+                </ToggleGroupItem>
+              </span>
+            </Hint>
           </ToggleGroup>
         ) : null}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="h-[30px] w-8 rounded-lg"
-          aria-label={t('panes.files.refreshTree')}
-          title={t('panes.files.refreshTree')}
-          onClick={onRefresh}
-        >
-          <RefreshCw className={cn(refreshing && 'animate-spin')} />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          className="h-[30px] w-8 rounded-lg"
-          aria-label={treeOpen ? t('panes.files.hideTree') : t('panes.files.showTree')}
-          title={treeOpen ? t('panes.files.hideTree') : t('panes.files.showTree')}
-          onClick={onToggleTree}
-        >
-          <PanelRight />
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 gap-[7px] rounded-[9px] border-border bg-surface px-[11px] text-[13px]"
-          title={t('panes.files.revealInFileManager')}
-          onClick={onReveal}
-        >
-          <Folder data-icon="inline-start" />
-          {t('panes.files.open')}
-        </Button>
+        <Hint label={t('panes.files.refreshTree')}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="h-[30px] w-8 rounded-lg"
+            aria-label={t('panes.files.refreshTree')}
+            onClick={onRefresh}
+          >
+            <RefreshCw className={cn(refreshing && 'animate-spin')} />
+          </Button>
+        </Hint>
+        <Hint label={treeOpen ? t('panes.files.hideTree') : t('panes.files.showTree')}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="h-[30px] w-8 rounded-lg"
+            aria-label={treeOpen ? t('panes.files.hideTree') : t('panes.files.showTree')}
+            onClick={onToggleTree}
+          >
+            <PanelRight />
+          </Button>
+        </Hint>
+        <Hint label={t('panes.files.revealInFileManager')}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-[7px] rounded-[9px] border-border bg-surface px-[11px] text-[13px]"
+            onClick={onReveal}
+          >
+            <Folder data-icon="inline-start" />
+            {t('panes.files.open')}
+          </Button>
+        </Hint>
       </div>
     </header>
   )

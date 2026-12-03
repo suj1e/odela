@@ -5,6 +5,7 @@ import { HexColorPicker } from 'react-colorful'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Hint } from '@/features/hints/Hint'
 import { ACCENT_PRESETS, normalizeAccent } from './palette'
 
 const HEX_PATTERN = /^#[0-9a-f]{6}$/i
@@ -65,21 +66,21 @@ export function PaletteSetting({
         />
         <div className="flex items-center gap-2">
           {ACCENT_PRESETS.map((preset) => (
-            <Button
-              key={preset.color}
-              type="button"
-              variant="outline"
-              size="icon-xs"
-              aria-label={t(`settings.palette.presets.${preset.id}`)}
-              aria-pressed={color.toLowerCase() === preset.color}
-              title={t(`settings.palette.presets.${preset.id}`)}
-              className={cn(
-                "size-6 rounded-full border-2 p-0",
-                color.toLowerCase() === preset.color && "ring-2 ring-ring ring-offset-2"
-              )}
-              style={{ background: preset.color }}
-              onClick={() => commit(preset.color)}
-            />
+            <Hint key={preset.color} label={t(`settings.palette.presets.${preset.id}`)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-xs"
+                aria-label={t(`settings.palette.presets.${preset.id}`)}
+                aria-pressed={color.toLowerCase() === preset.color}
+                className={cn(
+                  "size-6 rounded-full border-2 p-0",
+                  color.toLowerCase() === preset.color && "ring-2 ring-ring ring-offset-2"
+                )}
+                style={{ background: preset.color }}
+                onClick={() => commit(preset.color)}
+              />
+            </Hint>
           ))}
         </div>
       </PopoverContent>

@@ -21,6 +21,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Hint } from '@/features/hints/Hint'
 import { DiffView } from './DiffView'
 import { gitBadge } from './git-display'
 
@@ -134,36 +135,39 @@ export function ChangeDiffDialog({
                 <span className="text-destructive">−{stats.removed}</span>
               </Badge>
             ) : null}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('panes.files.previousFile')}
-              title={t('panes.files.previousFile')}
-              disabled={!hasPrevious}
-              onClick={() => onSelectPath(files[selectedIndex - 1]?.path ?? selectedFile.path)}
-            >
-              <ChevronLeft />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('panes.files.nextFile')}
-              title={t('panes.files.nextFile')}
-              disabled={!hasNext}
-              onClick={() => onSelectPath(files[selectedIndex + 1]?.path ?? selectedFile.path)}
-            >
-              <ChevronRight />
-            </Button>
-            <Button
-              variant={wrap ? 'secondary' : 'ghost'}
-              size="icon-sm"
-              aria-label={wrap ? t('panes.files.wrapOff') : t('panes.files.wrapOn')}
-              aria-pressed={wrap}
-              title={wrap ? t('panes.files.wrapOff') : t('panes.files.wrapOn')}
-              onClick={() => setWrap((current) => !current)}
-            >
-              <WrapText />
-            </Button>
+            <Hint label={t('panes.files.previousFile')}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('panes.files.previousFile')}
+                disabled={!hasPrevious}
+                onClick={() => onSelectPath(files[selectedIndex - 1]?.path ?? selectedFile.path)}
+              >
+                <ChevronLeft />
+              </Button>
+            </Hint>
+            <Hint label={t('panes.files.nextFile')}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('panes.files.nextFile')}
+                disabled={!hasNext}
+                onClick={() => onSelectPath(files[selectedIndex + 1]?.path ?? selectedFile.path)}
+              >
+                <ChevronRight />
+              </Button>
+            </Hint>
+            <Hint label={wrap ? t('panes.files.wrapOff') : t('panes.files.wrapOn')}>
+              <Button
+                variant={wrap ? 'secondary' : 'ghost'}
+                size="icon-sm"
+                aria-label={wrap ? t('panes.files.wrapOff') : t('panes.files.wrapOn')}
+                aria-pressed={wrap}
+                onClick={() => setWrap((current) => !current)}
+              >
+                <WrapText />
+              </Button>
+            </Hint>
             <DialogClose asChild>
               <Button variant="ghost" size="icon-sm" aria-label={t('panes.files.closeDiff')}>
                 <X />

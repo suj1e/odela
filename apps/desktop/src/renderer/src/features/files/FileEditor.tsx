@@ -9,6 +9,7 @@ import { cn } from 'cn'
 import type { LanguageSupport } from '@codemirror/language'
 import type { FileMetadata, GitChangeKind } from '@shared/files'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/features/hints/Hint'
 import { formatBytes } from '@/lib/format'
 import { languageFor } from './file-language'
 import { gitBadge } from './git-display'
@@ -113,17 +114,18 @@ export function FileEditor({
             </span>
           ) : null}
           {canUndo && showUndo ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              className="h-6 gap-1 px-[7px] text-[11px]"
-              title={t('panes.files.undoTitle')}
-              onClick={undoChange}
-            >
-              <Undo2 data-icon="inline-start" />
-              {t('panes.files.undo')}
-            </Button>
+            <Hint label={t('panes.files.undoTitle')}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="h-6 gap-1 px-[7px] text-[11px]"
+                onClick={undoChange}
+              >
+                <Undo2 data-icon="inline-start" />
+                {t('panes.files.undo')}
+              </Button>
+            </Hint>
           ) : null}
         </div>
       </div>
