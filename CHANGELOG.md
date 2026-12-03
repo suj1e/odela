@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.24] - 2026-12-03
+
+- fix(desktop): make mac updater safe and contain long error text (#131)
+- fix(desktop): rebuild corrupted mac/win app icons
+
 ## [0.1.23] - 2026-12-03
 
 - fix(desktop): proportional chat scrollbar and rail previews (#129)
