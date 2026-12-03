@@ -342,6 +342,10 @@ button {
 
 .chat-scroll-gutter {
   scrollbar-gutter: stable both-edges;
+  /* The message viewport also carries Tailwind's `.scrollbar-thin`; override it
+     so Chromium uses the custom pseudo-element scrollbar below. */
+  scrollbar-width: auto;
+  scrollbar-color: auto;
 }
 
 .chat-rail {
