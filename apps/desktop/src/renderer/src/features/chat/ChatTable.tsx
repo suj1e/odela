@@ -1,12 +1,10 @@
 import { useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Maximize2 } from 'lucide-react'
 import {
   TableCopyDropdown,
   TableDownloadButton,
   type ExtraProps
 } from 'streamdown'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -38,16 +36,15 @@ export function ChatTable({
           <div className="flex shrink-0 items-center gap-1">
             <TableCopyDropdown />
             <TableDownloadButton />
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              className="cursor-pointer rounded-md p-1 text-muted-foreground transition-all hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               aria-label={t('chat.table.view')}
               title={t('chat.table.view')}
               onClick={() => setOpen(true)}
             >
-              <Maximize2 className="size-3.5" strokeWidth={1.5} />
-            </Button>
+              <TableExpandIcon />
+            </button>
           </div>
         </div>
         <div className="overflow-x-auto">
@@ -75,5 +72,25 @@ export function ChatTable({
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+// Same 16px filled icon set Streamdown uses for the table copy/download controls.
+function TableExpandIcon(): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      height={14}
+      width={14}
+      viewBox="0 0 16 16"
+      strokeLinejoin="round"
+    >
+      <path
+        clipRule="evenodd"
+        d="M1 5.25V6H2.5V5.25V2.5H5.25H6V1H5.25H2C1.44772 1 1 1.44772 1 2V5.25ZM5.25 14.9994H6V13.4994H5.25H2.5V10.7494V9.99939H1V10.7494V13.9994C1 14.5517 1.44772 14.9994 2 14.9994H5.25ZM15 10V10.75V14C15 14.5523 14.5523 15 14 15H10.75H10V13.5H10.75H13.5V10.75V10H15ZM10.75 1H10V2.5H10.75H13.5V5.25V6H15V5.25V2C15 1.44772 14.5523 1 14 1H10.75Z"
+        fill="currentColor"
+        fillRule="evenodd"
+      />
+    </svg>
   )
 }
