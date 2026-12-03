@@ -16,6 +16,7 @@ function barWidth(index: number, activeIndex: number): number {
 export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): React.JSX.Element | null {
   const { t } = useTranslation()
   const [active, setActive] = useState<string | null>(null)
+  const [hovered, setHovered] = useState<number | null>(null)
   const [overflowing, setOverflowing] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -95,12 +96,13 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
 
   if (messages.length < 2) return null
 
-  const activeIndex = messages.findIndex((item) => item.message.id === active)
+  const lensIndex = hovered ?? -1
 
   return (
     <nav
       aria-label={t('chat.rail.label')}
       className="absolute top-1/2 right-3 flex max-h-[70%] w-5 -translate-y-1/2 flex-col"
+      onPointerLeave={() => setHovered(null)}
     >
       <div
         ref={listRef}
@@ -112,6 +114,7 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
         <div ref={contentRef} className="flex w-full flex-col items-end">
           {messages.map(({ message }, index) => {
             const isActive = active === message.id
+            const isFocused = hovered !== null ? index === hovered : isActive
             return (
               <Button
                 key={message.id}
@@ -122,6 +125,9 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
                 aria-current={isActive ? 'true' : undefined}
                 aria-label={t('chat.rail.jump', { index: index + 1 })}
                 className="group h-3 w-5 shrink-0 snap-center justify-end border-0 p-0 hover:bg-transparent"
+                onPointerEnter={() => setHovered(index)}
+                onFocus={() => setHovered(index)}
+                onBlur={() => setHovered(null)}
                 onClick={() => {
                   setActive(message.id)
                   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -134,11 +140,13 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
                   aria-hidden
                   className={cn(
                     'h-0.5 rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none',
-                    isActive
+                    isFocused
                       ? 'bg-foreground'
-                      : 'bg-muted-foreground/30 group-hover:bg-muted-foreground/55'
+                      : isActive
+                        ? 'bg-muted-foreground/60'
+                        : 'bg-muted-foreground/30'
                   )}
-                  style={{ width: barWidth(index, activeIndex) }}
+                  style={{ width: barWidth(index, lensIndex) }}
                 />
               </Button>
             )
