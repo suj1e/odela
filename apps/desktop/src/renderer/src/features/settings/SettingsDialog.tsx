@@ -172,7 +172,7 @@ export function SettingsDialog({
           value={tab}
           onValueChange={setTab}
           orientation="vertical"
-          className="grid min-h-0 flex-1 grid-cols-[180px_minmax(0,1fr)] gap-0"
+          className="grid min-h-0 flex-1 grid-cols-[192px_minmax(0,1fr)] gap-0"
         >
           <div className="border-r border-border p-4">
             <SettingsNav sections={sections} />
