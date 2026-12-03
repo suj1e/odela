@@ -34,6 +34,7 @@ type Config struct {
 	SocketPath string
 	TokenPath  string
 	MaxFrame   int
+	Version    string
 }
 
 // Server is a local IPC listener.
@@ -42,6 +43,7 @@ type Server struct {
 	tokenPath  string
 	token      string
 	maxFrame   int
+	version    string
 	hub        Hub
 	listener   net.Listener
 
@@ -105,6 +107,7 @@ func NewServer(cfg Config, hub Hub) (*Server, error) {
 		tokenPath:  tokenPath,
 		token:      token,
 		maxFrame:   maxFrame,
+		version:    cfg.Version,
 		hub:        hub,
 		listener:   listener,
 		done:       make(chan struct{}),

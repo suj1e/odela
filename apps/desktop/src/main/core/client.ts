@@ -104,6 +104,7 @@ export class CoreClient {
   #socket: Socket | null = null
   #buffer = ''
   #auth: { resolve: () => void; reject: (reason: unknown) => void } | null = null
+  #version: string | null = null
   #closed = false
 
   constructor(options: CoreClientOptions) {
@@ -112,6 +113,11 @@ export class CoreClient {
 
   get connected(): boolean {
     return this.#socket !== null && !this.#closed
+  }
+
+  /** Version reported by the core auth handshake; null for legacy cores. */
+  get version(): string | null {
+    return this.#version
   }
 
   async connect(): Promise<void> {
@@ -243,7 +249,13 @@ export class CoreClient {
     if (this.#auth) {
       const auth = this.#auth
       this.#auth = null
-      const ack = frame as unknown as { ok?: boolean; protocolVersion?: string; error?: string }
+      const ack = frame as unknown as {
+        ok?: boolean
+        protocolVersion?: string
+        version?: string
+        error?: string
+      }
+      this.#version = typeof ack.version === 'string' ? ack.version : null
       if (ack.ok !== true) {
         auth.reject(new CoreAuthError(ack.error ?? 'core auth rejected'))
         this.close()

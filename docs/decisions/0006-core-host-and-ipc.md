@@ -18,6 +18,7 @@ core 持有 session 与 harness 子进程，desktop 关窗后仍要运行；M1 �
 选 1。M1 只交付 headless daemon；托盘、开机自启、崩溃自动重启都不在 M1。
 
 - **进程**：desktop 启动时先探测用户级 socket；连不上就拉起安装包内的 `cored`，等 ready 后 attach。desktop 退出不结束 core；core 退出后由下一次 desktop 启动重新拉起，不做守护重启。
+- **升级**：打包版 desktop 在 auth ack 中校验 core 版本；与自身版本不一致时停止旧 `cored`（按随包二进制路径定位，避免误杀其他进程），再拉起新 core。没有版本字段的旧 core 视为 legacy，同样替换。开发模式不强制版本，便于 attach 本地构建的 core。
 - **路径**：socket 与 token 放用户数据目录下的 `run/`，目录权限 0700。core 用 `--socket <path>` 指定 socket；desktop 用同一规则解析。macOS `~/Library/Application Support/odela/run/`，Linux `$XDG_RUNTIME_DIR/odela/`（无该变量时 `~/.local/state/odela/run/`），Windows `%LOCALAPPDATA%\odela\run\`。
 - **鉴权**：core 每次启动生成 32 字节随机 token，原子写 `run/core.token`，权限 0600（Windows 用当前用户 ACL）；desktop 重连时重新读取。token 不进配置文件、日志或 `contracts/`；Unix socket 同时限制 0600。
 - **边界**：CLI 连 desktop 的 control socket（ADR-0005）；core IPC 只给 desktop 和本机 workspace 客户端。两套 socket、token、生命周期独立。
