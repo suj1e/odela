@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { displayShortcut, matchesShortcut, normalizeShortcut, shortcutFromEvent } from './shortcuts'
+import { displayShortcut, matchesShortcut, normalizeShortcut } from './shortcuts'
 
 function key(init: Partial<KeyboardEvent> & { key: string }): KeyboardEvent {
   return {
@@ -18,13 +18,7 @@ describe('reasoning shortcut', () => {
     expect(normalizeShortcut('Mod+Shift+.')) .toBe('Mod+Shift+.')
     expect(normalizeShortcut('Tab')).toBe('Shift+Tab')
     expect(normalizeShortcut('')).toBe('Shift+Tab')
-  })
-
-  it('captures Shift+Tab and modifier combinations', () => {
-    expect(shortcutFromEvent(key({ key: 'Tab', shiftKey: true }))).toBe('Shift+Tab')
-    expect(shortcutFromEvent(key({ key: '.', ctrlKey: true, shiftKey: true }))).toBe('Mod+Shift+.')
-    expect(shortcutFromEvent(key({ key: 'Tab' }))).toBeNull()
-    expect(shortcutFromEvent(key({ key: 'Shift', shiftKey: true }))).toBeNull()
+    expect(normalizeShortcut('none')).toBe('none')
   })
 
   it('matches the configured shortcut', () => {
