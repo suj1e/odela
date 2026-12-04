@@ -44,6 +44,11 @@ export interface FileMetadata {
   createdAt: number
 }
 
+export interface FileDocument extends FileMetadata {
+  content?: string
+  image?: FileImage
+}
+
 export type GitChangeKind =
   | 'modified'
   | 'added'
@@ -100,6 +105,9 @@ export interface GitDiff {
 export const FILES_SEARCH_LIMIT = 200
 
 export interface FilesApi {
+  resolveDocument: (cwd: string, path: string) => Promise<string>
+  openDocument: (path: string) => Promise<FileDocument>
+  writeDocument: (path: string, content: string) => Promise<void>
   list: (root: string, path: string) => Promise<FileEntry[]>
   read: (root: string, path: string) => Promise<FileContent>
   write: (root: string, path: string, content: string) => Promise<void>
@@ -117,6 +125,9 @@ export interface FilesApi {
 }
 
 export const FILES_IPC = {
+  resolveDocument: 'files:resolve-document',
+  openDocument: 'files:open-document',
+  writeDocument: 'files:write-document',
   list: 'files:list',
   read: 'files:read',
   write: 'files:write',

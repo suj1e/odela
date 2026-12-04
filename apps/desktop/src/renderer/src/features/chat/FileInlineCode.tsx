@@ -32,8 +32,7 @@ function resolveFileReference(root: string, value: string): Promise<string | nul
   if (cached) return cached
 
   const request = window.odela.files
-    .metadata(root, candidate)
-    .then((metadata) => (metadata.type === 'file' ? metadata.path : null))
+    .resolveDocument(root, candidate)
     .catch(() => null)
   fileCache.set(key, request)
   if (fileCache.size > FILE_CACHE_LIMIT) {
@@ -67,8 +66,8 @@ function useResolvedFile(
 
 /**
  * Inline code stays visually identical to ordinary code until it is confirmed
- * to point at a file in the current workspace. Only then does it gain link
- * semantics and a hover/focus underline.
+ * to point at a local file. Only then does it gain link semantics and a
+ * hover/focus underline.
  */
 export function FileInlineCode({
   children,

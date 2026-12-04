@@ -11,11 +11,13 @@ import {
   writeFile
 } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { homedir } from 'node:os'
 import {
   FILES_SEARCH_LIMIT,
   imageMimeType,
   type FileContent,
   type FileEntry,
+  type FileDocument,
   type FileImage,
   type FileMetadata,
   type GitDiff,
@@ -84,6 +86,55 @@ export class FilesService {
       if (left.type !== right.type) return left.type === 'directory' ? -1 : 1
       return left.name.localeCompare(right.name)
     })
+  }
+
+  async resolveDocument(cwd: string, path: string): Promise<string> {
+    const target = await this.#documentPath(cwd, path)
+    const info = await stat(target)
+    if (!info.isFile()) throw new Error('not a file')
+    return target
+  }
+
+  async openDocument(path: string): Promise<FileDocument> {
+    const target = await this.#documentPath('', path)
+    const info = await stat(target)
+    if (!info.isFile()) throw new Error('not a file')
+
+    const metadata: FileMetadata = {
+      path: target,
+      name: basename(target),
+      type: 'file',
+      size: info.size,
+      modifiedAt: info.mtimeMs,
+      createdAt: info.birthtimeMs
+    }
+
+    const mime = imageMimeType(target)
+    if (mime) {
+      if (info.size > MAX_IMAGE_BYTES) throw new Error('image is too large to preview')
+      const data = await readFile(target)
+      return {
+        ...metadata,
+        image: {
+          path: target,
+          mime,
+          dataUrl: `data:${mime};base64,${data.toString('base64')}`
+        }
+      }
+    }
+
+    if (info.size > MAX_READ_BYTES) throw new Error('file is too large to open')
+    const content = await readFile(target, 'utf8')
+    if (content.includes('\0')) throw new Error('binary files are not supported')
+    return { ...metadata, content }
+  }
+
+  async writeDocument(path: string, content: string): Promise<void> {
+    if (Buffer.byteLength(content) > MAX_WRITE_BYTES) throw new Error('file is too large to save')
+    const target = await this.#documentPath('', path)
+    const info = await stat(target)
+    if (!info.isFile()) throw new Error('not a file')
+    await writeFile(target, content, 'utf8')
   }
 
   async read(root: string, path: string): Promise<FileContent> {
@@ -243,6 +294,15 @@ export class FilesService {
     }
 
     return readGitDiff(base, { ...request, path })
+  }
+
+  async #documentPath(cwd: string, path: string): Promise<string> {
+    if (!path || path.includes('\0')) throw new Error('invalid path')
+    let value = path
+    if (value === '~' || value.startsWith('~/') || value.startsWith('~\\')) {
+      value = join(homedir(), value.slice(2))
+    }
+    return realpath(resolve(cwd || process.cwd(), value))
   }
 
   async #allowedRoot(root: string): Promise<string> {

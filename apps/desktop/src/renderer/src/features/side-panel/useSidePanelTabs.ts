@@ -20,6 +20,7 @@ export function useSidePanelTabs({
   setTabs: React.Dispatch<React.SetStateAction<SidePanelTab[]>>
   setActiveTab: React.Dispatch<React.SetStateAction<string | null>>
   openTab: (kind: RightTab, options?: { agent?: boolean }) => void
+  openFileTab: (path: string) => void
   focusOrOpenTab: (kind: RightTab, agent?: boolean) => void
   newTab: () => void
   closeTab: (key: string) => void
@@ -47,6 +48,7 @@ export function useSidePanelTabs({
 
   const openTab = useCallback(
     (kind: RightTab, options?: { agent?: boolean }) => {
+      if (kind === 'file') return
       const multi = TAB_INSTANCE_POLICY[kind] === 'multi'
       if (!multi) {
         const existing = tabs.find((tab) => tab.kind === kind)
@@ -73,6 +75,29 @@ export function useSidePanelTabs({
         ? { ...nextInstance(kind), ...(options?.agent ? { agentControlled: true } : {}) }
         : { key: kind, kind, ...(options?.agent ? { agentControlled: true } : {}) }
       setTabs((current) => [...current, next])
+      setActiveTab(next.key)
+      setRightOpen(true)
+    },
+    [activeTab, nextInstance, setRightOpen, tabs]
+  )
+
+  const openFileTab = useCallback(
+    (path: string): void => {
+      const existing = tabs.find((tab) => tab.kind === 'file' && tab.path === path)
+      if (existing) {
+        setActiveTab(existing.key)
+        setRightOpen(true)
+        return
+      }
+
+      const title = path.split(/[\\/]/).filter(Boolean).pop() ?? path
+      const next = { ...nextInstance('file'), path, title }
+      const active = tabs.find((tab) => tab.key === activeTab)
+      if (active?.kind === 'new') {
+        setTabs((current) => current.map((tab) => (tab.key === active.key ? next : tab)))
+      } else {
+        setTabs((current) => [...current, next])
+      }
       setActiveTab(next.key)
       setRightOpen(true)
     },
@@ -131,5 +156,15 @@ export function useSidePanelTabs({
     [activeTab, hideRightPanel, tabs]
   )
 
-  return { tabs, activeTab, setTabs, setActiveTab, openTab, focusOrOpenTab, newTab, closeTab }
+  return {
+    tabs,
+    activeTab,
+    setTabs,
+    setActiveTab,
+    openTab,
+    openFileTab,
+    focusOrOpenTab,
+    newTab,
+    closeTab
+  }
 }
