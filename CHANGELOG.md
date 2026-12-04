@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.29] - 2026-12-04
+
+- feat(desktop): use preset reasoning shortcuts instead of recording (#142)
+
 ## [0.1.28] - 2026-12-04
 
 - feat(desktop): auto-collapse failures, resize composer and cycle reasoning (#140)
