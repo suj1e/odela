@@ -195,6 +195,10 @@ export function installPreviewMock(): void {
       setTheme: async () => {},
       setLanguage: async () => {},
       setNotifications: async () => {},
+      toggleMaximize: noop,
+      popupMenu: noop,
+      onOpenSettings: noopOff,
+      onNewSession: noopOff,
       onStatus: noopOff,
       onNotificationClick: noopOff
     },

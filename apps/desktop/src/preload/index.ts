@@ -31,6 +31,18 @@ const api: OmpApi = {
       ipcRenderer.invoke(IPC.appSetLanguage, language) as Promise<void>,
     setNotifications: (preferences: NotificationPreferences) =>
       ipcRenderer.invoke(NOTIFICATION_IPC.setPreferences, preferences) as Promise<void>,
+    toggleMaximize: () => ipcRenderer.invoke(IPC.appToggleMaximize) as Promise<void>,
+    popupMenu: () => ipcRenderer.invoke(IPC.appPopupMenu) as Promise<void>,
+    onOpenSettings: (listener) => {
+      const handler = (): void => listener()
+      ipcRenderer.on(IPC.appOpenSettings, handler)
+      return () => ipcRenderer.off(IPC.appOpenSettings, handler)
+    },
+    onNewSession: (listener) => {
+      const handler = (): void => listener()
+      ipcRenderer.on(IPC.appNewSession, handler)
+      return () => ipcRenderer.off(IPC.appNewSession, handler)
+    },
     onStatus: (listener) => {
       const handler = (_event: Electron.IpcRendererEvent, status: AppStatus): void => listener(status)
       ipcRenderer.on(IPC.appStatus, handler)

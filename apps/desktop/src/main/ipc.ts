@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { BrowserWindow, ipcMain, Menu } from 'electron'
 import { AGENTS_IPC, type AgentId } from '../shared/agents'
 import {
   NOTIFICATION_IPC,
@@ -11,6 +11,7 @@ import type { PromptImage } from '../shared/protocol'
 import type { ModelPickerResult } from '../shared/chat'
 import type { CoreService } from './core/service'
 import { setMainLanguage } from './i18n'
+import { refreshApplicationMenu } from './menu'
 import { installAgent, scanAgents } from './agents'
 
 export function registerAppIpc(
@@ -20,7 +21,20 @@ export function registerAppIpc(
 ): void {
   ipcMain.handle(IPC.appGetStatus, () => getStatus())
   ipcMain.handle(IPC.appSetTheme, (_event, theme: 'light' | 'dark' | 'system') => setTheme(theme))
-  ipcMain.handle(IPC.appSetLanguage, (_event, language: unknown) => setMainLanguage(language))
+  ipcMain.handle(IPC.appSetLanguage, (_event, language: unknown) => {
+    setMainLanguage(language)
+    refreshApplicationMenu()
+  })
+  ipcMain.handle(IPC.appPopupMenu, () => {
+    const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    if (window) Menu.getApplicationMenu()?.popup({ window })
+  })
+  ipcMain.handle(IPC.appToggleMaximize, () => {
+    const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    if (!window) return
+    if (window.isMaximized()) window.unmaximize()
+    else window.maximize()
+  })
   ipcMain.handle(NOTIFICATION_IPC.setPreferences, (_event, preferences: NotificationPreferences) =>
     setNotifications({
       turnAlerts: preferences?.turnAlerts === true,

@@ -22,6 +22,7 @@ import { ContextMeter, type ContextBreakdown } from './ContextMeter'
 import type { TokenUsage } from './context/context-usage'
 import { ModelPicker } from './ModelPicker'
 import { ComposerOverflowMenu } from './ComposerOverflowMenu'
+import { ComposerDropZone } from './ComposerDropZone'
 import { LOCAL_COMMANDS, type SessionAction } from './composer-options'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
 import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
@@ -231,7 +232,11 @@ export function ChatComposer({
   }
 
   return (
-    <div ref={composerRef} className="chat-rail shrink-0 pb-4">
+    <ComposerDropZone
+      ref={composerRef}
+      className="chat-rail shrink-0 pb-4"
+      onFiles={(files) => void addImages(files)}
+    >
       {slashContext ? (
         <SlashCommandMenu
           heading={
@@ -486,6 +491,6 @@ export function ChatComposer({
         </InputGroupAddon>
       </InputGroup>
       </form>
-    </div>
+    </ComposerDropZone>
   )
 }

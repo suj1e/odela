@@ -24,6 +24,7 @@
   "chat.approval.denyAria": "Deny {{title}}",
   "chat.composer.placeholder": "Keep typing, or use / to open commands",
   "chat.composer.addImage": "Add image",
+  "chat.composer.dropImage": "Drop images to attach",
   "chat.composer.removeImage": "Remove image",
   "chat.composer.acceptPrediction": "Accept prediction: {{prediction}}",
   "chat.composer.moreOptions": "More input options",
