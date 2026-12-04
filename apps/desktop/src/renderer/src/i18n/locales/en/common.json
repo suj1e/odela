@@ -1,4 +1,13 @@
 {
+  "shell.plugins.title": "Plugins",
+  "shell.plugins.description": "Manage built-in plugins and external plugins loaded from GitHub, npm, or a local development folder.",
+  "shell.plugins.external": "External plugins",
+  "shell.plugins.builtin": "Built-in",
+  "shell.plugins.none": "No external plugins",
+  "shell.plugins.installPlaceholder": "GitHub or npm link…",
+  "shell.plugins.install": "Install",
+  "shell.plugins.devInstall": "Load local plugin",
+  "shell.plugins.remove": "Remove",
   "shell.sidebar.label": "Sidebar",
   "shell.sidebar.expand": "Expand {{label}}",
   "shell.sidebar.collapse": "Collapse {{label}}",

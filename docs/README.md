@@ -13,6 +13,7 @@
 | 应用契约 | `subsystems/` |
 | 桌面 UI/UX 标准 | `design/ui-ux-standard.md` |
 | 桌面平台行为、窗口、菜单、选择、外链与系统集成 | `design/desktop-standard.md` |
+| 插件协议、Tab contribution、安装 | `plugins.md` |
 | 富输出与图片渲染 | `design/rich-output.md` |
 | 组件来源、冻结与 hash 规则 | `design/component-policy.md` |
 | harness 工具适配清单 | `subsystems/tools.md` |

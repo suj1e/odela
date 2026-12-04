@@ -2,7 +2,7 @@
   "panes.tabs.changes": "Changes",
   "panes.tabs.browser": "Browser",
   "panes.tabs.files": "Files",
-  "panes.tabs.file": "File",
+  "panes.tabs.plugin": "Plugin tab",
   "panes.tabs.terminal": "Terminal",
   "panes.tabs.subagents": "Subagents",
   "panes.tabs.history": "History",

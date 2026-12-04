@@ -1,4 +1,13 @@
 {
+  "shell.plugins.title": "插件",
+  "shell.plugins.description": "管理内置插件和从 GitHub、npm 或本地开发目录加载的外部插件。",
+  "shell.plugins.external": "外部插件",
+  "shell.plugins.builtin": "内置",
+  "shell.plugins.none": "暂无外部插件",
+  "shell.plugins.installPlaceholder": "GitHub 或 npm 链接…",
+  "shell.plugins.install": "安装",
+  "shell.plugins.devInstall": "加载本地开发插件",
+  "shell.plugins.remove": "卸载",
   "shell.sidebar.label": "侧边栏",
   "shell.sidebar.expand": "展开{{label}}",
   "shell.sidebar.collapse": "收起{{label}}",

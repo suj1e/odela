@@ -31,6 +31,8 @@ import { Sidebar } from '@/features/sidebar/Sidebar'
 import { acknowledgeSeen, useSessionEvents } from '@/features/session/useSessionEvents'
 import { useNotificationClick } from '@/features/session/useNotificationClick'
 import { projectName } from '@/lib/project-name'
+import { usePluginHost } from '@/plugins/PluginProvider'
+import { useOpenFileInTab } from '@/features/tabs/useOpenFileInTab'
 
 const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
 
@@ -56,12 +58,14 @@ export function App(): React.JSX.Element {
     setTabs: setRightTabs,
     setActiveTab: setRightTab,
     openTab: openRightTab,
-    openFileTab,
+    openPluginTab,
     focusOrOpenTab,
     newTab: createNewTab,
     closeTab: closeRightTab
   } = useSidePanelTabs({ rightOpen, setRightOpen, hideRightPanel })
-  const { openFile } = useFileOpenRequest(activeSession?.cwd, openFileTab)
+  const { host } = usePluginHost()
+  const openResolvedFile = useOpenFileInTab(host, openPluginTab)
+  const { openFile } = useFileOpenRequest(activeSession?.cwd, openResolvedFile)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const [sessionRevision, setSessionRevision] = useState(0)

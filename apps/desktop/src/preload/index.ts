@@ -20,6 +20,7 @@ import type {
 } from '../shared/protocol'
 import { browserApi } from './browser'
 import { filesApi } from './files'
+import { pluginsApi } from './plugins'
 import { paneApi } from './pane'
 import { remoteApi } from './remote'
 import { spacesApi } from './spaces'
@@ -207,6 +208,7 @@ const api: OmpApi = {
   },
   browser: browserApi,
   files: filesApi,
+  plugins: pluginsApi,
   terminal: terminalApi,
   pane: paneApi,
   spaces: spacesApi,

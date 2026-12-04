@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TAB_INSTANCE_POLICY } from './tabs'
 import type { RightTab, SidePanelTab } from './types'
+import type { TabInput } from '@/plugins/api'
 
 const INITIAL_BLANK_TAB: SidePanelTab = { key: 'new-1', kind: 'new' }
 
@@ -20,7 +21,7 @@ export function useSidePanelTabs({
   setTabs: React.Dispatch<React.SetStateAction<SidePanelTab[]>>
   setActiveTab: React.Dispatch<React.SetStateAction<string | null>>
   openTab: (kind: RightTab, options?: { agent?: boolean }) => void
-  openFileTab: (path: string) => void
+  openPluginTab: (pluginId: string, input: TabInput, title: string, policy?: 'single' | 'multi') => void
   focusOrOpenTab: (kind: RightTab, agent?: boolean) => void
   newTab: () => void
   closeTab: (key: string) => void
@@ -48,7 +49,7 @@ export function useSidePanelTabs({
 
   const openTab = useCallback(
     (kind: RightTab, options?: { agent?: boolean }) => {
-      if (kind === 'file') return
+      if (kind === 'plugin') return
       const multi = TAB_INSTANCE_POLICY[kind] === 'multi'
       if (!multi) {
         const existing = tabs.find((tab) => tab.kind === kind)
@@ -81,17 +82,30 @@ export function useSidePanelTabs({
     [activeTab, nextInstance, setRightOpen, tabs]
   )
 
-  const openFileTab = useCallback(
-    (path: string): void => {
-      const existing = tabs.find((tab) => tab.kind === 'file' && tab.path === path)
+  const openPluginTab = useCallback(
+    (pluginId: string, input: TabInput, title: string, policy: 'single' | 'multi' = 'multi'): void => {
+      const existing = tabs.find(
+        (tab) =>
+          tab.kind === 'plugin' &&
+          tab.pluginId === pluginId &&
+          (policy === 'single' ||
+            (input.type === 'file' &&
+              tab.input?.type === 'file' &&
+              tab.input.path === input.path))
+      )
       if (existing) {
         setActiveTab(existing.key)
         setRightOpen(true)
         return
       }
 
-      const title = path.split(/[\\/]/).filter(Boolean).pop() ?? path
-      const next = { ...nextInstance('file'), path, title }
+      const next = {
+        ...nextInstance('plugin'),
+        pluginId,
+        input,
+        title,
+        path: input.type === 'file' ? input.path : undefined
+      }
       const active = tabs.find((tab) => tab.key === activeTab)
       if (active?.kind === 'new') {
         setTabs((current) => current.map((tab) => (tab.key === active.key ? next : tab)))
@@ -135,15 +149,7 @@ export function useSidePanelTabs({
     (key: string) => {
       const index = tabs.findIndex((tab) => tab.key === key)
       if (index < 0) return
-      const closing = tabs[index]
       const next = tabs.filter((tab) => tab.key !== key)
-      if (next.length === 0 && closing?.kind !== 'new') {
-        const blank: SidePanelTab = { key: `new-${newTabSeq.current++}`, kind: 'new' }
-        setTabs([blank])
-        setActiveTab(blank.key)
-        setRightOpen(true)
-        return
-      }
       setTabs(next)
       if (activeTab !== key) return
       if (next.length === 0) {
@@ -162,7 +168,7 @@ export function useSidePanelTabs({
     setTabs,
     setActiveTab,
     openTab,
-    openFileTab,
+    openPluginTab,
     focusOrOpenTab,
     newTab,
     closeTab

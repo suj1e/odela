@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeTheme } from 'electron'
+import { app, BrowserWindow, nativeTheme, protocol } from 'electron'
 import { join } from 'node:path'
 import { BROWSER_IPC } from '../shared/browser'
 import type { AppStatus } from '../shared/ipc'
@@ -6,6 +6,7 @@ import { IPC } from '../shared/ipc'
 import { PANE_IPC, type PaneTarget } from '../shared/pane'
 import type { RemoteAccessInfo } from '../shared/remote'
 import { NOTIFICATION_IPC } from '../shared/notifications'
+import { PLUGINS_IPC } from '../shared/plugins'
 import { REMOTE_IPC } from '../shared/remote'
 import { TERMINAL_IPC } from '../shared/terminal'
 import { UPDATER_IPC, type UpdaterState } from '../shared/updater'
@@ -28,6 +29,8 @@ import { registerTerminalIpc } from './terminal/ipc'
 import { registerUpdaterIpc } from './updater/ipc'
 import { UpdaterService } from './updater/service'
 import { NotificationService } from './notifications'
+import { PluginService } from './plugins/service'
+import { registerPluginProtocol, registerPluginsIpc } from './plugins/ipc'
 import { installContextMenu } from './context-menu'
 import { installWindowLinks } from './links'
 import { installApplicationMenu } from './menu'
@@ -35,6 +38,19 @@ import { DEFAULT_WINDOW_BOUNDS, loadWindowState, trackWindowState } from './wind
 
 app.setName('odela')
 if (process.platform === 'win32') app.setAppUserModelId('org.flooc.odela')
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'odela-plugin',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true
+    }
+  }
+])
 
 const singleInstance = app.requestSingleInstanceLock()
 if (!singleInstance) app.quit()
@@ -107,6 +123,12 @@ function broadcastTerminalData(id: string, data: string): void {
 function broadcastTerminalExit(id: string, exitCode: number, signal?: number): void {
   for (const window of BrowserWindow.getAllWindows()) {
     window.webContents.send(TERMINAL_IPC.exit, { id, exitCode, signal })
+  }
+}
+
+function broadcastPluginChanged(): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    window.webContents.send(PLUGINS_IPC.changed)
   }
 }
 
@@ -212,6 +234,10 @@ app.whenReady().then(() => {
     }
   )
   registerFilesIpc(filesService)
+  const pluginService = new PluginService(join(app.getPath('userData'), 'plugins'), broadcastPluginChanged)
+  registerPluginsIpc(pluginService)
+  registerPluginProtocol(pluginService)
+  void pluginService.load()
   registerSpacesIpc(createSpacesStore())
   registerBrowserIpc(() => browserHost)
   registerTerminalIpc(() => terminalHost)

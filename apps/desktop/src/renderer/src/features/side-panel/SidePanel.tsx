@@ -32,9 +32,9 @@ const FilesExplorerPane = lazy(() =>
     default: module.FilesExplorerPane
   }))
 )
-const FileDocumentPane = lazy(() =>
-  import('@/features/files/FileDocumentPane').then((module) => ({
-    default: module.FileDocumentPane
+const PluginTabHost = lazy(() =>
+  import('@/features/tabs/PluginTabHost').then((module) => ({
+    default: module.PluginTabHost
   }))
 )
 const HistoryPane = lazy(() =>
@@ -342,10 +342,11 @@ export function SidePanel({
                 <Suspense fallback={<PaneFallback />}>
                   <FilesExplorerPane root={cwd} onOpenFile={onOpenFile ?? (() => undefined)} />
                 </Suspense>
-              ) : tab.kind === 'file' ? (
+              ) : tab.kind === 'plugin' ? (
                 <Suspense fallback={<PaneFallback />}>
-                  <FileDocumentPane
-                    path={tab.path ?? ''}
+                  <PluginTabHost
+                    pluginId={tab.pluginId ?? ''}
+                    input={tab.input ?? { type: 'plugin', pluginId: tab.pluginId ?? '' }}
                     onOpenFile={onOpenFile}
                     onTitleChange={(title) => setTitle(tab.key, title)}
                     onDirtyChange={(dirty) => setTabDirty(tab.key, dirty)}

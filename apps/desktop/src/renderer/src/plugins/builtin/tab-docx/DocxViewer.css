@@ -1,0 +1,20 @@
+.odela-docx-scroll {
+  height: 100%;
+  overflow: auto;
+  padding: 24px;
+  background: var(--canvas);
+}
+
+.odela-docx-scroll .docx-wrapper {
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.odela-docx-scroll .docx-wrapper > .docx {
+  margin: 0 auto 20px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 16%);
+}
+
+.dark .odela-docx-scroll .docx-wrapper > .docx {
+  box-shadow: 0 1px 5px rgb(0 0 0 / 45%);
+}

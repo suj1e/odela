@@ -23,9 +23,12 @@
     "package": "electron-vite build && electron-builder"
   },
   "dependencies": {
+    "docx-preview": "^0.4.1",
     "electron-updater": "^6.8.11",
     "filenamify": "^7.0.3",
-    "node-pty": "^1.1.0"
+    "node-pty": "^1.1.0",
+    "pdfjs-dist": "^6.5.438",
+    "tar": "^8.1.0"
   },
   "devDependencies": {
     "@codemirror/commands": "^6.11.2",
