@@ -1,6 +1,6 @@
 {
   "name": "odela-desktop",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "private": true,
   "description": "odela desktop",
   "main": "./out/main/index.js",
