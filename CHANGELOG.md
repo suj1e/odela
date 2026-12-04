@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.28] - 2026-12-04
+
+- feat(desktop): auto-collapse failures, resize composer and cycle reasoning (#140)
+
 ## [0.1.27] - 2026-12-04
 
 - feat(desktop): add native menus, window state and OS link handling (#138)
