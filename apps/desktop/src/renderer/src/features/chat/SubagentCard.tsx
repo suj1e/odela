@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import type { WorkspaceMessage, WorkspaceSubagent } from '@shared/protocol'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { TaskCard, type TaskStatus, type TaskStep } from './TaskCard'
+import { useStepCollapse } from './useStepCollapse'
 
 export function SubagentCard({
   sessionId,
@@ -17,7 +18,8 @@ export function SubagentCard({
   const running = subagent.status === 'running'
   const done = subagent.status === 'completed'
   const failed = subagent.status === 'failed' || subagent.status === 'aborted'
-  const [open, setOpen] = useState(running)
+  const collapse = useStepCollapse(running ? 'running' : failed ? 'error' : undefined)
+  const open = collapse.open
   const [transcript, setTranscript] = useState<WorkspaceMessage[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -70,7 +72,8 @@ export function SubagentCard({
       status={status}
       steps={steps}
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={collapse.onOpenChange}
+      interactionProps={collapse.interactionProps}
     >
       {description ? <p className="text-xs">{description}</p> : null}
       {subagent.currentTool ? (

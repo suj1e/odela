@@ -83,6 +83,7 @@
 - 模型与推理先打开紧凑 `Popover`：当前模型 + 短列表 + 离散推理滑块 +「浏览全部模型」；完整目录再打开 `Dialog` 的 18×7 周期表。模型写 `model.set`，推理写 `thinking.set`。触发器位于发送按钮左侧，显示模型名与文字等级。
 - 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
 - 运行中输入框边缘显示品牌强调色渐变呼吸描边，不使用纯色常亮边框。
+- Composer 顶部有可拖拽高度手柄：默认随内容自动增高，拖拽后进入手动高度，双击或 Enter 恢复自动；高度只在当前 session 内记忆。
 
 ## 3. 左侧栏
 
@@ -189,12 +190,14 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - 输入框空时按 ArrowUp/ArrowDown 在已发送的用户 prompt 历史中移动；ArrowUp 取更旧，ArrowDown 取更新或恢复原草稿。
 - assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示竖线光标；工具/thinking 等待、报错或输出结束后隐藏，避免和三点打字波同时出现。
 - assistant 的 thinking、subagent、todo、tool trace 按 `parts` 出现顺序渲染；正文统一收在 trace 之后，避免新 thinking 被错误插到已折叠工具前面。
+- failed 工具/命令/子代理详情在输出完成后保留错误摘要，延迟 2 秒自动折叠详细内容；hover、focus、选中文本或手动展开会取消自动折叠。
 - 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在正文与引用之后显示三点“等待下一步”（单条光带从左到右扫过三点，不跳动），避免折叠块之间被误读为卡住。
 - 压缩用时间线内的 `CompactionNotice`：进行中显示 spinner，结束后显示 token 前后变化；点击用 `CompactionDialog` 查看 reason、method/action、summary、warning/error。
 - 压缩历史从 session tree 的 `compaction` entry 重建，不把 summary 伪装成 assistant 消息。
 - 回复完成后若该条 assistant 消息起点不可见，滚到消息起点；目标包含 thinking/tool 卡片，不只定位正文。
 - composer 用 `InputGroup`；`+` 直接触发隐藏 image file input，不伪造 Deep Research / Web Search 能力。
 - Enter 发送，Shift+Enter 换行；slash command 菜单打开时 Enter 优先选择命令；Cmd/Ctrl+Enter 仍可发送。
+- Composer textarea 聚焦时，默认 `Shift+Tab` 循环当前模型的推理等级；快捷键可在设置 → 对话显示中录制和恢复默认，不支持 `cycle-thinking` 的模型不拦截按键。
 - 所有数据来自 `WorkspaceSession` / `WorkspaceMessage` 和 core IPC，不引入客户端聊天 SDK 或 scripted transport。
 
 ### Session Approval

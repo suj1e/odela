@@ -135,3 +135,18 @@
 - 允许 `window.open` 默认创建新 Electron 窗口。
 - 用自签名、脚本替换 `.app` 或移除 quarantine 绕过 macOS 更新校验。
 - 只实现鼠标交互，没有键盘、焦点和菜单路径。
+
+## 10. 暂不启用：Dock / Taskbar badge
+
+当前不做 Dock / Taskbar badge，先把语义和前置条件固定下来。
+
+- macOS：Dock 图标 badge 使用 `app.dock.setBadge()` 或 `app.setBadgeCount()`，可显示数字或标记。
+- Windows：任务栏按钮使用 `BrowserWindow.setOverlayIcon()` 叠加标记；数字通常要画进 overlay icon，没有系统级数字 badge。
+- 进度类反馈使用 `setProgressBar()`，不要和 badge 混用。
+- 只有在产品明确“未读 / 待审批”的计数来源、聚合方式、清除时机后才能启用：
+  - 待审批数量和已完成未查看数量是否分开？
+  - 多 session 如何聚合？
+  - 窗口聚焦、点击 session、标记 seen 时分别清哪个计数？
+  - 应用退出、恢复、重启后计数从哪里重建？
+- 不允许用 badge 表示“正在运行”；运行态用应用内状态，不用系统图标。
+- 不先做 macOS 再做 Windows；两端同时上线，或都不上线。

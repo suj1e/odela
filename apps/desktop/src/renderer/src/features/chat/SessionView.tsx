@@ -36,6 +36,7 @@ import { summarizeUsage } from './context/context-usage'
 import type { SessionAction } from './composer-options'
 import { UserMessageRail } from './UserMessageRail'
 import { ChatViewport } from './ChatViewport'
+import { ReasoningShortcut } from './ReasoningShortcut'
 import { SessionLoading } from './SessionLoading'
 import { SessionEmptyBackdrop } from './SessionEmptyBackdrop'
 import { TypingWave } from './TypingWave'
@@ -461,6 +462,8 @@ export function SessionView({
           />
         </div>
       ) : null}
+
+      <ReasoningShortcut sessionId={session.id} capabilities={capabilities} />
 
       <ChatComposer
         sessionId={session.id}
