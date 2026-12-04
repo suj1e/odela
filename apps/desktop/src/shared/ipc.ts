@@ -3,6 +3,7 @@ import type { AgentsApi } from './agents'
 import type { BrowserApi } from './browser'
 import type { FilesApi } from './files'
 import type { PaneApi } from './pane'
+import type { PluginsApi } from './plugins'
 import type { RemoteApi } from './remote'
 import type { SpacesApi } from './spaces'
 import type { TerminalApi } from './terminal'
@@ -203,6 +204,7 @@ export interface OmpApi {
   files: FilesApi
   terminal: TerminalApi
   pane: PaneApi
+  plugins: PluginsApi
   spaces: SpacesApi
   updater: UpdaterApi
   remote: RemoteApi

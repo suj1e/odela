@@ -96,6 +96,8 @@
   - `blocked` 只由待处理的审批/问题触发；`connected=false` 的空闲会话仍在 `Idle` 分组，可用 tooltip/aria 提示「未连接」，不进入 `Blocked`。
   - 分组圆点与行内圆点使用同一个 `STATUS[status].dot`，不维护第二套颜色。
 - `Projects` 按 workspace 目录分组；同名目录用短路径消歧。
+- 左侧栏搜索框上方保留一行 app 级 `插件` 入口；点击打开 Plugin Center，不在侧栏内铺插件列表。
+- Plugin Center 分 `内置` / `外部`；外部插件支持 GitHub/npm/URL 安装、启用/禁用、卸载；本地目录只用于开发。
 - 每个 session 行：
   - 左侧状态小圆点
   - 官方 harness mark（OMP 渐变方块；Pi 彩色几何 mark）
@@ -131,12 +133,12 @@
 | --- | --- |
 | Changes | git status、整栏文件清单；点击文件打开居中 Diff Dialog（上一个/下一个、自动换行、全部/已暂存切换） |
 | Files | 文件树（搜索）、Git 状态、刷新、在文件管理器中显示；点击文件打开独立 File tab；不提供文件/文件夹操作入口 |
-| File | 每个文件一个多实例文档 tab；编辑/保存/撤销、预览/源码切换、图片预览；同一路径复用已有 tab，不做只读区分 |
+| File | 每个文件由 Tab contribution 打开，多实例；文本实时编辑，PDF/DOCX 等由各自插件渲染；同一路径复用已有 tab，关闭未保存 tab 先确认 |
 | Browser | 每个顶层 tab 一个网页；单行 toolbar：后退/前进/刷新、地址栏、agent 状态、外部打开；无内部 tab strip |
 | Terminal | 每个顶层 tab 一个 xterm + node-pty 终端；无内部 tab strip |
 | Subagents | 子代理状态、任务、当前工具、token/context |
 
-Changes / Files 在重新激活时自动刷新数据；File 文档保留每个 tab 自己的编辑状态；Browser / Terminal 保持当前页面和会话，不因切 tab 重载。
+Changes / Files 在重新激活时自动刷新数据；File/插件 tab 各自保留编辑状态；Browser / Terminal 保持当前页面和会话，不因切 tab 重载。关闭最后一个 tab 直接关闭右侧 dock，不创建空白 tab。
 
 Changes 不在窄右栏里做文件列表 + diff 双栏；列表是唯一主视图，详情通过 shadcn `Dialog` 覆盖窗口，详情宽度不受右栏宽度限制。
 
@@ -532,7 +534,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - `TaskCard.tsx`：可复用的 task 标题 + 步骤卡；由 `SubagentCard` 使用。
 - `MessageBody.tsx`：消息 part → Message/Bubble/Tool/Thinking/Sources。
 - `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`QueueBar.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestDialog.tsx`。
-- `FilesExplorerPane.tsx` / `FileDocumentPane.tsx` / `FileTree.tsx` / `FileEditor.tsx` / `ChangesPane.tsx` / `DiffView.tsx`。
+- `FilesExplorerPane.tsx` / `PluginTabHost.tsx` / 插件 tab 实现 / `FileTree.tsx` / `FileEditor.tsx` / `ChangesPane.tsx` / `DiffView.tsx`。
 - `BrowserPane.tsx`、`TerminalPane.tsx`、`SubagentsPane.tsx`、`SettingsDialog.tsx`、`OnboardingFlow.tsx`、`SpacesList.tsx`。
 
 这些文件只能组合受保护组件、写业务状态和布局，不能复刻 primitive/focus trap/菜单关闭/滚动物理。

@@ -6,7 +6,7 @@ interface FileOpenResult {
 
 export function useFileOpenRequest(
   cwd: string | undefined,
-  openFileTab: (path: string) => void
+  onResolvedFile: (path: string) => void
 ): FileOpenResult {
   const openFile = useCallback(
     (path: string): void => {
@@ -14,11 +14,11 @@ export function useFileOpenRequest(
       void window.odela.files
         .resolveDocument(cwd ?? '', path)
         .then((target) => {
-          if (target) openFileTab(target)
+          if (target) onResolvedFile(target)
         })
         .catch(() => undefined)
     },
-    [cwd, openFileTab]
+    [cwd, onResolvedFile]
   )
 
   return { openFile }

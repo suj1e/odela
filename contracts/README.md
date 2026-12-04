@@ -18,6 +18,8 @@ contracts/
 │  │  ├─ response.json  error.json  protocol-version.json
 │  │  └─ harness-id.json
 │  └─ examples/              # 每个 schema 至少一个 golden fixture
+├─ plugin/
+│  └─ v1.schema.json         # 插件 manifest v1
 └─ control/
    ├─ v1.openapi.yaml        # --skills 与 pane / browser / files 命令
    ├─ schemas/
@@ -75,4 +77,4 @@ Wave 0 状态：
 
 OpenAPI 的 path 只描述逻辑请求/响应；实际传输是本地 JSONL。harness 的 stdio 协议是 core 内部实现，不进 `contracts/`。
 
-M2 再加 relay / mobile 的协议。
+M2 再加 relay / mobile 的协议。插件 manifest 是桌面侧扩展契约，见 `docs/plugins.md`。

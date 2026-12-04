@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { PluginProvider } from './plugins/PluginProvider'
 import { ThemeProvider } from './components/theme-provider'
 import { installPreviewMock } from './preview/mock'
 import { applyAppearance } from './features/settings/appearance'
@@ -21,7 +22,9 @@ function bootstrap(): void {
     <StrictMode>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
         <SettingsProvider>
-          <App />
+          <PluginProvider>
+            <App />
+          </PluginProvider>
         </SettingsProvider>
       </ThemeProvider>
     </StrictMode>

@@ -16,6 +16,7 @@ import {
   FILES_SEARCH_LIMIT,
   imageMimeType,
   type FileContent,
+  type FileDocumentKind,
   type FileEntry,
   type FileDocument,
   type FileImage,
@@ -29,6 +30,7 @@ import { readGitDiff, readGitStatus } from './git'
 const MAX_READ_BYTES = 2 * 1024 * 1024
 const MAX_WRITE_BYTES = 5 * 1024 * 1024
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024
+const MAX_BINARY_BYTES = 64 * 1024 * 1024
 const MAX_SEARCH_RESULTS = FILES_SEARCH_LIMIT
 const MAX_SEARCH_ENTRIES = 10000
 const HIDDEN: Record<string, true> = {
@@ -109,12 +111,14 @@ export class FilesService {
       createdAt: info.birthtimeMs
     }
 
+    const extension = target.slice(target.lastIndexOf('.')).toLowerCase()
     const mime = imageMimeType(target)
     if (mime) {
       if (info.size > MAX_IMAGE_BYTES) throw new Error('image is too large to preview')
       const data = await readFile(target)
       return {
         ...metadata,
+        kind: 'image',
         image: {
           path: target,
           mime,
@@ -123,10 +127,23 @@ export class FilesService {
       }
     }
 
+    if (extension === '.pdf' || extension === '.docx' || extension === '.docm') {
+      if (info.size > MAX_BINARY_BYTES) throw new Error('file is too large to open')
+      const data = await readFile(target)
+      const bytes = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+      const kind: FileDocumentKind = extension === '.pdf' ? 'pdf' : 'docx'
+      return { ...metadata, kind, bytes }
+    }
+
     if (info.size > MAX_READ_BYTES) throw new Error('file is too large to open')
-    const content = await readFile(target, 'utf8')
-    if (content.includes('\0')) throw new Error('binary files are not supported')
-    return { ...metadata, content }
+    const data = await readFile(target)
+    const content = data.toString('utf8')
+    if (content.includes('\0')) {
+      if (info.size > MAX_BINARY_BYTES) throw new Error('file is too large to open')
+      const bytes = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+      return { ...metadata, kind: 'unsupported', bytes }
+    }
+    return { ...metadata, kind: 'text', content }
   }
 
   async writeDocument(path: string, content: string): Promise<void> {

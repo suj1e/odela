@@ -2,7 +2,7 @@ export type RightTab =
   | 'changes'
   | 'browser'
   | 'files'
-  | 'file'
+  | 'plugin'
   | 'terminal'
   | 'subagents'
   | 'history'
@@ -14,6 +14,8 @@ export interface SidePanelTab {
   kind: RightTab | 'new'
   title?: string
   path?: string
+  pluginId?: string
+  input?: import('@/plugins/api').TabInput
   instance?: number
   agentControlled?: boolean
 }

@@ -353,10 +353,20 @@ export function installPreviewMock(): void {
       onUpdated: noopOff,
       onDownloads: noopOff
     },
+    plugins: {
+      list: async () => [],
+      install: async () => { throw new Error('plugin installation is unavailable in preview') },
+      installLocal: async () => { throw new Error('plugin installation is unavailable in preview') },
+      pickFolder: async () => null,
+      setEnabled: noop,
+      remove: noop,
+      onChanged: noopOff
+    },
     files: {
       resolveDocument: async (_cwd, path) => path,
       openDocument: async (path) => ({
         path,
+        kind: 'text',
         name: path.split('/').pop() ?? path,
         type: 'file',
         size: 128,

@@ -46,6 +46,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Hint } from '@/features/hints/Hint'
 import { NotificationCenter } from '@/features/notifications/NotificationCenter'
+import { PluginLauncher } from '@/features/plugins/PluginLauncher'
 import { HarnessMark } from '@/features/harness/HarnessMark'
 import { SidebarStatus } from './SidebarStatus'
 import { UpdateButton } from './UpdateButton'
@@ -190,6 +191,8 @@ export function Sidebar({
                 </Button>
               </Hint>
             </div>
+
+            <PluginLauncher />
 
             <InputGroup className="h-8 bg-surface">
               <InputGroupAddon>

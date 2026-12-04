@@ -44,8 +44,12 @@ export interface FileMetadata {
   createdAt: number
 }
 
+export type FileDocumentKind = 'text' | 'image' | 'pdf' | 'docx' | 'unsupported'
+
 export interface FileDocument extends FileMetadata {
+  kind: FileDocumentKind
   content?: string
+  bytes?: ArrayBuffer
   image?: FileImage
 }
 
