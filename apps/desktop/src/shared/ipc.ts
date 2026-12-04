@@ -7,7 +7,7 @@ import type { RemoteApi } from './remote'
 import type { SpacesApi } from './spaces'
 import type { TerminalApi } from './terminal'
 import type { UpdaterApi } from './updater'
-import type { NotificationClick, NotificationPreferences } from './notifications'
+import type { InboxNotification, NotificationClick, NotificationPreferences } from './notifications'
 import type {
   PromptImage,
   WorkspaceAuthAccount,
@@ -101,6 +101,7 @@ export interface OmpApi {
     onNewSession: (listener: () => void) => () => void
     onStatus: (listener: (status: AppStatus) => void) => () => void
     onNotificationClick: (listener: (event: NotificationClick) => void) => () => void
+    onInboxNotification: (listener: (event: InboxNotification) => void) => () => void
   }
   core: {
     listSessions: () => Promise<SessionSummary[]>

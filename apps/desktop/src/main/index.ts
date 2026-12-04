@@ -55,7 +55,8 @@ let appStatus: AppStatus = { core: 'connecting', version: app.getVersion() }
 const filesService = new FilesService()
 const notifications = new NotificationService(
   () => mainWindow,
-  (sessionId) => mainWindow?.webContents.send(NOTIFICATION_IPC.clicked, { sessionId })
+  (sessionId) => mainWindow?.webContents.send(NOTIFICATION_IPC.clicked, { sessionId }),
+  (item) => mainWindow?.webContents.send(NOTIFICATION_IPC.inbox, item)
 )
 
 function setNativeTheme(theme: 'light' | 'dark' | 'system'): void {

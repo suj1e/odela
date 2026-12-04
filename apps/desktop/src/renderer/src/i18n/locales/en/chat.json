@@ -165,7 +165,6 @@
   "chat.thinking.running": "Thinking",
   "chat.thinking.thoughtFor": "Thought for {{duration}}s",
   "chat.thinking.thought": "Thought",
-  "chat.thinking.shortcutCycled": "Reasoning level cycled",
   "chat.thinking.shortcutFailed": "Could not cycle reasoning level",
   "chat.research.running": "Researching",
   "chat.research.steps_one": "Researched in {{count}} step",

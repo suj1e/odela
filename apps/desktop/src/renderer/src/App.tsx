@@ -4,7 +4,7 @@ import { PanelLeft, PanelRight } from 'lucide-react'
 import type { AppStatus, SessionSummary } from '@shared/ipc'
 import type { WorkspaceSnapshot } from '@shared/protocol'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { Toaster } from '@/components/ui/sonner'
+import { AppToaster } from '@/features/shell/AppToaster'
 import { Hint } from '@/features/hints/Hint'
 import { WindowTitleBar } from '@/features/shell/WindowTitleBar'
 import { toast } from 'sonner'
@@ -471,7 +471,7 @@ export function App(): React.JSX.Element {
           onSave={() => void renameSession()}
         />
 
-        <Toaster position="bottom-right" richColors />
+        <AppToaster />
 
         <SettingsDialog
           open={settingsOpen}

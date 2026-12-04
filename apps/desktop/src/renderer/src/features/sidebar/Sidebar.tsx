@@ -45,6 +45,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Hint } from '@/features/hints/Hint'
+import { NotificationCenter } from '@/features/notifications/NotificationCenter'
 import { HarnessMark } from '@/features/harness/HarnessMark'
 import { SidebarStatus } from './SidebarStatus'
 import { UpdateButton } from './UpdateButton'
@@ -322,14 +323,19 @@ export function Sidebar({
             <SidebarStatus projects={projects} working={working} updateState={updateState} />
             <SidebarMenu>
               <SidebarMenuItem className="flex items-center gap-1">
-                <SidebarMenuButton
-                  onClick={onSettings}
-                  className="h-8 flex-1 gap-2 px-0 text-[13px] text-muted-foreground hover:bg-transparent hover:text-foreground"
-                >
-                  <Settings2 strokeWidth={1.6} />
-                  <span>{t('shell.settings')}</span>
-                </SidebarMenuButton>
-                <UpdateButton state={updateState} onClick={onUpdateClick} />
+                <Hint label={t('shell.settings')} side="top">
+                  <SidebarMenuButton
+                    onClick={onSettings}
+                    aria-label={t('shell.settings')}
+                    className="h-8 w-8 flex-none justify-center gap-0 px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
+                  >
+                    <Settings2 strokeWidth={1.6} />
+                  </SidebarMenuButton>
+                </Hint>
+                <NotificationCenter sessions={sessions} onSelectSession={onSelectSession} />
+                <div className="ml-auto">
+                  <UpdateButton state={updateState} onClick={onUpdateClick} />
+                </div>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarFooter>
