@@ -1,4 +1,5 @@
 {
+  "chat.markdown.openFile": "Open {{path}} in Files",
   "chat.session.loading": "Loading session…",
   "chat.session.emptyTitle": "No messages yet",
   "chat.session.emptyDescription": "Type a task to start. The agent can read code, run commands, and edit files.",

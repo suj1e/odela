@@ -56,11 +56,13 @@ import { scrollToLatest } from './scroll-to-latest'
 export function SessionView({
   session,
   onSessionAction,
-  onSnapshot
+  onSnapshot,
+  onOpenFile
 }: {
   session: WorkspaceSession
   onSessionAction?: (action: SessionAction) => void
   onSnapshot?: (snapshot: WorkspaceSnapshot) => void
+  onOpenFile?: (path: string) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [state, setState] = useState<ChatState>(emptyChatState)
@@ -398,6 +400,7 @@ export function SessionView({
                                 showActions={!groupRunning && message.id === lastTextMessageId}
                                 thinkingDuration={thinkingDuration}
                                 sessionId={session.id}
+                                fileRoot={session.cwd} onOpenFile={onOpenFile}
                               />
                             </MessageContent>
                           </Message>

@@ -39,6 +39,7 @@ const TerminalPane = lazy(() =>
 import { SidePanelEmpty } from './SidePanelEmpty'
 import { RIGHT_TABS } from './tabs'
 import type { RightTab, SidePanelTab } from './types'
+import type { FilesOpenRequest } from '@/features/files/open-request'
 
 const TAB_CAPSULE = 'flex h-[34px] w-full min-w-0 items-center gap-2 rounded-[12px] px-3 text-[13px] transition-colors'
 const TAB_SLOT = 'group relative flex h-[34px] w-[148px] shrink-0 items-center'
@@ -60,6 +61,8 @@ interface SidePanelProps {
   onSessionChanged: () => void
   allowedTabs?: RightTab[]
   onOpenTab: (id: RightTab) => void
+  openFileRequest?: FilesOpenRequest | null
+  onOpenFileRequestHandled?: (token: number) => void
   onNewTab: () => void
   onSelectTab: (key: string) => void
   onCloseTab: (key: string) => void
@@ -94,6 +97,8 @@ export function SidePanel({
   onSessionChanged,
   allowedTabs,
   onOpenTab,
+  openFileRequest,
+  onOpenFileRequestHandled,
   onNewTab,
   onSelectTab,
   onCloseTab,
@@ -290,6 +295,8 @@ export function SidePanel({
                   <FilesPane
                     root={cwd}
                     active={open && active}
+                    openFileRequest={openFileRequest}
+                    onOpenFileRequestHandled={onOpenFileRequestHandled}
                     onTitleChange={(title) => setTitle(tab.key, title)}
                   />
                 </Suspense>

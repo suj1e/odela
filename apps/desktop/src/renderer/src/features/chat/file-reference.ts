@@ -1,0 +1,25 @@
+const WINDOWS_DRIVE = /^[a-z]:[\\/]/i
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i
+const EXTENSION = /\.[a-z0-9][a-z0-9._-]*$/i
+
+/**
+ * Return a normalized workspace file reference when an inline code span looks
+ * like a file path. The caller still verifies it against the workspace; this
+ * only keeps ordinary inline code from reaching the filesystem.
+ */
+export function fileReferenceCandidate(value: string): string | null {
+  const text = value.trim()
+  if (!text || text !== value || text.length > 400) return null
+  if (/[\r\n\t]/.test(text)) return null
+  if (text.startsWith('#') || text.startsWith('-') || text.startsWith('!')) return null
+  if (text.includes('://')) return null
+  if (SCHEME.test(text) && !WINDOWS_DRIVE.test(text)) return null
+
+  const normalized = text.replaceAll('\\', '/')
+  if (normalized === '.' || normalized === '..') return null
+  if (normalized.split('/').includes('..')) return null
+
+  const basename = normalized.split('/').filter(Boolean).at(-1) ?? ''
+  if (!EXTENSION.test(basename)) return null
+  return normalized
+}

@@ -24,6 +24,8 @@ import { UpdateDialog } from '@/features/updater/UpdateDialog'
 import { useUpdater } from '@/features/updater/useUpdater'
 import { SidePanel, RIGHT_TABS, type RightTab } from '@/features/side-panel/SidePanel'
 import { useSidePanelTabs } from '@/features/side-panel/useSidePanelTabs'
+import { usePaneEvents } from '@/features/side-panel/usePaneEvents'
+import { useFileOpenRequest } from '@/features/files/useFileOpenRequest'
 import { useRightDockLayout } from '@/features/side-panel/useRightDockLayout'
 import { Sidebar } from '@/features/sidebar/Sidebar'
 import { acknowledgeSeen, useSessionEvents } from '@/features/session/useSessionEvents'
@@ -58,6 +60,12 @@ export function App(): React.JSX.Element {
     newTab: createNewTab,
     closeTab: closeRightTab
   } = useSidePanelTabs({ rightOpen, setRightOpen, hideRightPanel })
+  const openFilesTab = useCallback(() => focusOrOpenTab('files'), [focusOrOpenTab])
+  const { fileOpenRequest, openFile, clearFileOpenRequest } = useFileOpenRequest(
+    activeSession?.cwd,
+    activeSession?.id,
+    openFilesTab
+  )
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const [sessionRevision, setSessionRevision] = useState(0)
@@ -231,20 +239,7 @@ export function App(): React.JSX.Element {
     }
   }, [status.core])
 
-  useEffect(() => {
-    const offOpen = window.odela.pane.onOpen((event) => {
-      if (event.pane === 'chat') return
-      focusOrOpenTab(event.pane, true)
-    })
-    const offClose = window.odela.pane.onClose((event) => {
-      if (event.pane === 'chat') return
-      hideRightPanel()
-    })
-    return () => {
-      offOpen()
-      offClose()
-    }
-  }, [focusOrOpenTab, hideRightPanel])
+  usePaneEvents({ focusOrOpenTab, openFile, hideRightPanel })
 
   useEffect(() => {
     const handler = (event: KeyboardEvent): void => {
@@ -372,6 +367,7 @@ export function App(): React.JSX.Element {
                   <SessionView
                     key={`${activeSession.id}-${sessionRevision}`}
                     session={activeSession}
+                    onOpenFile={openFile}
                     onSnapshot={(snapshot) => {
                       const next = snapshot.session
                       setSessions((current) =>
@@ -422,6 +418,8 @@ export function App(): React.JSX.Element {
                     onToggleMaximize={toggleRightMaximized}
                     onReorderTabs={setRightTabs}
                     onSessionChanged={() => void refreshSessions()}
+                    openFileRequest={fileOpenRequest}
+                    onOpenFileRequestHandled={clearFileOpenRequest}
                     allowedTabs={allowedTabs}
                   />
                     </ResizablePanel>

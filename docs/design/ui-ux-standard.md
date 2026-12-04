@@ -191,6 +191,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - slash command 列表的最大高度为 `min(300px, 45dvh)`，长列表在面板内用滚轮/触控板滚动，不把整个 composer 顶出窗口。
 - 输入框空时按 ArrowUp/ArrowDown 在已发送的用户 prompt 历史中移动；ArrowUp 取更旧，ArrowDown 取更新或恢复原草稿。
 - assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示竖线光标；工具/thinking 等待、报错或输出结束后隐藏，避免和三点打字波同时出现。
+- assistant 正文 inline code 中指向当前 workspace 的文件路径保持普通代码高亮；hover/focus 才出现下划线，点击打开右侧 Files tab 并定位文件，不新增每文件 tab，也不自动弹出右栏。文件不存在、目录、workspace 外路径或普通代码不做链接；当前文件有未保存修改时先确认再切换。
 - assistant 的 thinking、subagent、todo、tool trace 按 `parts` 出现顺序渲染；正文统一收在 trace 之后，避免新 thinking 被错误插到已折叠工具前面。
 - failed 工具/命令/子代理详情在输出完成后保留错误摘要，延迟 2 秒自动折叠详细内容；hover、focus、选中文本或手动展开会取消自动折叠。
 - 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在正文与引用之后显示三点“等待下一步”（单条光带从左到右扫过三点，不跳动），避免折叠块之间被误读为卡住。

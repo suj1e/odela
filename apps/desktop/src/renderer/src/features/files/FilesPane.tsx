@@ -2,7 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { imageMimeType, type FileImage, type FileMetadata, type GitStatus } from '@shared/files'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
 import { cn } from 'cn'
+import type { FilesOpenRequest } from './open-request'
 import { FilesEditorArea } from './FilesEditorArea'
 import { FilesWorkspaceEmpty } from './FilesEmpty'
 import { FilesToolbar } from './FilesToolbar'
@@ -20,10 +30,14 @@ function directoryOf(path: string): string {
 export function FilesPane({
   root,
   active = false,
+  openFileRequest,
+  onOpenFileRequestHandled,
   onTitleChange
 }: {
   root: string
   active?: boolean
+  openFileRequest?: FilesOpenRequest | null
+  onOpenFileRequestHandled?: (token: number) => void
   onTitleChange?: (title: string) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
@@ -47,8 +61,13 @@ export function FilesPane({
   })
   const [treeOpen, setTreeOpen] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [pendingOpen, setPendingOpen] = useState<{ path: string; token?: number } | null>(null)
   const openRequest = useRef(0)
   const previousActive = useRef(active)
+  const handledOpenRequest = useRef<number | null>(null)
+  const previousRoot = useRef<string | null>(null)
+  const selectedRef = useRef<string | null>(null)
+  selectedRef.current = selected
 
   const dirty = content !== saved
   const statusByPath = useMemo(
@@ -64,6 +83,8 @@ export function FilesPane({
   const breadcrumbPath = selected ?? focusDir
   const rootName = root.split('/').filter(Boolean).pop() ?? root
   useEffect(() => {
+    if (previousRoot.current === root) return
+    previousRoot.current = root
     openRequest.current += 1
     setSelected(null)
     setContent('')
@@ -76,6 +97,17 @@ export function FilesPane({
     setImage(null)
     setOpening(false)
   }, [root])
+
+  useEffect(() => {
+    const request = openFileRequest
+    if (!request || handledOpenRequest.current === request.token) return
+    if (request.root !== root) {
+      onOpenFileRequestHandled?.(request.token)
+      return
+    }
+    handledOpenRequest.current = request.token
+    requestOpen(request.path, request.token)
+  }, [openFileRequest, root])
 
   useEffect(() => {
     const name = selected?.split('/').filter(Boolean).pop()
@@ -166,9 +198,35 @@ export function FilesPane({
     }
   }
 
+  function requestOpen(path: string, token?: number): void {
+    if (path === selectedRef.current) {
+      if (token) onOpenFileRequestHandled?.(token)
+      return
+    }
+    if (dirty && selectedRef.current) {
+      setPendingOpen({ path, token })
+      return
+    }
+    void openNow(path).finally(() => {
+      if (token) onOpenFileRequestHandled?.(token)
+    })
+  }
+
   function open(path: string): void {
-    if (path === selected) return
-    void openNow(path)
+    requestOpen(path)
+  }
+
+  function finishPendingOpen(discard: boolean): void {
+    const request = pendingOpen
+    if (!request) return
+    setPendingOpen(null)
+    if (!discard) {
+      if (request.token) onOpenFileRequestHandled?.(request.token)
+      return
+    }
+    void openNow(request.path).finally(() => {
+      if (request.token) onOpenFileRequestHandled?.(request.token)
+    })
   }
 
   function revealDirectory(path: string): void {
@@ -277,75 +335,98 @@ export function FilesPane({
   if (!root) return <FilesWorkspaceEmpty />
 
   return (
-    <div
-      className="flex h-full w-full min-w-0 flex-col overflow-hidden"
-      onKeyDown={(event) => {
-        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
-          event.preventDefault()
-          void save()
-        }
-      }}
-    >
-      <FilesToolbar
-        rootName={rootName}
-        path={breadcrumbPath}
-        previewKind={selectedPreviewKind}
-        viewMode={selectedViewMode}
-        onViewModeChange={changeViewMode}
-        treeOpen={treeOpen}
-        refreshing={refreshing}
-        onRoot={() => revealDirectory('')}
-        onNavigate={revealDirectory}
-        onToggleTree={() => setTreeOpen((open) => !open)}
-        onRefresh={() => void refreshNow()}
-        onReveal={() => void revealSelection()}
-      />
+    <>
+      <div
+        className="flex h-full w-full min-w-0 flex-col overflow-hidden"
+        onKeyDown={(event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+            event.preventDefault()
+            void save()
+          }
+        }}
+      >
+        <FilesToolbar
+          rootName={rootName}
+          path={breadcrumbPath}
+          previewKind={selectedPreviewKind}
+          viewMode={selectedViewMode}
+          onViewModeChange={changeViewMode}
+          treeOpen={treeOpen}
+          refreshing={refreshing}
+          onRoot={() => revealDirectory('')}
+          onNavigate={revealDirectory}
+          onToggleTree={() => setTreeOpen((open) => !open)}
+          onRefresh={() => void refreshNow()}
+          onReveal={() => void revealSelection()}
+        />
 
-      {error ? (
-        <Alert variant="destructive" className="rounded-none border-x-0 border-t-0">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
+        {error ? (
+          <Alert variant="destructive" className="rounded-none border-x-0 border-t-0">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
 
-      <div className="flex min-h-0 min-w-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <FilesEditorArea
-            path={selected}
-            content={content}
-            dirty={dirty}
-            savedNotice={savedNotice}
-            meta={meta}
-            image={image}
-            previewKind={selectedPreviewKind}
-            viewMode={selectedViewMode}
-            root={root}
-            onOpenFile={open}
-            onOpenExternal={(url) => void openExternal(url)}
-            changeKind={selectedStatus?.kind ?? null}
-            opening={opening}
-            onChange={changeContent}
-          />
+        <div className="flex min-h-0 min-w-0 flex-1">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <FilesEditorArea
+              path={selected}
+              content={content}
+              dirty={dirty}
+              savedNotice={savedNotice}
+              meta={meta}
+              image={image}
+              previewKind={selectedPreviewKind}
+              viewMode={selectedViewMode}
+              root={root}
+              onOpenFile={open}
+              onOpenExternal={(url) => void openExternal(url)}
+              changeKind={selectedStatus?.kind ?? null}
+              opening={opening}
+              onChange={changeContent}
+            />
+          </div>
+
+          <aside
+            className={cn(
+              'h-full w-[305px] flex-[0_0_305px] overflow-hidden border-l border-border bg-muted/20',
+              !treeOpen && 'hidden'
+            )}
+          >
+            <FileTree
+              root={root}
+              selected={selected}
+              statusByPath={statusByPath}
+              refreshToken={refreshToken}
+              searchReset={treeReset}
+              reveal={reveal}
+              onOpen={open}
+              onDirectory={setFocusDir}
+              onError={setError}
+            />
+          </aside>
         </div>
-
-        <aside
-          className={cn(
-            'h-full w-[305px] flex-[0_0_305px] overflow-hidden border-l border-border bg-muted/20',
-            !treeOpen && 'hidden'
-          )}
-        >
-          <FileTree
-            root={root}
-            selected={selected}
-            statusByPath={statusByPath}
-            refreshToken={refreshToken}
-            searchReset={treeReset}
-            reveal={reveal}
-            onOpen={open}
-            onDirectory={setFocusDir}
-            onError={setError}
-          />
-        </aside>
       </div>
-    </div>
+      <Dialog
+        open={pendingOpen !== null}
+        onOpenChange={(next) => {
+          if (!next) finishPendingOpen(false)
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>{t('panes.files.unsavedTitle')}</DialogTitle>
+            <DialogDescription>{t('panes.files.unsavedDescription')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => finishPendingOpen(false)}>
+              {t('panes.files.keepEditing')}
+            </Button>
+            <Button variant="destructive" onClick={() => finishPendingOpen(true)}>
+              {t('panes.files.discardChanges')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
