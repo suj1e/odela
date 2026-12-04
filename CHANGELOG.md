@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.30] - 2026-12-04
+
+- feat(desktop): add a permanent notification inbox (#144)
+
 ## [0.1.29] - 2026-12-04
 
 - feat(desktop): use preset reasoning shortcuts instead of recording (#142)
