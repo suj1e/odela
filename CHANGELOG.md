@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.31] - 2026-12-04
+
+- feat(desktop): open inline file links in the Files pane (#146)
+
 ## [0.1.30] - 2026-12-04
 
 - feat(desktop): add a permanent notification inbox (#144)
