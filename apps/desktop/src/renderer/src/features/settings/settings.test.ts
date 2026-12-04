@@ -32,6 +32,7 @@ describe('parseSettings', () => {
       turnAlerts: false,
       approvalAlerts: false,
       groupResearch: true,
+      reasoningShortcut: 'Shift+Tab',
       uiFont: 'inter',
       uiFontCustom: 'IBM Plex Sans',
       monoFont: 'custom',

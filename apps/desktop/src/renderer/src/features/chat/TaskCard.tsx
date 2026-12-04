@@ -8,6 +8,7 @@ import {
   TraceLine,
   TraceTitle
 } from '@/components/ui/trace'
+import type { StepCollapseInteractionProps } from './useStepCollapse'
 
 export type TaskStatus = 'running' | 'done' | 'error' | 'pending'
 
@@ -22,6 +23,7 @@ export function TaskCard({
   steps,
   open,
   onOpenChange,
+  interactionProps,
   children
 }: {
   title: string
@@ -29,11 +31,12 @@ export function TaskCard({
   steps: TaskStep[]
   open: boolean
   onOpenChange: (open: boolean) => void
+  interactionProps?: StepCollapseInteractionProps
   children?: React.ReactNode
 }): React.JSX.Element {
   return (
     <Trace>
-      <TraceCollapsible open={open} onOpenChange={onOpenChange}>
+      <TraceCollapsible open={open} onOpenChange={onOpenChange} {...interactionProps}>
         <TraceCollapsibleTrigger>
           <TraceLine
             status={

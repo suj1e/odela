@@ -6,10 +6,12 @@ import {
   TraceCollapsible,
   TraceCollapsibleContent,
   TraceCollapsibleTrigger,
+  TraceDescription,
   TraceIcon,
   TraceLine,
   TraceTitle
 } from '@/components/ui/trace'
+import { useStepCollapse } from './useStepCollapse'
 import type { CommandOutputState } from './session-state'
 
 function isBootstrapOutput(output: CommandOutputState): boolean {
@@ -17,40 +19,58 @@ function isBootstrapOutput(output: CommandOutputState): boolean {
 }
 
 export function CommandOutputs({ outputs }: { outputs: CommandOutputState[] }): React.JSX.Element | null {
-  const { t } = useTranslation()
   const visible = outputs.filter((output) => !isBootstrapOutput(output))
   if (visible.length === 0) return null
   return (
     <Trace className="mx-8 my-2">
       {visible.map((output) => (
-        <TraceCollapsible key={output.id} defaultOpen={output.status === 'error'}>
-          <TraceCollapsibleTrigger>
-            <TraceLine status={output.status === 'error' ? 'error' : undefined}>
-              <TraceIcon>
-                {output.status === 'error' ? (
-                  <CircleAlert />
-                ) : output.status === 'completed' ? (
-                  <CircleCheck />
-                ) : (
-                  <LoaderCircle className="animate-spin" />
-                )}
-              </TraceIcon>
-              <TraceTitle>{t('chat.commandOutput.title')}</TraceTitle>
-            </TraceLine>
-          </TraceCollapsibleTrigger>
-          <TraceCollapsibleContent>
-            <CodeBlock size="sm">
-              <CodeBlockContent
-                wrap
-                aria-label={t('chat.commandOutput.title')}
-                className="max-h-48 overflow-y-auto overscroll-contain"
-              >
-                {output.error || output.text}
-              </CodeBlockContent>
-            </CodeBlock>
-          </TraceCollapsibleContent>
-        </TraceCollapsible>
+        <CommandOutputItem key={output.id} output={output} />
       ))}
     </Trace>
+  )
+}
+
+function CommandOutputItem({ output }: { output: CommandOutputState }): React.JSX.Element {
+  const { t } = useTranslation()
+  const status =
+    output.status === 'error' ? 'error' : output.status === undefined ? 'running' : undefined
+  const collapse = useStepCollapse(status)
+  const errorSummary = output.error?.split('\n')[0]
+
+  return (
+    <TraceCollapsible
+      open={collapse.open}
+      onOpenChange={collapse.onOpenChange}
+      {...collapse.interactionProps}
+    >
+      <TraceCollapsibleTrigger>
+        <TraceLine status={status}>
+          <TraceIcon>
+            {status === 'error' ? (
+              <CircleAlert />
+            ) : status === 'running' ? (
+              <LoaderCircle className="animate-spin" />
+            ) : (
+              <CircleCheck />
+            )}
+          </TraceIcon>
+          <TraceTitle>{t('chat.commandOutput.title')}</TraceTitle>
+          {status === 'error' && errorSummary ? (
+            <TraceDescription className="max-w-48 truncate">{errorSummary}</TraceDescription>
+          ) : null}
+        </TraceLine>
+      </TraceCollapsibleTrigger>
+      <TraceCollapsibleContent>
+        <CodeBlock size="sm">
+          <CodeBlockContent
+            wrap
+            aria-label={t('chat.commandOutput.title')}
+            className="max-h-48 overflow-y-auto overscroll-contain"
+          >
+            {output.error || output.text}
+          </CodeBlockContent>
+        </CodeBlock>
+      </TraceCollapsibleContent>
+    </TraceCollapsible>
   )
 }

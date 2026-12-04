@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   CircleAlert,
@@ -11,10 +10,12 @@ import {
   TraceCollapsible,
   TraceCollapsibleContent,
   TraceCollapsibleTrigger,
+  TraceDescription,
   TraceIcon,
   TraceLine,
   TraceTitle
 } from '@/components/ui/trace'
+import { useStepCollapse } from './useStepCollapse'
 import { ToolDetails, ToolGlyph, toolHasDetails, toolStatus, toolTitle } from './ToolDetails'
 
 export function ChainOfThought({
@@ -23,18 +24,12 @@ export function ChainOfThought({
   tools: WorkspaceTool[]
 }): React.JSX.Element | null {
   const { t } = useTranslation()
-  const [override, setOverride] = useState<boolean | null>(null)
-  const wasActive = useRef(false)
   const active = tools.some((tool) => toolStatus(tool) === 'running')
-
-  useEffect(() => {
-    if (wasActive.current !== active) setOverride(null)
-    wasActive.current = active
-  }, [active])
-
-  if (tools.length === 0) return null
   const failed = tools.filter((tool) => toolStatus(tool) === 'error').length
   const status = active ? 'running' : failed > 0 ? 'error' : undefined
+  const collapse = useStepCollapse(status)
+
+  if (tools.length === 0) return null
   const title = active
     ? t('chat.research.running')
     : `${t('chat.research.steps', { count: tools.length })}${
@@ -43,7 +38,11 @@ export function ChainOfThought({
 
   return (
     <Trace className="my-2">
-      <TraceCollapsible open={override ?? active} onOpenChange={setOverride}>
+      <TraceCollapsible
+        open={collapse.open}
+        onOpenChange={collapse.onOpenChange}
+        {...collapse.interactionProps}
+      >
         <TraceCollapsibleTrigger>
           <TraceLine status={status}>
             <TraceIcon>
@@ -80,12 +79,8 @@ export function ToolSteps({ tools }: { tools: WorkspaceTool[] }): React.JSX.Elem
 function Step({ tool }: { tool: WorkspaceTool }): React.JSX.Element {
   const { t } = useTranslation()
   const status = toolStatus(tool)
-  const [open, setOpen] = useState(status === 'running' || status === 'error')
-
-  useEffect(() => {
-    if (status === 'running') setOpen(true)
-    else if (status === undefined) setOpen(false)
-  }, [status])
+  const collapse = useStepCollapse(status)
+  const errorSummary = tool.error?.message?.split('\n')[0]
 
   const line = (
     <TraceLine status={status}>
@@ -93,13 +88,20 @@ function Step({ tool }: { tool: WorkspaceTool }): React.JSX.Element {
         <ToolGlyph tool={tool} />
       </TraceIcon>
       <TraceTitle>{toolTitle(tool, t)}</TraceTitle>
+      {status === 'error' && errorSummary ? (
+        <TraceDescription className="max-w-48 truncate">{errorSummary}</TraceDescription>
+      ) : null}
     </TraceLine>
   )
 
   if (!toolHasDetails(tool)) return line
 
   return (
-    <TraceCollapsible open={open} onOpenChange={setOpen}>
+    <TraceCollapsible
+      open={collapse.open}
+      onOpenChange={collapse.onOpenChange}
+      {...collapse.interactionProps}
+    >
       <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
       <TraceCollapsibleContent>
         <ToolDetails tool={tool} />

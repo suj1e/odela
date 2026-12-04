@@ -23,6 +23,7 @@ import type { TokenUsage } from './context/context-usage'
 import { ModelPicker } from './ModelPicker'
 import { ComposerOverflowMenu } from './ComposerOverflowMenu'
 import { ComposerDropZone } from './ComposerDropZone'
+import { ComposerResizeHandle } from './ComposerResizeHandle'
 import { LOCAL_COMMANDS, type SessionAction } from './composer-options'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
 import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
@@ -266,11 +267,13 @@ export function ChatComposer({
         }}
       />
       <form
+        className="group/composer relative"
         onSubmit={(event) => {
           event.preventDefault()
           void send()
         }}
       >
+        <ComposerResizeHandle textareaRef={textareaRef} sessionId={sessionId} />
       <InputGroup className={cn('chat-composer min-h-0 items-end rounded-2xl border-border bg-surface p-2 shadow-sm', running && 'thinking-neon')}>
         {images.length ? (
           <InputGroupAddon align="block-start" className="flex-wrap">

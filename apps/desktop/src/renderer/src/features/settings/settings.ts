@@ -2,6 +2,7 @@ export type UiFontChoice = 'geist' | 'inter' | 'noto' | 'system' | 'custom'
 export type MonoFontChoice = 'geist' | 'system' | 'custom'
 import { isDesktopLanguage, type DesktopLanguage } from '../../i18n/language'
 import { DEFAULT_ACCENT, normalizeAccent } from './palette'
+import { DEFAULT_REASONING_SHORTCUT, normalizeShortcut } from './shortcuts'
 
 export type EmptySessionEffect = 'skip' | 'ripple' | 'none'
 
@@ -11,6 +12,7 @@ export interface DesktopSettings {
   turnAlerts: boolean
   approvalAlerts: boolean
   groupResearch: boolean
+  reasoningShortcut: string
   uiFont: UiFontChoice
   uiFontCustom: string
   monoFont: MonoFontChoice
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   turnAlerts: true,
   approvalAlerts: true,
   groupResearch: false,
+  reasoningShortcut: DEFAULT_REASONING_SHORTCUT,
   uiFont: 'geist',
   uiFontCustom: '',
   monoFont: 'geist',
@@ -65,6 +68,7 @@ export function parseSettings(raw: string | null): DesktopSettings {
       turnAlerts: booleanSetting(record.turnAlerts, DEFAULT_SETTINGS.turnAlerts),
       approvalAlerts: booleanSetting(record.approvalAlerts, DEFAULT_SETTINGS.approvalAlerts),
       groupResearch: booleanSetting(record.groupResearch, DEFAULT_SETTINGS.groupResearch),
+      reasoningShortcut: normalizeShortcut(record.reasoningShortcut),
       uiFont:
         typeof record.uiFont === 'string' && UI_FONTS.includes(record.uiFont as UiFontChoice)
           ? (record.uiFont as UiFontChoice)

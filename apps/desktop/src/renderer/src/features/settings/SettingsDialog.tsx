@@ -46,6 +46,7 @@ import { RemoteAccessSettings } from './RemoteAccessSettings'
 import { AccountsSettings } from './AccountsSettings'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
 import { SettingsRow } from './SettingsRow'
+import { ShortcutSetting } from './ShortcutSetting'
 import { HarnessMark } from '@/features/harness/HarnessMark'
 import { LANGUAGES } from '@/i18n'
 
@@ -376,6 +377,8 @@ export function SettingsDialog({
                   onCheckedChange={(value) => set('groupResearch', value)}
                 />
               </SettingsRow>
+              <Separator />
+              <ShortcutSetting />
             </FieldGroup>
           </TabsContent>
 
