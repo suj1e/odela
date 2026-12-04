@@ -14,7 +14,8 @@
 | 改某个应用 | `docs/subsystems/`、`apps/<app>/README.md` |
 | 加 / 改 harness 适配器 | `docs/subsystems/core.md` |
 | 改 CLI / 自动化面 | `docs/subsystems/desktop.md`、`docs/decisions/0005-cli-control-plane.md` |
-| 改桌面 UI / UX / 浏览器 / 终端 | `docs/design/component-policy.md`、`docs/design/ui-ux-standard.md`、`docs/subsystems/desktop.md`；先读 `.agents/skills/shadcn/SKILL.md`（`skill://shadcn`） |
+| 改桌面 UI / UX / 浏览器 / 终端 | `docs/design/component-policy.md`、`docs/design/ui-ux-standard.md`、`docs/subsystems/desktop.md`；先读 `.agents/skills/shadcn/SKILL.md`（`skill://shadcn`）|
+| 改窗口 / 菜单 / 右键 / 选择 / 外链 / 系统集成 | `docs/design/desktop-standard.md`、`docs/subsystems/desktop.md` |
 | 改视觉效果 / 动画 / 宠物 | 本文件「视觉效果与 PixiJS」、`docs/design/ui-ux-standard.md` |
 | 写代码、审代码 | `docs/coding-standard.md`、`REVIEW.md` |
 | 提 PR、判断能否合 | `CONTRIBUTING.md`、`REVIEW.md` |
