@@ -1,4 +1,6 @@
 export const DEFAULT_REASONING_SHORTCUT = 'Shift+Tab'
+export const REASONING_SHORTCUT_OFF = 'none'
+export const REASONING_SHORTCUT_OPTIONS = ['Shift+Tab', 'Mod+Shift+.', 'Mod+Shift+]'] as const
 
 const MODIFIER_ORDER = ['Mod', 'Ctrl', 'Alt', 'Shift', 'Meta'] as const
 const MODIFIER_ALIASES = new Map<string, (typeof MODIFIER_ORDER)[number]>([
@@ -52,35 +54,13 @@ function parseShortcut(value: string): { modifiers: Set<string>; key: string } |
 }
 
 export function normalizeShortcut(value: unknown): string {
+  if (value === REASONING_SHORTCUT_OFF) return REASONING_SHORTCUT_OFF
   if (typeof value !== 'string') return DEFAULT_REASONING_SHORTCUT
   const parsed = parseShortcut(value)
   if (!parsed) return DEFAULT_REASONING_SHORTCUT
   return [...MODIFIER_ORDER.filter((modifier) => parsed.modifiers.has(modifier)), parsed.key].join('+')
 }
 
-export function shortcutFromEvent(event: KeyboardEvent): string | null {
-  if (
-    event.key === 'Shift' ||
-    event.key === 'Control' ||
-    event.key === 'Alt' ||
-    event.key === 'Meta' ||
-    event.isComposing
-  ) {
-    return null
-  }
-  const key = keyName(event.key)
-  if (!key || key === 'Escape' || key === '+') return null
-
-  const modifiers: string[] = []
-  const primary = isMac() ? event.metaKey : event.ctrlKey
-  const secondary = isMac() ? event.ctrlKey : event.metaKey
-  if (primary) modifiers.push('Mod')
-  if (secondary) modifiers.push(isMac() ? 'Ctrl' : 'Meta')
-  if (event.altKey) modifiers.push('Alt')
-  if (event.shiftKey) modifiers.push('Shift')
-  if (modifiers.length === 0) return null
-  return [...MODIFIER_ORDER.filter((modifier) => modifiers.includes(modifier)), key].join('+')
-}
 
 export function matchesShortcut(event: KeyboardEvent, shortcut: string): boolean {
   const parsed = parseShortcut(shortcut)

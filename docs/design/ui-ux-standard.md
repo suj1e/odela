@@ -197,7 +197,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - 回复完成后若该条 assistant 消息起点不可见，滚到消息起点；目标包含 thinking/tool 卡片，不只定位正文。
 - composer 用 `InputGroup`；`+` 直接触发隐藏 image file input，不伪造 Deep Research / Web Search 能力。
 - Enter 发送，Shift+Enter 换行；slash command 菜单打开时 Enter 优先选择命令；Cmd/Ctrl+Enter 仍可发送。
-- Composer textarea 聚焦时，默认 `Shift+Tab` 循环当前模型的推理等级；快捷键可在设置 → 对话显示中录制和恢复默认，不支持 `cycle-thinking` 的模型不拦截按键。
+- Composer textarea 聚焦时，默认 `Shift+Tab` 循环当前模型的推理等级；快捷键可在设置 → 对话显示中从预设下拉选择或关闭，不支持 `cycle-thinking` 的模型不拦截按键。
 - 所有数据来自 `WorkspaceSession` / `WorkspaceMessage` 和 core IPC，不引入客户端聊天 SDK 或 scripted transport。
 
 ### Session Approval
