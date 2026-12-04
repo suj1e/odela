@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.33] - 2026-12-04
+
+- feat(desktop): add plugin tabs with PDF and DOCX viewers (#150)
+
 ## [0.1.32] - 2026-12-04
 
 - feat(desktop): open local files in independent document tabs (#148)
