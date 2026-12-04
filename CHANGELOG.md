@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.32] - 2026-12-04
+
+- feat(desktop): open local files in independent document tabs (#148)
+
 ## [0.1.31] - 2026-12-04
 
 - feat(desktop): open inline file links in the Files pane (#146)
