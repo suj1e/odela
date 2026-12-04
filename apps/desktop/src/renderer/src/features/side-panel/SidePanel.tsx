@@ -3,7 +3,16 @@ import { CircleDot, Maximize2, Minimize2, Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
 import { Hint } from '@/features/hints/Hint'
+import { clearDocumentDraft } from '@/features/files/document-drafts'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Sheet,
@@ -18,8 +27,15 @@ const BrowserPane = lazy(() =>
 const ChangesPane = lazy(() =>
   import('@/features/files/ChangesPane').then((module) => ({ default: module.ChangesPane }))
 )
-const FilesPane = lazy(() =>
-  import('@/features/files/FilesPane').then((module) => ({ default: module.FilesPane }))
+const FilesExplorerPane = lazy(() =>
+  import('@/features/files/FilesExplorerPane').then((module) => ({
+    default: module.FilesExplorerPane
+  }))
+)
+const FileDocumentPane = lazy(() =>
+  import('@/features/files/FileDocumentPane').then((module) => ({
+    default: module.FileDocumentPane
+  }))
 )
 const HistoryPane = lazy(() =>
   import('@/features/history/HistoryPane').then((module) => ({ default: module.HistoryPane }))
@@ -39,7 +55,6 @@ const TerminalPane = lazy(() =>
 import { SidePanelEmpty } from './SidePanelEmpty'
 import { RIGHT_TABS } from './tabs'
 import type { RightTab, SidePanelTab } from './types'
-import type { FilesOpenRequest } from '@/features/files/open-request'
 
 const TAB_CAPSULE = 'flex h-[34px] w-full min-w-0 items-center gap-2 rounded-[12px] px-3 text-[13px] transition-colors'
 const TAB_SLOT = 'group relative flex h-[34px] w-[148px] shrink-0 items-center'
@@ -61,8 +76,7 @@ interface SidePanelProps {
   onSessionChanged: () => void
   allowedTabs?: RightTab[]
   onOpenTab: (id: RightTab) => void
-  openFileRequest?: FilesOpenRequest | null
-  onOpenFileRequestHandled?: (token: number) => void
+  onOpenFile?: (path: string) => void
   onNewTab: () => void
   onSelectTab: (key: string) => void
   onCloseTab: (key: string) => void
@@ -97,8 +111,7 @@ export function SidePanel({
   onSessionChanged,
   allowedTabs,
   onOpenTab,
-  openFileRequest,
-  onOpenFileRequestHandled,
+  onOpenFile,
   onNewTab,
   onSelectTab,
   onCloseTab,
@@ -109,6 +122,12 @@ export function SidePanel({
   const { t } = useTranslation()
   const [titles, setTitles] = useState<Record<string, string>>({})
   const [dragKey, setDragKey] = useState<string | null>(null)
+  const [dirtyTabs, setDirtyTabs] = useState<Record<string, boolean>>({})
+  const [pendingClose, setPendingClose] = useState<{
+    key: string
+    title: string
+    path?: string
+  } | null>(null)
   const tabsRef = useRef<HTMLDivElement>(null)
 
   const setTitle = useCallback((key: string, title: string) => {
@@ -128,11 +147,40 @@ export function SidePanel({
   }, [activeTab, open, tabs])
 
   const visibleTabs = RIGHT_TABS.filter(
-    (tab) => !allowedTabs || allowedTabs.includes(tab.id)
+    (tab) => !tab.hidden && (!allowedTabs || allowedTabs.includes(tab.id))
   )
 
   function tabMeta(kind: RightTab): (typeof RIGHT_TABS)[number] {
     return RIGHT_TABS.find((tab) => tab.id === kind) ?? RIGHT_TABS[0]
+  }
+
+  function requestClose(key: string, title: string, path?: string): void {
+    if (dirtyTabs[key]) {
+      setPendingClose({ key, title, path })
+      return
+    }
+    if (path) clearDocumentDraft(path)
+    onCloseTab(key)
+  }
+
+  function finishClose(discard: boolean): void {
+    const pending = pendingClose
+    if (!pending) return
+    setPendingClose(null)
+    if (!discard) return
+    if (pending.path) clearDocumentDraft(pending.path)
+    setDirtyTabs((current) => {
+      const next = { ...current }
+      delete next[pending.key]
+      return next
+    })
+    onCloseTab(pending.key)
+  }
+
+  function setTabDirty(key: string, dirty: boolean): void {
+    setDirtyTabs((current) =>
+      current[key] === dirty ? current : { ...current, [key]: dirty }
+    )
   }
 
   const activeKind = tabs.find((tab) => tab.key === activeTab)?.kind ?? null
@@ -219,7 +267,7 @@ export function SidePanel({
                             size="icon-xs"
                             aria-label={t('panes.tabs.close', { name: title })}
                             className="ml-auto size-4 shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
-                            onClick={() => onCloseTab(tab.key)}
+                            onClick={() => requestClose(tab.key, title, tab.path)}
                           >
                             <X />
                           </Button>
@@ -292,12 +340,15 @@ export function SidePanel({
                 </Suspense>
               ) : tab.kind === 'files' ? (
                 <Suspense fallback={<PaneFallback />}>
-                  <FilesPane
-                    root={cwd}
-                    active={open && active}
-                    openFileRequest={openFileRequest}
-                    onOpenFileRequestHandled={onOpenFileRequestHandled}
+                  <FilesExplorerPane root={cwd} onOpenFile={onOpenFile ?? (() => undefined)} />
+                </Suspense>
+              ) : tab.kind === 'file' ? (
+                <Suspense fallback={<PaneFallback />}>
+                  <FileDocumentPane
+                    path={tab.path ?? ''}
+                    onOpenFile={onOpenFile}
                     onTitleChange={(title) => setTitle(tab.key, title)}
+                    onDirtyChange={(dirty) => setTabDirty(tab.key, dirty)}
                   />
                 </Suspense>
               ) : tab.kind === 'changes' ? (
@@ -331,6 +382,31 @@ export function SidePanel({
       </div>
 
         {!activeTool ? <SidePanelEmpty tabs={visibleTabs} onOpenTab={onOpenTab} /> : null}
+      <Dialog
+        open={pendingClose !== null}
+        onOpenChange={(next) => {
+          if (!next) finishClose(false)
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>{t('panes.tabs.unsavedTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('panes.tabs.unsavedDescription', {
+                name: pendingClose?.title ?? ''
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => finishClose(false)}>
+              {t('panes.tabs.keepEditing')}
+            </Button>
+            <Button variant="destructive" onClick={() => finishClose(true)}>
+              {t('panes.tabs.discardClose')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   )
 

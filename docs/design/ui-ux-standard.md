@@ -130,12 +130,13 @@
 | surface | 内容 |
 | --- | --- |
 | Changes | git status、整栏文件清单；点击文件打开居中 Diff Dialog（上一个/下一个、自动换行、全部/已暂存切换） |
-| Files | 文件树（搜索）、编辑器/预览切换、编辑/保存/撤销、图片预览、刷新、在文件管理器中显示；不提供文件/文件夹操作入口 |
+| Files | 文件树（搜索）、Git 状态、刷新、在文件管理器中显示；点击文件打开独立 File tab；不提供文件/文件夹操作入口 |
+| File | 每个文件一个多实例文档 tab；编辑/保存/撤销、预览/源码切换、图片预览；同一路径复用已有 tab，不做只读区分 |
 | Browser | 每个顶层 tab 一个网页；单行 toolbar：后退/前进/刷新、地址栏、agent 状态、外部打开；无内部 tab strip |
 | Terminal | 每个顶层 tab 一个 xterm + node-pty 终端；无内部 tab strip |
 | Subagents | 子代理状态、任务、当前工具、token/context |
 
-Changes / Files 在重新激活时自动刷新数据；Browser / Terminal 保持当前页面和会话，不因切 tab 重载。
+Changes / Files 在重新激活时自动刷新数据；File 文档保留每个 tab 自己的编辑状态；Browser / Terminal 保持当前页面和会话，不因切 tab 重载。
 
 Changes 不在窄右栏里做文件列表 + diff 双栏；列表是唯一主视图，详情通过 shadcn `Dialog` 覆盖窗口，详情宽度不受右栏宽度限制。
 
@@ -191,7 +192,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - slash command 列表的最大高度为 `min(300px, 45dvh)`，长列表在面板内用滚轮/触控板滚动，不把整个 composer 顶出窗口。
 - 输入框空时按 ArrowUp/ArrowDown 在已发送的用户 prompt 历史中移动；ArrowUp 取更旧，ArrowDown 取更新或恢复原草稿。
 - assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示竖线光标；工具/thinking 等待、报错或输出结束后隐藏，避免和三点打字波同时出现。
-- assistant 正文 inline code 中指向当前 workspace 的文件路径保持普通代码高亮；hover/focus 才出现下划线，点击打开右侧 Files tab 并定位文件，不新增每文件 tab，也不自动弹出右栏。文件不存在、目录、workspace 外路径或普通代码不做链接；当前文件有未保存修改时先确认再切换。
+- assistant 正文 inline code 中指向本机文件的路径保持普通代码高亮；hover/focus 才出现下划线，点击新建或聚焦独立 File tab。相对路径按当前 session cwd 解析，绝对路径和 `~` 按本机解析；workspace 内外都可编辑保存。文件不存在、目录或普通代码不做链接；不自动弹出右栏。关闭未保存的 File tab 时先确认。
 - assistant 的 thinking、subagent、todo、tool trace 按 `parts` 出现顺序渲染；正文统一收在 trace 之后，避免新 thinking 被错误插到已折叠工具前面。
 - failed 工具/命令/子代理详情在输出完成后保留错误摘要，延迟 2 秒自动折叠详细内容；hover、focus、选中文本或手动展开会取消自动折叠。
 - 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在正文与引用之后显示三点“等待下一步”（单条光带从左到右扫过三点，不跳动），避免折叠块之间被误读为卡住。
@@ -531,7 +532,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - `TaskCard.tsx`：可复用的 task 标题 + 步骤卡；由 `SubagentCard` 使用。
 - `MessageBody.tsx`：消息 part → Message/Bubble/Tool/Thinking/Sources。
 - `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`QueueBar.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestDialog.tsx`。
-- `FilesPane.tsx` / `FileTree.tsx` / `FileEditor.tsx` / `ChangesPane.tsx` / `DiffView.tsx`。
+- `FilesExplorerPane.tsx` / `FileDocumentPane.tsx` / `FileTree.tsx` / `FileEditor.tsx` / `ChangesPane.tsx` / `DiffView.tsx`。
 - `BrowserPane.tsx`、`TerminalPane.tsx`、`SubagentsPane.tsx`、`SettingsDialog.tsx`、`OnboardingFlow.tsx`、`SpacesList.tsx`。
 
 这些文件只能组合受保护组件、写业务状态和布局，不能复刻 primitive/focus trap/菜单关闭/滚动物理。

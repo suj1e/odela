@@ -56,16 +56,12 @@ export function App(): React.JSX.Element {
     setTabs: setRightTabs,
     setActiveTab: setRightTab,
     openTab: openRightTab,
+    openFileTab,
     focusOrOpenTab,
     newTab: createNewTab,
     closeTab: closeRightTab
   } = useSidePanelTabs({ rightOpen, setRightOpen, hideRightPanel })
-  const openFilesTab = useCallback(() => focusOrOpenTab('files'), [focusOrOpenTab])
-  const { fileOpenRequest, openFile, clearFileOpenRequest } = useFileOpenRequest(
-    activeSession?.cwd,
-    activeSession?.id,
-    openFilesTab
-  )
+  const { openFile } = useFileOpenRequest(activeSession?.cwd, openFileTab)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const [sessionRevision, setSessionRevision] = useState(0)
@@ -418,8 +414,7 @@ export function App(): React.JSX.Element {
                     onToggleMaximize={toggleRightMaximized}
                     onReorderTabs={setRightTabs}
                     onSessionChanged={() => void refreshSessions()}
-                    openFileRequest={fileOpenRequest}
-                    onOpenFileRequestHandled={clearFileOpenRequest}
+                    onOpenFile={openFile}
                     allowedTabs={allowedTabs}
                   />
                     </ResizablePanel>

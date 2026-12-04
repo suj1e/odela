@@ -102,6 +102,28 @@ describe('filesystem sandbox', () => {
   })
 })
 
+describe('documents outside the workspace sandbox', () => {
+  it('resolves, opens and saves user-selected files anywhere on disk', async () => {
+    const target = join(outside, 'secret.txt')
+    const resolved = await service.resolveDocument(workspace, target)
+    expect(resolved).toBe(await realpath(target))
+
+    expect(await service.openDocument(resolved)).toMatchObject({
+      path: await realpath(target),
+      name: 'secret.txt',
+      content: 'outside secret'
+    })
+
+    await service.writeDocument(resolved, 'edited outside')
+    expect(await readFile(target, 'utf8')).toBe('edited outside')
+  })
+
+  it('rejects directories for document tabs', async () => {
+    await expect(service.resolveDocument(workspace, outside)).rejects.toThrow(/not a file/)
+    await expect(service.openDocument(outside)).rejects.toThrow(/not a file/)
+  })
+})
+
 describe('filesystem operations', () => {
   it('lists entries with metadata, directories first', async () => {
     await mkdir(join(workspace, 'src'))

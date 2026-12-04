@@ -354,6 +354,19 @@ export function installPreviewMock(): void {
       onDownloads: noopOff
     },
     files: {
+      resolveDocument: async (_cwd, path) => path,
+      openDocument: async (path) => ({
+        path,
+        name: path.split('/').pop() ?? path,
+        type: 'file',
+        size: 128,
+        modifiedAt: now,
+        createdAt: now,
+        content: path.endsWith('refund.ts')
+          ? 'export function refund(payment, ledger) {\n  const currency = ledger.currencyFor(payment.id)\n  return charge(payment.amount, currency)\n}\n'
+          : 'export function charge(amount, currency) {\n  return ledger.post({ amount, currency })\n}\n'
+      }),
+      writeDocument: noop,
       list: async (_root, path) => filesFor(path),
       read: async (_root, path) => ({
         path,

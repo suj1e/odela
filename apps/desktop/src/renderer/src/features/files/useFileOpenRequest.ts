@@ -1,38 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { FilesOpenRequest } from './open-request'
+import { useCallback } from 'react'
 
-interface FileOpenRequestResult {
-  fileOpenRequest: FilesOpenRequest | null
+interface FileOpenResult {
   openFile: (path: string) => void
-  clearFileOpenRequest: (token: number) => void
 }
 
 export function useFileOpenRequest(
   cwd: string | undefined,
-  sessionId: string | undefined,
-  openFilesTab: () => void
-): FileOpenRequestResult {
-  const [fileOpenRequest, setFileOpenRequest] = useState<FilesOpenRequest | null>(null)
-  const token = useRef(0)
-
-  useEffect(() => {
-    setFileOpenRequest(null)
-  }, [sessionId])
-
+  openFileTab: (path: string) => void
+): FileOpenResult {
   const openFile = useCallback(
     (path: string): void => {
-      if (!cwd || !path) return
-      setFileOpenRequest({ root: cwd, path, token: ++token.current })
-      openFilesTab()
+      if (!path) return
+      void window.odela.files
+        .resolveDocument(cwd ?? '', path)
+        .then((target) => {
+          if (target) openFileTab(target)
+        })
+        .catch(() => undefined)
     },
-    [cwd, openFilesTab]
+    [cwd, openFileTab]
   )
 
-  const clearFileOpenRequest = useCallback((requestToken: number): void => {
-    setFileOpenRequest((current) =>
-      current?.token === requestToken ? null : current
-    )
-  }, [])
-
-  return { fileOpenRequest, openFile, clearFileOpenRequest }
+  return { openFile }
 }

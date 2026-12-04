@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron'
 import type {
   FileContent,
+  FileDocument,
   FileEntry,
   FileMetadata,
   FileImage,
@@ -12,6 +13,12 @@ import type {
 import { FILES_IPC } from '../shared/files'
 
 export const filesApi: FilesApi = {
+  resolveDocument: (cwd, path) =>
+    ipcRenderer.invoke(FILES_IPC.resolveDocument, cwd, path) as Promise<string>,
+  openDocument: (path) =>
+    ipcRenderer.invoke(FILES_IPC.openDocument, path) as Promise<FileDocument>,
+  writeDocument: (path, content) =>
+    ipcRenderer.invoke(FILES_IPC.writeDocument, path, content) as Promise<void>,
   list: (root, path) => ipcRenderer.invoke(FILES_IPC.list, root, path) as Promise<FileEntry[]>,
   read: (root, path) => ipcRenderer.invoke(FILES_IPC.read, root, path) as Promise<FileContent>,
   write: (root, path, content) =>

@@ -1,9 +1,21 @@
 import { ipcMain, shell } from 'electron'
-import type { FileContent, FileEntry, FileImage, FileMetadata, GitDiff, GitDiffRequest, GitStatus } from '../../shared/files'
+import type { FileContent, FileDocument, FileEntry, FileImage, FileMetadata, GitDiff, GitDiffRequest, GitStatus } from '../../shared/files'
 import { FILES_IPC } from '../../shared/files'
 import type { FilesService } from './service'
 
 export function registerFilesIpc(service: FilesService): void {
+  ipcMain.handle(
+    FILES_IPC.resolveDocument,
+    (_event, cwd: string, path: string): Promise<string> => service.resolveDocument(cwd, path)
+  )
+  ipcMain.handle(
+    FILES_IPC.openDocument,
+    (_event, path: string): Promise<FileDocument> => service.openDocument(path)
+  )
+  ipcMain.handle(
+    FILES_IPC.writeDocument,
+    (_event, path: string, content: string): Promise<void> => service.writeDocument(path, content)
+  )
   ipcMain.handle(
     FILES_IPC.list,
     (_event, root: string, path: string): Promise<FileEntry[]> => service.list(root, path)
