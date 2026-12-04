@@ -28,9 +28,16 @@ import { registerTerminalIpc } from './terminal/ipc'
 import { registerUpdaterIpc } from './updater/ipc'
 import { UpdaterService } from './updater/service'
 import { NotificationService } from './notifications'
+import { installContextMenu } from './context-menu'
+import { installWindowLinks } from './links'
+import { installApplicationMenu } from './menu'
+import { DEFAULT_WINDOW_BOUNDS, loadWindowState, trackWindowState } from './window-state'
 
 app.setName('odela')
 if (process.platform === 'win32') app.setAppUserModelId('org.flooc.odela')
+
+const singleInstance = app.requestSingleInstanceLock()
+if (!singleInstance) app.quit()
 
 // Keep the native window chrome on the renderer's canvas token.
 // Must stay in sync with --canvas in apps/desktop/src/renderer/src/styles.css.
@@ -126,11 +133,23 @@ function closePane(pane: PaneTarget): void {
   }
 }
 
+function focusMainWindow(): void {
+  if (!mainWindow) {
+    if (app.isReady()) createWindow()
+    return
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
 function createWindow(): void {
   const initialDark = nativeTheme.shouldUseDarkColors
+  const saved = loadWindowState()
   mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 900,
+    width: saved?.width ?? DEFAULT_WINDOW_BOUNDS.width,
+    height: saved?.height ?? DEFAULT_WINDOW_BOUNDS.height,
+    ...(saved ? { x: saved.x, y: saved.y } : {}),
     minWidth: 960,
     minHeight: 640,
     show: false,
@@ -153,6 +172,11 @@ function createWindow(): void {
     }
   })
 
+  trackWindowState(mainWindow)
+  installApplicationMenu()
+  installContextMenu(mainWindow)
+  installWindowLinks(mainWindow)
+  if (saved?.maximized) mainWindow.maximize()
   mainWindow.once('ready-to-show', () => mainWindow?.show())
   mainWindow.on('closed', () => {
     browserHost?.destroy()
@@ -172,6 +196,7 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  if (!singleInstance) return
   registerAppIpc(
     () => appStatus,
     setNativeTheme,
@@ -255,6 +280,7 @@ app.whenReady().then(() => {
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    else focusMainWindow()
   })
 })
 
@@ -267,6 +293,8 @@ app.on('before-quit', () => {
   void controlServer?.close()
   controlServer = null
 })
+
+app.on('second-instance', focusMainWindow)
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

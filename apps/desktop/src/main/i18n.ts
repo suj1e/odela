@@ -100,7 +100,38 @@ const MESSAGES = {
   'spaces.pickFolderButton': {
     zh: '选择',
     en: 'Choose'
-  }
+  },
+  'menu.about': { zh: '关于 odela', en: 'About odela' },
+  'menu.settings': { zh: '设置…', en: 'Settings…' },
+  'menu.newSession': { zh: '新建会话', en: 'New session' },
+  'menu.closeWindow': { zh: '关闭窗口', en: 'Close window' },
+  'menu.quit': { zh: '退出 odela', en: 'Quit odela' },
+  'menu.file': { zh: '文件', en: 'File' },
+  'menu.edit': { zh: '编辑', en: 'Edit' },
+  'menu.view': { zh: '视图', en: 'View' },
+  'menu.window': { zh: '窗口', en: 'Window' },
+  'menu.help': { zh: '帮助', en: 'Help' },
+  'menu.website': { zh: '官网', en: 'Website' },
+  'menu.releases': { zh: '发布与下载', en: 'Releases & downloads' },
+  'menu.undo': { zh: '撤销', en: 'Undo' },
+  'menu.redo': { zh: '重做', en: 'Redo' },
+  'menu.cut': { zh: '剪切', en: 'Cut' },
+  'menu.copy': { zh: '复制', en: 'Copy' },
+  'menu.paste': { zh: '粘贴', en: 'Paste' },
+  'menu.selectAll': { zh: '全选', en: 'Select All' },
+  'menu.reload': { zh: '重新加载', en: 'Reload' },
+  'menu.forceReload': { zh: '强制重新加载', en: 'Force Reload' },
+  'menu.toggleDevTools': { zh: '开发者工具', en: 'Toggle Developer Tools' },
+  'menu.resetZoom': { zh: '实际大小', en: 'Actual Size' },
+  'menu.zoomIn': { zh: '放大', en: 'Zoom In' },
+  'menu.zoomOut': { zh: '缩小', en: 'Zoom Out' },
+  'menu.toggleFullscreen': { zh: '全屏', en: 'Toggle Full Screen' },
+  'menu.minimize': { zh: '最小化', en: 'Minimize' },
+  'menu.zoom': { zh: '缩放', en: 'Zoom' },
+  'menu.front': { zh: '全部置于顶层', en: 'Bring All to Front' },
+  'menu.openLink': { zh: '在浏览器中打开链接', en: 'Open Link in Browser' },
+  'menu.copyLink': { zh: '复制链接', en: 'Copy Link' },
+  'menu.copyImage': { zh: '复制图片', en: 'Copy Image' }
 } as const
 
 type MainMessageKey = keyof typeof MESSAGES

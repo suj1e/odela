@@ -44,6 +44,10 @@ export const IPC = {
   appStatus: 'app:status',
   appSetTheme: 'app:set-theme',
   appSetLanguage: 'app:set-language',
+  appOpenSettings: 'app:open-settings',
+  appNewSession: 'app:new-session',
+  appToggleMaximize: 'app:toggle-maximize',
+  appPopupMenu: 'app:popup-menu',
   coreListSessions: 'core:list-sessions',
   coreOpenSession: 'core:open-session',
   coreSessionDelete: 'core:delete-session',
@@ -91,6 +95,10 @@ export interface OmpApi {
     setTheme: (theme: 'light' | 'dark' | 'system') => Promise<void>
     setLanguage: (language: 'zh-CN' | 'en') => Promise<void>
     setNotifications: (preferences: NotificationPreferences) => Promise<void>
+    toggleMaximize: () => Promise<void>
+    popupMenu: () => Promise<void>
+    onOpenSettings: (listener: () => void) => () => void
+    onNewSession: (listener: () => void) => () => void
     onStatus: (listener: (status: AppStatus) => void) => () => void
     onNotificationClick: (listener: (event: NotificationClick) => void) => () => void
   }

@@ -48,6 +48,7 @@
   "shell.removeProject.description_other": "Remove \"{{name}}\" and its {{count}} sessions? This deletes those session records.",
   "shell.removeProject.cancel": "Cancel",
   "shell.removeProject.confirm": "Remove",
+  "shell.menu": "Menu",
   "updater.view": "View update",
   "updater.tooltip.available": "Version {{version}} is available",
   "updater.tooltip.downloading": "Downloading update {{percent}}%",

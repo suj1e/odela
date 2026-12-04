@@ -114,6 +114,7 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }): React.JSX.El
               : 'pl-6 pr-6 md:pl-10 md:pr-10'
         )}
         data-onboarding-content
+        onDoubleClick={() => void window.odela.app.toggleMaximize()}
       >
         <div className="flex items-center gap-2.5">
           <img src={odelaIcon} alt="" className="size-7 rounded-lg" draggable={false} />

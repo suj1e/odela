@@ -6,6 +6,7 @@ import type { WorkspaceSnapshot } from '@shared/protocol'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import { Hint } from '@/features/hints/Hint'
+import { WindowTitleBar } from '@/features/shell/WindowTitleBar'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -273,7 +274,7 @@ export function App(): React.JSX.Element {
   return (
     <TooltipProvider>
       <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
-        <div className="h-9 shrink-0 [-webkit-app-region:drag]" />
+        <WindowTitleBar onOpenSettings={() => setSettingsOpen(true)} onNewSession={() => { setNewSessionCwd(''); setNewSessionOpen(true) }} />
         <main className="flex min-h-0 flex-1 overflow-hidden border-t border-border bg-canvas">
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
             {sidebarOpen ? (

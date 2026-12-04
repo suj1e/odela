@@ -45,6 +45,7 @@
   "shell.removeProject.description_other": "移除「{{name}}」及其下 {{count}} 个会话？此操作会删除这些会话记录。",
   "shell.removeProject.cancel": "取消",
   "shell.removeProject.confirm": "移除",
+  "shell.menu": "菜单",
   "updater.view": "查看更新",
   "updater.tooltip.available": "发现新版本 {{version}}",
   "updater.tooltip.downloading": "正在下载更新 {{percent}}%",

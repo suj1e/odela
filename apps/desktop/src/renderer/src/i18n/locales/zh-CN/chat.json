@@ -24,6 +24,7 @@
   "chat.approval.denyAria": "拒绝 {{title}}",
   "chat.composer.placeholder": "继续输入，或用 / 呼出命令",
   "chat.composer.addImage": "添加图片",
+  "chat.composer.dropImage": "拖入图片以添加附件",
   "chat.composer.removeImage": "移除图片",
   "chat.composer.acceptPrediction": "接受预测：{{prediction}}",
   "chat.composer.moreOptions": "更多输入选项",
