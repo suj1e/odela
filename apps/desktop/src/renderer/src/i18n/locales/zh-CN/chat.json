@@ -1,4 +1,5 @@
 {
+  "chat.markdown.openFile": "在文件中打开 {{path}}",
   "chat.session.loading": "正在加载会话…",
   "chat.session.emptyTitle": "这个会话还没有消息",
   "chat.session.emptyDescription": "输入任务开始对话；agent 可以读代码、运行命令并修改文件。",

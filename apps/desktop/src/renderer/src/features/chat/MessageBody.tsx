@@ -1,7 +1,8 @@
+import { useMemo } from 'react'
 import { cjk } from '@streamdown/cjk'
 import { code } from '@streamdown/code'
 import { mermaid } from '@streamdown/mermaid'
-import { Streamdown } from 'streamdown'
+import { Streamdown, type Components } from 'streamdown'
 import type { WorkspaceMessage, WorkspaceSubagent, WorkspaceTool } from '@shared/protocol'
 import { Bubble, BubbleContent, BubbleGroup } from '@/components/ui/bubble'
 import { InlineCitations } from './InlineCitation'
@@ -18,6 +19,7 @@ import { WaitingDots } from './WaitingDots'
 import { RichImage } from './RichImage'
 import { mathPlugin } from '@/lib/streamdown-math'
 import { useSettings } from '@/features/settings/SettingsContext'
+import { FileInlineCode } from './FileInlineCode'
 
 type MessagePart = NonNullable<WorkspaceMessage['parts']>[number]
 
@@ -38,7 +40,9 @@ export function MessageBody({
   waitingForNextStep = false,
   showActions = false,
   thinkingDuration,
-  sessionId
+  sessionId,
+  fileRoot,
+  onOpenFile
 }: {
   message: WorkspaceMessage
   tools: Record<string, WorkspaceTool>
@@ -50,8 +54,19 @@ export function MessageBody({
   showActions?: boolean
   thinkingDuration?: number
   sessionId: string
+  fileRoot?: string
+  onOpenFile?: (path: string) => void
 }): React.JSX.Element {
   const { settings } = useSettings()
+  const components = useMemo<Components>(
+    () => ({
+      table: ChatTable,
+      inlineCode: (props) => (
+        <FileInlineCode {...props} root={fileRoot} onOpenFile={onOpenFile} />
+      )
+    }),
+    [fileRoot, onOpenFile]
+  )
   const user = message.role === 'user'
   const parts = message.parts ?? []
   const sources = message.sources?.length ? message.sources : sourcesFromTools(parts, tools)
@@ -134,7 +149,7 @@ export function MessageBody({
                   <UserMessageText text={part.text ?? ''} />
                 ) : (
                   <Streamdown
-                    components={{ table: ChatTable }}
+                    components={components}
                     plugins={{ cjk, code, math: mathPlugin, mermaid }}
                     data-streaming-caret={streamingText && part.id === lastTextId ? '' : undefined}
                   >
