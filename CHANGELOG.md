@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.27] - 2026-12-04
+
+- feat(desktop): add native menus, window state and OS link handling (#138)
+- docs(design): define the desktop platform standard (#137)
+
 ## [0.1.26] - 2026-12-03
 
 - fix(desktop): make chrome non-selectable while keeping content copyable (#135)
