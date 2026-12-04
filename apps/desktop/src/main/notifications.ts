@@ -1,7 +1,8 @@
+import { randomUUID } from 'node:crypto'
 import { Notification, type BrowserWindow } from 'electron'
 import type { CoreEventFrame } from './core/client'
 import type { SessionSummary } from '../shared/ipc'
-import type { NotificationPreferences } from '../shared/notifications'
+import type { InboxNotification, NotificationPreferences } from '../shared/notifications'
 import { mainT } from './i18n'
 
 interface UiRequestEvent {
@@ -20,7 +21,8 @@ export class NotificationService {
 
   constructor(
     private readonly getWindow: () => BrowserWindow | null,
-    private readonly onClick: (sessionId: string) => void
+    private readonly onClick: (sessionId: string) => void,
+    private readonly onInbox: (item: InboxNotification) => void = () => {}
   ) {}
 
   setPreferences(preferences: NotificationPreferences): void {
@@ -47,7 +49,8 @@ export class NotificationService {
         const key = String(event.completionSeq ?? event.seq)
         if (this.#lastCompletion.get(event.sessionId) === key) return
         this.#lastCompletion.set(event.sessionId, key)
-        this.#show(
+        this.#notify(
+          'done',
           event.sessionId,
           mainT('notification.done.title'),
           mainT('notification.done.body', { session: this.#sessionTitle(event.sessionId) })
@@ -63,7 +66,8 @@ export class NotificationService {
     if (!approval) return
     if (this.#approvals.has(request.id)) return
     this.#approvals.add(request.id)
-    this.#show(
+    this.#notify(
+      'approval',
       event.sessionId,
       mainT('notification.approval.title'),
       mainT('notification.approval.body', {
@@ -77,7 +81,16 @@ export class NotificationService {
     return this.#titles.get(sessionId)?.trim() || mainT('notification.unknownSession')
   }
 
-  #show(sessionId: string, title: string, body: string): void {
+  #notify(kind: InboxNotification['kind'], sessionId: string, title: string, body: string): void {
+    this.onInbox({
+      id: randomUUID(),
+      kind,
+      sessionId,
+      sessionTitle: this.#sessionTitle(sessionId),
+      title,
+      body,
+      createdAt: new Date().toISOString()
+    })
     const window = this.getWindow()
     if (window?.isFocused()) return
     if (!Notification.isSupported()) return

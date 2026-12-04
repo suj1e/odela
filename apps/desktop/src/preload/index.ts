@@ -1,7 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { AppStatus, CoreEvent, OmpApi, SessionSummary, SubagentMessagesResult } from '../shared/ipc'
 import { AGENTS_IPC } from '../shared/agents'
-import { NOTIFICATION_IPC, type NotificationClick, type NotificationPreferences } from '../shared/notifications'
+import {
+  NOTIFICATION_IPC,
+  type InboxNotification,
+  type NotificationClick,
+  type NotificationPreferences
+} from '../shared/notifications'
 import { IPC } from '../shared/ipc'
 import type { ModelPickerResult } from '../shared/chat'
 import type {
@@ -53,6 +58,12 @@ const api: OmpApi = {
         listener(payload)
       ipcRenderer.on(NOTIFICATION_IPC.clicked, handler)
       return () => ipcRenderer.off(NOTIFICATION_IPC.clicked, handler)
+    },
+    onInboxNotification: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: InboxNotification): void =>
+        listener(payload)
+      ipcRenderer.on(NOTIFICATION_IPC.inbox, handler)
+      return () => ipcRenderer.off(NOTIFICATION_IPC.inbox, handler)
     }
   },
   agents: {

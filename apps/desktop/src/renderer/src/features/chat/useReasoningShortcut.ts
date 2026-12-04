@@ -27,7 +27,7 @@ export function useReasoningShortcut({
       busy.current = true
       void window.odela.core
         .sessionControl(sessionId, 'cycle-thinking')
-        .then(() => toast.success(t('chat.thinking.shortcutCycled'), { duration: 1400 }))
+        .then(() => {})
         .catch((reason: unknown) =>
           toast.error(
             reason instanceof Error

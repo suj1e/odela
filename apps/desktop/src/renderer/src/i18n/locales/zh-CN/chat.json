@@ -158,7 +158,6 @@
   "chat.thinking.running": "思考中",
   "chat.thinking.thoughtFor": "思考了 {{duration}} 秒",
   "chat.thinking.thought": "已思考",
-  "chat.thinking.shortcutCycled": "推理等级已切换",
   "chat.thinking.shortcutFailed": "切换推理等级失败",
   "chat.research.running": "正在调研",
   "chat.research.steps_other": "已调研 {{count}} 步",

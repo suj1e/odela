@@ -102,7 +102,9 @@
   - 标题；不显示时间、model 或 status 文案
   - working 时右侧操作槽显示转圈；hover/focus 切回 `MoreVertical`，保留会话菜单入口
   - hover 出现 session menu
-- 底部只保留 projects/working 摘要和 Settings；不放身份行。
+- 底部只保留 projects/working 摘要、Settings 图标、常驻通知铃铛和更新按钮；Settings 文字只做 tooltip/aria，不占横向空间；不放身份行。
+- 铃铛常驻，未读时显示圆点/数字；点击向上打开通知 Popover，不自动清空未读。通知只收审批、会话完成、后台导出失败等可回看事件，不收复制、推理切换等微反馈。
+- 应用内 toast 放顶部居中、标题栏下方，使用中性 surface 与语义小图标；成功类微反馈优先内联，不堆叠全局 toast。
 
 ## 4. 右侧 dock
 

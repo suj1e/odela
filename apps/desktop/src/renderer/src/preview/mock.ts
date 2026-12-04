@@ -200,7 +200,8 @@ export function installPreviewMock(): void {
       onOpenSettings: noopOff,
       onNewSession: noopOff,
       onStatus: noopOff,
-      onNotificationClick: noopOff
+      onNotificationClick: noopOff,
+      onInboxNotification: noopOff
     },
     core: {
       listSessions: async () => sessions,
