@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.34] - 2026-12-06
+
+- feat(desktop): attach images, PDFs, and text/code by dropping files into chat (#153)
+- feat(desktop): show release history in Settings → Updates (#153)
+- ci(release): generate public release notes from CHANGELOG.md (#153)
+
 ## [0.1.33] - 2026-12-04
 
 - feat(desktop): add plugin tabs with PDF and DOCX viewers (#150)
