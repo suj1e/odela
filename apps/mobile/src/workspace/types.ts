@@ -209,6 +209,7 @@ export type SessionSnapshot = z.infer<typeof SessionSnapshotSchema>
 /** Outgoing command bodies; ids and protocolVersion are added by the client. */
 export type CommandInput =
   | { type: 'session.list'; cwd?: string }
+  | { type: 'session.open'; harnessId: 'omp' | 'pi'; cwd: string; model?: string }
   | { type: 'session.get'; sessionId: string }
   | { type: 'session.seen'; sessionId: string; completionSeq: number }
   | { type: 'prompt'; sessionId: string; text: string }
@@ -244,6 +245,11 @@ export const SessionGetResultSchema = z.object({
   snapshot: SessionSnapshotSchema,
 })
 export type SessionGetResult = z.infer<typeof SessionGetResultSchema>
+
+export const SessionOpenResultSchema = z.object({
+  session: SessionSchema,
+})
+export type SessionOpenResult = z.infer<typeof SessionOpenResultSchema>
 
 const BaseEvent = {
   type: z.string().min(1),

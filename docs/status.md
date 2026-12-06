@@ -19,7 +19,7 @@
 | Terminal | 当前 main 的 `TerminalHost` + `node-pty` + xterm，多 tab；utility process 隔离仍待做 |
 | 打包/更新 | electron-builder 打包；公开 `latest*.yml` feed 已配置；启动 5 秒后自动检查，设置 → 更新保留手动入口 |
 | 网站 | 独立仓库 `suj1e/odela-website`；下载页在运行时解析 `odela-releases` 最新 Release |
-| M2 手机 | mobile / relay / 配对 / 会话 / 流式 / 审批 / 重连 MVP 已并入 main；常驻服务、多端审批、推送、正式移动发布未完成 |
+| M2 手机 | mobile / relay / 配对 / 会话 / 新建会话 / 流式 / 审批 / 重连 MVP 已并入 main；常驻服务、多端审批、推送、正式移动发布未完成 |
 | CI | GitHub Actions：`just check`、三平台打包、公开 Release、updater 元数据 |
 | 分支保护 | 以仓库平台配置为准 |
 

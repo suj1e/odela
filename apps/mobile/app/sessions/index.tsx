@@ -5,7 +5,7 @@ import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { formatDistanceToNow } from 'date-fns'
-import { ChevronRight, FolderOpen, RefreshCw, Settings, WifiOff } from 'lucide-react-native'
+import { ChevronRight, FolderOpen, Plus, RefreshCw, Settings, WifiOff } from 'lucide-react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 
 import { StatusPill } from '../../src/components/status-pill'
@@ -107,14 +107,24 @@ export default function SessionsScreen() {
                 <Text style={styles.eyebrow}>odela · {pair?.name ?? 'desktop'}</Text>
                 <Text style={styles.title}>Sessions</Text>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Settings"
-                onPress={() => router.push('/settings')}
-                style={({ pressed }) => [styles.iconButton, pressed && styles.cardPressed]}
-              >
-                <Settings size={19} color={theme.colors.text} />
-              </Pressable>
+              <View style={styles.headerActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="New session"
+                  onPress={() => router.push('/sessions/new')}
+                  style={({ pressed }) => [styles.iconButton, pressed && styles.cardPressed]}
+                >
+                  <Plus size={19} color={theme.colors.text} />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Settings"
+                  onPress={() => router.push('/settings')}
+                  style={({ pressed }) => [styles.iconButton, pressed && styles.cardPressed]}
+                >
+                  <Settings size={19} color={theme.colors.text} />
+                </Pressable>
+              </View>
             </View>
 
             {error ? (
@@ -182,6 +192,11 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
   },
   eyebrow: {
     color: theme.colors.textFaint,

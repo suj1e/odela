@@ -7,9 +7,11 @@ import {
   ResponseSchema,
   SessionGetResultSchema,
   SessionListResultSchema,
+  SessionOpenResultSchema,
   type CommandInput,
   type SessionGetResult,
   type SessionListResult,
+  type SessionOpenResult,
   type UiAnswer,
   type WorkspaceCommand,
 } from './types'
@@ -116,6 +118,22 @@ export class WorkspaceClient {
     return this.rpc(
       cwd ? { type: 'session.list', cwd } : { type: 'session.list' },
       SessionListResultSchema,
+    )
+  }
+
+  openSession(input: {
+    harnessId: 'omp' | 'pi'
+    cwd: string
+    model?: string
+  }): Promise<SessionOpenResult> {
+    return this.rpc(
+      {
+        type: 'session.open',
+        harnessId: input.harnessId,
+        cwd: input.cwd,
+        ...(input.model ? { model: input.model } : {}),
+      },
+      SessionOpenResultSchema,
     )
   }
 

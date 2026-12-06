@@ -1,0 +1,156 @@
+import { StyleSheet } from 'react-native-unistyles'
+
+export const styles = StyleSheet.create((theme) => ({
+  safe: {
+    flex: 1,
+    backgroundColor: theme.colors.canvas,
+  },
+  flex: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    gap: theme.spacing.sm,
+  },
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: theme.radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSubtle,
+  },
+  headerSpacer: {
+    width: 38,
+    height: 38,
+  },
+  title: {
+    flex: 1,
+    color: theme.colors.text,
+    fontSize: theme.typography.heading,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  content: {
+    padding: theme.spacing.lg,
+    gap: theme.spacing.md,
+  },
+  intro: {
+    color: theme.colors.textMuted,
+    fontSize: theme.typography.label,
+    lineHeight: 19,
+  },
+  card: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radii.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSubtle,
+    padding: theme.spacing.lg,
+    gap: theme.spacing.md,
+  },
+  label: {
+    color: theme.colors.text,
+    fontSize: theme.typography.label,
+    fontWeight: '600',
+  },
+  harnessRow: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  harnessButton: {
+    flex: 1,
+    alignItems: 'center',
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    borderColor: theme.colors.borderStrong,
+    paddingVertical: theme.spacing.md,
+  },
+  harnessButtonActive: {
+    backgroundColor: theme.colors.brand,
+    borderColor: theme.colors.brand,
+  },
+  harnessText: {
+    color: theme.colors.text,
+    fontSize: theme.typography.body,
+    fontWeight: '700',
+  },
+  harnessTextActive: {
+    color: theme.colors.onBrand,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: theme.colors.borderStrong,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.canvas,
+    color: theme.colors.text,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+    fontSize: theme.typography.body,
+    fontFamily: 'monospace',
+  },
+  hint: {
+    color: theme.colors.textFaint,
+    fontSize: theme.typography.caption,
+    lineHeight: 17,
+  },
+  recentLabel: {
+    color: theme.colors.textFaint,
+    fontSize: theme.typography.caption,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: theme.radii.pill,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSubtle,
+    backgroundColor: theme.colors.canvas,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 7,
+  },
+  chipText: {
+    maxWidth: 220,
+    color: theme.colors.textMuted,
+    fontSize: theme.typography.caption,
+    fontFamily: 'monospace',
+  },
+  error: {
+    color: theme.colors.danger,
+    fontSize: theme.typography.label,
+    lineHeight: 19,
+  },
+  primary: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    backgroundColor: theme.colors.brand,
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+  },
+  primaryText: {
+    color: theme.colors.onBrand,
+    fontSize: theme.typography.body,
+    fontWeight: '700',
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  pressed: {
+    opacity: 0.75,
+  },
+}))
