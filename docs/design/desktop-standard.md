@@ -150,3 +150,11 @@
   - 应用退出、恢复、重启后计数从哪里重建？
 - 不允许用 badge 表示“正在运行”；运行态用应用内状态，不用系统图标。
 - 不先做 macOS 再做 Windows；两端同时上线，或都不上线。
+
+## 11. 应用图标
+
+- macOS 使用 Icon Composer `.icon`（`resources/icon.icon`），由 electron-builder 生成 `Assets.car`；不要只提供 legacy `.icns`。
+- light 与 dark 外观都指向同一张白底黑 glyph 资产；odela 不随系统深色图标样式反转设计。
+- `icon.icns` 只用于 DMG 卷标和 macOS 26 以前的 fallback。
+- Tinted / 着色样式暂不支持；需要先设计 mono 图层，不能靠系统自动着色。
+- Windows 用 `icon.ico`，Linux 用 `icon-linux.png`；改图标时同时检查 Finder、Dock、安装包和更新后的旧图标缓存。
