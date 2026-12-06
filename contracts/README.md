@@ -11,7 +11,7 @@ contracts/
 │  ├─ v1.openapi.yaml        # Command / Event 的 oneOf + discriminator
 │  ├─ schemas/
 │  │  ├─ command-*.json      # session.open/list/get/rename/approval/delete、predict.word、subagent.messages、prompt、abort、ui.response、model.set、model.picker、thinking.set、queue.remove/promote/clear、btw.*、goal、auth.*、session.entries/tree/branch/fork/navigate/label、session.compact
-│  │  ├─ event-*.json        # session.snapshot/updated、turn.*、message.*、tool.*、ui.*、commands.*、command.*、queue.updated、btw.*、goal.updated、session.settled、error
+│  │  ├─ event-*.json        # session.snapshot/updated/deleted、turn.*、message.*、tool.*、ui.*、commands.*、command.*、queue.updated、btw.*、goal.updated、session.settled、error
 │  │  ├─ message.json  message-part.json  prompt-image.json  inline-image.json
 │  │  ├─ tool.json  ui-request.json  ui-option.json  ui-form-field.json  ui-form-option.json
 │  │  ├─ session.json  session-snapshot.json  harness-capabilities.json

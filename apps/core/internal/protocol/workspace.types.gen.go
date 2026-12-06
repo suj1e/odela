@@ -1238,6 +1238,21 @@ func (e EventQueueUpdatedType) Valid() bool {
 	}
 }
 
+// Defines values for EventSessionDeletedType.
+const (
+	EventTypeSessionDeleted EventSessionDeletedType = "session.deleted"
+)
+
+// Valid indicates whether the value is a known member of the EventSessionDeletedType enum.
+func (e EventSessionDeletedType) Valid() bool {
+	switch e {
+	case EventTypeSessionDeleted:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EventSessionSettledReason.
 const (
 	SettleReasonAborted  EventSessionSettledReason = "aborted"
@@ -2932,6 +2947,18 @@ type EventQueueUpdated struct {
 
 // EventQueueUpdatedType defines model for EventQueueUpdated.Type.
 type EventQueueUpdatedType string
+
+// EventSessionDeleted A session was removed from the workspace.
+type EventSessionDeleted struct {
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion         `json:"protocolVersion"`
+	Seq             int                     `json:"seq"`
+	SessionId       string                  `json:"sessionId"`
+	Type            EventSessionDeletedType `json:"type"`
+}
+
+// EventSessionDeletedType defines model for EventSessionDeleted.Type.
+type EventSessionDeletedType string
 
 // EventSessionSettled Nothing queued, background or subagent can wake the session.
 type EventSessionSettled struct {
@@ -5788,6 +5815,40 @@ func (t *Event) MergeEventSessionUpdated(v EventSessionUpdated) error {
 	return err
 }
 
+// AsEventSessionDeleted returns the union data inside the Event as a EventSessionDeleted
+func (t Event) AsEventSessionDeleted() (EventSessionDeleted, error) {
+	var body EventSessionDeleted
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventSessionDeleted overwrites any union data inside the Event as the provided EventSessionDeleted
+func (t *Event) FromEventSessionDeleted(v EventSessionDeleted) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.deleted"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventSessionDeleted performs a merge with any union data inside the Event, using the provided EventSessionDeleted
+func (t *Event) MergeEventSessionDeleted(v EventSessionDeleted) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.deleted"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsEventCompaction returns the union data inside the Event as a EventCompaction
 func (t Event) AsEventCompaction() (EventCompaction, error) {
 	var body EventCompaction
@@ -6206,6 +6267,8 @@ func (t Event) ValueByDiscriminator() (interface{}, error) {
 		return t.AsEventMessageDelta()
 	case "queue.updated":
 		return t.AsEventQueueUpdated()
+	case "session.deleted":
+		return t.AsEventSessionDeleted()
 	case "session.settled":
 		return t.AsEventSessionSettled()
 	case "session.snapshot":

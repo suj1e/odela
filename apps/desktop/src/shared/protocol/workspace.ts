@@ -43,7 +43,7 @@ export interface components {
          * Event
          * @description Discriminated workspace event union, ordered by `seq`.
          */
-        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-subagent-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-compaction"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
+        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-subagent-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-session-deleted"] | components["schemas"]["event-compaction"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
         /**
          * ProtocolVersion
          * @description Workspace protocol version carried by every command, response and event frame.
@@ -1551,6 +1551,20 @@ export interface components {
             completionSeq?: number;
             seenSeq?: number;
             error?: components["schemas"]["error"];
+        };
+        /**
+         * EventSessionDeleted
+         * @description A session was removed from the workspace.
+         */
+        "event-session-deleted": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "session.deleted";
+            protocolVersion: components["schemas"]["protocol-version"];
+            seq: number;
+            sessionId: string;
         };
         /**
          * EventCompaction

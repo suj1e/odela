@@ -26,8 +26,10 @@ type Manager struct {
 
 	mu       sync.Mutex
 	sessions map[string]*liveSession
-	allSubs  map[uint64]chan protocol.Event
-	nextSub  uint64
+
+	subsMu  sync.Mutex
+	allSubs map[uint64]chan protocol.Event
+	nextSub uint64
 
 	done      chan struct{}
 	closeOnce sync.Once
@@ -126,6 +128,7 @@ func (m *Manager) Open(ctx context.Context, cmd protocol.CommandSessionOpen) (pr
 		if err := m.store.save(record); err != nil {
 			return protocol.Session{}, err
 		}
+		_ = live.emitStatus(record)
 	} else {
 		live.adapter = adapter
 	}
@@ -156,8 +159,8 @@ func (m *Manager) transcriptPersister(sessionID string) func(transcriptCache) {
 }
 
 func (m *Manager) broadcast(event protocol.Event) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.subsMu.Lock()
+	defer m.subsMu.Unlock()
 	for id, ch := range m.allSubs {
 		select {
 		case ch <- event:
@@ -183,21 +186,21 @@ func (m *Manager) Subscribe(sessionID string, fromSeq int) (<-chan protocol.Even
 // SubscribeEvents streams every session event to a transport client.
 func (m *Manager) SubscribeEvents(ctx context.Context) (<-chan protocol.Event, func()) {
 	ch := make(chan protocol.Event, 256)
-	m.mu.Lock()
+	m.subsMu.Lock()
 	id := m.nextSub
 	m.nextSub++
 	m.allSubs[id] = ch
-	m.mu.Unlock()
+	m.subsMu.Unlock()
 
 	var once sync.Once
 	remove := func() {
 		once.Do(func() {
-			m.mu.Lock()
+			m.subsMu.Lock()
 			if existing, ok := m.allSubs[id]; ok {
 				delete(m.allSubs, id)
 				close(existing)
 			}
-			m.mu.Unlock()
+			m.subsMu.Unlock()
 		})
 	}
 	go func() {
@@ -273,6 +276,7 @@ func (m *Manager) Archive(sessionID string) error {
 		_ = process.Close(context.Background())
 	}
 	live.save(record)
+	_ = live.emitStatus(record)
 	return nil
 }
 
@@ -301,7 +305,11 @@ func (m *Manager) Delete(ctx context.Context, sessionID string) error {
 	if process != nil {
 		_ = process.Close(ctx)
 	}
-	return m.store.delete(sessionID, native)
+	if err := m.store.delete(sessionID, native); err != nil {
+		return err
+	}
+	live.emitDeleted(live.currentRecord())
+	return nil
 }
 
 // SetApproval changes the approval policy. OMP reads it when its process

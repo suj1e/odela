@@ -173,6 +173,7 @@ apps/core/
 | `command.output` | 本地 slash command 的输出，带 `requestId` |
 | `command.completed` | 本地 slash command 完成；不启动 agent turn |
 | `session.updated` | harness 改了标题、模型或推理等级 |
+| `session.deleted` | session 被删除；客户端据此从列表移除 |
 | `queue.updated` | steering / follow-up 队列文本变化 |
 | `btw.delta` / `btw.record` | 侧问流式文本与完整记录 |
 | `goal.updated` | goal 状态变化 |

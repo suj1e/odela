@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { formatDistanceToNow } from 'date-fns'
 import { ChevronRight, FolderOpen, RefreshCw, Settings, WifiOff } from 'lucide-react-native'
@@ -10,6 +10,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 
 import { StatusPill } from '../../src/components/status-pill'
 import { useWorkspaceClient } from '../../src/hooks/use-workspace-client'
+import { useSessionListSync } from '../../src/hooks/use-session-list-sync'
 import { usePairStore } from '../../src/store/pair-store'
 import { errorMessage } from '../../src/workspace/client'
 import { connectionKey } from '../../src/workspace/pair'
@@ -61,6 +62,8 @@ export default function SessionsScreen() {
   const { theme } = useUnistyles()
   const pair = usePairStore((state) => state.pair)
   const client = useWorkspaceClient()
+  const queryClient = useQueryClient()
+  useSessionListSync(queryClient)
 
   const queryKey = useMemo(() => ['sessions', pair ? connectionKey(pair) : 'none'] as const, [pair])
 
@@ -68,7 +71,7 @@ export default function SessionsScreen() {
     queryKey,
     queryFn: () => client!.listSessions(),
     enabled: Boolean(client),
-    refetchInterval: 15_000,
+    refetchInterval: 60_000,
   })
 
   const sessions = useMemo(() => {

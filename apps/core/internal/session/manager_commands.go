@@ -173,6 +173,7 @@ func (m *Manager) Rename(ctx context.Context, cmd protocol.CommandSessionRename)
 	record := live.record
 	live.mu.Unlock()
 	live.save(record)
+	_ = live.emitStatus(record)
 	return nil
 }
 
@@ -192,6 +193,7 @@ func (m *Manager) SetModel(ctx context.Context, cmd protocol.CommandModelSet) er
 	record := live.record
 	live.mu.Unlock()
 	live.save(record)
+	_ = live.emitStatus(record)
 	return nil
 }
 

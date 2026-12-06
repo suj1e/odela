@@ -13,7 +13,7 @@ func TestFakeTurnEventOrder(t *testing.T) {
 	manager := newManager(t, t.TempDir())
 	record := openFake(t, manager, t.TempDir())
 
-	events, cancel, err := manager.Subscribe(record.Id, 0)
+	events, cancel, err := manager.Subscribe(record.Id, record.LastSeq)
 	if err != nil {
 		t.Fatalf("subscribe: %v", err)
 	}
