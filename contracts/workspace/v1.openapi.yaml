@@ -62,6 +62,9 @@ components:
       oneOf:
         - $ref: ./schemas/command-session-open.json
         - $ref: ./schemas/command-session-list.json
+        - $ref: ./schemas/command-harness-list.json
+        - $ref: ./schemas/command-workspace-dirs.json
+        - $ref: ./schemas/command-workspace-mkdir.json
         - $ref: ./schemas/command-session-get.json
         - $ref: ./schemas/command-session-seen.json
         - $ref: ./schemas/command-session-rename.json
@@ -106,6 +109,9 @@ components:
         mapping:
           session.open: ./schemas/command-session-open.json
           session.list: ./schemas/command-session-list.json
+          harness.list: ./schemas/command-harness-list.json
+          workspace.dirs: ./schemas/command-workspace-dirs.json
+          workspace.mkdir: ./schemas/command-workspace-mkdir.json
           session.get: ./schemas/command-session-get.json
           session.seen: ./schemas/command-session-seen.json
           session.rename: ./schemas/command-session-rename.json

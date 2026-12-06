@@ -1,4 +1,8 @@
 const { getDefaultConfig } = require('expo/metro-config')
-const { withUnistylesConfig } = require('react-native-unistyles/metro')
+const { withUniwindConfig } = require('uniwind/metro')
 
-module.exports = withUnistylesConfig(getDefaultConfig(__dirname))
+module.exports = withUniwindConfig(getDefaultConfig(__dirname), {
+  cssEntryFile: './global.css',
+  dtsFile: './uniwind-types.d.ts',
+  extraThemes: ['dark'],
+})

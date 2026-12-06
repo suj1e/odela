@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts/workspace/v1/directory-entry.json",
+  "title": "DirectoryEntry",
+  "description": "One selectable directory on the desktop.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "path"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

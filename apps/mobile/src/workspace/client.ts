@@ -5,10 +5,16 @@ import type { PairPayload } from './pair'
 import {
   PROTOCOL_VERSION,
   ResponseSchema,
+  DirectoryListResultSchema,
+  HarnessListResultSchema,
+  DirectoryCreatedResultSchema,
   SessionGetResultSchema,
   SessionListResultSchema,
   SessionOpenResultSchema,
   type CommandInput,
+  type DirectoryCreatedResult,
+  type DirectoryListResult,
+  type HarnessListResult,
   type SessionGetResult,
   type SessionListResult,
   type SessionOpenResult,
@@ -122,7 +128,7 @@ export class WorkspaceClient {
   }
 
   openSession(input: {
-    harnessId: 'omp' | 'pi'
+    harnessId: string
     cwd: string
     model?: string
   }): Promise<SessionOpenResult> {
@@ -134,6 +140,24 @@ export class WorkspaceClient {
         ...(input.model ? { model: input.model } : {}),
       },
       SessionOpenResultSchema,
+    )
+  }
+
+  listHarnesses(): Promise<HarnessListResult> {
+    return this.rpc({ type: 'harness.list' }, HarnessListResultSchema)
+  }
+
+  listDirectories(path?: string): Promise<DirectoryListResult> {
+    return this.rpc(
+      path ? { type: 'workspace.dirs', path } : { type: 'workspace.dirs' },
+      DirectoryListResultSchema,
+    )
+  }
+
+  createDirectory(path: string, name: string): Promise<DirectoryCreatedResult> {
+    return this.rpc(
+      { type: 'workspace.mkdir', path, name },
+      DirectoryCreatedResultSchema,
     )
   }
 

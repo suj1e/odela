@@ -11,6 +11,8 @@
 | 当前做到哪 | `status.md` |
 | 架构、模块边界、数据流 | `tech-design.md` |
 | 应用契约 | `subsystems/` |
+| mobile UI / 数据 / 存储 / 实时 | `subsystems/mobile.md` |
+| mobile 全量重构执行 | `plans/mobile-rewrite.md` |
 | 桌面 UI/UX 标准 | `design/ui-ux-standard.md` |
 | 桌面平台行为、窗口、菜单、选择、外链与系统集成 | `design/desktop-standard.md` |
 | 插件协议、Tab contribution、安装 | `plugins.md` |

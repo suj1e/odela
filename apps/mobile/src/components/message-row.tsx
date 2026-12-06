@@ -1,147 +1,107 @@
 import { memo } from 'react'
-import { Text, View } from 'react-native'
-import { StyleSheet } from 'react-native-unistyles'
+import { View } from 'react-native'
 
-import type { Message, Tool } from '../workspace/types'
-import { MarkdownView } from './markdown-view'
+import { Message, MessageContent, MessageResponse } from './ui/chat-ai/message'
+import { isFilePart, type ChatUIMessage } from './ui/chat-ai/types'
+import { Text } from './ui/text'
 import { ThinkingRow } from './thinking-row'
 import { ToolRow } from './tool-row'
 import { RichImage } from './rich-image'
+import type { Tool } from '../workspace/types'
+import { filePartToInlineImage } from '../workspace/message-adapter'
 
-export const MessageRow = memo(({
-  message,
-  toolsById,
-}: {
-  message: Message
-  toolsById: Map<string, Tool>
-}) => {
+export const MessageRow = memo(({ message }: { message: ChatUIMessage }) => {
   if (message.role === 'user') {
     const text = message.parts
-      .filter((part) => part.type === 'text')
-      .map((part) => part.text ?? '')
+      .map((part) => (part.type === 'text' ? part.text : ''))
       .join('')
+      .trim()
+    const images = message.parts.flatMap((part) => {
+      if (!isFilePart(part)) return []
+      const image = filePartToInlineImage(part)
+      return image ? [image] : []
+    })
+
     return (
-      <View style={styles.userRow}>
+      <Message role="user" className="mb-4 gap-1.5">
         {text ? (
-          <View style={styles.userBubble}>
-            <Text style={styles.userText}>{text}</Text>
-          </View>
+          <MessageContent role="user">
+            <Text selectable className="text-[15px] leading-6 text-foreground">
+              {text}
+            </Text>
+          </MessageContent>
         ) : null}
-        {message.parts.map((part) =>
-          part.type === 'image' && part.image ? <RichImage key={part.id} image={part.image} /> : null
-        )}
-      </View>
+        {images.map((image, index) => (
+          <RichImage key={`${message.id}-image-${index}`} image={image} align="end" />
+        ))}
+      </Message>
     )
   }
 
   if (message.role === 'system') {
     const text = message.parts
-      .filter((part) => part.type === 'text')
-      .map((part) => part.text ?? '')
+      .map((part) => (part.type === 'text' ? part.text : ''))
       .join('\n')
+      .trim()
+    if (!text) return null
     return (
-      <View style={styles.systemRow}>
-        <Text style={styles.systemText}>{text}</Text>
-      </View>
+      <Message role="system" className="mb-4">
+        <Text selectable className="px-6 text-center text-xs leading-5 text-muted-foreground">
+          {text}
+        </Text>
+      </Message>
     )
   }
 
+  const empty = message.parts.length === 0
+  if (empty && !message.metadata?.streaming) return null
+
   return (
-    <View style={styles.assistantRow}>
-      {message.parts.map((part) => {
-        if (part.type === 'text') {
-          return part.text ? <MarkdownView key={part.id} text={part.text} /> : null
-        }
-        if (part.type === 'thinking') {
-          return part.text ? <ThinkingRow key={part.id} text={part.text} /> : null
-        }
-        if (part.type === 'image') {
-          return part.image ? <RichImage key={part.id} image={part.image} /> : null
-        }
-        const tool = part.toolCallId ? toolsById.get(part.toolCallId) : undefined
-        if (tool) return <ToolRow key={part.id} tool={tool} />
-        return (
-          <View key={part.id} style={styles.toolPart}>
-            <Text style={styles.toolPartText} numberOfLines={1}>
-              {part.toolName ?? 'Tool call'}
-            </Text>
-          </View>
-        )
-      })}
-    </View>
+    <Message role="assistant" className="mb-4">
+      {empty ? (
+        <View
+          accessibilityLabel="Waiting for response"
+          className="flex-row items-center gap-1.5 py-2"
+        >
+          <View className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />
+          <View className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
+          <View className="h-1.5 w-1.5 rounded-full bg-muted-foreground/80" />
+        </View>
+      ) : (
+        <MessageResponse
+          message={message}
+          renderReasoning={(part) => (
+            <ThinkingRow text={part.text} live={part.state === 'streaming'} />
+          )}
+          renderTool={(part) =>
+            part.data.tool ? (
+              <ToolRow tool={part.data.tool} />
+            ) : (
+              <View className="mb-1 self-start rounded-md bg-muted px-2 py-1">
+                <Text className="font-mono text-xs text-muted-foreground" numberOfLines={1}>
+                  {part.data.name}
+                </Text>
+              </View>
+            )
+          }
+          renderFile={(part) => {
+            const image = filePartToInlineImage(part)
+            return image ? <RichImage image={image} /> : null
+          }}
+        />
+      )}
+    </Message>
   )
 })
 
-export const DraftRow = ({ text, thinking }: { text: string; thinking: string }) => (
-  <View style={styles.assistantRow}>
-    {thinking ? <ThinkingRow text={thinking} live /> : null}
-    {text ? <MarkdownView text={text} /> : <View style={styles.typing} />}
-  </View>
-)
-
 export const LiveToolList = ({ tools }: { tools: Tool[] }) =>
   tools.length ? (
-    <View style={styles.toolList}>
+    <View className="mt-2 border-t border-border pt-2">
+      <Text className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        Activity
+      </Text>
       {tools.map((tool) => (
         <ToolRow key={tool.id} tool={tool} />
       ))}
     </View>
   ) : null
-
-const styles = StyleSheet.create((theme) => ({
-  userRow: {
-    alignItems: 'flex-end',
-    marginBottom: theme.spacing.md,
-  },
-  userBubble: {
-    maxWidth: '86%',
-    backgroundColor: theme.colors.userBubble,
-    borderRadius: theme.radii.lg,
-    borderBottomRightRadius: theme.radii.sm,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-  },
-  userText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body,
-    lineHeight: 22,
-  },
-  assistantRow: {
-    marginBottom: theme.spacing.md,
-  },
-  systemRow: {
-    alignItems: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  systemText: {
-    color: theme.colors.textFaint,
-    fontSize: theme.typography.caption,
-    textAlign: 'center',
-  },
-  toolPart: {
-    alignSelf: 'flex-start',
-    backgroundColor: theme.colors.stateHover,
-    borderRadius: theme.radii.sm,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 3,
-    marginBottom: 4,
-  },
-  toolPartText: {
-    color: theme.colors.textFaint,
-    fontSize: theme.typography.caption,
-    fontFamily: 'monospace',
-  },
-  typing: {
-    width: 36,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: theme.colors.stateActive,
-    marginTop: 2,
-  },
-  toolList: {
-    marginTop: theme.spacing.sm,
-    paddingTop: theme.spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.borderSubtle,
-  },
-}))

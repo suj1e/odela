@@ -1,37 +1,23 @@
 import { Link, Stack } from 'expo-router'
-import { Text, View } from 'react-native'
-import { StyleSheet } from 'react-native-unistyles'
+
+import { Button, ButtonText } from '../src/components/ui/button'
+import { Text } from '../src/components/ui/text'
+import { VStack } from '../src/components/ui/vstack'
 
 export default function NotFoundScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Not found' }} />
-      <View style={styles.container}>
-        <Text style={styles.title}>This screen does not exist.</Text>
-        <Link href="/" style={styles.link}>
-          Go to the start screen
+      <VStack className="flex-1 items-center justify-center gap-5 bg-background px-8">
+        <Text className="text-center text-xl font-semibold text-foreground">
+          This screen does not exist.
+        </Text>
+        <Link href="/" asChild>
+          <Button variant="outline" accessibilityLabel="Go to the start screen">
+            <ButtonText>Go to the start screen</ButtonText>
+          </Button>
         </Link>
-      </View>
+      </VStack>
     </>
   )
 }
-
-const styles = StyleSheet.create((theme) => ({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: theme.spacing.xl,
-    backgroundColor: theme.colors.canvas,
-  },
-  title: {
-    color: theme.colors.text,
-    fontSize: theme.typography.heading,
-    fontWeight: '600',
-  },
-  link: {
-    marginTop: theme.spacing.lg,
-    color: theme.colors.brand,
-    fontSize: theme.typography.body,
-  },
-}))

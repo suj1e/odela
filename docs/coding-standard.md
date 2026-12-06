@@ -4,7 +4,7 @@
 
 ## 1. 不手搓
 
-「不手搓」只约束**框架和工具已经提供的基础能力**，不是不写业务代码。桌面端先看 Electron / React 生态的官方能力，Go 服务先看标准库。
+「不手搓」只约束**框架和工具已经提供的基础能力**，不是不写业务代码。桌面端先看 Electron / React 生态的官方能力；mobile 端先看 gluestack-ui v5 + UniWind 与 ChatAI；Go 服务先看标准库。
 
 顺序：shadcn/ui + Radix + AI Elements → Electron / React 官方 API → 标准库 → 最小本地实现 → 新依赖（写理由）。
 
@@ -15,6 +15,7 @@
 | 窗口、菜单、托盘、通知、全局快捷键、剪贴板、系统对话框 | Electron 主进程 API（`BrowserWindow`、`Menu`、`Tray`、`Notification`、`globalShortcut`、`clipboard`、`dialog`） | 直接调系统 API 或自造抽象 |
 | 按钮、输入、tabs、菜单、popover、对话框、表格 | shadcn/ui + Radix（`Dialog`、`Popover`、`Tabs`、`Select`、`Command` 等） | 自写 primitive、focus trap、点击外部关闭 |
 | 聊天、消息、工具卡等 AI 界面 | AI Elements 模式 + shadcn/ui 组合 | 每个功能自造一套消息/输入组件 |
+| mobile 按钮、表单、弹层、列表、聊天 | gluestack-ui v5 + UniWind 生成组件；聊天用 ChatAI | 自写 primitive、HeroUI、NativeWind、`@expo/ui`、Unistyles、第二套样式系统 |
 | 过渡与动效 | CSS / WAAPI；PixiJS 只做效果层 | 手写 rAF 动画、堆叠的 CSS keyframes |
 | 浏览器 pane | Electron `WebContentsView` | iframe 或自嵌浏览器内核 |
 | 终端 | main 的 `TerminalHost` + `node-pty`；utility 隔离待做 | renderer 直接开 PTY、手写终端模拟器 |
@@ -103,6 +104,15 @@
 只有现有组件没有对应能力才写最小实现，并在 PR 记录缺口和替代方案。**特别注意：使用组件后在 effect 里每帧覆盖它的状态，也算违反本条。**
 
 UI 滚动必须有 wheel/trackpad 回归测试：离开底部不反弹，流式内容只在底部时跟随。
+
+### 5.2 UI（mobile）
+
+- 组件只从 `src/components/ui/` 的 gluestack v5 生成代码组合；聊天用 `src/components/chat/` 的 ChatAI 生成代码，Markdown 用其内置实现。
+- 样式只走 UniWind / Tailwind 4 token；不引入 NativeWind、Unistyles、HeroUI、`@expo/ui` 或第二套组件/样式系统。换栈先写 ADR。
+- `app/` 只放 Expo Router 路由；业务组件、状态、数据、存储放 `src/`。
+- 列表用 FlashList；`@expo/ui`/gluestack `List` 这类非虚拟化列表不用于会话或消息长列表。
+- 远端状态用 TanStack Query，本地 UI 状态用 Zustand；SQLite 只做缓存/outbox，令牌只放 SecureStore。
+- 不保留旧 mobile UI 兼容层；删除旧组件与样式，不写双实现。
 
 ## 6. 契约与生成
 

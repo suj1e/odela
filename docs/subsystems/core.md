@@ -301,4 +301,5 @@ apps/core/
 - `session.seen` 必须携带 `completionSeq`；只有 `seenSeq >= completionSeq` 才把 `done` / `error` 转为 `idle` 并清空 `blocked` / `error`，旧确认不能清除更新的完成。重复确认无副作用。
 - 客户端在用户点击会话行、显式聚焦或发送新消息时发送 `session.seen`；启动自动选中、读取 transcript、仅渲染完成不发送。任一客户端确认后所有客户端共享同一个收件箱。
 - 启动、attach、detach 的映射：`done` → `done`，`error` → `error`，`idle` → `idle`，`working` / `blocked` → `idle` 并清空 `blocked`；`connected` 按进程事实维护。
+- `harness.list` / `workspace.dirs` / `workspace.mkdir`：remote 客户端从 core 获取可用 harness、列出或新建桌面目录；客户端不写死 OMP/Pi，也不让用户手输桌面路径。
 - 状态变化通过 `session.updated`（含 `status` / `completionSeq` / `seenSeq` / `error`）广播；`session.list` 是重连后的权威快照。

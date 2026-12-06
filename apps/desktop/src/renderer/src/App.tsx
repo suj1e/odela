@@ -82,7 +82,7 @@ export function App(): React.JSX.Element {
   const updater = useUpdater()
   const [runtime, setRuntime] = useState<WorkspaceSnapshot['state'] | null>(null)
 
-  useSessionEvents({ setSessions, setActiveSession })
+  useSessionEvents({ sessions, setSessions, setActiveSession })
 
   async function renameSession(): Promise<void> {
     if (!activeSession || !renameValue.trim()) return

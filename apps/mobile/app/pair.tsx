@@ -1,28 +1,32 @@
 import { useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  Linking,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native'
+import { KeyboardAvoidingView, Linking, Platform, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as Clipboard from 'expo-clipboard'
-import { LinearGradient } from 'expo-linear-gradient'
 import { useRouter } from 'expo-router'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link2, QrCode, ScanLine } from 'lucide-react-native'
-import { StyleSheet, useUnistyles } from 'react-native-unistyles'
+import { AlertCircle, CameraOff, Link2, QrCode, ScanLine, ShieldCheck } from 'lucide-react-native'
+import { useCSSVariable } from 'uniwind'
 
-import { usePairStore } from '../src/store/pair-store'
-import { buildManualPair, parsePairJson, type PairPayload } from '../src/workspace/pair'
+import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button'
+import { Divider } from '@/components/ui/divider'
+import {
+  FormControl,
+  FormControlError,
+  FormControlErrorText,
+  FormControlLabel,
+  FormControlLabelText,
+} from '@/components/ui/form-control'
+import { Heading } from '@/components/ui/heading'
+import { HStack } from '@/components/ui/hstack'
+import { Input, InputField } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Text } from '@/components/ui/text'
+import { VStack } from '@/components/ui/vstack'
+import { usePairStore } from '@/store/pair-store'
+import { buildManualPair, parsePairJson, type PairPayload } from '@/workspace/pair'
 
 const manualSchema = z.object({
   baseUrl: z
@@ -37,13 +41,21 @@ type ManualForm = z.infer<typeof manualSchema>
 
 export default function PairScreen() {
   const router = useRouter()
-  const { theme } = useUnistyles()
   const save = usePairStore((state) => state.save)
   const [permission, requestPermission] = useCameraPermissions()
   const [scanPaused, setScanPaused] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const scanLock = useRef(false)
+
+  const [primaryColor, mutedColor, destructiveColor, foregroundColor, onPrimaryColor] =
+    useCSSVariable([
+      '--color-primary',
+      '--color-muted-foreground',
+      '--color-destructive',
+      '--color-foreground',
+      '--color-primary-foreground',
+    ]) as [string | undefined, string | undefined, string | undefined, string | undefined, string | undefined]
 
   const {
     control,
@@ -101,387 +113,267 @@ export default function PairScreen() {
     }
   }
 
+  const resumeScanning = () => {
+    scanLock.current = false
+    setScanPaused(false)
+    setError(null)
+  }
+
+  const requestCameraAccess = () => {
+    if (!permission) return
+    if (permission.canAskAgain) {
+      void requestPermission()
+    } else {
+      void Linking.openSettings()
+    }
+  }
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+    <View className="flex-1 bg-background">
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+        <KeyboardAvoidingView
+          className="flex-1"
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <View style={styles.header}>
-            <LinearGradient
-              colors={[theme.colors.brandSoft, 'transparent']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.badge}
-            >
-              <QrCode size={28} color={theme.colors.brand} />
-            </LinearGradient>
-            <Text style={styles.title}>Pair with odela</Text>
-            <Text style={styles.subtitle}>
-              Scan the QR code from the desktop app, or enter the relay URL and token by hand.
-            </Text>
-          </View>
-
-          <View style={styles.scannerCard}>
-            {!permission ? (
-              <View style={styles.scannerFallback}>
-                <ActivityIndicator color={theme.colors.brand} />
+          <ScrollView
+            className="flex-1"
+            contentContainerClassName="gap-6 px-5 pb-10 pt-4"
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            showsVerticalScrollIndicator={false}
+          >
+            <VStack className="gap-4 pt-2">
+              <View className="h-14 w-14 items-center justify-center rounded-2xl border border-border bg-secondary">
+                <QrCode size={26} color={primaryColor} strokeWidth={1.8} />
               </View>
-            ) : permission.granted ? (
-              <>
-                <CameraView
-                  style={styles.scanner}
-                  facing="back"
-                  barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                  onBarcodeScanned={
-                    scanPaused ? undefined : ({ data }) => handleScanned(data)
-                  }
-                />
-                <View pointerEvents="none" style={styles.frame}>
-                  <View style={[styles.corner, styles.cornerTopLeft]} />
-                  <View style={[styles.corner, styles.cornerTopRight]} />
-                  <View style={[styles.corner, styles.cornerBottomLeft]} />
-                  <View style={[styles.corner, styles.cornerBottomRight]} />
-                </View>
-                {scanPaused ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                      scanLock.current = false
-                      setScanPaused(false)
-                      setError(null)
-                    }}
-                    style={styles.rescan}
-                  >
-                    <ScanLine size={16} color={theme.colors.text} />
-                    <Text style={styles.rescanText}>Scan again</Text>
-                  </Pressable>
-                ) : null}
-              </>
-            ) : (
-              <View style={styles.scannerFallback}>
-                <Text style={styles.permissionTitle}>Camera access needed</Text>
-                <Text style={styles.permissionText}>
-                  odela uses the camera only to read the pairing QR code.
+              <VStack className="gap-2">
+                <Heading size="xl">Pair with odela</Heading>
+                <Text size="md" className="leading-6 text-muted-foreground">
+                  Scan the QR code from the odela desktop app, or enter the relay URL and pairing
+                  token by hand.
                 </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    if (permission.canAskAgain) {
-                      void requestPermission()
-                    } else {
-                      void Linking.openSettings()
-                    }
-                  }}
-                  style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
-                >
-                  <Text style={styles.primaryText}>
-                    {permission.canAskAgain ? 'Allow camera' : 'Open system settings'}
+                <HStack className="items-center gap-1.5 pt-0.5">
+                  <ShieldCheck size={13} color={mutedColor} />
+                  <Text size="xs" className="flex-1 text-muted-foreground">
+                    Pairs directly with your desktop over the local network.
                   </Text>
-                </Pressable>
-                {!permission.canAskAgain ? (
-                  <Text style={styles.permissionText}>
-                    Camera permission was denied. Enable it in Android settings, then return here.
+                </HStack>
+              </VStack>
+            </VStack>
+
+            <View className="overflow-hidden rounded-2xl border border-border bg-card">
+              {!permission ? (
+                <VStack className="h-[280px] items-center justify-center gap-3 px-6">
+                  <Spinner color={primaryColor} />
+                  <Text size="sm" className="text-muted-foreground">
+                    Preparing camera…
                   </Text>
-                ) : null}
-              </View>
-            )}
-          </View>
+                </VStack>
+              ) : permission.granted ? (
+                <>
+                  <View className="h-[280px] w-full bg-foreground/5">
+                    <CameraView
+                      style={{ flex: 1 }}
+                      facing="back"
+                      barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                      onBarcodeScanned={
+                        scanPaused || busy ? undefined : ({ data }) => handleScanned(data)
+                      }
+                    />
+                    <View pointerEvents="none" className="absolute inset-0">
+                      <View className="absolute left-[18%] top-12 h-6 w-6 rounded-tl-md border-l-[3px] border-t-[3px] border-primary" />
+                      <View className="absolute right-[18%] top-12 h-6 w-6 rounded-tr-md border-r-[3px] border-t-[3px] border-primary" />
+                      <View className="absolute bottom-12 left-[18%] h-6 w-6 rounded-bl-md border-b-[3px] border-l-[3px] border-primary" />
+                      <View className="absolute bottom-12 right-[18%] h-6 w-6 rounded-br-md border-b-[3px] border-r-[3px] border-primary" />
+                    </View>
+                    {scanPaused ? (
+                      <View className="absolute inset-x-0 bottom-4 items-center">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="min-h-11 rounded-full px-4 data-[active=true]:scale-[0.98]"
+                          accessibilityLabel="Scan again"
+                          isDisabled={busy}
+                          onPress={resumeScanning}
+                        >
+                          <ButtonIcon as={ScanLine} color={foregroundColor} width={16} height={16} />
+                          <ButtonText>Scan again</ButtonText>
+                        </Button>
+                      </View>
+                    ) : null}
+                  </View>
+                  <HStack className="items-center gap-2 border-t border-border px-4 py-3">
+                    <View className="h-1.5 w-1.5 rounded-full bg-primary" />
+                    <Text size="xs" className="flex-1 text-muted-foreground">
+                      {scanPaused
+                        ? 'Scanner paused. Scan again or enter the details below.'
+                        : 'Hold the QR code inside the frame.'}
+                    </Text>
+                  </HStack>
+                </>
+              ) : (
+                <VStack className="h-[280px] items-center justify-center gap-3 px-6">
+                  <View className="h-12 w-12 items-center justify-center rounded-full bg-secondary">
+                    <CameraOff size={22} color={mutedColor} />
+                  </View>
+                  <VStack className="items-center gap-1">
+                    <Heading size="sm">Camera access is off</Heading>
+                    <Text size="sm" className="text-center leading-5 text-muted-foreground">
+                      odela only uses the camera to read the pairing QR code.
+                    </Text>
+                  </VStack>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="min-h-11 px-4 data-[active=true]:scale-[0.98]"
+                    onPress={requestCameraAccess}
+                  >
+                    <ButtonText>
+                      {permission.canAskAgain ? 'Allow camera' : 'Open system settings'}
+                    </ButtonText>
+                  </Button>
+                  {!permission.canAskAgain ? (
+                    <Text size="xs" className="text-center leading-4 text-muted-foreground">
+                      {Platform.OS === 'android'
+                        ? 'Camera permission was denied. Enable it in Android settings, then return here.'
+                        : 'Camera permission was denied. Enable camera access in system settings, then return here.'}
+                    </Text>
+                  ) : null}
+                </VStack>
+              )}
+            </View>
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? (
+              <HStack
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                className="items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3.5"
+              >
+                <AlertCircle size={16} color={destructiveColor} />
+                <Text size="sm" selectable className="flex-1 leading-5 text-destructive">
+                  {error}
+                </Text>
+              </HStack>
+            ) : null}
 
-          <View style={styles.dividerRow}>
-            <View style={styles.divider} />
-            <Text style={styles.dividerText}>or enter manually</Text>
-            <View style={styles.divider} />
-          </View>
+            <Button
+              variant="outline"
+              size="lg"
+              className="min-h-12 data-[active=true]:scale-[0.99]"
+              isDisabled={busy}
+              onPress={() => void pastePairingJson()}
+            >
+              <ButtonIcon as={Link2} color={foregroundColor} width={16} height={16} />
+              <ButtonText className="text-base">Paste pairing JSON</ButtonText>
+            </Button>
 
-          <Controller
-            control={control}
-            name="baseUrl"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <View style={styles.field}>
-                <Text style={styles.label}>Relay URL</Text>
-                <TextInput
-                  testID="pair-base-url"
-                  accessibilityLabel="Relay URL"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  placeholder="http://192.168.1.20:8787/c/…"
-                  placeholderTextColor={theme.colors.textFaint}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="url"
-                  style={styles.input}
-                />
-                {errors.baseUrl ? <Text style={styles.fieldError}>{errors.baseUrl.message}</Text> : null}
-              </View>
-            )}
-          />
+            <HStack className="items-center gap-3">
+              <Divider className="flex-1" />
+              <Text size="xs" className="text-muted-foreground">
+                or enter details manually
+              </Text>
+              <Divider className="flex-1" />
+            </HStack>
 
-          <Controller
-            control={control}
-            name="token"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <View style={styles.field}>
-                <Text style={styles.label}>Pairing token</Text>
-                <TextInput
-                  testID="pair-token"
-                  accessibilityLabel="Pairing token"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  placeholder="Token from the pairing QR payload"
-                  placeholderTextColor={theme.colors.textFaint}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  secureTextEntry
-                  style={styles.input}
-                />
-                {errors.token ? <Text style={styles.fieldError}>{errors.token.message}</Text> : null}
-              </View>
-            )}
-          />
+            <VStack className="gap-5">
+              <Controller
+                control={control}
+                name="baseUrl"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <FormControl isInvalid={Boolean(errors.baseUrl)} isDisabled={busy}>
+                    <FormControlLabel>
+                      <FormControlLabelText className="text-sm">Relay URL</FormControlLabelText>
+                    </FormControlLabel>
+                    <Input
+                      className="h-12 bg-card"
+                      isInvalid={Boolean(errors.baseUrl)}
+                      isDisabled={busy}
+                    >
+                      <InputField
+                        testID="pair-base-url"
+                        accessibilityLabel="Relay URL"
+                        value={value}
+                        onChangeText={onChange}
+                        onBlur={onBlur}
+                        placeholder="http://192.168.1.20:8787/c/…"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="off"
+                        keyboardType="url"
+                        returnKeyType="done"
+                        className="text-base"
+                      />
+                    </Input>
+                    {errors.baseUrl?.message ? (
+                      <FormControlError>
+                        <FormControlErrorText>{errors.baseUrl.message}</FormControlErrorText>
+                      </FormControlError>
+                    ) : null}
+                  </FormControl>
+                )}
+              />
 
-          <Pressable
-            testID="pair-submit"
-            accessibilityRole="button"
-            disabled={busy}
-            onPress={() => void onSubmit()}
-            style={({ pressed }) => [styles.primary, pressed && styles.pressed, busy && styles.disabled]}
-          >
-            <Text style={styles.primaryText}>{busy ? 'Pairing…' : 'Pair device'}</Text>
-          </Pressable>
+              <Controller
+                control={control}
+                name="token"
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <FormControl isInvalid={Boolean(errors.token)} isDisabled={busy}>
+                    <FormControlLabel>
+                      <FormControlLabelText className="text-sm">Pairing token</FormControlLabelText>
+                    </FormControlLabel>
+                    <Input
+                      className="h-12 bg-card"
+                      isInvalid={Boolean(errors.token)}
+                      isDisabled={busy}
+                    >
+                      <InputField
+                        testID="pair-token"
+                        accessibilityLabel="Pairing token"
+                        value={value}
+                        onChangeText={onChange}
+                        onBlur={onBlur}
+                        onSubmitEditing={() => void onSubmit()}
+                        placeholder="Token from the pairing QR payload"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete="off"
+                        secureTextEntry
+                        returnKeyType="go"
+                        className="text-base"
+                      />
+                    </Input>
+                    {errors.token?.message ? (
+                      <FormControlError>
+                        <FormControlErrorText>{errors.token.message}</FormControlErrorText>
+                      </FormControlError>
+                    ) : null}
+                  </FormControl>
+                )}
+              />
+            </VStack>
 
-          <Pressable
-            accessibilityRole="button"
-            disabled={busy}
-            onPress={() => void pastePairingJson()}
-            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
-          >
-            <Link2 size={16} color={theme.colors.text} />
-            <Text style={styles.secondaryText}>Paste pairing JSON</Text>
-          </Pressable>
+            <Button
+              testID="pair-submit"
+              accessibilityLabel={busy ? 'Pairing device' : 'Pair device'}
+              accessibilityState={{ busy, disabled: busy }}
+              size="lg"
+              className="min-h-12 data-[active=true]:scale-[0.99]"
+              isDisabled={busy}
+              onPress={() => void onSubmit()}
+            >
+              {busy ? <ButtonSpinner color={onPrimaryColor} /> : null}
+              <ButtonText className="text-base font-semibold text-primary-foreground">
+                {busy ? 'Pairing…' : 'Pair device'}
+              </ButtonText>
+            </Button>
 
-          <Text style={styles.note}>
-            The pairing payload stays in the device secure store. Traffic is plaintext on your LAN
-            for this MVP build.
-          </Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            <Text size="xs" className="px-1 pb-2 leading-5 text-muted-foreground">
+              The pairing payload is stored in the device secure store. Traffic is plaintext on
+              your LAN in this MVP build.
+            </Text>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </View>
   )
 }
-
-const CORNER = 22
-
-const styles = StyleSheet.create((theme) => ({
-  safe: {
-    flex: 1,
-    backgroundColor: theme.colors.canvas,
-  },
-  flex: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: theme.spacing.xl,
-    paddingBottom: theme.spacing.xxl,
-    gap: theme.spacing.lg,
-  },
-  header: {
-    paddingTop: theme.spacing.xl,
-    gap: theme.spacing.sm,
-  },
-  badge: {
-    width: 56,
-    height: 56,
-    borderRadius: theme.radii.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.borderSubtle,
-  },
-  title: {
-    color: theme.colors.text,
-    fontSize: theme.typography.title,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-  },
-  subtitle: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.body,
-    lineHeight: 22,
-  },
-  scannerCard: {
-    height: 280,
-    borderRadius: theme.radii.lg,
-    overflow: 'hidden',
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSubtle,
-  },
-  scanner: {
-    flex: 1,
-  },
-  scannerFallback: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: theme.spacing.md,
-    padding: theme.spacing.xl,
-  },
-  permissionTitle: {
-    color: theme.colors.text,
-    fontSize: theme.typography.heading,
-    fontWeight: '600',
-  },
-  permissionText: {
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label,
-    textAlign: 'center',
-    lineHeight: 19,
-  },
-  frame: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  corner: {
-    position: 'absolute',
-    width: CORNER,
-    height: CORNER,
-    borderColor: theme.colors.brand,
-    opacity: 0.9,
-  },
-  cornerTopLeft: {
-    top: 40,
-    left: '22%',
-    borderTopWidth: 3,
-    borderLeftWidth: 3,
-  },
-  cornerTopRight: {
-    top: 40,
-    right: '22%',
-    borderTopWidth: 3,
-    borderRightWidth: 3,
-  },
-  cornerBottomLeft: {
-    bottom: 40,
-    left: '22%',
-    borderBottomWidth: 3,
-    borderLeftWidth: 3,
-  },
-  cornerBottomRight: {
-    bottom: 40,
-    right: '22%',
-    borderBottomWidth: 3,
-    borderRightWidth: 3,
-  },
-  rescan: {
-    position: 'absolute',
-    bottom: theme.spacing.md,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radii.pill,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.sm,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSubtle,
-  },
-  rescanText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label,
-    fontWeight: '600',
-  },
-  error: {
-    color: theme.colors.danger,
-    fontSize: theme.typography.label,
-    lineHeight: 19,
-  },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-  },
-  divider: {
-    flex: 1,
-    height: 1,
-    backgroundColor: theme.colors.borderSubtle,
-  },
-  dividerText: {
-    color: theme.colors.textFaint,
-    fontSize: theme.typography.caption,
-  },
-  field: {
-    gap: 6,
-  },
-  label: {
-    color: theme.colors.text,
-    fontSize: theme.typography.label,
-    fontWeight: '600',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: theme.colors.borderStrong,
-    borderRadius: theme.radii.md,
-    backgroundColor: theme.colors.surface,
-    color: theme.colors.text,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.md,
-    fontSize: theme.typography.body,
-  },
-  fieldError: {
-    color: theme.colors.danger,
-    fontSize: theme.typography.caption,
-  },
-  primary: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 6,
-    backgroundColor: theme.colors.brand,
-    borderRadius: theme.radii.md,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-  },
-  primaryText: {
-    color: theme.colors.onBrand,
-    fontSize: theme.typography.body,
-    fontWeight: '700',
-  },
-  secondary: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 8,
-    borderWidth: 1,
-    borderColor: theme.colors.borderStrong,
-    borderRadius: theme.radii.md,
-    paddingVertical: theme.spacing.md,
-  },
-  secondaryText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.body,
-    fontWeight: '600',
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-  pressed: {
-    opacity: 0.75,
-  },
-  note: {
-    color: theme.colors.textFaint,
-    fontSize: theme.typography.caption,
-    lineHeight: 17,
-  },
-}))

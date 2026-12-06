@@ -1,8 +1,9 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import type { SessionSummary } from '@shared/ipc'
 
 interface SessionEventState {
+  sessions: SessionSummary[]
   setSessions: Dispatch<SetStateAction<SessionSummary[]>>
   setActiveSession: Dispatch<SetStateAction<SessionSummary | null>>
 }
@@ -36,14 +37,27 @@ export function acknowledgeSeen(
 // where an event alone does not carry the authoritative status. Seen is never
 // sent here: done/error stay visible until the user explicitly selects a row.
 export function useSessionEvents({
+  sessions,
   setSessions,
   setActiveSession
 }: SessionEventState): void {
+  const sessionsRef = useRef(sessions)
+  useEffect(() => {
+    sessionsRef.current = sessions
+  }, [sessions])
+
   const syncSessionStates = useCallback(async (): Promise<void> => {
     try {
       const next = await window.odela.core.listSessions()
       const byId = new Map(next.map((session) => [session.id, session]))
-      setSessions((current) => current.map((session) => byId.get(session.id) ?? session))
+      setSessions((current) => {
+        const known = new Set(current.map((session) => session.id))
+        const merged = current.map((session) => byId.get(session.id) ?? session)
+        for (const session of next) {
+          if (!known.has(session.id)) merged.push(session)
+        }
+        return merged
+      })
       setActiveSession((current) => {
         if (!current) return current
         return byId.get(current.id) ?? current
@@ -55,6 +69,12 @@ export function useSessionEvents({
 
   useEffect(() => {
     const off = window.odela.core.onEvent((event) => {
+      if (event.type === 'session.deleted') {
+        setSessions((current) => current.filter((session) => session.id !== event.sessionId))
+        setActiveSession((current) => (current?.id === event.sessionId ? null : current))
+        return
+      }
+
       const patch: Partial<SessionSummary> = {}
       if (event.type === 'turn.started') {
         patch.status = 'working'
@@ -76,9 +96,15 @@ export function useSessionEvents({
         if (event.title) patch.title = event.title
         if (event.model) patch.model = event.model
       }
+      // A remote client can create a session this window has never listed.
+      // session.updated is the first event it sees, so pull the full record.
+      const isNewSession =
+        event.type === 'session.updated' &&
+        !sessionsRef.current.some((session) => session.id === event.sessionId)
       // ui.resolved may leave another request pending, and command completion
       // must not overwrite done/error, so those transitions resync from core.
       const resync =
+        isNewSession ||
         event.type === 'session.settled' ||
         event.type === 'command.completed' ||
         event.type === 'ui.requested' ||

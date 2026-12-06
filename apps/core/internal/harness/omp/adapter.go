@@ -44,6 +44,14 @@ func New(config Config) *Adapter {
 // ID returns the OMP harness identifier.
 func (a *Adapter) ID() protocol.HarnessId { return protocol.HarnessIdOmp }
 
+// Name is the user-facing harness label.
+func (a *Adapter) Name() string { return "OMP" }
+
+// Check reports whether the OMP binary is installed.
+func (a *Adapter) Check(ctx context.Context) (bool, string) {
+	return harness.CheckBinary(ctx, a.config.Binary)
+}
+
 // Capabilities declares what the OMP adapter supports.
 func (a *Adapter) Capabilities() harness.Capabilities {
 	return harness.Capabilities{

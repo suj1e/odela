@@ -1,0 +1,134 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+@layer theme {
+  :where(.light, .light *) {
+    --background: 251 250 246;
+    --foreground: 37 35 30;
+    --card: 255 253 248;
+    --card-foreground: 37 35 30;
+    --popover: 255 253 248;
+    --popover-foreground: 37 35 30;
+    --primary: 15 118 110;
+    --primary-foreground: 255 255 255;
+    --secondary: 242 239 232;
+    --secondary-foreground: 37 35 30;
+    --muted: 242 239 232;
+    --muted-foreground: 111 107 98;
+    --accent: 15 118 110;
+    --accent-foreground: 255 255 255;
+    --destructive: 194 65 59;
+    --border: 228 224 216;
+    --input: 228 224 216;
+    --ring: 15 118 110;
+    --success: 47 125 103;
+    --blocked: 180 83 9;
+    --info: 8 145 178;
+    --code-bg: 37 35 30;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root:not(:where(.light, .light *, .dark, .dark *)) {
+      --background: 251 250 246;
+      --foreground: 37 35 30;
+      --card: 255 253 248;
+      --card-foreground: 37 35 30;
+      --popover: 255 253 248;
+      --popover-foreground: 37 35 30;
+      --primary: 15 118 110;
+      --primary-foreground: 255 255 255;
+      --secondary: 242 239 232;
+      --secondary-foreground: 37 35 30;
+      --muted: 242 239 232;
+      --muted-foreground: 111 107 98;
+      --accent: 15 118 110;
+      --accent-foreground: 255 255 255;
+      --destructive: 194 65 59;
+      --border: 228 224 216;
+      --input: 228 224 216;
+      --ring: 15 118 110;
+      --success: 47 125 103;
+      --blocked: 180 83 9;
+      --info: 8 145 178;
+      --code-bg: 37 35 30;
+    }
+  }
+
+  :where(.dark, .dark *) {
+    --background: 22 22 24;
+    --foreground: 242 239 232;
+    --card: 29 29 32;
+    --card-foreground: 242 239 232;
+    --popover: 29 29 32;
+    --popover-foreground: 242 239 232;
+    --primary: 94 234 212;
+    --primary-foreground: 6 32 29;
+    --secondary: 38 38 42;
+    --secondary-foreground: 242 239 232;
+    --muted: 38 38 42;
+    --muted-foreground: 179 174 165;
+    --accent: 94 234 212;
+    --accent-foreground: 6 32 29;
+    --destructive: 239 154 154;
+    --border: 58 58 62;
+    --input: 58 58 62;
+    --ring: 94 234 212;
+    --success: 110 231 183;
+    --blocked: 240 166 138;
+    --info: 103 232 249;
+    --code-bg: 29 29 32;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not(:where(.light, .light *, .dark, .dark *)) {
+      --background: 22 22 24;
+      --foreground: 242 239 232;
+      --card: 29 29 32;
+      --card-foreground: 242 239 232;
+      --popover: 29 29 32;
+      --popover-foreground: 242 239 232;
+      --primary: 94 234 212;
+      --primary-foreground: 6 32 29;
+      --secondary: 38 38 42;
+      --secondary-foreground: 242 239 232;
+      --muted: 38 38 42;
+      --muted-foreground: 179 174 165;
+      --accent: 94 234 212;
+      --accent-foreground: 6 32 29;
+      --destructive: 239 154 154;
+      --border: 58 58 62;
+      --input: 58 58 62;
+      --ring: 94 234 212;
+      --success: 110 231 183;
+      --blocked: 240 166 138;
+      --info: 103 232 249;
+      --code-bg: 29 29 32;
+    }
+  }
+}
+
+@theme inline {
+  --color-background: rgb(var(--background));
+  --color-foreground: rgb(var(--foreground));
+  --color-card: rgb(var(--card));
+  --color-card-foreground: rgb(var(--card-foreground));
+  --color-popover: rgb(var(--popover));
+  --color-popover-foreground: rgb(var(--popover-foreground));
+  --color-primary: rgb(var(--primary));
+  --color-primary-foreground: rgb(var(--primary-foreground));
+  --color-secondary: rgb(var(--secondary));
+  --color-secondary-foreground: rgb(var(--secondary-foreground));
+  --color-muted: rgb(var(--muted));
+  --color-muted-foreground: rgb(var(--muted-foreground));
+  --color-accent: rgb(var(--accent));
+  --color-accent-foreground: rgb(var(--accent-foreground));
+  --color-destructive: rgb(var(--destructive));
+  --color-border: rgb(var(--border));
+  --color-input: rgb(var(--input));
+  --color-ring: rgb(var(--ring));
+  --color-success: rgb(var(--success));
+  --color-blocked: rgb(var(--blocked));
+  --color-info: rgb(var(--info));
+  --color-code: rgb(var(--code-bg));
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

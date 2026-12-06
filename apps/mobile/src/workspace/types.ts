@@ -209,7 +209,10 @@ export type SessionSnapshot = z.infer<typeof SessionSnapshotSchema>
 /** Outgoing command bodies; ids and protocolVersion are added by the client. */
 export type CommandInput =
   | { type: 'session.list'; cwd?: string }
-  | { type: 'session.open'; harnessId: 'omp' | 'pi'; cwd: string; model?: string }
+  | { type: 'harness.list' }
+  | { type: 'workspace.dirs'; path?: string }
+  | { type: 'workspace.mkdir'; path: string; name: string }
+  | { type: 'session.open'; harnessId: string; cwd: string; model?: string }
   | { type: 'session.get'; sessionId: string }
   | { type: 'session.seen'; sessionId: string; completionSeq: number }
   | { type: 'prompt'; sessionId: string; text: string }
@@ -240,6 +243,37 @@ export const SessionListResultSchema = z.object({
   sessions: z.array(SessionSchema),
 })
 export type SessionListResult = z.infer<typeof SessionListResultSchema>
+
+export const HarnessSummarySchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  installed: z.boolean(),
+  version: z.string().optional(),
+})
+export type HarnessSummary = z.infer<typeof HarnessSummarySchema>
+
+export const HarnessListResultSchema = z.object({
+  harnesses: z.array(HarnessSummarySchema),
+})
+export type HarnessListResult = z.infer<typeof HarnessListResultSchema>
+
+export const DirectoryEntrySchema = z.object({
+  name: z.string().min(1),
+  path: z.string().min(1),
+})
+export type DirectoryEntry = z.infer<typeof DirectoryEntrySchema>
+
+export const DirectoryListResultSchema = z.object({
+  path: z.string().min(1),
+  parent: z.string().nullable(),
+  entries: z.array(DirectoryEntrySchema),
+})
+export type DirectoryListResult = z.infer<typeof DirectoryListResultSchema>
+
+export const DirectoryCreatedResultSchema = z.object({
+  path: z.string().min(1),
+})
+export type DirectoryCreatedResult = z.infer<typeof DirectoryCreatedResultSchema>
 
 export const SessionGetResultSchema = z.object({
   snapshot: SessionSnapshotSchema,

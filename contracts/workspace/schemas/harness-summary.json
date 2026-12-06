@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/harness-summary.json",
+  "title": "HarnessSummary",
+  "description": "One harness adapter the desktop can start.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "installed"],
+  "properties": {
+    "id": {
+      "$ref": "harness-id.json"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "installed": {
+      "type": "boolean"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

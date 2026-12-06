@@ -86,7 +86,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   ...initial,
 
   reset: (sessionId) => {
-    set({ ...initial, sessionId, connection: 'connecting' })
+    const connection = get().connection
+    set({ ...initial, sessionId, connection: connection === 'open' ? 'open' : 'connecting' })
   },
 
   hydrateSnapshot: (snapshot) => {

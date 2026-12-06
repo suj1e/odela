@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -29,6 +30,49 @@ func (m *Manager) Handle(ctx context.Context, cmd protocol.Command) protocol.Res
 			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
 		}
 		return success(value.Id, map[string]interface{}{"sessions": m.List(value.Cwd)})
+	case string(protocol.CommandTypeHarnessList):
+		value, err := cmd.AsCommandHarnessList()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		return success(value.Id, map[string]interface{}{"harnesses": m.Harnesses(ctx)})
+	case string(protocol.CommandTypeWorkspaceDirs):
+		value, err := cmd.AsCommandWorkspaceDirs()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		path := ""
+		if value.Path != nil {
+			path = *value.Path
+		}
+		list, err := m.Directories(path)
+		if err != nil {
+			return failure(value.Id, protocol.ErrorCodeNotFound, err.Error(), false)
+		}
+		return success(value.Id, map[string]interface{}{
+			"path":    list.Path,
+			"parent":  list.Parent,
+			"entries": list.Entries,
+		})
+	case string(protocol.CommandTypeWorkspaceMkdir):
+		value, err := cmd.AsCommandWorkspaceMkdir()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		path, err := m.CreateDirectory(value.Path, value.Name)
+		if err != nil {
+			code := protocol.ErrorCodeInternal
+			switch {
+			case errors.Is(err, ErrInvalidFolderName):
+				code = protocol.ErrorCodeBadRequest
+			case errors.Is(err, ErrFolderExists):
+				code = protocol.ErrorCodeConflict
+			case errors.Is(err, os.ErrNotExist):
+				code = protocol.ErrorCodeNotFound
+			}
+			return failure(value.Id, code, err.Error(), false)
+		}
+		return success(value.Id, map[string]interface{}{"path": path})
 	case string(protocol.CommandTypeSessionGet):
 		value, err := cmd.AsCommandSessionGet()
 		if err != nil {

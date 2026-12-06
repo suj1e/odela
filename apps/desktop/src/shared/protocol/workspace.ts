@@ -38,7 +38,7 @@ export interface components {
          * Command
          * @description Discriminated workspace command union.
          */
-        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-seen"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-approval"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-session-archive"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-subagent-messages"] | components["schemas"]["command-subagent-control"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"] | components["schemas"]["command-session-control"] | components["schemas"]["command-session-query"] | components["schemas"]["command-session-shell"] | components["schemas"]["command-session-todos"] | components["schemas"]["command-host-tool-result"] | components["schemas"]["command-host-uri-result"];
+        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-harness-list"] | components["schemas"]["command-workspace-dirs"] | components["schemas"]["command-workspace-mkdir"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-seen"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-approval"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-session-archive"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-subagent-messages"] | components["schemas"]["command-subagent-control"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"] | components["schemas"]["command-session-control"] | components["schemas"]["command-session-query"] | components["schemas"]["command-session-shell"] | components["schemas"]["command-session-todos"] | components["schemas"]["command-host-tool-result"] | components["schemas"]["command-host-uri-result"];
         /**
          * Event
          * @description Discriminated workspace event union, ordered by `seq`.
@@ -91,6 +91,51 @@ export interface components {
             protocolVersion: components["schemas"]["protocol-version"];
             /** @description Only list sessions rooted at this working directory. */
             cwd?: string;
+        };
+        /**
+         * CommandHarnessList
+         * @description List harness adapters available on the desktop.
+         */
+        "command-harness-list": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "harness.list";
+            protocolVersion: components["schemas"]["protocol-version"];
+        };
+        /**
+         * CommandWorkspaceDirs
+         * @description List directories on the desktop so a phone can choose a session folder.
+         */
+        "command-workspace-dirs": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "workspace.dirs";
+            protocolVersion: components["schemas"]["protocol-version"];
+            /** @description Directory to list. Omit for the desktop user's home directory. */
+            path?: string;
+        };
+        /**
+         * CommandWorkspaceMkdir
+         * @description Create a folder on the desktop so a phone can start a session in it.
+         */
+        "command-workspace-mkdir": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "workspace.mkdir";
+            protocolVersion: components["schemas"]["protocol-version"];
+            /** @description Existing parent directory on the desktop. */
+            path: string;
+            /** @description Single folder name. Path separators are rejected. */
+            name: string;
         };
         /**
          * CommandSessionGet
