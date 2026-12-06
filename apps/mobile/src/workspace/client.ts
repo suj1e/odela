@@ -5,11 +5,19 @@ import type { PairPayload } from './pair'
 import {
   PROTOCOL_VERSION,
   ResponseSchema,
+  DirectoryListResultSchema,
+  HarnessListResultSchema,
+  DirectoryCreatedResultSchema,
   SessionGetResultSchema,
   SessionListResultSchema,
+  SessionOpenResultSchema,
   type CommandInput,
+  type DirectoryCreatedResult,
+  type DirectoryListResult,
+  type HarnessListResult,
   type SessionGetResult,
   type SessionListResult,
+  type SessionOpenResult,
   type UiAnswer,
   type WorkspaceCommand,
 } from './types'
@@ -116,6 +124,40 @@ export class WorkspaceClient {
     return this.rpc(
       cwd ? { type: 'session.list', cwd } : { type: 'session.list' },
       SessionListResultSchema,
+    )
+  }
+
+  openSession(input: {
+    harnessId: string
+    cwd: string
+    model?: string
+  }): Promise<SessionOpenResult> {
+    return this.rpc(
+      {
+        type: 'session.open',
+        harnessId: input.harnessId,
+        cwd: input.cwd,
+        ...(input.model ? { model: input.model } : {}),
+      },
+      SessionOpenResultSchema,
+    )
+  }
+
+  listHarnesses(): Promise<HarnessListResult> {
+    return this.rpc({ type: 'harness.list' }, HarnessListResultSchema)
+  }
+
+  listDirectories(path?: string): Promise<DirectoryListResult> {
+    return this.rpc(
+      path ? { type: 'workspace.dirs', path } : { type: 'workspace.dirs' },
+      DirectoryListResultSchema,
+    )
+  }
+
+  createDirectory(path: string, name: string): Promise<DirectoryCreatedResult> {
+    return this.rpc(
+      { type: 'workspace.mkdir', path, name },
+      DirectoryCreatedResultSchema,
     )
   }
 

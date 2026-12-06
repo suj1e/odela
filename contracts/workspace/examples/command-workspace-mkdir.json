@@ -1,0 +1,7 @@
+{
+  "id": "cmd_mkdir",
+  "type": "workspace.mkdir",
+  "protocolVersion": "1",
+  "path": "/Users/me",
+  "name": "new-project"
+}

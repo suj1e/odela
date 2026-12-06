@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-workspace-dirs.json",
+  "title": "CommandWorkspaceDirs",
+  "description": "List directories on the desktop so a phone can choose a session folder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["workspace.dirs"],
+      "x-enum-varnames": ["CommandTypeWorkspaceDirs"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "path": {
+      "type": "string",
+      "description": "Directory to list. Omit for the desktop user's home directory."
+    }
+  }
+}

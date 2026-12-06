@@ -38,12 +38,12 @@ export interface components {
          * Command
          * @description Discriminated workspace command union.
          */
-        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-seen"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-approval"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-session-archive"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-subagent-messages"] | components["schemas"]["command-subagent-control"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"] | components["schemas"]["command-session-control"] | components["schemas"]["command-session-query"] | components["schemas"]["command-session-shell"] | components["schemas"]["command-session-todos"] | components["schemas"]["command-host-tool-result"] | components["schemas"]["command-host-uri-result"];
+        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-harness-list"] | components["schemas"]["command-workspace-dirs"] | components["schemas"]["command-workspace-mkdir"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-seen"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-approval"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-session-archive"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-subagent-messages"] | components["schemas"]["command-subagent-control"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"] | components["schemas"]["command-session-control"] | components["schemas"]["command-session-query"] | components["schemas"]["command-session-shell"] | components["schemas"]["command-session-todos"] | components["schemas"]["command-host-tool-result"] | components["schemas"]["command-host-uri-result"];
         /**
          * Event
          * @description Discriminated workspace event union, ordered by `seq`.
          */
-        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-subagent-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-compaction"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
+        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-subagent-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-session-deleted"] | components["schemas"]["event-compaction"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
         /**
          * ProtocolVersion
          * @description Workspace protocol version carried by every command, response and event frame.
@@ -91,6 +91,51 @@ export interface components {
             protocolVersion: components["schemas"]["protocol-version"];
             /** @description Only list sessions rooted at this working directory. */
             cwd?: string;
+        };
+        /**
+         * CommandHarnessList
+         * @description List harness adapters available on the desktop.
+         */
+        "command-harness-list": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "harness.list";
+            protocolVersion: components["schemas"]["protocol-version"];
+        };
+        /**
+         * CommandWorkspaceDirs
+         * @description List directories on the desktop so a phone can choose a session folder.
+         */
+        "command-workspace-dirs": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "workspace.dirs";
+            protocolVersion: components["schemas"]["protocol-version"];
+            /** @description Directory to list. Omit for the desktop user's home directory. */
+            path?: string;
+        };
+        /**
+         * CommandWorkspaceMkdir
+         * @description Create a folder on the desktop so a phone can start a session in it.
+         */
+        "command-workspace-mkdir": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "workspace.mkdir";
+            protocolVersion: components["schemas"]["protocol-version"];
+            /** @description Existing parent directory on the desktop. */
+            path: string;
+            /** @description Single folder name. Path separators are rejected. */
+            name: string;
         };
         /**
          * CommandSessionGet
@@ -1551,6 +1596,20 @@ export interface components {
             completionSeq?: number;
             seenSeq?: number;
             error?: components["schemas"]["error"];
+        };
+        /**
+         * EventSessionDeleted
+         * @description A session was removed from the workspace.
+         */
+        "event-session-deleted": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "session.deleted";
+            protocolVersion: components["schemas"]["protocol-version"];
+            seq: number;
+            sessionId: string;
         };
         /**
          * EventCompaction

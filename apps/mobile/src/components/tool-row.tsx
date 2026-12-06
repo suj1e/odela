@@ -1,31 +1,27 @@
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
-import { AlertTriangle, Check, ChevronDown, ChevronRight, LoaderCircle, X } from 'lucide-react-native'
-import { StyleSheet, useUnistyles } from 'react-native-unistyles'
+import { ActivityIndicator, View } from 'react-native'
+import { AlertTriangle, Check, ChevronDown, ChevronRight, X } from 'lucide-react-native'
 
+import { Pressable } from '@/components/ui/pressable'
+import { Text } from '@/components/ui/text'
 import type { Tool } from '../workspace/types'
+import { useChatTokens } from './chat-tokens'
 import { RichImage } from './rich-image'
 
-const statusIcon = (status: Tool['status']) => {
-  switch (status) {
-    case 'running':
-      return LoaderCircle
-    case 'completed':
-      return Check
-    case 'failed':
-      return AlertTriangle
-    default:
-      return X
-  }
+const statusLabel: Record<Tool['status'], string> = {
+  running: 'Running',
+  completed: 'Done',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
 }
 
 const previewOf = (tool: Tool): string => {
-  if (tool.intent) return tool.intent
   if (!tool.input) return ''
   try {
-    return Object.entries(tool.input)
-      .map(([key, value]) => `${key}: ${typeof value === 'string' ? value : JSON.stringify(value)}`)
-      .join('  ')
+    const value = tool.input as Record<string, unknown>
+    const first = Object.values(value)[0]
+    if (typeof first === 'string') return first.replace(/\s+/g, ' ').trim().slice(0, 120)
+    return JSON.stringify(value).slice(0, 120)
   } catch {
     return ''
   }
@@ -33,8 +29,7 @@ const previewOf = (tool: Tool): string => {
 
 const formatJson = (value: unknown): string => {
   try {
-    const text = JSON.stringify(value, null, 2)
-    return text.length > 4000 ? `${text.slice(0, 4000)}\n…` : text
+    return JSON.stringify(value, null, 2)
   } catch {
     return String(value)
   }
@@ -42,110 +37,85 @@ const formatJson = (value: unknown): string => {
 
 export const ToolRow = ({ tool }: { tool: Tool }) => {
   const [open, setOpen] = useState(false)
-  const { theme } = useUnistyles()
-  const Icon = statusIcon(tool.status)
-  const Chevron = open ? ChevronDown : ChevronRight
+  const { mutedForeground, primary, destructive, success } = useChatTokens()
   const color =
     tool.status === 'failed'
-      ? theme.colors.danger
+      ? destructive
       : tool.status === 'running'
-        ? theme.colors.brand
-        : theme.colors.textFaint
+        ? primary
+        : tool.status === 'completed'
+          ? success
+          : mutedForeground
+  const Chevron = open ? ChevronDown : ChevronRight
   const title = tool.intent || tool.name
   const preview = previewOf(tool)
+  const Icon = tool.status === 'failed' ? AlertTriangle : tool.status === 'completed' ? Check : X
 
   return (
-    <View style={styles.wrap}>
+    <View className="mb-1">
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={`${title}, ${statusLabel[tool.status]}`}
         accessibilityState={{ expanded: open }}
+        hitSlop={4}
         onPress={() => setOpen((value) => !value)}
-        style={({ pressed }) => [styles.header, pressed && styles.pressed]}
+        className="min-h-9 flex-row items-center gap-2 py-1"
       >
-        <Icon size={13} color={color} />
-        <Text style={styles.name} numberOfLines={1}>
+        {tool.status === 'running' ? (
+          <ActivityIndicator size="small" color={primary} />
+        ) : (
+          <Icon size={14} color={color} />
+        )}
+        <Text className="flex-1 text-[13px] font-medium text-foreground" numberOfLines={1}>
           {title}
         </Text>
-        <Text style={styles.status}>{tool.status}</Text>
-        <Chevron size={13} color={theme.colors.textFaint} />
+        <Text className="text-[11px] uppercase tracking-wide text-muted-foreground">
+          {statusLabel[tool.status]}
+        </Text>
+        <Chevron size={14} color={mutedForeground} />
       </Pressable>
+
       {!open && preview ? (
-        <Text style={styles.preview} numberOfLines={1}>
+        <Text className="pb-1 pl-6 text-xs text-muted-foreground" numberOfLines={1}>
           {preview}
         </Text>
       ) : null}
+
       {tool.images?.length ? (
-        <View style={styles.images}>
+        <View className="gap-2 pb-1 pl-6 pt-1">
           {tool.images.map((image, index) => (
             <RichImage key={`${tool.id}-image-${index}`} image={image} />
           ))}
         </View>
       ) : null}
+
       {open ? (
-        <View style={styles.body}>
-          {tool.input ? <Text style={styles.code}>{formatJson(tool.input)}</Text> : null}
-          {tool.result ? <Text style={styles.code}>{formatJson(tool.result)}</Text> : null}
+        <View className="mb-1 gap-3 rounded-xl bg-muted p-3">
+          {tool.input ? (
+            <View className="gap-1">
+              <Text className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Input
+              </Text>
+              <Text selectable className="font-mono text-xs leading-5 text-foreground">
+                {formatJson(tool.input)}
+              </Text>
+            </View>
+          ) : null}
+          {tool.result ? (
+            <View className="gap-1">
+              <Text className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Result
+              </Text>
+              <Text selectable className="font-mono text-xs leading-5 text-foreground">
+                {formatJson(tool.result)}
+              </Text>
+            </View>
+          ) : null}
           {!tool.input && !tool.result ? (
-            <Text style={styles.empty}>No arguments or result reported.</Text>
+            <Text className="text-xs text-muted-foreground">No arguments or result reported.</Text>
           ) : null}
         </View>
       ) : null}
     </View>
   )
 }
-
-const styles = StyleSheet.create((theme) => ({
-  wrap: {
-    marginBottom: 6,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 4,
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-  name: {
-    flex: 1,
-    color: theme.colors.textMuted,
-    fontSize: theme.typography.label,
-    fontWeight: '500',
-  },
-  status: {
-    color: theme.colors.textFaint,
-    fontSize: 10,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  preview: {
-    color: theme.colors.textFaint,
-    fontSize: theme.typography.caption,
-    paddingLeft: 19,
-    paddingBottom: 2,
-  },
-  body: {
-    marginLeft: 19,
-    gap: 6,
-    paddingVertical: 4,
-  },
-  code: {
-    color: theme.colors.textMuted,
-    backgroundColor: theme.colors.codeBg,
-    borderRadius: theme.radii.sm,
-    padding: theme.spacing.sm,
-    fontSize: 12,
-    lineHeight: 17,
-    fontFamily: 'monospace',
-  },
-  empty: {
-    color: theme.colors.textFaint,
-    fontSize: 12,
-  },
-  images: {
-    marginLeft: 19,
-    marginTop: 4,
-    marginBottom: 4,
-  },
-}))

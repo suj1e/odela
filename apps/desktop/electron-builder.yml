@@ -33,7 +33,9 @@ publish:
   releaseType: release
 
 mac:
-  icon: icon.icns
+  # Icon Composer asset: light and dark appearances both point at the same
+  # white artwork. A legacy .icns alone is auto-darkened by macOS.
+  icon: icon.icon
   category: public.app-category.developer-tools
   # M1 ships ad-hoc signed, not notarized. Without a valid bundle signature a
   # browser-downloaded DMG is reported as "damaged" by Gatekeeper and cannot be

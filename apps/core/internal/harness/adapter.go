@@ -96,6 +96,21 @@ type Adapter interface {
 	ReadTranscript(ctx context.Context, record protocol.Session) ([]protocol.Message, error)
 }
 
+// Descriptor is implemented by adapters that should be offered to clients in
+// the harness picker. Test adapters intentionally do not implement it.
+type Descriptor interface {
+	Name() string
+	Check(ctx context.Context) (installed bool, version string)
+}
+
+// Summary is one selectable harness returned by harness.list.
+type Summary struct {
+	ID        protocol.HarnessId `json:"id"`
+	Name      string             `json:"name"`
+	Installed bool               `json:"installed"`
+	Version   string             `json:"version,omitempty"`
+}
+
 // SubagentReader is implemented by harnesses that can read a child transcript.
 type SubagentReader interface {
 	SubagentMessages(ctx context.Context, subagentID, sessionFile string, fromByte int) ([]protocol.Message, int, error)
@@ -311,4 +326,37 @@ func (r *Registry) IDs() []protocol.HarnessId {
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	return ids
+}
+
+// Describe lists adapters that implement Descriptor, with their installed
+// state. Check calls run outside the registry lock.
+func (r *Registry) Describe(ctx context.Context) []Summary {
+	r.mu.RLock()
+	adapters := make(map[protocol.HarnessId]Adapter, len(r.adapters))
+	for id, adapter := range r.adapters {
+		adapters[id] = adapter
+	}
+	r.mu.RUnlock()
+
+	ids := make([]protocol.HarnessId, 0, len(adapters))
+	for id := range adapters {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+
+	summaries := make([]Summary, 0, len(ids))
+	for _, id := range ids {
+		descriptor, ok := adapters[id].(Descriptor)
+		if !ok {
+			continue
+		}
+		installed, version := descriptor.Check(ctx)
+		summaries = append(summaries, Summary{
+			ID:        id,
+			Name:      descriptor.Name(),
+			Installed: installed,
+			Version:   version,
+		})
+	}
+	return summaries
 }

@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | desktop | `desktop.md` | 初版 |
 | core | `core.md` | 初版（含 harness adapter 方案） |
-| mobile | [`../../apps/mobile/README.md`](../../apps/mobile/README.md) | M2 MVP 已并入 main |
+| mobile | [`mobile.md`](mobile.md) | 已重构；iOS 验收，Android 核心流程验收 |
 | relay | [`../../apps/relay/README.md`](../../apps/relay/README.md) | M2 MVP 已并入 main |
 
 规则：

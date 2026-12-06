@@ -218,6 +218,21 @@ func (e CommandGoalType) Valid() bool {
 	}
 }
 
+// Defines values for CommandHarnessListType.
+const (
+	CommandTypeHarnessList CommandHarnessListType = "harness.list"
+)
+
+// Valid indicates whether the value is a known member of the CommandHarnessListType enum.
+func (e CommandHarnessListType) Valid() bool {
+	switch e {
+	case CommandTypeHarnessList:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandHostToolResultType.
 const (
 	CommandTypeHostToolResult CommandHostToolResultType = "host.tool.result"
@@ -908,6 +923,36 @@ func (e CommandUiResponseType) Valid() bool {
 	}
 }
 
+// Defines values for CommandWorkspaceDirsType.
+const (
+	CommandTypeWorkspaceDirs CommandWorkspaceDirsType = "workspace.dirs"
+)
+
+// Valid indicates whether the value is a known member of the CommandWorkspaceDirsType enum.
+func (e CommandWorkspaceDirsType) Valid() bool {
+	switch e {
+	case CommandTypeWorkspaceDirs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommandWorkspaceMkdirType.
+const (
+	CommandTypeWorkspaceMkdir CommandWorkspaceMkdirType = "workspace.mkdir"
+)
+
+// Valid indicates whether the value is a known member of the CommandWorkspaceMkdirType enum.
+func (e CommandWorkspaceMkdirType) Valid() bool {
+	switch e {
+	case CommandTypeWorkspaceMkdir:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ErrorCode.
 const (
 	ErrorCodeBadRequest          ErrorCode = "bad_request"
@@ -1232,6 +1277,21 @@ const (
 func (e EventQueueUpdatedType) Valid() bool {
 	switch e {
 	case EventTypeQueueUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventSessionDeletedType.
+const (
+	EventTypeSessionDeleted EventSessionDeletedType = "session.deleted"
+)
+
+// Valid indicates whether the value is a known member of the EventSessionDeletedType enum.
+func (e EventSessionDeletedType) Valid() bool {
+	switch e {
+	case EventTypeSessionDeleted:
 		return true
 	default:
 		return false
@@ -2146,6 +2206,18 @@ type CommandGoalOp string
 // CommandGoalType defines model for CommandGoal.Type.
 type CommandGoalType string
 
+// CommandHarnessList List harness adapters available on the desktop.
+type CommandHarnessList struct {
+	Id string `json:"id"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion        `json:"protocolVersion"`
+	Type            CommandHarnessListType `json:"type"`
+}
+
+// CommandHarnessListType defines model for CommandHarnessList.Type.
+type CommandHarnessListType string
+
 // CommandHostToolResult defines model for command-host-tool-result.
 type CommandHostToolResult struct {
 	Content []HostContent `json:"content"`
@@ -2661,6 +2733,39 @@ type CommandUiResponseAction string
 // CommandUiResponseType defines model for CommandUiResponse.Type.
 type CommandUiResponseType string
 
+// CommandWorkspaceDirs List directories on the desktop so a phone can choose a session folder.
+type CommandWorkspaceDirs struct {
+	Id string `json:"id"`
+
+	// Path Directory to list. Omit for the desktop user's home directory.
+	Path *string `json:"path,omitempty"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion          `json:"protocolVersion"`
+	Type            CommandWorkspaceDirsType `json:"type"`
+}
+
+// CommandWorkspaceDirsType defines model for CommandWorkspaceDirs.Type.
+type CommandWorkspaceDirsType string
+
+// CommandWorkspaceMkdir Create a folder on the desktop so a phone can start a session in it.
+type CommandWorkspaceMkdir struct {
+	Id string `json:"id"`
+
+	// Name Single folder name. Path separators are rejected.
+	Name string `json:"name"`
+
+	// Path Existing parent directory on the desktop.
+	Path string `json:"path"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion           `json:"protocolVersion"`
+	Type            CommandWorkspaceMkdirType `json:"type"`
+}
+
+// CommandWorkspaceMkdirType defines model for CommandWorkspaceMkdir.Type.
+type CommandWorkspaceMkdirType string
+
 // Compaction A harness compaction event or persisted session entry.
 type Compaction struct {
 	Aborted              *bool   `json:"aborted,omitempty"`
@@ -2932,6 +3037,18 @@ type EventQueueUpdated struct {
 
 // EventQueueUpdatedType defines model for EventQueueUpdated.Type.
 type EventQueueUpdatedType string
+
+// EventSessionDeleted A session was removed from the workspace.
+type EventSessionDeleted struct {
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion         `json:"protocolVersion"`
+	Seq             int                     `json:"seq"`
+	SessionId       string                  `json:"sessionId"`
+	Type            EventSessionDeletedType `json:"type"`
+}
+
+// EventSessionDeletedType defines model for EventSessionDeleted.Type.
+type EventSessionDeletedType string
 
 // EventSessionSettled Nothing queued, background or subagent can wake the session.
 type EventSessionSettled struct {
@@ -3832,6 +3949,108 @@ func (t *Command) MergeCommandSessionList(v CommandSessionList) error {
 		return err
 	}
 	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.list"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCommandHarnessList returns the union data inside the Command as a CommandHarnessList
+func (t Command) AsCommandHarnessList() (CommandHarnessList, error) {
+	var body CommandHarnessList
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandHarnessList overwrites any union data inside the Command as the provided CommandHarnessList
+func (t *Command) FromCommandHarnessList(v CommandHarnessList) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"harness.list"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandHarnessList performs a merge with any union data inside the Command, using the provided CommandHarnessList
+func (t *Command) MergeCommandHarnessList(v CommandHarnessList) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"harness.list"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCommandWorkspaceDirs returns the union data inside the Command as a CommandWorkspaceDirs
+func (t Command) AsCommandWorkspaceDirs() (CommandWorkspaceDirs, error) {
+	var body CommandWorkspaceDirs
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandWorkspaceDirs overwrites any union data inside the Command as the provided CommandWorkspaceDirs
+func (t *Command) FromCommandWorkspaceDirs(v CommandWorkspaceDirs) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"workspace.dirs"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandWorkspaceDirs performs a merge with any union data inside the Command, using the provided CommandWorkspaceDirs
+func (t *Command) MergeCommandWorkspaceDirs(v CommandWorkspaceDirs) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"workspace.dirs"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCommandWorkspaceMkdir returns the union data inside the Command as a CommandWorkspaceMkdir
+func (t Command) AsCommandWorkspaceMkdir() (CommandWorkspaceMkdir, error) {
+	var body CommandWorkspaceMkdir
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandWorkspaceMkdir overwrites any union data inside the Command as the provided CommandWorkspaceMkdir
+func (t *Command) FromCommandWorkspaceMkdir(v CommandWorkspaceMkdir) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"workspace.mkdir"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandWorkspaceMkdir performs a merge with any union data inside the Command, using the provided CommandWorkspaceMkdir
+func (t *Command) MergeCommandWorkspaceMkdir(v CommandWorkspaceMkdir) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"workspace.mkdir"}`))
 	if err != nil {
 		return err
 	}
@@ -5199,6 +5418,8 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandBtwHistory()
 	case "goal":
 		return t.AsCommandGoal()
+	case "harness.list":
+		return t.AsCommandHarnessList()
 	case "host.tool.result":
 		return t.AsCommandHostToolResult()
 	case "host.uri.result":
@@ -5263,6 +5484,10 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandThinkingSet()
 	case "ui.response":
 		return t.AsCommandUiResponse()
+	case "workspace.dirs":
+		return t.AsCommandWorkspaceDirs()
+	case "workspace.mkdir":
+		return t.AsCommandWorkspaceMkdir()
 	default:
 		return nil, errors.New("unknown discriminator value: " + discriminator)
 	}
@@ -5788,6 +6013,40 @@ func (t *Event) MergeEventSessionUpdated(v EventSessionUpdated) error {
 	return err
 }
 
+// AsEventSessionDeleted returns the union data inside the Event as a EventSessionDeleted
+func (t Event) AsEventSessionDeleted() (EventSessionDeleted, error) {
+	var body EventSessionDeleted
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventSessionDeleted overwrites any union data inside the Event as the provided EventSessionDeleted
+func (t *Event) FromEventSessionDeleted(v EventSessionDeleted) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.deleted"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventSessionDeleted performs a merge with any union data inside the Event, using the provided EventSessionDeleted
+func (t *Event) MergeEventSessionDeleted(v EventSessionDeleted) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.deleted"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsEventCompaction returns the union data inside the Event as a EventCompaction
 func (t Event) AsEventCompaction() (EventCompaction, error) {
 	var body EventCompaction
@@ -6206,6 +6465,8 @@ func (t Event) ValueByDiscriminator() (interface{}, error) {
 		return t.AsEventMessageDelta()
 	case "queue.updated":
 		return t.AsEventQueueUpdated()
+	case "session.deleted":
+		return t.AsEventSessionDeleted()
 	case "session.settled":
 		return t.AsEventSessionSettled()
 	case "session.snapshot":

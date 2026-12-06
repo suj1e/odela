@@ -42,6 +42,14 @@ func New(config Config) *Adapter {
 // ID returns the Pi harness identifier.
 func (a *Adapter) ID() protocol.HarnessId { return protocol.HarnessIdPi }
 
+// Name is the user-facing harness label.
+func (a *Adapter) Name() string { return "Pi" }
+
+// Check reports whether the Pi binary is installed.
+func (a *Adapter) Check(ctx context.Context) (bool, string) {
+	return harness.CheckBinary(ctx, a.config.Binary)
+}
+
 // Capabilities declares what the Pi adapter supports. Pi 1.6.0 RPC exposes
 // select/confirm/input/editor dialogs, a get_commands catalog, a
 // get_available_models catalog, steering/follow-up prompts plus clear_queue,

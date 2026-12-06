@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-harness-list.json",
+  "title": "CommandHarnessList",
+  "description": "List harness adapters available on the desktop.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["harness.list"],
+      "x-enum-varnames": ["CommandTypeHarnessList"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    }
+  }
+}

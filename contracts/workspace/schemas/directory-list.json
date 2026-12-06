@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts/workspace/v1/directory-list.json",
+  "title": "DirectoryList",
+  "description": "Directories under one desktop path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["path", "parent", "entries"],
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "parent": {
+      "type": ["string", "null"]
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "directory-entry.json"
+      }
+    }
+  }
+}

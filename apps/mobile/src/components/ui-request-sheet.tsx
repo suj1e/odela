@@ -1,56 +1,69 @@
 import { useState } from 'react'
-import { Linking, Pressable, Text, TextInput, View } from 'react-native'
-import { BottomSheetScrollView } from '@gorhom/bottom-sheet'
-import { useUnistyles } from 'react-native-unistyles'
+import { Linking, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { HelpCircle, ShieldCheck } from 'lucide-react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 
+import {
+  Modal,
+  ModalBackdrop,
+  ModalContent,
+} from '@/components/ui/modal'
+import { Button, ButtonText } from '@/components/ui/button'
+import { Input, InputField } from '@/components/ui/input'
+import { Text } from '@/components/ui/text'
+import { Textarea, TextareaInput } from '@/components/ui/textarea'
 import type { WorkspaceClient } from '../workspace/client'
 import { errorMessage } from '../workspace/client'
-import type { UiAnswer, UiFormField, UiRequest } from '../workspace/types'
-import { styles } from './ui-request-sheet.styles'
+import type { UiAnswer, UiRequest } from '../workspace/types'
+import { useChatTokens } from './chat-tokens'
+import { OptionList } from './ui-request-options'
+import { RequestForm } from './ui-request-form'
 
-type FormValue = string | string[] | boolean
+export const UiRequestSheet = ({
+  request,
+  client,
+}: {
+  request: UiRequest | null
+  client: WorkspaceClient | null
+}) => (
+  <Modal
+    isOpen={request !== null}
+    onClose={() => undefined}
+    closeOnOverlayClick={false}
+  >
+    <ModalBackdrop />
+    <ModalContent className="absolute bottom-0 mb-0 w-full max-w-[640px] rounded-b-none rounded-t-3xl border-0 bg-card p-0">
+      {request ? <UiRequestContent key={request.id} request={request} client={client} /> : null}
+    </ModalContent>
+  </Modal>
+)
 
-const initialFormData = (fields: UiFormField[]): Record<string, FormValue> => {
-  const data: Record<string, FormValue> = {}
-  for (const field of fields) {
-    if (field.type === 'checkbox') {
-      const defaults = (field.options ?? [])
-        .filter((option) => option.checked)
-        .map((option) => option.value)
-      if (field.multiple) {
-        data[field.name] = defaults
-      } else {
-        data[field.name] = field.value ?? (defaults[0] ? true : false)
-      }
-      continue
-    }
-    data[field.name] = field.value ?? ''
-  }
-  return data
-}
-
-export const UiRequestContent = ({
+const UiRequestContent = ({
   request,
   client,
 }: {
   request: UiRequest
   client: WorkspaceClient | null
 }) => {
-  const { theme } = useUnistyles()
+  const { height } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const { primary, mutedForeground } = useChatTokens()
+  const Icon = request.kind === 'approval' ? ShieldCheck : HelpCircle
+
   const [text, setText] = useState(request.defaultValue ?? '')
   const [selected, setSelected] = useState<string[]>([])
   const [askAnswers, setAskAnswers] = useState<Record<string, { selected: string[]; custom: string }>>(
     {},
   )
-  const [formData, setFormData] = useState<Record<string, FormValue>>(() =>
-    initialFormData(request.fields ?? []),
-  )
-  const optionButtonStyle = (active: boolean) => ({
-    borderColor: active ? theme.colors.brand : theme.colors.borderSubtle,
-    backgroundColor: active ? theme.colors.brandSoft : 'transparent',
-  })
+  const [questionErrors, setQuestionErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const changeText = (next: string) => {
+    setText(next)
+    if (error) setError(null)
+  }
 
   const submit = async (answer: UiAnswer) => {
     if (!client || submitting) return
@@ -76,38 +89,15 @@ export const UiRequestContent = ({
     }
   }
 
-  const toggle = (value: string, multiple: boolean) => {
+  const toggleSelected = (value: string, multiple: boolean) => {
+    if (error) setError(null)
     setSelected((current) => {
-      if (!multiple) return [value]
+      if (!multiple) return current.includes(value) ? [] : [value]
       return current.includes(value)
         ? current.filter((item) => item !== value)
         : [...current, value]
     })
   }
-
-  const renderOptions = (multiple: boolean) => (
-    <View style={styles.options}>
-      {(request.options ?? []).map((option) => {
-        const isSelected = selected.includes(option.value)
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isSelected }}
-            onPress={() => toggle(option.value, multiple)}
-            style={({ pressed }) => [
-              styles.option,
-              optionButtonStyle(isSelected),
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.optionLabel}>{option.label}</Text>
-            {option.description ? <Text style={styles.optionDesc}>{option.description}</Text> : null}
-          </Pressable>
-        )
-      })}
-    </View>
-  )
 
   const submitSelection = () => {
     if (selected.length === 0) {
@@ -125,208 +115,144 @@ export const UiRequestContent = ({
     void submit({ value: text })
   }
 
+  const updateAnswer = (id: string, next: { selected?: string[]; custom?: string }) => {
+    if (error) setError(null)
+    setAskAnswers((current) => ({
+      ...current,
+      [id]: { ...(current[id] ?? { selected: [], custom: '' }), ...next },
+    }))
+    setQuestionErrors((current) => {
+      if (!current[id]) return current
+      const remaining = { ...current }
+      delete remaining[id]
+      return remaining
+    })
+  }
+
   const submitAsk = () => {
-    const answers = (request.questions ?? []).map((question) => {
+    const answers: Array<{ id: string; selectedOptions: string[]; customInput?: string }> = []
+    const errors: Record<string, string> = {}
+    for (const question of request.questions ?? []) {
       const draft = askAnswers[question.id]
       const customInput = draft?.custom?.trim()
       if (!draft?.selected.length && !customInput) {
-        throw new Error(`Answer "${question.header || question.question}" first.`)
+        errors[question.id] = `Answer “${question.header || question.question}” first.`
+        continue
       }
-      return {
+      answers.push({
         id: question.id,
         selectedOptions: draft?.selected ?? [],
         ...(customInput ? { customInput } : {}),
-      }
-    })
-    try {
-      void submit({ answers })
-    } catch (failure) {
-      setError(errorMessage(failure))
+      })
     }
-  }
-
-  const submitForm = () => {
-    for (const field of request.fields ?? []) {
-      if (!field.required) continue
-      const value = formData[field.name]
-      if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) {
-        setError(`${field.label || field.name} is required.`)
-        return
-      }
-    }
-    void submit({ data: formData })
-  }
-
-  const renderFormField = (field: UiFormField) => {
-    const value = formData[field.name]
-    if (field.type === 'hidden') return null
-    if (field.type === 'text' || field.type === 'textarea') {
-      return (
-        <View key={field.name} style={styles.field}>
-          <Text style={styles.fieldLabel}>
-            {field.label || field.name}
-            {field.required ? ' *' : ''}
-          </Text>
-          <TextInput
-            value={typeof value === 'string' ? value : ''}
-            onChangeText={(next) => setFormData((current) => ({ ...current, [field.name]: next }))}
-            placeholder={field.placeholder}
-            placeholderTextColor={theme.colors.textFaint}
-            editable={!field.disabled}
-            multiline={field.type === 'textarea'}
-            secureTextEntry={field.inputType === 'password'}
-            keyboardType={field.inputType === 'number' ? 'numeric' : 'default'}
-            style={[styles.input, field.type === 'textarea' && styles.textarea]}
-          />
-        </View>
-      )
-    }
-
-    if (field.type === 'checkbox') {
-      const checked = field.multiple
-        ? Array.isArray(value)
-          ? value
-          : []
-        : value === true
-      return (
-        <View key={field.name} style={styles.field}>
-          <Text style={styles.fieldLabel}>{field.label || field.name}</Text>
-          <View style={styles.options}>
-            {(field.options ?? []).map((option) => {
-              const isChecked = Array.isArray(checked)
-                ? checked.includes(option.value)
-                : checked
-              return (
-                <Pressable
-                  key={option.value}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: isChecked }}
-                  onPress={() => {
-                    setFormData((current) => {
-                      if (!field.multiple) return { ...current, [field.name]: !isChecked }
-                      const list = Array.isArray(current[field.name])
-                        ? (current[field.name] as string[])
-                        : []
-                      return {
-                        ...current,
-                        [field.name]: list.includes(option.value)
-                          ? list.filter((item) => item !== option.value)
-                          : [...list, option.value],
-                      }
-                    })
-                  }}
-                  style={({ pressed }) => [
-                    styles.option,
-                    optionButtonStyle(Boolean(isChecked)),
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text style={styles.optionLabel}>{option.label ?? option.value}</Text>
-                </Pressable>
-              )
-            })}
-          </View>
-        </View>
-      )
-    }
-
-    return (
-      <View key={field.name} style={styles.field}>
-        <Text style={styles.fieldLabel}>{field.label || field.name}</Text>
-        <View style={styles.options}>
-          {(field.options ?? []).map((option) => {
-            const isSelected = value === option.value
-            return (
-              <Pressable
-                key={option.value}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}
-                onPress={() =>
-                  setFormData((current) => ({ ...current, [field.name]: option.value }))
-                }
-                style={({ pressed }) => [
-                  styles.option,
-                  optionButtonStyle(isSelected),
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.optionLabel}>{option.label ?? option.value}</Text>
-              </Pressable>
-            )
-          })}
-        </View>
-      </View>
-    )
+    setQuestionErrors(errors)
+    if (Object.keys(errors).length === 0) void submit({ answers })
   }
 
   return (
-    <BottomSheetScrollView
-      contentContainerStyle={styles.content}
+    <KeyboardAwareScrollView
+      style={{ maxHeight: Math.min(height * 0.68, 620) }}
+      contentContainerStyle={{
+        paddingHorizontal: 16,
+        paddingTop: 16,
+        paddingBottom: Math.max(24, insets.bottom + 12),
+        gap: 16,
+      }}
       keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      bottomOffset={16}
     >
-      <Text style={styles.kind}>
-        {request.kind === 'approval' ? 'Approval' : 'Question'} · {request.method}
-      </Text>
-      <Text style={styles.title}>{request.title}</Text>
-      {request.message ? <Text style={styles.message}>{request.message}</Text> : null}
+      <View className="gap-1.5">
+        <View className="flex-row items-start gap-2">
+          <Icon size={19} color={primary} style={{ marginTop: 2 }} />
+          <Text
+            accessibilityRole="header"
+            className="flex-1 text-[19px] font-semibold leading-6 text-foreground"
+          >
+            {request.title}
+          </Text>
+        </View>
+        {request.message ? (
+          <Text selectable className="text-sm leading-5 text-muted-foreground">
+            {request.message}
+          </Text>
+        ) : null}
+      </View>
 
       {request.method === 'confirm' ? (
-        <View style={styles.actionsRow}>
-          <Pressable
-            disabled={submitting}
-            accessibilityRole="button"
-            onPress={() => void submit({ confirmed: true })}
-            style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
-          >
-            <Text style={styles.primaryText}>Confirm</Text>
-          </Pressable>
-          <Pressable
-            disabled={submitting}
-            accessibilityRole="button"
+        <View className="flex-row gap-2">
+          <Button
+            className="min-h-11 flex-1 rounded-xl"
+            variant="outline"
+            isDisabled={submitting || !client}
             onPress={() => void submit({ confirmed: false })}
-            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
           >
-            <Text style={styles.secondaryText}>Decline</Text>
-          </Pressable>
+            <ButtonText>Decline</ButtonText>
+          </Button>
+          <Button
+            className="min-h-11 flex-1 rounded-xl"
+            isDisabled={submitting || !client}
+            onPress={() => void submit({ confirmed: true })}
+          >
+            <ButtonText>{submitting ? 'Sending…' : 'Confirm'}</ButtonText>
+          </Button>
         </View>
       ) : null}
 
       {request.method === 'select' ? (
         <>
-          {renderOptions(Boolean(request.multiple))}
-          <Pressable
-            disabled={submitting}
-            accessibilityRole="button"
+          <OptionList
+            options={request.options ?? []}
+            selected={selected}
+            multiple={Boolean(request.multiple)}
+            onToggle={(value) => toggleSelected(value, Boolean(request.multiple))}
+          />
+          <Button
+            className="min-h-11 rounded-xl"
+            isDisabled={submitting || !client}
             onPress={submitSelection}
-            style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
           >
-            <Text style={styles.primaryText}>Submit</Text>
-          </Pressable>
+            <ButtonText>{submitting ? 'Sending…' : 'Submit'}</ButtonText>
+          </Button>
         </>
       ) : null}
 
       {request.method === 'input' || request.method === 'editor' ? (
         <>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            defaultValue={request.defaultValue}
-            placeholder={request.secret ? 'Secret value' : 'Type a value'}
-            placeholderTextColor={theme.colors.textFaint}
-            secureTextEntry={request.secret}
-            multiline={request.method === 'editor'}
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={[styles.input, request.method === 'editor' && styles.textarea]}
-          />
-          <Pressable
-            disabled={submitting}
-            accessibilityRole="button"
+          {request.method === 'editor' ? (
+            <Textarea className="h-32 rounded-xl bg-background">
+              <TextareaInput
+                value={text}
+                onChangeText={changeText}
+                placeholder={request.secret ? 'Secret value' : 'Type a value'}
+                placeholderTextColor={mutedForeground}
+                secureTextEntry={request.secret}
+                autoCapitalize="none"
+                autoCorrect={false}
+                className="text-[15px] leading-5"
+              />
+            </Textarea>
+          ) : (
+            <Input className="min-h-11 rounded-xl bg-background">
+              <InputField
+                value={text}
+                onChangeText={changeText}
+                placeholder={request.secret ? 'Secret value' : 'Type a value'}
+                placeholderTextColor={mutedForeground}
+                secureTextEntry={request.secret}
+                autoCapitalize="none"
+                autoCorrect={false}
+                className="text-[15px]"
+              />
+            </Input>
+          )}
+          <Button
+            className="min-h-11 rounded-xl"
+            isDisabled={submitting || !client}
             onPress={submitInput}
-            style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
           >
-            <Text style={styles.primaryText}>Submit</Text>
-          </Pressable>
+            <ButtonText>{submitting ? 'Sending…' : 'Submit'}</ButtonText>
+          </Button>
         </>
       ) : null}
 
@@ -334,121 +260,101 @@ export const UiRequestContent = ({
         ? (request.questions ?? []).map((question) => {
             const draft = askAnswers[question.id] ?? { selected: [], custom: '' }
             return (
-              <View key={question.id} style={styles.field}>
-                <Text style={styles.fieldLabel}>
-                  {question.header || question.question}
-                  {question.header ? '' : ' *'}
-                </Text>
-                {question.header ? <Text style={styles.message}>{question.question}</Text> : null}
-                <View style={styles.options}>
-                  {question.options.map((option) => {
-                    const isSelected = draft.selected.includes(option.value)
-                    return (
-                      <Pressable
-                        key={option.value}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isSelected }}
-                        onPress={() =>
-                          setAskAnswers((current) => {
-                            const next = current[question.id] ?? { selected: [], custom: '' }
-                            const selectedOptions = question.multiple
-                              ? isSelected
-                                ? next.selected.filter((item) => item !== option.value)
-                                : [...next.selected, option.value]
-                              : [option.value]
-                            return {
-                              ...current,
-                              [question.id]: { ...next, selected: selectedOptions },
-                            }
-                          })
-                        }
-                        style={({ pressed }) => [
-                          styles.option,
-                          optionButtonStyle(isSelected),
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Text style={styles.optionLabel}>{option.label}</Text>
-                        {option.description ? (
-                          <Text style={styles.optionDesc}>{option.description}</Text>
-                        ) : null}
-                      </Pressable>
-                    )
-                  })}
+              <View key={question.id} className="gap-2">
+                <View className="gap-0.5">
+                  <Text className="text-sm font-medium text-foreground">
+                    {question.header || question.question}
+                  </Text>
+                  {question.header ? (
+                    <Text className="text-sm leading-5 text-muted-foreground">
+                      {question.question}
+                    </Text>
+                  ) : null}
                 </View>
-                <TextInput
-                  value={draft.custom}
-                  onChangeText={(custom) =>
-                    setAskAnswers((current) => ({
-                      ...current,
-                      [question.id]: { ...(current[question.id] ?? { selected: [] }), custom },
-                    }))
+                <OptionList
+                  options={question.options}
+                  selected={draft.selected}
+                  multiple={Boolean(question.multiple)}
+                  onToggle={(value) =>
+                    updateAnswer(question.id, {
+                      selected: question.multiple
+                        ? draft.selected.includes(value)
+                          ? draft.selected.filter((item) => item !== value)
+                          : [...draft.selected, value]
+                        : [value],
+                    })
                   }
-                  placeholder="Custom answer (optional)"
-                  placeholderTextColor={theme.colors.textFaint}
-                  style={styles.input}
                 />
+                <Input className="min-h-11 rounded-xl bg-background">
+                  <InputField
+                    value={draft.custom}
+                    onChangeText={(custom) => updateAnswer(question.id, { custom })}
+                    placeholder="Custom answer (optional)"
+                    placeholderTextColor={mutedForeground}
+                    className="text-[15px]"
+                  />
+                </Input>
+                {questionErrors[question.id] ? (
+                  <Text className="text-xs text-destructive">{questionErrors[question.id]}</Text>
+                ) : null}
               </View>
             )
           })
         : null}
       {request.method === 'ask' ? (
-        <Pressable
-          disabled={submitting}
-          accessibilityRole="button"
-          onPress={submitAsk}
-          style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
-        >
-          <Text style={styles.primaryText}>Submit</Text>
-        </Pressable>
+        <Button className="min-h-11 rounded-xl" isDisabled={submitting || !client} onPress={submitAsk}>
+          <ButtonText>{submitting ? 'Sending…' : 'Submit'}</ButtonText>
+        </Button>
       ) : null}
 
       {request.method === 'form' ? (
-        <>
-          {(request.fields ?? []).map(renderFormField)}
-          <Pressable
-            disabled={submitting}
-            accessibilityRole="button"
-            onPress={submitForm}
-            style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
-          >
-            <Text style={styles.primaryText}>Submit</Text>
-          </Pressable>
-        </>
+        <RequestForm
+          fields={request.fields ?? []}
+          disabled={!client}
+          submitting={submitting}
+          onSubmit={(data) => void submit({ data })}
+        />
       ) : null}
 
       {request.method === 'open_url' ? (
-        <View style={styles.actionsRow}>
-          <Pressable
-            accessibilityRole="link"
+        <View className="flex-row gap-2">
+          <Button
+            className="min-h-11 flex-1 rounded-xl"
+            variant="outline"
             onPress={() => {
               if (request.url) void Linking.openURL(request.url).catch(() => undefined)
             }}
-            style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
           >
-            <Text style={styles.primaryText}>Open link</Text>
-          </Pressable>
-          <Pressable
-            disabled={submitting}
-            accessibilityRole="button"
+            <ButtonText>Open link</ButtonText>
+          </Button>
+          <Button
+            className="min-h-11 flex-1 rounded-xl"
+            isDisabled={submitting || !client}
             onPress={() => void submit({ value: request.url ?? '' })}
-            style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
           >
-            <Text style={styles.secondaryText}>Continue</Text>
-          </Pressable>
+            <ButtonText>{submitting ? 'Sending…' : 'Continue'}</ButtonText>
+          </Button>
         </View>
       ) : null}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <View className="rounded-xl bg-destructive/10 px-3 py-2">
+          <Text selectable className="text-sm leading-5 text-destructive">
+            {error}
+          </Text>
+        </View>
+      ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        disabled={submitting}
+      <Button
+        variant="ghost"
+        className="min-h-11 rounded-xl"
+        isDisabled={submitting}
         onPress={() => void cancel()}
-        style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}
       >
-        <Text style={styles.cancelText}>{submitting ? 'Sending…' : 'Cancel request'}</Text>
-      </Pressable>
-    </BottomSheetScrollView>
+        <ButtonText className="text-destructive">
+          {submitting ? 'Sending…' : 'Cancel request'}
+        </ButtonText>
+      </Button>
+    </KeyboardAwareScrollView>
   )
 }

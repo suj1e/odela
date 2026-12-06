@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/command-workspace-mkdir.json",
+  "title": "CommandWorkspaceMkdir",
+  "description": "Create a folder on the desktop so a phone can start a session in it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "protocolVersion", "path", "name"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["workspace.mkdir"],
+      "x-enum-varnames": ["CommandTypeWorkspaceMkdir"]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Existing parent directory on the desktop."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "description": "Single folder name. Path separators are rejected."
+    }
+  }
+}

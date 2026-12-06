@@ -129,12 +129,29 @@ func (s *liveSession) emitStatus(record protocol.Session) error {
 		CompletionSeq:   &completionSeq,
 		SeenSeq:         &seenSeq,
 		Error:           record.Error,
+		Title:           record.Title,
+		Model:           record.Model,
+		Blocked:         record.Blocked,
 		Type:            protocol.EventTypeSessionUpdated,
 	}); err != nil {
 		return err
 	}
 	s.consume(event)
 	return nil
+}
+
+// emitDeleted publishes the terminal tombstone after the persisted record is
+// removed, so list clients drop the session without waiting for a poll.
+func (s *liveSession) emitDeleted(record protocol.Session) {
+	var event protocol.Event
+	if err := event.FromEventSessionDeleted(protocol.EventSessionDeleted{
+		ProtocolVersion: protocol.V1,
+		SessionId:       record.Id,
+		Type:            protocol.EventTypeSessionDeleted,
+	}); err != nil {
+		return
+	}
+	s.consume(event)
 }
 
 // setNativeSessionFile records the path reported by the harness after spawn.

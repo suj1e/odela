@@ -1,64 +1,44 @@
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
-import { ChevronDown, ChevronRight } from 'lucide-react-native'
-import { StyleSheet, useUnistyles } from 'react-native-unistyles'
+import { ActivityIndicator, View } from 'react-native'
+import { ChevronDown, ChevronRight, Sparkles } from 'lucide-react-native'
+
+import { Pressable } from '@/components/ui/pressable'
+import { Text } from '@/components/ui/text'
+import { useChatTokens } from './chat-tokens'
 
 export const ThinkingRow = ({ text, live = false }: { text: string; live?: boolean }) => {
   const [open, setOpen] = useState(false)
-  const { theme } = useUnistyles()
+  const { mutedForeground } = useChatTokens()
   const Icon = open ? ChevronDown : ChevronRight
+  const preview = text.replace(/\s+/g, ' ').trim()
+
   return (
-    <View style={styles.wrap}>
+    <View className="mb-1">
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={live ? 'Live reasoning' : 'Reasoning'}
         accessibilityState={{ expanded: open }}
+        hitSlop={4}
         onPress={() => setOpen((value) => !value)}
-        style={({ pressed }) => [styles.header, pressed && styles.pressed]}
+        className="min-h-9 flex-row items-center gap-1.5 py-1"
       >
-        <Icon size={13} color={theme.colors.textFaint} />
-        <Text style={styles.title}>{live ? 'Thinking…' : 'Thinking'}</Text>
-        {!open && text ? (
-          <Text style={styles.preview} numberOfLines={1}>
-            {text.replace(/\s+/g, ' ').trim()}
+        <Sparkles size={12} color={mutedForeground} />
+        <Text className="text-xs font-semibold tracking-wide text-muted-foreground">
+          {live ? 'Thinking…' : 'Thinking'}
+        </Text>
+        {live ? <ActivityIndicator size="small" color={mutedForeground} /> : null}
+        {!open && preview ? (
+          <Text className="flex-1 text-xs text-muted-foreground" numberOfLines={1}>
+            {preview}
           </Text>
         ) : null}
+        <Icon size={14} color={mutedForeground} />
       </Pressable>
-      {open && text ? <Text style={styles.body}>{text}</Text> : null}
+      {open && text ? (
+        <Text selectable className="pb-2 pl-5 text-[13px] leading-5 text-muted-foreground">
+          {text}
+        </Text>
+      ) : null}
     </View>
   )
 }
-
-const styles = StyleSheet.create((theme) => ({
-  wrap: {
-    marginBottom: theme.spacing.xs,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 3,
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-  title: {
-    color: theme.colors.textFaint,
-    fontSize: theme.typography.caption,
-    fontWeight: '600',
-    letterSpacing: 0.2,
-  },
-  preview: {
-    flex: 1,
-    color: theme.colors.textFaint,
-    fontSize: theme.typography.caption,
-    opacity: 0.8,
-  },
-  body: {
-    color: theme.colors.textMuted,
-    fontSize: 13,
-    lineHeight: 19,
-    paddingLeft: 19,
-    paddingTop: 2,
-    paddingBottom: theme.spacing.xs,
-  },
-}))

@@ -132,6 +132,72 @@ func typesOf(t *testing.T, events []protocol.Event) []string {
 	return types
 }
 
+func TestOpenBroadcastsSessionUpdated(t *testing.T) {
+	manager := newManager(t, t.TempDir())
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	events, unsubscribe := manager.SubscribeEvents(ctx)
+	defer unsubscribe()
+
+	record := openFake(t, manager, "/tmp/work")
+	deadline := time.After(waitTimeout)
+	for {
+		select {
+		case event, ok := <-events:
+			if !ok {
+				t.Fatal("event stream closed before session.updated")
+			}
+			if eventType(t, event) != string(protocol.EventTypeSessionUpdated) {
+				continue
+			}
+			updated, err := event.AsEventSessionUpdated()
+			if err != nil {
+				t.Fatalf("decode session.updated: %v", err)
+			}
+			if updated.SessionId == record.Id {
+				return
+			}
+		case <-deadline:
+			t.Fatal("timed out waiting for session.updated after open")
+		}
+	}
+}
+
+func TestDeleteBroadcastsSessionDeleted(t *testing.T) {
+	manager := newManager(t, t.TempDir())
+	record := openFake(t, manager, "/tmp/work")
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	events, unsubscribe := manager.SubscribeEvents(ctx)
+	defer unsubscribe()
+
+	if err := manager.Delete(ctx, record.Id); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	deadline := time.After(waitTimeout)
+	for {
+		select {
+		case event, ok := <-events:
+			if !ok {
+				t.Fatal("event stream closed before session.deleted")
+			}
+			if eventType(t, event) != string(protocol.EventTypeSessionDeleted) {
+				continue
+			}
+			deleted, err := event.AsEventSessionDeleted()
+			if err != nil {
+				t.Fatalf("decode session.deleted: %v", err)
+			}
+			if deleted.SessionId == record.Id {
+				return
+			}
+		case <-deadline:
+			t.Fatal("timed out waiting for session.deleted")
+		}
+	}
+}
+
 func TestDeleteRemovesSessionRecord(t *testing.T) {
 	manager := newManager(t, t.TempDir())
 	record := openFake(t, manager, "/tmp/work")
