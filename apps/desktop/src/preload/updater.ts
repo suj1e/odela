@@ -1,9 +1,10 @@
 import { ipcRenderer } from 'electron'
-import type { UpdaterApi, UpdaterState } from '../shared/updater'
+import type { ChangelogEntry, UpdaterApi, UpdaterState } from '../shared/updater'
 import { UPDATER_IPC } from '../shared/updater'
 
 export const updaterApi: UpdaterApi = {
   getStatus: () => ipcRenderer.invoke(UPDATER_IPC.getStatus) as Promise<UpdaterState>,
+  getChangelog: () => ipcRenderer.invoke(UPDATER_IPC.changelog) as Promise<ChangelogEntry[]>,
   check: () => ipcRenderer.invoke(UPDATER_IPC.check) as Promise<void>,
   download: () => ipcRenderer.invoke(UPDATER_IPC.download) as Promise<void>,
   install: () => ipcRenderer.invoke(UPDATER_IPC.install) as Promise<void>,

@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron'
-import type { UpdaterState } from '../../shared/updater'
+import type { ChangelogEntry, UpdaterState } from '../../shared/updater'
 import { UPDATER_IPC } from '../../shared/updater'
+import { loadChangelog } from './changelog'
 import type { UpdaterService } from './service'
 
 export function registerUpdaterIpc(getService: () => UpdaterService | null): void {
@@ -11,6 +12,7 @@ export function registerUpdaterIpc(getService: () => UpdaterService | null): voi
   }
 
   ipcMain.handle(UPDATER_IPC.getStatus, (): UpdaterState => service().getStatus())
+  ipcMain.handle(UPDATER_IPC.changelog, (): ChangelogEntry[] => loadChangelog())
   ipcMain.handle(UPDATER_IPC.check, (): Promise<void> => service().check())
   ipcMain.handle(UPDATER_IPC.download, (): Promise<void> => service().download())
   ipcMain.handle(UPDATER_IPC.install, (): void => service().install())

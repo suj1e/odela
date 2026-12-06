@@ -1,4 +1,5 @@
 import type { ModelPickerResult } from './chat'
+import type { AttachmentsApi } from './attachments'
 import type { AgentsApi } from './agents'
 import type { BrowserApi } from './browser'
 import type { FilesApi } from './files'
@@ -200,6 +201,7 @@ export interface OmpApi {
     onEvent: (listener: (event: CoreEvent) => void) => () => void
   }
   agents: AgentsApi
+  attachments: AttachmentsApi
   browser: BrowserApi
   files: FilesApi
   terminal: TerminalApi

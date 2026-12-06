@@ -158,7 +158,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Chat | `SessionView` | `MessageScrollerProvider` + `MessageScroller` + `Empty`; 用户消息 `scrollAnchor`，流式时 `aria-busy` |
 | Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；用户消息提供复制，assistant 每轮只在最后一段正文提供复制 |
 | Prompt Input | `ChatComposer` | `form` + `InputGroup` + `InputGroupTextarea` + `InputGroupAddon`；附件在 block-start |
-| Attachment | `ChatComposer` | `InputGroupAddon align="block-start"` + `Attachment`；当前仅图片 |
+| Attachment | `ChatComposer` + `ChatDropSurface` | `InputGroupAddon align="block-start"` + `Attachment`；图片、PDF、文本/代码；外部拖入先显示 Landing 投放页 |
 | Context | `ContextMeter` | `Dialog` + `Progress` + `Button` + 独立 WebGL2 水试管；OMP 上下文构成来自 `session.query` 的 `/context` 输出，Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
 | Reasoning | `ThinkingBlock` | `Trace` + `TraceCollapsible`；运行时 Thinking，完成后 Thought |
 | Chain of Thought | `ChainOfThought` | 多个工具的 `Trace` + 嵌套 `TraceCollapsible` |
@@ -377,8 +377,10 @@ Queue 映射到 OMP 的 `todo` 工具，而不是把消息队列混成 todo 队�
 ### Attachment
 
 - 附件区在 `ChatComposer` 的 `InputGroupAddon align="block-start"`，不挂在 composer 外面。
-- 当前只接受图片（`PromptImage`）；支持 file picker、粘贴和移除，不伪造任意文件附件。
-- 空附件不占位；发送后清空。
+- 外部文件拖入时，整个 chat pane 是投放区：`ChatDropSurface` 显示 Landing 欢迎页，松手在聊天区域任意位置都算；`Esc` 取消。
+- 支持图片、PDF、文本/代码，最多 6 个；图片走 `PromptImage`，文本/PDF 由 main 转成 harness 可读的 `<file>` 文本块，不假装 core 原生支持任意文件。
+- 图片、PDF、文本/代码在发送前显示可移除 chip；不支持的类型或超限文件显示具体错误并阻止发送。
+- 文件选择器、拖入、粘贴、移除都走同一套分类与限制；空附件不占位；发送后清空。
 
 ### Message Queue
 
@@ -394,9 +396,9 @@ Prompt Input 按 pattern 使用 form 语义。运行中额外显示队列模式�
 - 运行时 composer 显示“插入当前 / 下一轮”队列模式，分别发送 `streamingBehavior=steer/followUp`；Stop 单独保留。
 - QueueBar 的 remove/promote/clear 由 `capabilities.queueRemove/queuePromote/queueClear` 控制；Pi 只显示 clear。
 - 附件放在 `InputGroupAddon align="block-start"` 内，不再挂在 InputGroup 外面。
-- 当前附件只支持图片，因为 core 的 prompt 只接受 `PromptImage`；不把任意文件伪装成可发送附件。
+- 图片走 core 的 `PromptImage`；文本/PDF 在 main 转成 `<file name=...>` 文本块，因为 harness RPC 只接受图片附件。不支持的文件在 chip 上显示错误，不静默丢弃。
 - `+` 直接打开文件选择器；不复制 demo 的静态 model/effort 数据，模型和推理选择仍走 `ModelPicker` 的真实 core 数据。
-- 发送按钮是 `type="submit"`；存在图片时可以只发图片，和现有 prompt 能力一致。
+- 发送按钮是 `type="submit"`；存在图片或文件附件时可以只发附件；附件准备失败时保留草稿和 chip，允许重试。
 - composer 聚焦时只把 1px 边框换成品牌强调色（亮色 `brand-1` 混 border，暗色 `brand-2`），不显示 3px focus ring；运行态描边由 `thinking-neon` 接管。
 
 ### Plan
@@ -530,8 +532,10 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - `App.tsx`：shell 布局、sidebar 开关、右栏状态、快捷键、最大化。
 - `Sidebar.tsx`：Agents/Projects 分组、状态、harness mark、session 行。
 - `SidePanel.tsx`：右栏 tab strip、宽度拖拽、surface 切换、空状态。
-- `SessionView.tsx`：聊天状态、消息流、提交/停止、checkpoint。
-- `ChatComposer.tsx`：composer 状态、slash command、附件、模型选择、建议。
+- `SessionView.tsx`：聊天状态、消息流、drop surface、提交/停止、checkpoint；时间线分组由 `timeline.ts` 生成。
+- `ChatComposer.tsx`：composer 状态、slash command、模型选择、建议、队列菜单。
+- `ChatDropSurface.tsx` / `ChatDropOverlay.tsx`：外部文件拖入的 Landing 欢迎页与整栏投放区。
+- `useComposerAttachments.ts` / `ComposerAttachmentTray.tsx`：附件分类、限制、预览、移除与发送前准备。
 - `ApprovalItem.tsx`：消息流内审批项；只处理 approval，问题/表单仍走 `UiRequestDialog`。
 - `InlineCitation.tsx`：正文末尾的来源 chip 与 HoverCard；`SourcesBlock` 只做无正文 fallback。
 - `MessageActions.tsx`：消息 footer 的复制动作；编辑、like/dislike/retry 未接入。
@@ -540,7 +544,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - `MessageBody.tsx`：消息 part → Message/Bubble/Tool/Thinking/Sources。
 - `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`QueueBar.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestDialog.tsx`。
 - `FilesExplorerPane.tsx` / `PluginTabHost.tsx` / 插件 tab 实现 / `FileTree.tsx` / `FileEditor.tsx` / `ChangesPane.tsx` / `DiffView.tsx`。
-- `BrowserPane.tsx`、`TerminalPane.tsx`、`SubagentsPane.tsx`、`SettingsDialog.tsx`、`OnboardingFlow.tsx`、`SpacesList.tsx`。
+- `BrowserPane.tsx`、`TerminalPane.tsx`、`SubagentsPane.tsx`、`SettingsDialog.tsx`、`ReleaseHistory.tsx`、`OnboardingFlow.tsx`、`SpacesList.tsx`。
 
 这些文件只能组合受保护组件、写业务状态和布局，不能复刻 primitive/focus trap/菜单关闭/滚动物理。
 

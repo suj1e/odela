@@ -50,7 +50,7 @@
 |---|---|---|
 | 输入后发送 | Composer 编辑器 + shadcn `Button` | renderer 经 main 发 workspace `prompt` → core → Pi `prompt`；成功后清空草稿并进入工作态 |
 | 运行中停止 | Composer `Button` | workspace `abort` → Pi `abort`；运行行和 Composer 动效停止 |
-| 附件/图片 | Electron `dialog` / `clipboard` + renderer 缩略图 | 选择或粘贴 → workspace `prompt.images` → Pi `prompt.images` |
+| 附件/图片 | Electron `dialog` / drop / `clipboard` + renderer 缩略图 | 图片 → workspace `prompt.images` → Pi `prompt.images`；文本/PDF 由 desktop 转 `<file>` 文本块，不走 RPC 附件 |
 | 审批/选择/输入 | shadcn 表单控件 + Radix | Pi `extension_ui_request` → `ui.requested` → 聊天末尾卡片 → 回答回 Pi |
 | 模型切换 | shadcn `Popover` + `Command` | Pi `get_available_models` 读列表，`set_model` 切换 |
 | 推理切换 | shadcn `Popover` / `Switch` | Pi `set_thinking_level`；没有 auto |

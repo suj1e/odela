@@ -1,10 +1,18 @@
 import { useMemo } from 'react'
+import { FileCode2, FileText } from 'lucide-react'
 import { cjk } from '@streamdown/cjk'
 import { code } from '@streamdown/code'
 import { mermaid } from '@streamdown/mermaid'
 import { Streamdown, type Components } from 'streamdown'
 import type { WorkspaceMessage, WorkspaceSubagent, WorkspaceTool } from '@shared/protocol'
 import { Bubble, BubbleContent, BubbleGroup } from '@/components/ui/bubble'
+import {
+  Attachment,
+  AttachmentContent,
+  AttachmentDescription,
+  AttachmentMedia,
+  AttachmentTitle
+} from '@/components/ui/attachment'
 import { InlineCitations } from './InlineCitation'
 import { MessageActions } from './MessageActions'
 import { TodoQueue, isTodoTool, todoPhasesFromTool, type TodoPhase } from './TodoQueue'
@@ -20,6 +28,7 @@ import { RichImage } from './RichImage'
 import { mathPlugin } from '@/lib/streamdown-math'
 import { useSettings } from '@/features/settings/SettingsContext'
 import { FileInlineCode } from './FileInlineCode'
+import { formatAttachmentSize, splitPromptAttachments, type DisplayAttachment } from './prompt-attachments'
 
 type MessagePart = NonNullable<WorkspaceMessage['parts']>[number]
 
@@ -88,6 +97,7 @@ export function MessageBody({
   const lastThinkingId = thinkingParts.at(-1)?.id
   const lastTextId = textParts.at(-1)?.id
   const messageText = textParts.map((part) => part.text ?? '').join('\n\n').trim()
+  const actionText = user ? splitPromptAttachments(messageText).text : messageText
   const segments = buildSegments(parts, tools, subagentsByTool, todoPhases)
 
   return (
@@ -146,7 +156,7 @@ export function MessageBody({
             >
               <BubbleContent className={user ? 'w-fit max-w-full whitespace-pre-wrap' : 'w-full'}>
                 {user ? (
-                  <UserMessageText text={part.text ?? ''} />
+                  <UserMessageContent text={part.text ?? ''} />
                 ) : (
                   <Streamdown
                     components={components}
@@ -166,8 +176,45 @@ export function MessageBody({
       ) : null}
       {!user && sources.length > 0 ? <SourcesBlock sources={sources} /> : null}
       {waitingForNextStep ? <WaitingDots /> : null}
-      {user || showActions ? <MessageActions text={messageText} user={user} /> : null}
+      {user || showActions ? <MessageActions text={actionText} user={user} /> : null}
     </>
+  )
+}
+
+function UserMessageContent({ text }: { text: string }): React.JSX.Element {
+  const { text: displayText, attachments } = splitPromptAttachments(text)
+  return (
+    <>
+      {displayText ? <UserMessageText text={displayText} /> : null}
+      {attachments.length ? (
+        <div className="mt-2 flex max-w-full flex-wrap gap-1.5">
+          {attachments.map((attachment, index) => (
+            <DisplayAttachmentChip
+              key={`${attachment.name}-${index}`}
+              attachment={attachment}
+            />
+          ))}
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+function DisplayAttachmentChip({ attachment }: { attachment: DisplayAttachment }): React.JSX.Element {
+  const pdf = attachment.mimeType === 'application/pdf'
+  return (
+    <Attachment orientation="horizontal" size="sm">
+      <AttachmentMedia variant="icon">
+        {pdf ? <FileText /> : <FileCode2 />}
+      </AttachmentMedia>
+      <AttachmentContent>
+        <AttachmentTitle>{attachment.name}</AttachmentTitle>
+        <AttachmentDescription>
+          {pdf ? 'PDF' : 'Text'}
+          {attachment.size ? ` · ${formatAttachmentSize(attachment.size)}` : ''}
+        </AttachmentDescription>
+      </AttachmentContent>
+    </Attachment>
   )
 }
 

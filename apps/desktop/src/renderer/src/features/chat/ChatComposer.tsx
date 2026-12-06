@@ -1,34 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowUp, ChevronDown, Plus, Square, X } from 'lucide-react'
+import { toast } from 'sonner'
+import { ArrowUp, Plus, Square } from 'lucide-react'
 import type { PromptImage, WorkspaceSlashCommand } from '@shared/protocol'
 import { cn } from 'cn'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group'
 import { Kbd } from '@/components/ui/kbd'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
-import {
-  Attachment,
-  AttachmentAction,
-  AttachmentActions,
-  AttachmentMedia
-} from '@/components/ui/attachment'
 import { ContextMeter, type ContextBreakdown } from './ContextMeter'
 import type { TokenUsage } from './context/context-usage'
 import { ModelPicker } from './ModelPicker'
 import { ComposerOverflowMenu } from './ComposerOverflowMenu'
-import { ComposerDropZone } from './ComposerDropZone'
+import { ComposerQueueMenu } from './ComposerQueueMenu'
 import { ComposerResizeHandle } from './ComposerResizeHandle'
 import { LOCAL_COMMANDS, type SessionAction } from './composer-options'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
 import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
 import { useComposerHistory } from './useComposerHistory'
 import { useComposerPrediction } from './useComposerPrediction'
+import { attachmentErrorKey } from './prompt-attachments'
+import { ComposerAttachmentTray } from './ComposerAttachmentTray'
+import { useComposerAttachments } from './useComposerAttachments'
 
 interface ChatComposerProps {
   sessionId: string
@@ -53,28 +44,45 @@ interface ChatComposerProps {
   onStop: () => Promise<void>
 }
 
-export function ChatComposer({
-  sessionId,
-  running,
-  loading,
-  commands,
-  history,
-  contextUsage,
-  breakdown,
-  usageTotals,
-  model,
-  thinking,
-  canSteer = true,
-  canFollowUp = true,
-  canPredict = false,
-  onSessionAction,
-  onSend,
-  onStop
-}: ChatComposerProps): React.JSX.Element {
+export interface ChatComposerHandle {
+  addFiles: (files: FileList | File[]) => Promise<void>
+  focus: () => void
+}
+
+export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
+  function ChatComposer(
+    {
+      sessionId,
+      running,
+      loading,
+      commands,
+      history,
+      contextUsage,
+      breakdown,
+      usageTotals,
+      model,
+      thinking,
+      canSteer = true,
+      canFollowUp = true,
+      canPredict = false,
+      onSessionAction,
+      onSend,
+      onStop
+    },
+    ref
+  ): React.JSX.Element {
   const { t } = useTranslation()
   const [draft, setDraft] = useState('')
-  const [images, setImages] = useState<PromptImage[]>([])
   const [sending, setSending] = useState(false)
+  const {
+    attachments,
+    images,
+    addFiles,
+    removeAttachment,
+    removeImage,
+    clear: clearAttachments,
+    markErrors
+  } = useComposerAttachments()
   const [slashIndex, setSlashIndex] = useState(0)
   const [slashDismissed, setSlashDismissed] = useState(false)
   const [queueMode, setQueueMode] = useState<'steer' | 'followUp'>('followUp')
@@ -82,6 +90,7 @@ export function ChatComposer({
   const composerRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const addFilesRef = useRef<(files: FileList | File[]) => Promise<void>>(async () => {})
   const { prediction, clearPrediction } = useComposerPrediction({
     canPredict,
     draft,
@@ -159,8 +168,9 @@ export function ChatComposer({
     : !canFollowUp
       ? 'steer'
       : queueMode
-  const canSend =
-    (draft.trim().length > 0 || images.length > 0) && !sending && !loading && (!running || canQueue)
+  const attachmentBlocked = attachments.some((attachment) => attachment.error)
+  const hasContent = draft.trim().length > 0 || images.length > 0 || attachments.length > 0
+  const canSend = hasContent && !attachmentBlocked && !sending && !loading && (!running || canQueue)
 
   function chooseCommand(name: string): void {
     setDraft(`/${name} `)
@@ -180,36 +190,23 @@ export function ChatComposer({
     textareaRef.current?.focus()
   }
 
-  async function addImages(files: FileList | File[]): Promise<void> {
-    const selected = [...files].filter((file) => file.type.startsWith('image/')).slice(0, 4)
-    const next = await Promise.all(
-      selected.map(async (file) => {
-        const { promise, resolve, reject } = Promise.withResolvers<string>()
-        const reader = new FileReader()
-        reader.onload = () => {
-          const result = String(reader.result)
-          resolve(result.slice(result.indexOf(',') + 1))
-        }
-        reader.onerror = () => reject(reader.error ?? new Error('read image failed'))
-        reader.readAsDataURL(file)
-        const data = await promise
-        return {
-          type: 'image' as const,
-          data,
-          mimeType: file.type,
-          detail: 'auto' as const
-        }
-      })
-    )
-    setImages((current) => [...current, ...next].slice(0, 4))
-  }
+  addFilesRef.current = addFiles
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      addFiles: (files) => addFilesRef.current(files),
+      focus: () => textareaRef.current?.focus()
+    }),
+    []
+  )
 
   async function send(behavior?: 'steer' | 'followUp'): Promise<void> {
     const text = draft.trim()
     const local = /^\/(info|history|compact|goal|recap)\s*$/.exec(text)?.[1] as
       | SessionAction
       | undefined
-    if (local && !images.length) {
+    if (local && !images.length && !attachments.length) {
       onSessionAction?.(local)
       setDraft('')
       clearPrediction()
@@ -217,27 +214,56 @@ export function ChatComposer({
       setSlashDismissed(false)
       return
     }
-    if ((!text && images.length === 0) || (running && !canQueue)) return
+    if (!hasContent || attachmentBlocked || (running && !canQueue)) return
+
     setSending(true)
+    let outgoingText = text
+    let outgoingImages = images
+    try {
+      const pathAttachments = attachments.filter(
+        (attachment) => !attachment.error && attachment.path
+      )
+      if (pathAttachments.length) {
+        const prepared = await window.odela.attachments.prepare(
+          pathAttachments.map(({ id, name, path, size, mimeType }) => ({
+            id,
+            name,
+            path,
+            size,
+            mimeType
+          }))
+        )
+        if (prepared.errors.length) {
+          markErrors(prepared.errors)
+          toast.error(t(attachmentErrorKey(prepared.errors[0].code)))
+          setSending(false)
+          return
+        }
+        outgoingImages = [...images, ...prepared.images]
+        outgoingText = [text, prepared.text].filter(Boolean).join('\n\n')
+      }
+    } catch {
+      toast.error(t('chat.composer.prepareFailed'))
+      setSending(false)
+      return
+    }
+
     setDraft('')
     clearPrediction()
     resetHistory()
     setSlashDismissed(false)
-    const outgoing = images
-    setImages([])
+    clearAttachments()
     try {
-      await onSend(text, outgoing, running ? effectiveQueueMode : behavior)
+      await onSend(outgoingText, outgoingImages, running ? effectiveQueueMode : behavior)
+    } catch {
+      toast.error(t('chat.errors.promptFailed'))
     } finally {
       setSending(false)
     }
   }
 
   return (
-    <ComposerDropZone
-      ref={composerRef}
-      className="chat-rail shrink-0 pb-4"
-      onFiles={(files) => void addImages(files)}
-    >
+    <div ref={composerRef} className="chat-rail shrink-0 pb-4">
       {slashContext ? (
         <SlashCommandMenu
           heading={
@@ -258,11 +284,10 @@ export function ChatComposer({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
         multiple
         className="hidden"
         onChange={(event) => {
-          if (event.target.files) void addImages(event.target.files)
+          if (event.target.files) void addFiles(event.target.files)
           event.target.value = ''
         }}
       />
@@ -275,27 +300,12 @@ export function ChatComposer({
       >
         <ComposerResizeHandle textareaRef={textareaRef} sessionId={sessionId} />
       <InputGroup className={cn('chat-composer min-h-0 items-end rounded-2xl border-border bg-surface p-2 shadow-sm', running && 'thinking-neon')}>
-        {images.length ? (
-          <InputGroupAddon align="block-start" className="flex-wrap">
-            {images.map((image, index) => (
-              <Attachment key={`${image.mimeType}-${index}`} orientation="vertical" size="sm">
-                <AttachmentMedia variant="image">
-                  <img src={`data:${image.mimeType};base64,${image.data}`} alt="" />
-                </AttachmentMedia>
-                <AttachmentActions>
-                  <AttachmentAction
-                    aria-label={t('chat.composer.removeImage')}
-                    onClick={() =>
-                      setImages((current) => current.filter((_, imageIndex) => imageIndex !== index))
-                    }
-                  >
-                    <X />
-                  </AttachmentAction>
-                </AttachmentActions>
-              </Attachment>
-            ))}
-          </InputGroupAddon>
-        ) : null}
+        <ComposerAttachmentTray
+          attachments={attachments}
+          images={images}
+          onRemoveAttachment={removeAttachment}
+          onRemoveImage={removeImage}
+        />
         <InputGroupTextarea
           ref={textareaRef}
           value={draft}
@@ -308,7 +318,7 @@ export function ChatComposer({
           onPaste={(event) => {
             if (event.clipboardData.files.length > 0) {
               event.preventDefault()
-              void addImages(event.clipboardData.files)
+              void addFiles(event.clipboardData.files)
             }
           }}
           placeholder={t('chat.composer.placeholder')}
@@ -396,7 +406,7 @@ export function ChatComposer({
             size="icon-sm"
             variant="outline"
             className="rounded-full"
-            aria-label={t('chat.composer.addImage')}
+            aria-label={t('chat.composer.addFiles')}
             onClick={() => fileInputRef.current?.click()}
           >
             <Plus />
@@ -424,41 +434,12 @@ export function ChatComposer({
           ) : null}
           <div className="ml-auto flex items-center gap-1">
             {!compact && running && canQueue ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <InputGroupButton
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="gap-1 rounded-full px-2 text-[10px]"
-                    aria-label={t('chat.composer.queueModeAria', {
-                      mode:
-                        effectiveQueueMode === 'steer'
-                          ? t('chat.composer.steerShort')
-                          : t('chat.composer.followUpShort')
-                    })}
-                  >
-                    {effectiveQueueMode === 'steer'
-                      ? t('chat.composer.steerShort')
-                      : t('chat.composer.followUpShort')}
-                    <ChevronDown data-icon="inline-end" />
-                  </InputGroupButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" side="top" className="w-52">
-                  <DropdownMenuGroup>
-                    {canSteer ? (
-                      <DropdownMenuItem onSelect={() => setQueueMode('steer')}>
-                        {t('chat.composer.steer')}
-                      </DropdownMenuItem>
-                    ) : null}
-                    {canFollowUp ? (
-                      <DropdownMenuItem onSelect={() => setQueueMode('followUp')}>
-                        {t('chat.composer.followUp')}
-                      </DropdownMenuItem>
-                    ) : null}
-                  </DropdownMenuGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <ComposerQueueMenu
+                mode={effectiveQueueMode}
+                canSteer={canSteer}
+                canFollowUp={canFollowUp}
+                onMode={setQueueMode}
+              />
             ) : null}
             <ModelPicker
               sessionId={sessionId}
@@ -494,6 +475,6 @@ export function ChatComposer({
         </InputGroupAddon>
       </InputGroup>
       </form>
-    </ComposerDropZone>
+    </div>
   )
-}
+})
