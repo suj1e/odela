@@ -208,6 +208,8 @@ export default function PairScreen() {
               <View style={styles.field}>
                 <Text style={styles.label}>Relay URL</Text>
                 <TextInput
+                  testID="pair-base-url"
+                  accessibilityLabel="Relay URL"
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
@@ -230,6 +232,8 @@ export default function PairScreen() {
               <View style={styles.field}>
                 <Text style={styles.label}>Pairing token</Text>
                 <TextInput
+                  testID="pair-token"
+                  accessibilityLabel="Pairing token"
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
@@ -246,6 +250,7 @@ export default function PairScreen() {
           />
 
           <Pressable
+            testID="pair-submit"
             accessibilityRole="button"
             disabled={busy}
             onPress={() => void onSubmit()}
@@ -445,6 +450,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: 6,
     backgroundColor: theme.colors.brand,
     borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.md,
   },
   primaryText: {

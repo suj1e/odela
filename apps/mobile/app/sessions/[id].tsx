@@ -32,7 +32,7 @@ import { useWorkspaceClient } from '../../src/hooks/use-workspace-client'
 import { useChatStore, type ConnectionStatus } from '../../src/store/chat-store'
 import { usePairStore } from '../../src/store/pair-store'
 import { errorMessage } from '../../src/workspace/client'
-import { styles } from './[id].styles'
+import { styles } from '../../src/workspace/session-styles'
 
 const connectionLabel = (connection: ConnectionStatus): string => {
   switch (connection) {
