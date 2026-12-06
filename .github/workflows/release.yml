@@ -80,7 +80,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          # Icon Composer (.icon) requires Xcode 26's actool; macos-15 ships Xcode 16.
+          - os: macos-26
             platform: darwin/arm64
             artifact: mac-arm64
           - os: windows-2022
