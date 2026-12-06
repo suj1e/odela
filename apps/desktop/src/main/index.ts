@@ -10,6 +10,8 @@ import { PLUGINS_IPC } from '../shared/plugins'
 import { REMOTE_IPC } from '../shared/remote'
 import { TERMINAL_IPC } from '../shared/terminal'
 import { UPDATER_IPC, type UpdaterState } from '../shared/updater'
+import { AttachmentsService } from './attachments/service'
+import { registerAttachmentsIpc } from './attachments/ipc'
 import { BrowserHost } from './browser/host'
 import { registerBrowserIpc } from './browser/ipc'
 import type { CoreEventFrame } from './core/client'
@@ -69,6 +71,7 @@ let updaterService: UpdaterService | null = null
 let remoteService: RemoteService | null = null
 let appStatus: AppStatus = { core: 'connecting', version: app.getVersion() }
 const filesService = new FilesService()
+const attachmentsService = new AttachmentsService()
 const notifications = new NotificationService(
   () => mainWindow,
   (sessionId) => mainWindow?.webContents.send(NOTIFICATION_IPC.clicked, { sessionId }),
@@ -234,6 +237,7 @@ app.whenReady().then(async () => {
     }
   )
   registerFilesIpc(filesService)
+  registerAttachmentsIpc(attachmentsService)
   const pluginService = new PluginService(
     join(app.getPath('userData'), 'plugins'),
     broadcastPluginChanged,

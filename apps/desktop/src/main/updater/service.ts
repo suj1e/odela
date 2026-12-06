@@ -6,6 +6,19 @@ import type { UpdaterState } from '../../shared/updater'
 
 const AUTO_CHECK_INTERVAL_MS = 30 * 60 * 1000
 
+type ReleaseNotes = string | Array<{ version: string; note: string | null }> | null | undefined
+
+/** electron-updater returns either a string or per-version note list. */
+function normalizeReleaseNotes(notes: ReleaseNotes): string | undefined {
+  if (!notes) return undefined
+  if (typeof notes === 'string') return notes.trim() || undefined
+  const merged = notes
+    .map((entry) => (entry.note ?? '').trim())
+    .filter((note) => note.length > 0)
+    .join('\n\n')
+  return merged || undefined
+}
+
 /**
  * Squirrel.Mac validates an update against the running bundle's designated
  * requirement. An ad-hoc signature pins that requirement to the current
@@ -42,9 +55,15 @@ export class UpdaterService {
 
     autoUpdater.on('checking-for-update', () => this.#set({ status: 'checking' }))
     autoUpdater.on('update-available', (info) =>
-      this.#set({ status: 'available', availableVersion: info.version })
+      this.#set({
+        status: 'available',
+        availableVersion: info.version,
+        releaseNotes: normalizeReleaseNotes(info.releaseNotes)
+      })
     )
-    autoUpdater.on('update-not-available', () => this.#set({ status: 'not-available' }))
+    autoUpdater.on('update-not-available', () =>
+      this.#set({ status: 'not-available', availableVersion: undefined, releaseNotes: undefined })
+    )
     autoUpdater.on('download-progress', (progress) =>
       this.#set({ status: 'downloading', percent: progress.percent })
     )

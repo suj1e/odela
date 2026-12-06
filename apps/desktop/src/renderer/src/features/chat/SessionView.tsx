@@ -31,7 +31,8 @@ import { MessageBody } from './MessageBody'
 import { QueueBar } from './QueueBar'
 import { TodoCard } from './TodoCard'
 import { todoPhasesFromTool } from './TodoQueue'
-import { ChatComposer } from './ChatComposer'
+import { ChatComposer, type ChatComposerHandle } from './ChatComposer'
+import { ChatDropSurface } from './ChatDropSurface'
 import { summarizeUsage } from './context/context-usage'
 import type { SessionAction } from './composer-options'
 import { UserMessageRail } from './UserMessageRail'
@@ -41,13 +42,14 @@ import { SessionLoading } from './SessionLoading'
 import { SessionEmptyBackdrop } from './SessionEmptyBackdrop'
 import { TypingWave } from './TypingWave'
 import { CompactionNotice } from './CompactionNotice'
-import { buildTimeline, type TimelineGroup } from './timeline'
+import { buildTimelineForMessages } from './timeline'
 import { useCompactionEntries } from './useCompactionEntries'
 import {
   applyEvent,
   displayMessages,
   emptyChatState,
   fromSnapshot,
+  promptHistoryFromMessages,
   type ChatState,
   TURN_FAILED_ERROR_KEY
 } from './session-state'
@@ -70,6 +72,7 @@ export function SessionView({
   const [awaitingReply, setAwaitingReply] = useState(false)
   const historicalCompactions = useCompactionEntries(session.id)
   const awaitingAssistantIds = useRef<Set<string>>(new Set())
+  const composerRef = useRef<ChatComposerHandle>(null)
   const previousRunning = useRef(false)
   const lastEscapeAt = useRef(0)
   useEffect(() => {
@@ -140,16 +143,7 @@ export function SessionView({
       !hasRunningTool &&
       !hasRunningSubagent
   )
-  const promptHistory = userMessages
-    .map(({ message }) =>
-      (message.parts ?? [])
-        .filter((part) => part.type === 'text')
-        .map((part) => part.text ?? '')
-        .join('\n')
-        .trim()
-    )
-    .filter(Boolean)
-    .reverse()
+  const promptHistory = promptHistoryFromMessages(userMessages)
   const streamKey = Object.values(state.streaming)
     .map((stream) => `${stream.text.length}:${stream.thinking.length}`)
     .join('|')
@@ -205,13 +199,10 @@ export function SessionView({
   useEffect(() => {
     if (awaitingReply) scrollToLatest()
   }, [awaitingReply])
-  const messageGroups: TimelineGroup[] = []
-  for (const item of messages) {
-    const last = messageGroups[messageGroups.length - 1]
-    if (last && last.role === item.message.role) last.items.push(item)
-    else messageGroups.push({ id: item.message.id, role: item.message.role, items: [item] })
-  }
-  const timeline = buildTimeline(messageGroups, historicalCompactions)
+  const { groups: messageGroups, timeline } = buildTimelineForMessages(
+    messages,
+    historicalCompactions
+  )
   const approval = state.uiRequests.find((item) => item.kind === 'approval') ?? null
   const dialogRequest = state.uiRequests.find((item) => item.kind !== 'approval') ?? null
   const currentModel = state.snapshot?.state?.model ?? state.snapshot?.session.model
@@ -320,7 +311,11 @@ export function SessionView({
   }
 
   return (
-    <div className="chat-column relative flex min-h-0 flex-1 flex-col">
+    <ChatDropSurface
+      sessionTitle={session.title || session.cwd}
+      cwd={session.cwd}
+      onFiles={(files) => void composerRef.current?.addFiles(files)}
+    >
       {messages.length === 0 && !loading && !state.error ? <SessionEmptyBackdrop /> : null}
       {state.error ? (
         <Alert variant="destructive" className="mx-8 mt-4">
@@ -469,6 +464,7 @@ export function SessionView({
       <ReasoningShortcut sessionId={session.id} capabilities={capabilities} />
 
       <ChatComposer
+        ref={composerRef}
         sessionId={session.id}
         running={state.running}
         loading={loading}
@@ -494,7 +490,7 @@ export function SessionView({
           onCancel={() => void cancel(dialogRequest)}
         />
       ) : null}
-    </div>
+    </ChatDropSurface>
   )
 }
 

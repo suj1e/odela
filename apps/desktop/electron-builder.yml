@@ -19,6 +19,8 @@ files:
 extraResources:
   - from: build/bin
     to: bin
+  - from: ../../CHANGELOG.md
+    to: CHANGELOG.md
 
 asar: true
 asarUnpack:

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
+import { splitPromptAttachments } from './prompt-attachments'
 import { Button } from '@/components/ui/button'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import type { DisplayMessage } from './session-state'
@@ -119,7 +120,7 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
             const preview =
               message.parts
                 .filter((part) => part.type === 'text')
-                .map((part) => part.text ?? '')
+                .map((part) => splitPromptAttachments(part.text ?? '').text)
                 .join('\n')
                 .trim() || t('chat.rail.preview', { index: index + 1 })
             return (

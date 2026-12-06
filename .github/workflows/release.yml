@@ -166,18 +166,34 @@ jobs:
           mkdir -p release
           find release-artifacts -type f -exec cp -f {} release/ \;
           rm -f release/SHA256SUMS-*
-          cp LICENSE release/LICENSE
-          (cd release && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS)
           version="${GITHUB_REF_NAME#v}"
-          cat > release-notes.md <<EOF
-          # odela ${version}
-          
-          Built from source tag \`${{ github.ref_name }}\`.
-          
-          macOS builds are ad-hoc signed and not notarized; first launch requires approval in System Settings, and in-app updates stay disabled until Developer ID signing is configured. Use the download page to update manually. Windows/Linux builds are unsigned; SmartScreen may show warnings.
-          
-          This release includes the updater feed metadata (\`latest*.yml\`).
-          EOF
+          if ! grep -q "^## \\[${version}\\] " CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for version ${version}"
+            exit 1
+          fi
+          awk -v heading="## [${version}]" '
+            index($0, heading) == 1 { inside = 1; next }
+            inside && /^## / { exit }
+            inside { print }
+          ' CHANGELOG.md | sed -e '/./,$!d' > release-section.md
+          if [ ! -s release-section.md ]; then
+            echo "::error::CHANGELOG.md section for ${version} is empty"
+            exit 1
+          fi
+          cp LICENSE release/LICENSE
+          cp CHANGELOG.md release/CHANGELOG.md
+          (cd release && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS)
+          {
+            echo "# odela ${version}"
+            echo
+            cat release-section.md
+            echo
+            echo "Built from source tag \`${{ github.ref_name }}\`."
+            echo
+            echo "macOS builds are ad-hoc signed and not notarized; first launch requires approval in System Settings, and in-app updates stay disabled until Developer ID signing is configured. Use the download page to update manually. Windows/Linux builds are unsigned; SmartScreen may show warnings."
+            echo
+            echo "This release includes the updater feed metadata (\`latest*.yml\`)."
+          } > release-notes.md
           echo "VERSION=${version}" >> "$GITHUB_ENV"
 
       - name: Publish to public release repository

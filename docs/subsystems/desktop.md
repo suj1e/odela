@@ -58,6 +58,16 @@
 - Assistant 回复完成时，若消息起点不可见则滚到该条 assistant 消息起点；目标包含 thinking/tool 卡片，不只定位正文。
 - working 时 composer 使用品牌强调色渐变描边 + 呼吸光，不使用纯色常亮边框；非运行态聚焦时只用 1px 品牌强调色描边，不再叠加 3px focus ring。
 
+## Chat 附件
+
+- 从文件管理器、桌面或其他应用拖文件进 odela 时，整个 chat pane 是投放区；`ChatDropSurface` 显示 Landing 欢迎页，不需要对准 composer 或虚线卡。
+- 外部文件 drop 必须 `preventDefault`，避免 Electron 尝试导航到 `file://`；文件拖到 sidebar/dock 不触发聊天附件。
+- 支持图片、PDF、文本/代码，最多 6 个；图片走 `prompt.images`，文本/PDF 由 main 读取并由 desktop 转成 `<file name=...>` 文本块。core / harness 协议没有新增附件类型。
+- 文件类型与大小在 renderer 先校验，main 读取时再校验一次；错误显示在对应 chip 上并阻止发送。图片上限 10 MB、文本 512 KB、PDF 25 MB。
+- 拖入或选择后先显示可移除 chip；发送成功才清空。`Esc`、Cancel、发送、移除都走同一套状态。
+- PDF 文本提取使用 `pdfjs-dist` 在 main 完成；PDF 无可提取文本时明确报错，不发送空附件。
+- 行内 `<file>` 块只用于发送给 harness；用户消息、rail preview、composer 历史会剥离块内容，只显示文件名和大小。
+
 ## Browser pane
 
 - 唯一远程内容面：Electron `WebContentsView`，由 main 创建和管理；renderer 只发显示、隐藏、移动、加载等意图。

@@ -109,6 +109,8 @@ export interface GitDiff {
 export const FILES_SEARCH_LIMIT = 200
 
 export interface FilesApi {
+  /** Resolve the OS path of a File from a drop or file input; empty when unavailable. */
+  getPathForFile: (file: unknown) => string
   resolveDocument: (cwd: string, path: string) => Promise<string>
   openDocument: (path: string) => Promise<FileDocument>
   writeDocument: (path: string, content: string) => Promise<void>

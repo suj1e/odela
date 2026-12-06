@@ -35,3 +35,22 @@ export function buildTimeline(
   }
   return timeline
 }
+
+/** Groups consecutive messages by role before building the timeline. */
+export function groupMessages(messages: DisplayMessage[]): TimelineGroup[] {
+  const groups: TimelineGroup[] = []
+  for (const item of messages) {
+    const last = groups[groups.length - 1]
+    if (last && last.role === item.message.role) last.items.push(item)
+    else groups.push({ id: item.message.id, role: item.message.role, items: [item] })
+  }
+  return groups
+}
+
+export function buildTimelineForMessages(
+  messages: DisplayMessage[],
+  compactions: WorkspaceSessionEntry[]
+): { groups: TimelineGroup[]; timeline: TimelineItem[] } {
+  const groups = groupMessages(messages)
+  return { groups, timeline: buildTimeline(groups, compactions) }
+}

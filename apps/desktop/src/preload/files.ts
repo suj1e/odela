@@ -1,4 +1,4 @@
-import { ipcRenderer } from 'electron'
+import { ipcRenderer, webUtils } from 'electron'
 import type {
   FileContent,
   FileDocument,
@@ -13,6 +13,8 @@ import type {
 import { FILES_IPC } from '../shared/files'
 
 export const filesApi: FilesApi = {
+  getPathForFile: (file) =>
+    webUtils.getPathForFile(file as Parameters<typeof webUtils.getPathForFile>[0]),
   resolveDocument: (cwd, path) =>
     ipcRenderer.invoke(FILES_IPC.resolveDocument, cwd, path) as Promise<string>,
   openDocument: (path) =>

@@ -16,7 +16,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { useTheme } from 'next-themes'
-import type { UpdaterState } from '@shared/updater'
+import type { ChangelogEntry, UpdaterState } from '@shared/updater'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -43,6 +43,7 @@ import { AgentsSettings } from './AgentsSettings'
 import { useSettings } from './SettingsContext'
 import { PaletteSetting } from './PaletteSetting'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
+import { ReleaseHistory } from './ReleaseHistory'
 import { AccountsSettings } from './AccountsSettings'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
 import { SettingsRow } from './SettingsRow'
@@ -73,6 +74,8 @@ export function SettingsDialog({
     status: 'idle',
     version
   })
+  const [changelog, setChangelog] = useState<ChangelogEntry[]>([])
+  const [changelogLoading, setChangelogLoading] = useState(false)
 
   useEffect(() => {
     if (!authEnabled && tab === 'accounts') setTab('general')
@@ -85,6 +88,18 @@ export function SettingsDialog({
     void window.odela.updater.getStatus().then((state) => {
       if (active) setUpdater(state)
     })
+    setChangelogLoading(true)
+    void window.odela.updater
+      .getChangelog()
+      .then((entries) => {
+        if (active) setChangelog(entries)
+      })
+      .catch(() => {
+        if (active) setChangelog([])
+      })
+      .finally(() => {
+        if (active) setChangelogLoading(false)
+      })
     const off = window.odela.updater.onStatus((state) => {
       if (active) setUpdater(state)
     })
@@ -430,6 +445,14 @@ export function SettingsDialog({
                   </Button>
                 </div>
               </SettingsRow>
+              <Separator />
+              <ReleaseHistory
+                entries={changelog}
+                currentVersion={version}
+                loading={changelogLoading}
+                releaseNotes={updater.releaseNotes}
+                availableVersion={updater.availableVersion}
+              />
             </FieldGroup>
               </TabsContent>
             </div>

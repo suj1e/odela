@@ -185,6 +185,23 @@ for await (const file of markdownFiles()) {
   }
 }
 
+// 7. 当前桌面版本必须在 CHANGELOG.md 有匹配的小节，发布说明据此生成。
+const desktopPackage = JSON.parse(
+  await readFile(path.join(root, "apps/desktop/package.json"), "utf8"),
+);
+const desktopVersion = desktopPackage.version;
+const changelog = await readFile(path.join(root, "CHANGELOG.md"), "utf8");
+const escapedVersion = desktopVersion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const versionSection = new RegExp(
+  `^##\\s+\\[${escapedVersion}\\]\\s*[-–—]\\s*\\d{4}-\\d{2}-\\d{2}\\s*$`,
+  "m",
+);
+if (!versionSection.test(changelog)) {
+  errors.push(
+    `CHANGELOG.md: 缺少当前桌面版本 ${desktopVersion} 的小节（## [${desktopVersion}] - YYYY-MM-DD）`,
+  );
+}
+
 if (errors.length) {
   console.error(`check-doc-state: ${errors.length} 个问题`);
   for (const error of errors) console.error(`  - ${error}`);
@@ -192,5 +209,5 @@ if (errors.length) {
 }
 
 console.log(
-  `check-doc-state: 通过（${rootApps.size} 个应用状态一致，${recipes.size} 个 recipe 存在，control ${commandCount} 个命令）`,
+  `check-doc-state: 通过（${rootApps.size} 个应用状态一致，${recipes.size} 个 recipe 存在，control ${commandCount} 个命令，CHANGELOG ${desktopVersion} 已记录）`,
 );

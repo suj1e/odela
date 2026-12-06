@@ -18,6 +18,7 @@ import type {
   WorkspaceSnapshot,
   WorkspaceUiAnswer
 } from '../shared/protocol'
+import { attachmentsApi } from './attachments'
 import { browserApi } from './browser'
 import { filesApi } from './files'
 import { pluginsApi } from './plugins'
@@ -206,6 +207,7 @@ const api: OmpApi = {
       return () => ipcRenderer.off(IPC.coreEvent, handler)
     }
   },
+  attachments: attachmentsApi,
   browser: browserApi,
   files: filesApi,
   plugins: pluginsApi,

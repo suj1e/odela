@@ -1,3 +1,4 @@
+import { splitPromptAttachments } from './prompt-attachments'
 import type {
   WorkspaceCompaction,
   WorkspaceEvent,
@@ -325,4 +326,20 @@ export function displayMessages(state: ChatState): DisplayMessage[] {
       })),
     ...pending
   ]
+}
+
+/** Builds composer recall history without the harness-facing file blocks. */
+export function promptHistoryFromMessages(
+  messages: Array<{ message: WorkspaceMessage }>
+): string[] {
+  return messages
+    .map(({ message }) =>
+      (message.parts ?? [])
+        .filter((part) => part.type === 'text')
+        .map((part) => splitPromptAttachments(part.text ?? '').text)
+        .join('\n')
+        .trim()
+    )
+    .filter(Boolean)
+    .reverse()
 }
