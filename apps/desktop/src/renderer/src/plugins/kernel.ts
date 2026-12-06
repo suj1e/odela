@@ -1,9 +1,11 @@
 import type {
+  Contribution,
   ContributionPoint,
   Disposable,
   PluginContext,
   PluginDefinition,
-  PluginLogger
+  PluginLogger,
+  TabContribution
 } from './api'
 import { PLUGIN_API_VERSION, tabPoint } from './api'
 
@@ -24,16 +26,19 @@ export class PluginHost {
   readonly #contributions = new Map<string, ContributionRecord<unknown>[]>()
   readonly #disposables = new Map<string, Disposable[]>()
 
-  register(plugin: PluginDefinition): void {
-    if (this.#plugins.has(plugin.manifest.id)) return
+  register(plugin: PluginDefinition): boolean {
+    if (this.#plugins.has(plugin.manifest.id)) {
+      logger.error(`duplicate plugin id ignored: ${plugin.manifest.id}`)
+      return false
+    }
     this.#plugins.set(plugin.manifest.id, plugin)
+    return true
   }
 
   async activate(id: string): Promise<void> {
     if (this.#active.has(id)) return
     const plugin = this.#plugins.get(id)
-    if (!plugin) return
-    this.#active.add(id)
+    if (!plugin) throw new Error(`plugin is not registered: ${id}`)
     const contribute = <T>(point: ContributionPoint<T>, value: T): Disposable => {
       const records = this.#contributions.get(point.id) ?? []
       records.push({ pluginId: id, value })
@@ -57,23 +62,57 @@ export class PluginHost {
       apiVersion: PLUGIN_API_VERSION,
       log: logger,
       contribute,
-      registerTab: (tab) => contribute(tabPoint, tab)
+      registerTab: (tab) => {
+        const duplicate = (this.#contributions.get(tabPoint.id) ?? []).some(
+          (record) => record.pluginId === id && (record.value as TabContribution).id === tab.id
+        )
+        if (duplicate) {
+          logger.error(`duplicate tab contribution ignored: ${id}/${tab.id}`)
+          return { dispose: () => undefined }
+        }
+        return contribute(tabPoint, tab)
+      }
     }
 
     try {
       await plugin.activate(context)
     } catch (error) {
-      logger.error(`activation failed: ${id}`, error)
+      this.#disposeContributions(id)
+      throw error
     }
+    this.#active.add(id)
   }
 
-  deactivate(id: string): void {
-    for (const disposable of this.#disposables.get(id) ?? []) disposable.dispose()
-    this.#disposables.delete(id)
+  async deactivate(id: string): Promise<void> {
+    const plugin = this.#plugins.get(id)
+    if (this.#active.has(id)) {
+      try {
+        await plugin?.deactivate?.()
+      } catch (error) {
+        logger.error(`deactivation failed: ${id}`, error)
+      }
+    }
+    this.#disposeContributions(id)
     this.#active.delete(id)
   }
 
-  contributions<T>(point: ContributionPoint<T>): T[] {
-    return (this.#contributions.get(point.id) ?? []).map((record) => record.value as T)
+  /** Deactivate every plugin and drop all contributions. */
+  async dispose(): Promise<void> {
+    for (const id of [...this.#active]) await this.deactivate(id)
+    this.#plugins.clear()
+    this.#contributions.clear()
+    this.#disposables.clear()
+  }
+
+  contributions<T>(point: ContributionPoint<T>): Contribution<T>[] {
+    return (this.#contributions.get(point.id) ?? []).map((record) => ({
+      pluginId: record.pluginId,
+      value: record.value as T
+    }))
+  }
+
+  #disposeContributions(id: string): void {
+    for (const disposable of this.#disposables.get(id) ?? []) disposable.dispose()
+    this.#disposables.delete(id)
   }
 }

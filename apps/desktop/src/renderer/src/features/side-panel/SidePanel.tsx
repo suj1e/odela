@@ -346,7 +346,8 @@ export function SidePanel({
                 <Suspense fallback={<PaneFallback />}>
                   <PluginTabHost
                     pluginId={tab.pluginId ?? ''}
-                    input={tab.input ?? { type: 'plugin', pluginId: tab.pluginId ?? '' }}
+                    contributionId={tab.contributionId ?? ''}
+                    input={tab.input ?? { type: 'plugin', contributionId: tab.contributionId ?? '' }}
                     onOpenFile={onOpenFile}
                     onTitleChange={(title) => setTitle(tab.key, title)}
                     onDirtyChange={(dirty) => setTabDirty(tab.key, dirty)}

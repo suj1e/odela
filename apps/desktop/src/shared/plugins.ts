@@ -7,6 +7,7 @@ export interface PluginManifest {
   apiVersion: number
   main: string
   styles?: string[]
+  minAppVersion?: string
 }
 
 export type PluginSource =
@@ -15,6 +16,19 @@ export type PluginSource =
   | { kind: 'url'; value: string }
   | { kind: 'local'; value: string }
 
+export interface PluginPreview {
+  token: string
+  source: PluginSource
+  local: boolean
+  manifest: PluginManifest
+  archiveSha256: string | null
+}
+
+export interface PluginRollback {
+  version: string
+  archiveSha256: string | null
+}
+
 export interface InstalledPlugin {
   manifest: PluginManifest
   source: PluginSource
@@ -22,12 +36,19 @@ export interface InstalledPlugin {
   directory: string
   mainUrl: string
   styleUrls: string[]
+  archiveSha256: string | null
+  blockedReason: string | null
+  rollback: PluginRollback | null
 }
 
 export interface PluginsApi {
   list: () => Promise<InstalledPlugin[]>
-  install: (source: string) => Promise<InstalledPlugin>
-  installLocal: (path: string) => Promise<InstalledPlugin>
+  preview: (source: string) => Promise<PluginPreview>
+  previewLocal: (path: string) => Promise<PluginPreview>
+  installPreview: (token: string) => Promise<InstalledPlugin>
+  discardPreview: (token: string) => Promise<void>
+  update: (id: string) => Promise<InstalledPlugin>
+  rollback: (id: string) => Promise<InstalledPlugin>
   pickFolder: () => Promise<string | null>
   setEnabled: (id: string, enabled: boolean) => Promise<void>
   remove: (id: string) => Promise<void>
@@ -36,10 +57,14 @@ export interface PluginsApi {
 
 export const PLUGINS_IPC = {
   list: 'plugins:list',
-  install: 'plugins:install',
-  installLocal: 'plugins:install-local',
+  preview: 'plugins:preview',
+  previewLocal: 'plugins:preview-local',
+  installPreview: 'plugins:install-preview',
+  discardPreview: 'plugins:discard-preview',
+  update: 'plugins:update',
+  rollback: 'plugins:rollback',
+  pickFolder: 'plugins:pick-folder',
   setEnabled: 'plugins:set-enabled',
   remove: 'plugins:remove',
-  pickFolder: 'plugins:pick-folder',
   changed: 'plugins:changed'
 } as const

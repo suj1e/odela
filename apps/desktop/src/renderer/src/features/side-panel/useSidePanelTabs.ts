@@ -21,7 +21,13 @@ export function useSidePanelTabs({
   setTabs: React.Dispatch<React.SetStateAction<SidePanelTab[]>>
   setActiveTab: React.Dispatch<React.SetStateAction<string | null>>
   openTab: (kind: RightTab, options?: { agent?: boolean }) => void
-  openPluginTab: (pluginId: string, input: TabInput, title: string, policy?: 'single' | 'multi') => void
+  openPluginTab: (
+    pluginId: string,
+    contributionId: string,
+    input: TabInput,
+    title: string,
+    policy?: 'single' | 'multi'
+  ) => void
   focusOrOpenTab: (kind: RightTab, agent?: boolean) => void
   newTab: () => void
   closeTab: (key: string) => void
@@ -83,11 +89,18 @@ export function useSidePanelTabs({
   )
 
   const openPluginTab = useCallback(
-    (pluginId: string, input: TabInput, title: string, policy: 'single' | 'multi' = 'multi'): void => {
+    (
+      pluginId: string,
+      contributionId: string,
+      input: TabInput,
+      title: string,
+      policy: 'single' | 'multi' = 'multi'
+    ): void => {
       const existing = tabs.find(
         (tab) =>
           tab.kind === 'plugin' &&
           tab.pluginId === pluginId &&
+          tab.contributionId === contributionId &&
           (policy === 'single' ||
             (input.type === 'file' &&
               tab.input?.type === 'file' &&
@@ -102,6 +115,7 @@ export function useSidePanelTabs({
       const next = {
         ...nextInstance('plugin'),
         pluginId,
+        contributionId,
         input,
         title,
         path: input.type === 'file' ? input.path : undefined

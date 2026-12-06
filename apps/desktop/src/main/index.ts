@@ -218,7 +218,7 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (!singleInstance) return
   registerAppIpc(
     () => appStatus,
@@ -234,10 +234,18 @@ app.whenReady().then(() => {
     }
   )
   registerFilesIpc(filesService)
-  const pluginService = new PluginService(join(app.getPath('userData'), 'plugins'), broadcastPluginChanged)
+  const pluginService = new PluginService(
+    join(app.getPath('userData'), 'plugins'),
+    broadcastPluginChanged,
+    app.getVersion()
+  )
   registerPluginsIpc(pluginService)
   registerPluginProtocol(pluginService)
-  void pluginService.load()
+  try {
+    await pluginService.load()
+  } catch (error) {
+    console.error('[plugins] index load failed', error)
+  }
   registerSpacesIpc(createSpacesStore())
   registerBrowserIpc(() => browserHost)
   registerTerminalIpc(() => terminalHost)

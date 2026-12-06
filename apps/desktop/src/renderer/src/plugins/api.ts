@@ -16,6 +16,12 @@ export function contributionPoint<T>(id: string): ContributionPoint<T> {
   return { id }
 }
 
+/** A contribution owned by one plugin. Ids are scoped to the owning plugin. */
+export interface Contribution<T> {
+  pluginId: string
+  value: T
+}
+
 export interface PluginLogger {
   info(message: string, ...args: unknown[]): void
   warn(message: string, ...args: unknown[]): void
@@ -32,12 +38,14 @@ export interface PluginContext {
 export interface PluginDefinition {
   manifest: PluginManifest
   activate(context: PluginContext): void | Promise<void>
+  /** Release side effects registered outside the contribution disposables. */
+  deactivate?(): void | Promise<void>
 }
 
 /** A tab request is the input shared by every tab provider. */
 export type TabInput =
   | { type: 'file'; path: string }
-  | { type: 'plugin'; pluginId: string; payload?: unknown }
+  | { type: 'plugin'; contributionId: string; payload?: unknown }
   | { type: 'command'; command: string; payload?: unknown }
 
 export interface TabHandle {
@@ -61,6 +69,7 @@ export interface TabModule {
 }
 
 export interface TabContribution {
+  /** Unique within the owning plugin; the host scopes it by plugin id. */
   id: string
   priority?: number
   /** Singleton tabs focus an existing instance; multi tabs create a new one. */

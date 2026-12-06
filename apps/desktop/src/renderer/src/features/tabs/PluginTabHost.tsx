@@ -8,6 +8,7 @@ import { usePluginHost } from '@/plugins/PluginProvider'
 
 interface PluginTabHostProps {
   pluginId: string
+  contributionId: string
   input: TabInput
   onOpenFile?: (path: string) => void
   onTitleChange?: (title: string) => void
@@ -20,6 +21,7 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export function PluginTabHost({
   pluginId,
+  contributionId,
   input,
   onOpenFile,
   onTitleChange,
@@ -71,7 +73,11 @@ export function PluginTabHost({
     const container = containerRef.current
     if (!container || !ready || loading) return
     if (input.type === 'file' && !document) return
-    const contribution = host.contributions(tabPoint).find((candidate) => candidate.id === pluginId)
+    const contribution = host
+      .contributions(tabPoint)
+      .find(
+        (candidate) => candidate.pluginId === pluginId && candidate.value.id === contributionId
+      )?.value
     if (!contribution) {
       setError(t('panes.files.unableToOpenFile'))
       return
@@ -114,7 +120,7 @@ export function PluginTabHost({
       handle?.dispose?.()
       container.replaceChildren()
     }
-  }, [document, host, i18n.language, input, loading, pluginId, ready, resolvedTheme, t])
+  }, [contributionId, document, host, i18n.language, input, loading, pluginId, ready, resolvedTheme, t])
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">

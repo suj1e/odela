@@ -20,8 +20,16 @@ export function registerPluginProtocol(service: PluginService): void {
 
 export function registerPluginsIpc(service: PluginService): void {
   ipcMain.handle(PLUGINS_IPC.list, () => service.list())
-  ipcMain.handle(PLUGINS_IPC.install, (_event, source: string) => service.install(source))
-  ipcMain.handle(PLUGINS_IPC.installLocal, (_event, path: string) => service.installLocal(path))
+  ipcMain.handle(PLUGINS_IPC.preview, (_event, source: string) => service.preview(source))
+  ipcMain.handle(PLUGINS_IPC.previewLocal, (_event, path: string) => service.previewLocal(path))
+  ipcMain.handle(PLUGINS_IPC.installPreview, (_event, token: string) =>
+    service.installPreview(token)
+  )
+  ipcMain.handle(PLUGINS_IPC.discardPreview, (_event, token: string) =>
+    service.discardPreview(token)
+  )
+  ipcMain.handle(PLUGINS_IPC.update, (_event, id: string) => service.update(id))
+  ipcMain.handle(PLUGINS_IPC.rollback, (_event, id: string) => service.rollback(id))
   ipcMain.handle(PLUGINS_IPC.setEnabled, (_event, id: string, enabled: boolean) =>
     service.setEnabled(id, enabled)
   )

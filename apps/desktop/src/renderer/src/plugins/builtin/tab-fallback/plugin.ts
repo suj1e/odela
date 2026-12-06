@@ -1,6 +1,9 @@
 import type { PluginDefinition, TabContext } from '../../api'
 import { tabPoint } from '../../api'
 
+export const FALLBACK_PLUGIN_ID = 'odela.builtin.tab-fallback'
+export const FALLBACK_CONTRIBUTION_ID = 'fallback'
+
 function mountFallback(container: HTMLElement, context: TabContext): { dispose(): void } {
   const frame = window.document.createElement('div')
   frame.className = 'flex h-full min-h-0 items-center justify-center bg-canvas p-8'
@@ -23,7 +26,7 @@ function mountFallback(container: HTMLElement, context: TabContext): { dispose()
 
 const plugin: PluginDefinition = {
   manifest: {
-    id: 'odela.builtin.tab-fallback',
+    id: FALLBACK_PLUGIN_ID,
     name: 'Fallback Tab',
     version: '1.0.0',
     apiVersion: 1,
@@ -31,7 +34,7 @@ const plugin: PluginDefinition = {
   },
   activate(context) {
     context.contribute(tabPoint, {
-      id: 'fallback',
+      id: FALLBACK_CONTRIBUTION_ID,
       priority: -100,
       policy: 'multi',
       match: () => true,
