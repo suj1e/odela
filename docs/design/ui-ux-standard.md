@@ -61,7 +61,7 @@
 ### 窗口
 
 - 顶部 36px 是原生窗口拖拽区，`-webkit-app-region: drag`。
-- 主体是 canvas + 三块 surface island：外沿 4px padding，列间 4px 透明 `ResizableHandle`；不画 1px 分隔线。
+- 主体是 canvas + 三块 surface island：外沿 0.8px padding，列间 0.8px 透明 `ResizableHandle`；不画 1px 分隔线。
 - island 统一 12px 圆角、0.8px hairline border、`--shadow-raised`；chat 的 header、消息流和 composer 仍在同一个 island 内，不把 composer 再套成卡片。
 - 设置等大型 modal 使用 canvas 外壳 + 导航/内容/底部操作 island；不要保留旧的整块 border-r / border-t 平面分栏。
 - browser pane 的 `WebContentsView` 在 island 内容区内 inset 4px，native bounds 随内容区收窄；CSS 不能裁切原生视图的角。

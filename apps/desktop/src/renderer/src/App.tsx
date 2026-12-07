@@ -270,7 +270,7 @@ export function App(): React.JSX.Element {
     <TooltipProvider>
       <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
         <WindowTitleBar onOpenSettings={() => setSettingsOpen(true)} onNewSession={() => { setNewSessionCwd(''); setNewSessionOpen(true) }} />
-        <main className="flex min-h-0 flex-1 overflow-hidden bg-canvas px-1 pt-1 pb-1">
+        <main className="flex min-h-0 flex-1 overflow-hidden bg-canvas px-[0.8px] pt-[0.8px] pb-[0.8px]">
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
             {sidebarOpen ? (
               <>
@@ -315,7 +315,7 @@ export function App(): React.JSX.Element {
                     />
                   </div>
                 </ResizablePanel>
-                <ResizableHandle className="w-1 shrink-0 bg-transparent after:hidden" />
+                <ResizableHandle className="w-[0.8px] shrink-0 bg-transparent" />
               </>
             ) : null}
 
@@ -401,7 +401,7 @@ export function App(): React.JSX.Element {
 
                 {rightOpen ? (
                   <>
-                    <ResizableHandle className="w-1 shrink-0 bg-transparent after:hidden" />
+                    <ResizableHandle className="w-[0.8px] shrink-0 bg-transparent" />
                     <ResizablePanel id="right" panelRef={rightPanelRef} defaultSize="30" minSize={360} maxSize={rightMaximized ? "100" : "70"}>
                     <div className="h-full min-h-0 overflow-hidden rounded-xl border-[0.8px] border-border bg-surface shadow-[var(--shadow-raised)]">
                       <SidePanel
