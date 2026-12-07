@@ -169,7 +169,7 @@ export function SettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[min(660px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-1 overflow-hidden border-[0.8px] bg-canvas! p-1 sm:max-w-[min(820px,calc(100vw-2rem))]"
+        className="flex h-[min(660px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-[0.8px] overflow-hidden border-[0.8px] bg-canvas! p-[0.8px] sm:max-w-[min(820px,calc(100vw-2rem))]"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           const target = event.currentTarget as HTMLElement | null
@@ -188,7 +188,7 @@ export function SettingsDialog({
           value={tab}
           onValueChange={setTab}
           orientation="vertical"
-          className="grid min-h-0 flex-1 grid-cols-[168px_minmax(0,1fr)] gap-1"
+          className="grid min-h-0 flex-1 grid-cols-[168px_minmax(0,1fr)] gap-[0.8px]"
         >
           <div className="min-h-0 overflow-y-auto rounded-xl border-[0.8px] border-border bg-surface p-2">
             <SettingsNav sections={sections} />
