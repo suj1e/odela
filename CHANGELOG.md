@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.36] - 2026-12-07
+
+- fix(desktop): tighten island gutters to 0.8px (#159)
+- fix(desktop): tighten island gutters and settings shell (#158)
+
 ## [0.1.35] - 2026-12-07
 
 - feat(desktop): adopt the Harbor island shell with canvas gutters, surface islands, and native browser inset (#156)
