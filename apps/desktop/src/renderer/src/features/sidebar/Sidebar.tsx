@@ -136,7 +136,7 @@ export function Sidebar({
           collapsible="none"
           role="complementary"
           aria-label={t('shell.sidebar.label')}
-          className="h-full w-full border-r border-sidebar-border bg-canvas text-sidebar-foreground"
+          className="h-full w-full bg-transparent text-sidebar-foreground"
         >
           <SidebarHeader className="gap-2 px-3 pt-3 pb-2">
             <div className="flex items-center gap-1.5">

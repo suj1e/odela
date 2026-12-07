@@ -126,7 +126,7 @@ export class BrowserHost {
       }
     })
 
-    view.setBackgroundColor('#fbfaf6')
+    view.setBackgroundColor('#f3f0e8')
     view.setBorderRadius(BORDER_RADIUS)
     const contents = view.webContents
     contents.setWindowOpenHandler(() => ({ action: 'deny' }))

@@ -270,57 +270,59 @@ export function App(): React.JSX.Element {
     <TooltipProvider>
       <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
         <WindowTitleBar onOpenSettings={() => setSettingsOpen(true)} onNewSession={() => { setNewSessionCwd(''); setNewSessionOpen(true) }} />
-        <main className="flex min-h-0 flex-1 overflow-hidden border-t border-border bg-canvas">
+        <main className="flex min-h-0 flex-1 overflow-hidden bg-canvas px-2.5 pt-1.5 pb-2.5">
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
             {sidebarOpen ? (
               <>
                 <ResizablePanel id="sidebar" panelRef={sidebarPanelRef} defaultSize="20" minSize={220} maxSize={360}>
-                  <Sidebar
-                    sessions={sessions}
-                    activeSessionId={activeSession?.id ?? null}
-                    onSelectSession={selectSession}
-                    onRenameSession={(session) => {
-                      setActiveSession(session)
-                      setRenameValue(session.title ?? '')
-                      setRenameOpen(true)
-                    }}
-                    onRemoveSession={(session) => {
-                      setRemoveTarget(session)
-                      setRemoveOpen(true)
-                    }}
-                    onArchiveSession={(session) => {
-                      void window.odela.core
-                        .archiveSession(session.id)
-                        .then(() => {
-                          setSessions((current) => current.filter((item) => item.id !== session.id))
-                          if (activeSession?.id === session.id) setActiveSession(null)
-                          return refreshSessions()
-                        })
-                        .catch((error: unknown) =>
-                          toast.error(error instanceof Error ? error.message : t('shell.toast.archiveFailed'))
-                        )
-                    }}
-                    onRemoveProject={(cwd) => {
-                      setRemoveProject(cwd)
-                      setRemoveProjectOpen(true)
-                    }}
-                    onNewSession={(cwd) => {
-                      setNewSessionCwd(cwd)
-                      setNewSessionOpen(true)
-                    }}
-                    updateState={updater.state}
-                    onUpdateClick={() => updater.setOpen(true)}
-                    onSettings={() => setSettingsOpen(true)}
-                  />
+                  <div className="h-full min-h-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-raised)]">
+                    <Sidebar
+                      sessions={sessions}
+                      activeSessionId={activeSession?.id ?? null}
+                      onSelectSession={selectSession}
+                      onRenameSession={(session) => {
+                        setActiveSession(session)
+                        setRenameValue(session.title ?? '')
+                        setRenameOpen(true)
+                      }}
+                      onRemoveSession={(session) => {
+                        setRemoveTarget(session)
+                        setRemoveOpen(true)
+                      }}
+                      onArchiveSession={(session) => {
+                        void window.odela.core
+                          .archiveSession(session.id)
+                          .then(() => {
+                            setSessions((current) => current.filter((item) => item.id !== session.id))
+                            if (activeSession?.id === session.id) setActiveSession(null)
+                            return refreshSessions()
+                          })
+                          .catch((error: unknown) =>
+                            toast.error(error instanceof Error ? error.message : t('shell.toast.archiveFailed'))
+                          )
+                      }}
+                      onRemoveProject={(cwd) => {
+                        setRemoveProject(cwd)
+                        setRemoveProjectOpen(true)
+                      }}
+                      onNewSession={(cwd) => {
+                        setNewSessionCwd(cwd)
+                        setNewSessionOpen(true)
+                      }}
+                      updateState={updater.state}
+                      onUpdateClick={() => updater.setOpen(true)}
+                      onSettings={() => setSettingsOpen(true)}
+                    />
+                  </div>
                 </ResizablePanel>
-                <ResizableHandle />
+                <ResizableHandle className="w-2.5 shrink-0 bg-transparent after:hidden" />
               </>
             ) : null}
 
             <ResizablePanel id="workspace" defaultSize="80" minSize={0}>
               <ResizablePanelGroup orientation="horizontal" className="h-full min-h-0 min-w-0">
                 <ResizablePanel id="chat" panelRef={chatPanelRef} defaultSize="70" minSize={rightMaximized ? 0 : 360} collapsible collapsedSize={0}>
-              <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-canvas">
+              <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-raised)]">
                 <header className="relative flex h-[58px] shrink-0 items-center border-b border-border px-3">
                   <div className="flex min-w-0 items-center">
                     <Hint
@@ -399,28 +401,30 @@ export function App(): React.JSX.Element {
 
                 {rightOpen ? (
                   <>
-                    <ResizableHandle />
+                    <ResizableHandle className="w-2.5 shrink-0 bg-transparent after:hidden" />
                     <ResizablePanel id="right" panelRef={rightPanelRef} defaultSize="30" minSize={360} maxSize={rightMaximized ? "100" : "70"}>
-                  <SidePanel
-                    open={rightOpen}
-                    sheet={false}
-                    tabs={rightTabs}
-                    activeTab={rightTab}
-                    maximized={rightMaximized}
-                    browserSuspended={settingsOpen || onboardingOpen}
-                    cwd={activeSession?.cwd ?? ''}
-                    sessionId={activeSession?.id ?? ''}
-                    onOpenTab={openRightTab}
-                    onNewTab={createNewTab}
-                    onSelectTab={setRightTab}
-                    onCloseTab={closeRightTab}
-                    onHide={hideRightPanel}
-                    onToggleMaximize={toggleRightMaximized}
-                    onReorderTabs={setRightTabs}
-                    onSessionChanged={() => void refreshSessions()}
-                    onOpenFile={openFile}
-                    allowedTabs={allowedTabs}
-                  />
+                    <div className="h-full min-h-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-raised)]">
+                      <SidePanel
+                        open={rightOpen}
+                        sheet={false}
+                        tabs={rightTabs}
+                        activeTab={rightTab}
+                        maximized={rightMaximized}
+                        browserSuspended={settingsOpen || onboardingOpen}
+                        cwd={activeSession?.cwd ?? ''}
+                        sessionId={activeSession?.id ?? ''}
+                        onOpenTab={openRightTab}
+                        onNewTab={createNewTab}
+                        onSelectTab={setRightTab}
+                        onCloseTab={closeRightTab}
+                        onHide={hideRightPanel}
+                        onToggleMaximize={toggleRightMaximized}
+                        onReorderTabs={setRightTabs}
+                        onSessionChanged={() => void refreshSessions()}
+                        onOpenFile={openFile}
+                        allowedTabs={allowedTabs}
+                      />
+                    </div>
                     </ResizablePanel>
                   </>
                 ) : null}

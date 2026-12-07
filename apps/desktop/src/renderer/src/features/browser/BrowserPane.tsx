@@ -213,7 +213,8 @@ export function BrowserPane({
         </Hint>
       </div>
 
-      <div ref={contentRef} className="relative min-h-0 flex-1 bg-canvas" />
+      {/* Native WebContentsView cannot be clipped by the island radius; inset its bounds. */}
+      <div ref={contentRef} className="relative m-1.5 min-h-0 flex-1 overflow-hidden rounded-lg bg-canvas" />
     </div>
   )
 }
