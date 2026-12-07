@@ -1,6 +1,8 @@
 {
   "settings.dialog.title": "设置",
   "settings.dialog.description": "本地偏好保存在这台机器上。",
+  "settings.dialog.resize": "调整设置窗口大小",
+  "settings.dialog.resizeReset": "双击恢复默认大小",
   "settings.nav.ariaLabel": "设置分类",
   "settings.nav.general.label": "常规",
   "settings.nav.general.description": "语言与默认 harness。",

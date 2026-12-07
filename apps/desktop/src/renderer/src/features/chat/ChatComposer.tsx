@@ -13,6 +13,7 @@ import { ComposerOverflowMenu } from './ComposerOverflowMenu'
 import { ComposerQueueMenu } from './ComposerQueueMenu'
 import { ComposerResizeHandle } from './ComposerResizeHandle'
 import { LOCAL_COMMANDS, type SessionAction } from './composer-options'
+import { buildSlashCommands } from './command-registry'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
 import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
 import { useComposerHistory } from './useComposerHistory'
@@ -125,7 +126,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
     return () => observer.disconnect()
   }, [])
 
-  const allCommands = [...LOCAL_COMMANDS, ...commands]
+  const allCommands = buildSlashCommands(commands, LOCAL_COMMANDS)
+  const groupLabel = (group: string): string => t(`chat.composer.groups.${group}`)
   const slashContext = slashDismissed ? null : parseSlashContext(draft, allCommands)
   const slashItems: SlashMenuItem[] = []
   if (slashContext?.mode === 'command') {
@@ -138,8 +140,11 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
         description: command.description || command.inputHint || '',
         hint:
           subcommands > 0
-            ? t('chat.composer.subcommandCount', { count: subcommands })
+            ? command.name === 'skill'
+              ? t('chat.composer.skillCount', { count: subcommands })
+              : t('chat.composer.subcommandCount', { count: subcommands })
             : command.source || undefined,
+        group: groupLabel(command.group),
         run: () => chooseCommand(command.name)
       })
     }
@@ -182,7 +187,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
   }
 
   function chooseSubcommand(command: string, name: string): void {
-    setDraft(`/${command} ${name} `)
+    setDraft(command === 'skill' ? `skill:${name} ` : `/${command} ${name} `)
     clearPrediction()
     resetHistory()
     setSlashIndex(0)
@@ -203,7 +208,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 
   async function send(behavior?: 'steer' | 'followUp'): Promise<void> {
     const text = draft.trim()
-    const local = /^\/(info|history|compact|goal|recap)\s*$/.exec(text)?.[1] as
+    const local = /^\/(info|history|goal|recap)\s*$/.exec(text)?.[1] as
       | SessionAction
       | undefined
     if (local && !images.length && !attachments.length) {

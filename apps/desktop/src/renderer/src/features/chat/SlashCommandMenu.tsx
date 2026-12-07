@@ -15,6 +15,7 @@ export interface SlashMenuItem {
   label: ReactNode
   description?: string
   hint?: string
+  group?: string
   run: () => void
 }
 
@@ -32,6 +33,13 @@ export function SlashCommandMenu({
   empty: string
 }): React.JSX.Element {
   const { t } = useTranslation()
+  const groups: Array<{ heading: string; entries: Array<{ item: SlashMenuItem; index: number }> }> = []
+  items.forEach((item, index) => {
+    const groupHeading = item.group ?? heading
+    const last = groups[groups.length - 1]
+    if (!last || last.heading !== groupHeading) groups.push({ heading: groupHeading, entries: [] })
+    groups[groups.length - 1].entries.push({ item, index })
+  })
   return (
     <div className="mb-2 overflow-hidden rounded-lg border border-border bg-popover shadow-lg">
       <Command
@@ -45,25 +53,27 @@ export function SlashCommandMenu({
       >
         <CommandList className="max-h-[min(300px,45dvh)] overscroll-contain">
           <CommandEmpty>{empty}</CommandEmpty>
-          <CommandGroup heading={heading}>
-            {items.map((item, index) => (
-              <CommandItem
-                key={item.key}
-                value={item.value}
-                onMouseEnter={() => onHover(index)}
-                onSelect={item.run}
-                className="text-xs"
-              >
-                {item.label}
-                {item.description ? (
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                    {item.description}
-                  </span>
-                ) : null}
-                {item.hint ? <CommandShortcut>{item.hint}</CommandShortcut> : null}
-              </CommandItem>
-            ))}
-          </CommandGroup>
+          {groups.map((group) => (
+            <CommandGroup key={group.heading} heading={group.heading}>
+              {group.entries.map(({ item, index }) => (
+                <CommandItem
+                  key={item.key}
+                  value={item.value}
+                  onMouseEnter={() => onHover(index)}
+                  onSelect={item.run}
+                  className="text-xs"
+                >
+                  {item.label}
+                  {item.description ? (
+                    <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                      {item.description}
+                    </span>
+                  ) : null}
+                  {item.hint ? <CommandShortcut>{item.hint}</CommandShortcut> : null}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ))}
         </CommandList>
       </Command>
     </div>

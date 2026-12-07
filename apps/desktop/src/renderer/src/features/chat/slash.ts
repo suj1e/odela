@@ -27,10 +27,10 @@ export function parseSlashContext(
   return { mode: 'subcommand', query, command }
 }
 
-export function filterSlashCommands(
-  commands: WorkspaceSlashCommand[],
+export function filterSlashCommands<T extends WorkspaceSlashCommand>(
+  commands: T[],
   query: string
-): WorkspaceSlashCommand[] {
+): T[] {
   const term = query.trim().toLowerCase()
   if (!term) return commands
   return commands.filter((command) =>
