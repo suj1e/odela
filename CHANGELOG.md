@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.35] - 2026-12-07
+
+- feat(desktop): adopt the Harbor island shell with canvas gutters, surface islands, and native browser inset (#156)
+
 ## [0.1.34] - 2026-12-06
 
 - feat(desktop): attach images, PDFs, and text/code by dropping files into chat (#153)
