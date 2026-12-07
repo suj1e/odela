@@ -36,6 +36,8 @@ import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { AgentsSettings } from './AgentsSettings'
 import { AppearanceSettings } from './AppearanceSettings'
 import { useSettings } from './SettingsContext'
+import { useSettingsDialogSize } from './useSettingsDialogSize'
+import { SettingsResizeHandle } from './SettingsResizeHandle'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
 import { ReleaseHistory } from './ReleaseHistory'
 import { AccountsSettings } from './AccountsSettings'
@@ -62,6 +64,7 @@ export function SettingsDialog({
 }): React.JSX.Element {
   const { t } = useTranslation()
   const { settings, set, reset } = useSettings()
+  const { size, center, startResize, reset: resetSize, resizeByKey } = useSettingsDialogSize(open)
   const [tab, setTab] = useState('general')
   const [updater, setUpdater] = useState<UpdaterState>({
     status: 'idle',
@@ -162,7 +165,14 @@ export function SettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[min(660px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-[var(--island-size)] overflow-hidden border-[length:var(--island-size)] bg-canvas! p-[var(--island-size)] sm:max-w-[min(820px,calc(100vw-2rem))]"
+        className="flex flex-col gap-[var(--island-size)] overflow-hidden border-[length:var(--island-size)] bg-canvas! p-[var(--island-size)]"
+        style={{
+          width: size.width,
+          height: size.height,
+          maxWidth: 'calc(100vw - 32px)',
+          maxHeight: 'calc(100vh - 32px)',
+          ...(center ? { left: center.x, top: center.y } : {})
+        }}
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           const target = event.currentTarget as HTMLElement | null
@@ -181,13 +191,13 @@ export function SettingsDialog({
           value={tab}
           onValueChange={setTab}
           orientation="vertical"
-          className="grid min-h-0 flex-1 grid-cols-[168px_minmax(0,1fr)] gap-[var(--island-size)]"
+          className="grid min-h-0 flex-1 grid-cols-[184px_minmax(0,1fr)] gap-[var(--island-size)]"
         >
           <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--island-size)] border-border bg-surface p-2">
             <SettingsNav sections={sections} />
           </div>
           <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--island-size)] border-border bg-surface px-4 py-4">
-            <div className="mx-auto flex w-full max-w-[640px] flex-col">
+            <div className="mx-auto flex w-full max-w-[720px] flex-col">
               <div className="flex flex-col gap-1 pb-5">
                 <h2 className="text-base font-semibold">{activeSection?.label}</h2>
                 <p className="text-sm text-muted-foreground">{activeSection?.description}</p>
@@ -373,7 +383,7 @@ export function SettingsDialog({
           </div>
         </Tabs>
 
-        <div className="flex items-center justify-between gap-2 rounded-xl border-[length:var(--island-size)] border-border bg-surface px-3 py-1.5">
+        <div className="flex items-center justify-between gap-2 rounded-xl border-[length:var(--island-size)] border-border bg-surface px-3 pe-7 py-1.5">
           <Button
             variant="ghost"
             size="sm"
@@ -387,6 +397,11 @@ export function SettingsDialog({
             {t('settings.footer.done')}
           </Button>
         </div>
+        <SettingsResizeHandle
+          onPointerDown={startResize}
+          onDoubleClick={resetSize}
+          onKeyDown={resizeByKey}
+        />
       </DialogContent>
     </Dialog>
   )

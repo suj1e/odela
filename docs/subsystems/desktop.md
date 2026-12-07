@@ -44,7 +44,7 @@
 - OMP 的 `ask` 表单在 chat 内用 shadcn 表单控件渲染；提交以 `ui.response` 的 `data` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。
 - 界面支持中文 / English，默认英文；语言在设置中切换并持久化，主进程和渲染进程同步；文案、空状态、加载、错误、禁用都要有具体文案。
-- 设置页分组：常规、智能体、外观、通知、对话显示、账号、远程访问、更新；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
+- 设置页分组：常规、智能体、外观、通知、对话显示、账号、远程访问、更新；设置弹窗支持右下角调整大小（默认 820×660、最小 720×520、记忆尺寸、双击重置），导航列 184px；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
 - 首次启动 onboarding 是全屏两步：Welcome（真实 OMP/Pi 状态）→ Choose agent（内联官方安装）→ Open odela。不创建项目或 session；结束后进入空工作台。海面背景由 Pixi 提供，点击空白水面打水漂，遵守浅/深色主题与 `prefers-reduced-motion`；已有用户可从设置 → 常规重新查看。
 - 智能体页由 main 扫描 PATH 与常见安装目录，显示 OMP / Pi 的真实路径和版本；Install 必须展示官方命令和来源，用户确认后执行官方安装脚本，不自动提权。安装后重新扫描；进程 PATH 未刷新时提示重启。
 - 通知由 main 监听 core 事件：`session.updated(status=done)` 和审批类 `ui.requested`。仅在窗口未聚焦时发系统通知；点击通知聚焦窗口并打开对应会话。设置里的开关通过 IPC 同步给 main。

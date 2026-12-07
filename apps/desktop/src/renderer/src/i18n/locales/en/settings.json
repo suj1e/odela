@@ -1,6 +1,8 @@
 {
   "settings.dialog.title": "Settings",
   "settings.dialog.description": "Preferences are stored locally on this machine.",
+  "settings.dialog.resize": "Resize settings",
+  "settings.dialog.resizeReset": "Double-click to reset size",
   "settings.nav.ariaLabel": "Settings categories",
   "settings.nav.general.label": "General",
   "settings.nav.general.description": "Language and default harness.",

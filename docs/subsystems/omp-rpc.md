@@ -281,3 +281,28 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 ## 8. 一句话
 
 **core 侧的 OMP 主路径已经接好；桌面端随 Electron 迁移重建。完整 RPC 客户端还差 19.1 生命周期、v2 分片、host tools 和一批会话管理命令。**
+
+## 附：Slash 对齐快照（审计，2026-12-07）
+
+本表只是 **OMP 19.4.7 / 当前 profile** 的审计快照，不是运行时配置。桌面端 slash 菜单只消费 `available_commands_update` 与 `commands.updated`；OMP 或 Pi 后续新增命令会自动出现，不在这里维护。
+
+| 来源 | 数量 |
+|---|---:|
+| OMP RPC builtin | 50 |
+| OMP RPC skill（聚合为 `/skill`） | 44 |
+| OMP RPC custom / extension / file | 3 / 1 / 1 |
+| 截图去重标签 | 101 |
+| 截图与 RPC 非 skill 重合 | 55 |
+| 截图中仅 TUI 可用 | 45 |
+
+45 个仅 TUI 的标签里，`goal` 已由 odela 的 Goal 面板承接；其余 44 个暂未进入 RPC 目录：
+
+```txt
+clear btw loop login settings logout hub setup git skills plan plan-review
+vibe guided-goal queue collab join leave copy open secrets schedule hotkeys
+extensions agents local branch fork tree new delete resume tan omfg cleanse
+debug exit restart live record pause quit
+notion:make-this-a-notion-page notion:make-this-a-notion-database
+```
+
+处理原则：不在运行时写死这些命令，也不生成假入口；等 OMP 把它们放进 RPC 目录后自然出现。需要提前补齐的，按产品能力在 odela 做原生入口。
