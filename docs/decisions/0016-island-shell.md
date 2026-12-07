@@ -10,8 +10,8 @@ Harbor 原型验证了另一种方向：canvas 作为工作台底面，sidebar�
 
 ## 决策
 
-- 桌面主体是 canvas；外沿 1px padding，列间 1px transparent `ResizableHandle`，不画 1px 分隔线。
-- sidebar、chat、right dock 是 surface island：12px 圆角、1px border、`--shadow-raised`，统一 `overflow-hidden`。
+- 桌面主体是 canvas；外沿与列间默认 1.2px（设置 → 外观可调，0.5–4px），列间用透明 `ResizableHandle`，不画 1px 分隔线。
+- sidebar、chat、right dock 是 surface island：12px 圆角、1.2px border（跟随设置）、`--shadow-raised`，统一 `overflow-hidden`。
 - 设置等大型 utility modal 也用同一套 island：canvas 外壳、左侧导航 island、右侧内容 island、底部操作 island。
 - 36px 原生标题栏保持 canvas；不把标题栏做成 island。
 - chat island 内部继续承载 header、消息流和 composer；composer 不再单独套一层卡片。
@@ -27,7 +27,7 @@ Harbor 原型验证了另一种方向：canvas 作为工作台底面，sidebar�
 
 ## 代价
 
-- 可用内容宽度减少约 2×1px + island border；窄窗口更明显。
+- 可用内容宽度减少约 2×1.2px + island border；窄窗口更明显。
 - island 阴影和大面积 surface 增加绘制成本；只用静态阴影，不做 blur/每帧动画。
 - browser 原生视图必须单独处理 inset，不能靠 `overflow-hidden` 解决。
 - light canvas 从 `#fbfaf6` 调整为 `#f3f0e8`，窗口背景、browser view 背景同步；这是 island 分离度所需的 token 调整。

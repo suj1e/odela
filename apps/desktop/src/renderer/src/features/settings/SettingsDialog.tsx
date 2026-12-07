@@ -3,19 +3,15 @@ import {
   Bell,
   Bot,
   MessagesSquare,
-  Monitor,
-  Moon,
   Palette,
   RefreshCw,
   RotateCcw,
   Settings2,
-  Sun,
   UserRound,
   Wifi
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { useTheme } from 'next-themes'
 import type { ChangelogEntry, UpdaterState } from '@shared/updater'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -37,11 +33,9 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { FontSettings } from './FontSettings'
 import { AgentsSettings } from './AgentsSettings'
+import { AppearanceSettings } from './AppearanceSettings'
 import { useSettings } from './SettingsContext'
-import { PaletteSetting } from './PaletteSetting'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
 import { ReleaseHistory } from './ReleaseHistory'
 import { AccountsSettings } from './AccountsSettings'
@@ -67,7 +61,6 @@ export function SettingsDialog({
   onReplayOnboarding?: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const { theme, setTheme } = useTheme()
   const { settings, set, reset } = useSettings()
   const [tab, setTab] = useState('general')
   const [updater, setUpdater] = useState<UpdaterState>({
@@ -169,7 +162,7 @@ export function SettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[min(660px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-px overflow-hidden border bg-canvas! p-px sm:max-w-[min(820px,calc(100vw-2rem))]"
+        className="flex h-[min(660px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-[var(--island-size)] overflow-hidden border-[length:var(--island-size)] bg-canvas! p-[var(--island-size)] sm:max-w-[min(820px,calc(100vw-2rem))]"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           const target = event.currentTarget as HTMLElement | null
@@ -188,12 +181,12 @@ export function SettingsDialog({
           value={tab}
           onValueChange={setTab}
           orientation="vertical"
-          className="grid min-h-0 flex-1 grid-cols-[168px_minmax(0,1fr)] gap-px"
+          className="grid min-h-0 flex-1 grid-cols-[168px_minmax(0,1fr)] gap-[var(--island-size)]"
         >
-          <div className="min-h-0 overflow-y-auto rounded-xl border border-border bg-surface p-2">
+          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--island-size)] border-border bg-surface p-2">
             <SettingsNav sections={sections} />
           </div>
-          <div className="min-h-0 overflow-y-auto rounded-xl border border-border bg-surface px-4 py-4">
+          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--island-size)] border-border bg-surface px-4 py-4">
             <div className="mx-auto flex w-full max-w-[640px] flex-col">
               <div className="flex flex-col gap-1 pb-5">
                 <h2 className="text-base font-semibold">{activeSection?.label}</h2>
@@ -271,86 +264,7 @@ export function SettingsDialog({
           </TabsContent>
 
           <TabsContent value="appearance">
-            <FieldGroup className="gap-4">
-              <SettingsRow
-                title={t('settings.appearance.theme.title')}
-                description={t('settings.appearance.theme.description')}
-              >
-                <ToggleGroup
-                  type="single"
-                  size="sm"
-                  spacing={1}
-                  value={theme ?? 'system'}
-                  onValueChange={(value) => {
-                    if (value === 'light' || value === 'dark' || value === 'system') setTheme(value)
-                  }}
-                >
-                  <ToggleGroupItem
-                    value="light"
-                    variant="outline"
-                    aria-label={t('settings.appearance.theme.light')}
-                  >
-                    <Sun data-icon="inline-start" />
-                    {t('settings.appearance.theme.light')}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="dark"
-                    variant="outline"
-                    aria-label={t('settings.appearance.theme.dark')}
-                  >
-                    <Moon data-icon="inline-start" />
-                    {t('settings.appearance.theme.dark')}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem
-                    value="system"
-                    variant="outline"
-                    aria-label={t('settings.appearance.theme.system')}
-                  >
-                    <Monitor data-icon="inline-start" />
-                    {t('settings.appearance.theme.system')}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              </SettingsRow>
-              <Separator />
-              <SettingsRow
-                title={t('settings.appearance.palette.title')}
-                description={t('settings.appearance.palette.description')}
-              >
-                <PaletteSetting
-                  color={settings.accentColor}
-                  onChange={(value) => set('accentColor', value)}
-                />
-              </SettingsRow>
-              <Separator />
-              <SettingsRow
-                title={t('settings.appearance.emptySession.title')}
-                description={t('settings.appearance.emptySession.description')}
-              >
-                <ToggleGroup
-                  type="single"
-                  size="sm"
-                  spacing={1}
-                  value={settings.emptySessionEffect}
-                  onValueChange={(value) => {
-                    if (value === 'skip' || value === 'ripple' || value === 'none') {
-                      set('emptySessionEffect', value)
-                    }
-                  }}
-                >
-                  <ToggleGroupItem value="skip" variant="outline">
-                    {t('settings.appearance.emptySession.skip')}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="ripple" variant="outline">
-                    {t('settings.appearance.emptySession.ripple')}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="none" variant="outline">
-                    {t('settings.appearance.emptySession.none')}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              </SettingsRow>
-              <Separator />
-              <FontSettings settings={settings} set={set} />
-            </FieldGroup>
+            <AppearanceSettings />
           </TabsContent>
 
           <TabsContent value="agents">
@@ -459,7 +373,7 @@ export function SettingsDialog({
           </div>
         </Tabs>
 
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-1.5">
+        <div className="flex items-center justify-between gap-2 rounded-xl border-[length:var(--island-size)] border-border bg-surface px-3 py-1.5">
           <Button
             variant="ghost"
             size="sm"
