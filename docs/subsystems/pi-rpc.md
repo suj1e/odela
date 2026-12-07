@@ -84,7 +84,7 @@
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | `get_state` 状态 | ✅ 模型、thinking、session file、context；JSONL 上限提升到 64 MiB | Composer |
-| `get_messages` 全量消息 | ✅ `session.query` | 高级会话信息 |
+| `get_messages` 全量消息 | ✅ `session.query` | —（API） |
 
 ### 3.3 Model
 
@@ -132,22 +132,22 @@
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `bash` RPC shell | ✅ 会话信息 → Shell；在 Pi 上下文中执行，输出进入模型上下文，不是独立 Terminal pane | 会话信息 → Shell |
-| `abort_bash` 停止 shell | ✅ 会话信息 → Shell → 停止 | 会话信息 → Shell |
+| `bash` RPC shell | ○ API 可用，桌面无入口；在 Pi 上下文中执行，输出进入模型上下文，不是独立 Terminal pane | — |
+| `abort_bash` 停止 shell | ○ API 可用，桌面无入口 | — |
 
 ### 3.9 Session
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `get_session_stats` 统计 | ✅ context 使用量与统计 | 会话信息 |
-| `export_html` 导出 | ✅ 会话信息 | 会话信息 → 导出 |
-| `switch_session` 切会话 | ✅ 会话信息 | 会话信息 → 切换 |
+| `get_session_stats` 统计 | ○ API 可用，桌面无入口 | — |
+| `export_html` 导出 | ○ API 可用，桌面无入口 | — |
+| `switch_session` 切会话 | ○ API 可用，桌面无入口 | — |
 | `fork` fork | ✅ Session tree | Session tree |
 | `clone` clone | ✅ Session tree | Session tree |
-| `get_fork_messages` fork 消息 | ✅ `session.query` | 高级会话信息 |
+| `get_fork_messages` fork 消息 | ✅ `session.query` | —（API） |
 | `get_entries` entries | ✅ Session tree | Session tree |
 | `get_tree` tree | ✅ Session tree | Session tree |
-| `get_last_assistant_text` 最后回复 | ✅ `session.query` | 高级会话信息 |
+| `get_last_assistant_text` 最后回复 | ✅ `session.query` | —（API） |
 | `set_session_name` 改标题 | ✅ adapter 已接；桌面没有独立重命名入口 | Header / Sidebar（无入口） |
 | `get_commands` 命令目录 | ✅ Composer slash 菜单 | Composer / slash |
 

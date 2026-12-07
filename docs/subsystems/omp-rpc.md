@@ -90,15 +90,12 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | `get_state` 状态 | ✅ 只取模型、thinking、queue、todo、context | Composer |
-| `get_session_stats` 统计 | ✅ 会话信息 | Header → 会话信息 |
-| `export_html` 导出 | ✅ 会话信息 | Header → 会话信息 → 导出 |
-| `handoff` 交接 | ✅ 会话信息 | Header → 会话信息 → 交接 |
-| `switch_session` 切会话 | ✅ 会话信息；恢复仍走 core resume | Header → 会话信息 → 切换 |
+| `get_session_stats` 统计 | ○ API 可用，桌面无入口 | — |
+| `export_html` 导出 | ○ API 可用，桌面无入口 | — |
+| `handoff` 交接 | ○ API 可用，桌面无入口 | — |
+| `switch_session` 切会话 | ○ API 可用，桌面无入口；恢复仍走 core resume | — |
 | `set_session_name` 改标题 | ✅ Header 会话菜单 | Header → 会话操作 |
-| `get_messages` 全量消息 | ✅ `session.query`（原样消息） | 高级会话信息 |
-| `get_messages_page` 分页消息 | ✅ `session.query` | 高级会话信息 |
-| `get_last_assistant_text` 最后回复 | ✅ `session.query` | 高级会话信息 |
-| `get_branch_messages` 分支消息 | ✅ `session.query` | 高级会话信息 |
+| `get_messages` / 分页 / 最后回复 / 分支消息 | ✅ `session.query` | —（API） |
 
 ### 3.3 模型和推理
 
@@ -129,14 +126,14 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 ### 3.4.1 审批与自动压缩边界
 
 - 审批：odela 不传 `--approval-mode`，也不在 UI 提供模式切换；OMP 使用自己的 config/default（默认 `yolo`）。OMP 的 `select`/`confirm` 仍由 adapter 转成 `ui.requested`：`confirm` 用消息流内 `ApprovalItem`，`select` 用 `UiRequestDialog`；UI 只负责显示和回答，不决定 tier/policy。没有审批缓存、受限目录、安全检查的 odela 侧 UI。
-- 压缩：OMP `compaction.enabled` 默认开启；odela 不覆盖该默认值。桌面只提供手动 `compact` 和运行控制里的 `set_auto_compaction`；压缩方法、阈值、mid-turn/idle/autoContinue 均由 OMP 管理，odela 不复制策略。`auto_compaction_start/end` 映射为 workspace `compaction.updated`；chat 用时间线 `CompactionNotice` 展示状态，历史从 session tree 的 `compaction` entry 重建。
+- 压缩：OMP `compaction.enabled` 默认开启；odela 不覆盖该默认值。手动压缩走 OMP 的 `/compact` slash 命令；压缩方法、阈值、mid-turn/idle/autoContinue 均由 OMP 管理，odela 不复制策略。`auto_compaction_start/end` 映射为 workspace `compaction.updated`；chat 用时间线 `CompactionNotice` 展示状态，历史从 session tree 的 `compaction` entry 重建。
 
 ### 3.5 Shell
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `bash` RPC shell | ✅ 会话信息 → Shell；OMP 上下文内执行 | 会话信息 → Shell |
-| `abort_bash` 停止 shell | ✅ 会话信息 → Shell → 停止 | 会话信息 → Shell |
+| `bash` RPC shell | ○ API 可用，桌面无入口 | — |
+| `abort_bash` 停止 shell | ○ API 可用，桌面无入口 | — |
 
 ### 3.6 会话树
 
@@ -295,7 +292,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | 截图与 RPC 非 skill 重合 | 55 |
 | 截图中仅 TUI 可用 | 45 |
 
-45 个仅 TUI 的标签里，`goal` 已由 odela 的 Goal 面板承接；其余 44 个暂未进入 RPC 目录：
+45 个仅 TUI 的标签都不提供桌面 slash 入口；例如 `goal` 只有 Goal 面板展示 agent 状态，并不是 OMP `/goal` 命令。其余 44 个暂未进入 RPC 目录：
 
 ```txt
 clear btw loop login settings logout hub setup git skills plan plan-review
