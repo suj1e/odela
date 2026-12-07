@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.39] - 2026-12-07
+
+- feat(desktop): complete OMP command coverage (#169)
+- refactor(desktop): remove local slash actions (#168)
+- feat(desktop): resizable settings and dynamic slash groups (#167)
+
 ## [0.1.38] - 2026-12-07
 
 - feat(desktop): make the sidebar island optional (#165)
