@@ -169,14 +169,14 @@ export function SettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[min(780px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(1040px,calc(100vw-2rem))]"
+        className="flex h-[min(660px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-1 overflow-hidden border-[0.8px] bg-canvas! p-1 sm:max-w-[min(820px,calc(100vw-2rem))]"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           const target = event.currentTarget as HTMLElement | null
           target?.querySelector<HTMLElement>('[data-settings-title]')?.focus()
         }}
       >
-        <DialogHeader className="border-b border-border px-6 py-4 pr-12 text-left">
+        <DialogHeader className="px-2 py-1 text-left">
           <DialogTitle data-settings-title tabIndex={-1} className="flex items-center gap-2 outline-none focus:outline-none focus-visible:outline-none">
             <Settings2 className="size-4" />
             {t('settings.dialog.title')}
@@ -188,13 +188,13 @@ export function SettingsDialog({
           value={tab}
           onValueChange={setTab}
           orientation="vertical"
-          className="grid min-h-0 flex-1 grid-cols-[192px_minmax(0,1fr)] gap-0"
+          className="grid min-h-0 flex-1 grid-cols-[168px_minmax(0,1fr)] gap-1"
         >
-          <div className="border-r border-border p-4">
+          <div className="min-h-0 overflow-y-auto rounded-xl border-[0.8px] border-border bg-surface p-2">
             <SettingsNav sections={sections} />
           </div>
-          <div className="min-h-0 overflow-y-auto px-6 py-6">
-            <div className="mx-auto flex w-full max-w-[720px] flex-col">
+          <div className="min-h-0 overflow-y-auto rounded-xl border-[0.8px] border-border bg-surface px-4 py-4">
+            <div className="mx-auto flex w-full max-w-[640px] flex-col">
               <div className="flex flex-col gap-1 pb-5">
                 <h2 className="text-base font-semibold">{activeSection?.label}</h2>
                 <p className="text-sm text-muted-foreground">{activeSection?.description}</p>
@@ -459,7 +459,7 @@ export function SettingsDialog({
           </div>
         </Tabs>
 
-        <div className="flex justify-between gap-2 border-t border-border px-6 py-3">
+        <div className="flex items-center justify-between gap-2 rounded-xl border-[0.8px] border-border bg-surface px-3 py-1.5">
           <Button
             variant="ghost"
             size="sm"
