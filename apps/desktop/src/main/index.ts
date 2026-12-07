@@ -59,7 +59,7 @@ if (!singleInstance) app.quit()
 
 // Keep the native window chrome on the renderer's canvas token.
 // Must stay in sync with --canvas in apps/desktop/src/renderer/src/styles.css.
-const WINDOW_BACKGROUND = { light: '#fbfaf6', dark: '#161618' } as const
+const WINDOW_BACKGROUND = { light: '#f3f0e8', dark: '#161618' } as const
 const WINDOW_SYMBOL = { light: '#3f3b33', dark: '#f2efe8' } as const
 
 let mainWindow: BrowserWindow | null = null

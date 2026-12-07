@@ -24,7 +24,7 @@
     'Courier New', monospace;
 
   /* Semantic surface system. Feature components consume these roles, never raw hex. */
-  --canvas: #fbfaf6;
+  --canvas: #f3f0e8;
   --surface: #fffdf8;
   --overlay: rgb(37 35 30 / 22%);
   --state-hover: color-mix(in srgb, var(--foreground) 4%, transparent);

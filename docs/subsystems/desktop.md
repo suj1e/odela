@@ -26,7 +26,8 @@
 ## UI 形态
 
 - shell + 内置 panes：shell 管布局、命令总线、焦点与生命周期；chat、browser、files、terminal 是内置 pane，subagents 是按需 surface。
-- 三列布局：左侧栏、chat、右侧 dock；Chat 顶栏只有左侧栏 toggle、居中会话标题 + 所在文件夹名、右侧栏 toggle，不显示 harness/model/状态，不放大状态点或 `...`。
+- island 布局：canvas 底面 + 10px gutter；左侧栏、chat、右侧 dock 是三块 surface island（16px 圆角、1px border、`--shadow-raised`）；列间是 10px 透明 `ResizableHandle`，不画 1px 分隔线。Chat 顶栏只有左侧栏 toggle、居中会话标题 + 所在文件夹名、右侧栏 toggle，不显示 harness/model/状态，不放大状态点或 `...`。
+- composer 在 chat island 内，不另套卡片；browser 的 `WebContentsView` 在 island 内容区 inset 4px，native bounds 随内容区收窄。
 - 文件树图标使用官方 `vscode-icons`：`vscode-icons-js` 只做文件/目录到图标名的映射，`@iconify-json/vscode-icons` 提供图标数据，`@iconify/react` 渲染；lucide 只做通用动作图标，不维护手写扩展名映射。
 - 语言识别、字节/相对时间格式化和下载文件名清洗分别使用 CodeMirror language-data、pretty-bytes/Intl、filenamify；文件树图标数据和右侧 pane 按需加载；见 ADR-0010。
 - 左侧栏：`Agents` / `Projects` 使用 shadcn `ToggleGroup`；`Agents` 状态分组和 `Projects` 项目分组都使用 `Collapsible`，可独立展开/收起；`Agents` 按 OSC 7501 的 `Working` / `Blocked` / `Done` / `Idle` / `Error` 分组，`Projects` 按 workspace 目录分组；`Blocked` 只包含带 `blocked.kind` 的真实 UI 阻塞，`connected=false` 的空闲会话留在 `Idle`；`Done` / `Error` 保留到用户点击会话行时发送 `session.seen`（携带 `completionSeq`），启动自动选中和 `SessionView` 挂载不发送；行状态用圆点，OMP/Pi 用官方品牌图形；会话行只显示标题、harness 图标和状态点，不再显示 model/status 文案；working 时右侧操作槽显示转圈，hover/focus 切回会话菜单。

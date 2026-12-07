@@ -31,7 +31,8 @@
 
 ### 表面与主题
 
-- 全局只有三个表面角色：`canvas`（页面）、`surface`（唯一抬升面）、`overlay`（模态遮罩）。标题栏、左侧栏、聊天区、右侧面板、设置页背景统一使用 `canvas`；Dialog、Sheet、Popover、Dropdown、Composer、真正的卡片使用 `surface`。不再为每个组件新增近黑/近白实色。
+- 全局只有三个表面角色：`canvas`（shell 底面）、`surface`（island 与真正抬升面）、`overlay`（模态遮罩）。标题栏使用 `canvas`；sidebar、chat、right dock 使用 `surface` island；Dialog、Sheet、Popover、Dropdown、Composer 使用 `surface`。不再为每个组件新增近黑/近白实色。
+- light canvas 为 `#f3f0e8`，light surface 为 `#fffdf8`；窗口背景与 browser view 背景必须同步 canvas。
 - 主题变量在 `apps/desktop/src/renderer/src/styles.css` 定义：`--canvas`、`--surface`、`--overlay`、`--state-hover`、`--state-active`、`--border-subtle`、`--border-strong`、`--shadow-raised`、`--terminal-*`。组件只消费 `bg-canvas`、`bg-surface`、`bg-state-*` 和语义 token，不在 `features/**` 写背景 hex。
 - shadcn 角色映射：`--background`、`--card`、`--sidebar`、`--popover`、`--muted`、`--accent`、`--secondary` 由上述角色派生；Dialog / Popover / Sheet 等受保护 primitive 通过宿主 token 统一，不 fork 组件。
 - 设置弹窗、菜单和 Popover 必须比 `canvas` 亮一档；输入框和 Composer 属于 `surface`，不额外叠第三种黑。hover/selected 只用透明 `state-*`，不再写固定 `#27272b`。
@@ -42,26 +43,28 @@
 ## 2. 整体布局
 
 ```txt
-┌──────────────────────────────────────────────────────────────┐
+┌ canvas ──────────────────────────────────────────────────────┐
 │ 36px window drag strip                                      │
-├──────────────┬──────────────────────────────┬────────────────┤
-│              │ 58px Chat header             │ 58px tab strip │
-│ Left sidebar │  title centered              │ + ... max hide │
-│              │  2 toggles only              │                │
-│ Agents /     ├──────────────────────────────┤ Active surface │
-│ Projects     │ MessageScroller              │ Tabs/panes     │
-│              │                              │                │
-│              │                              │                │
-│              │ banner stack                  │                │
-│              ├──────────────────────────────┤                │
-│ Settings     │ Composer                     │                │
-└──────────────┴──────────────────────────────┴────────────────┘
+│  ┌ sidebar ───┐  ┌ chat ──────────────┐  ┌ dock ─────────┐  │
+│  │ Agents     │  │ 58px header        │  │ 58px tabs     │  │
+│  │ Projects   │  │ title centered     │  │ + ... max     │  │
+│  │ sessions   │  ├────────────────────┤  ├───────────────┤  │
+│  │            │  │ MessageScroller    │  │ Active surface│  │
+│  │            │  │                    │  │ Tabs/panes    │  │
+│  │            │  │                    │  │               │  │
+│  │            │  ├────────────────────┤  │               │  │
+│  │ Settings   │  │ Composer           │  │               │  │
+│  └────────────┘  └────────────────────┘  └───────────────┘  │
+└──────────────────────────────────────────────────────────────┘
 ```
 
 ### 窗口
 
 - 顶部 36px 是原生窗口拖拽区，`-webkit-app-region: drag`。
-- 主体是三列 flex：sidebar、chat、right dock；列之间只有 1px 边框，没有外层 padding、独立卡片或 gap。
+- 主体是 canvas + 三块 surface island：外沿 10px padding，列间 10px 透明 `ResizableHandle`；不画 1px 分隔线。
+- island 统一 16px 圆角、1px border、`--shadow-raised`；chat 的 header、消息流和 composer 仍在同一个 island 内，不把 composer 再套成卡片。
+- browser pane 的 `WebContentsView` 在 island 内容区内 inset 4px，native bounds 随内容区收窄；CSS 不能裁切原生视图的角。
+- 窄屏或专注时收起 sidebar / right dock，让 chat island 占满剩余宽度；不做四向 docking。
 - 右侧 dock 关闭时，聊天列占满剩余宽度。
 - 右侧 dock 最大化时保留 sidebar、隐藏聊天列，dock 占满剩余宽度；`Restore` 还原。
 - Chat 顶栏 toggle 与右栏 tab strip 的标题、关闭、`+`、最大化、隐藏图标共用同一垂直中心线，不靠 `mb-*` 或 `self-end` 各自偏置。
@@ -564,11 +567,10 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 
 | token | 值 | 用途 |
 | --- | --- | --- |
-| background | `#e9e7df` | 窗口外框 |
-| card | `#fbfaf6` | chat / 主要 surface |
-| sidebar | `#f7f5ef` | 左侧栏 |
-| secondary | `#eceae2` | active/hover 浅底 |
-| border | `#dedbd0` | 1px 分隔 |
+| canvas | `#f3f0e8` | shell 底面、窗口背景 |
+| surface | `#fffdf8` | sidebar / chat / dock islands、Dialog、Composer |
+| overlay | `rgb(37 35 30 / 22%)` | 模态遮罩 |
+| border | `rgb(37 35 30 / 10%)` | island / card 1px border |
 | muted-foreground | `#8a867c` | 次要文字 |
 | primary | `#25231e` | 主要文字/按钮 |
 | brand-1 | 派生自调色板，默认 `#0f766e` | 强调边框/图标/渐变起点 |
