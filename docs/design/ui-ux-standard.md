@@ -61,8 +61,8 @@
 ### 窗口
 
 - 顶部 36px 是原生窗口拖拽区，`-webkit-app-region: drag`。
-- 主体是 canvas + 三块 surface island：外沿 1px padding，列间 1px 透明 `ResizableHandle`；不画 1px 分隔线。
-- island 统一 12px 圆角、1px border、`--shadow-raised`；chat 的 header、消息流和 composer 仍在同一个 island 内，不把 composer 再套成卡片。
+- 主体是 canvas + 三块 surface island：外沿与列间默认 1.2px（设置 → 外观可调，0.5–4px），列间用透明 `ResizableHandle`；不画 1px 分隔线。
+- island 统一 12px 圆角、默认 1.2px border（跟随设置）、`--shadow-raised`；chat 的 header、消息流和 composer 仍在同一个 island 内，不把 composer 再套成卡片。
 - 设置等大型 modal 使用 canvas 外壳 + 导航/内容/底部操作 island；不要保留旧的整块 border-r / border-t 平面分栏。
 - browser pane 的 `WebContentsView` 在 island 内容区内 inset 4px，native bounds 随内容区收窄；CSS 不能裁切原生视图的角。
 - 窄屏或专注时收起 sidebar / right dock，让 chat island 占满剩余宽度；不做四向 docking。
@@ -571,7 +571,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 | canvas | `#f3f0e8` | shell 底面、窗口背景 |
 | surface | `#fffdf8` | sidebar / chat / dock islands、Dialog、Composer |
 | overlay | `rgb(37 35 30 / 22%)` | 模态遮罩 |
-| border | `rgb(37 35 30 / 10%)` | island / card 1px border |
+| border | `rgb(37 35 30 / 10%)` | island 默认 1.2px（可调）/ card 1px border |
 | muted-foreground | `#8a867c` | 次要文字 |
 | primary | `#25231e` | 主要文字/按钮 |
 | brand-1 | 派生自调色板，默认 `#0f766e` | 强调边框/图标/渐变起点 |
