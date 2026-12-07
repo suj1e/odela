@@ -32,7 +32,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | 界面 | 实现 | 它负责什么 |
 |---|---|---|
 | Shell / Sidebar | shadcn `Tabs` / `Command` / `Button` + Radix | 窗口布局、Spaces、会话列表、右栏 dock |
-| Header | shadcn `Button` / `DropdownMenu` / `Popover` | 标题、Session tree、Goal、Compact、Recap 入口 |
+| Header | shadcn `Button` / `DropdownMenu` / `Popover` | 标题、Session tree、Goal、Compact、Side questions 入口 |
 | Composer | 编辑器 + shadcn `Button` / `Popover` | 输入、附件、图片、模型/推理/权限、发送/停止 |
 | Running line | renderer 组件 + CSS / WAAPI | 剑标、计时、当前动作、Working 流光 |
 | Transcript | 原生滚动容器 + Markdown 渲染 + shadcn 卡片 | 用户消息、Markdown、thinking、工具卡、错误、完成 |
@@ -155,7 +155,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | `get_subagent_messages` 子 transcript | ✅ desktop IPC → SubagentCard | SubagentCard |
 | `cancel_subagent` / `steer_subagent` 子代理控制 | ✅ Subagents pane → 取消 / 指导 | Subagents pane |
 | `goal` goal 操作（扩展） | ✅ GoalPane | 右侧 Goal tab |
-| `btw_ask` / `btw_cancel` / `get_btw_history`（扩展） | ✅ RecapPane | 右侧 Recap tab |
+| `btw_ask` / `btw_cancel` / `get_btw_history`（扩展） | ✅ BtwPane | Header → Side questions dialog |
 | `get_login_providers` / `login`（扩展） | ✅ Settings → 账号 | Settings → 账号 |
 | `get_logout_accounts` / `logout`（扩展） | ✅ Settings → 账号 | Settings → 账号 |
 | `predict_word` 下一词预测（扩展） | ✅ Composer Tab 接受预测 | Composer |
@@ -213,7 +213,7 @@ V2 策略：v1 始终可用；OMP 声明支持 v2 时启动协商并启用大帧
 | `config_update` | ✅ 模型/thinking | Composer |
 | `queue_update` | ✅ queue chips | Queue strip |
 | `goal_updated` | ✅ Goal 卡 | Header → Goal |
-| `btw_delta` / `btw_record` | ✅ BTW 卡 | Header → Recap |
+| `btw_delta` / `btw_record` | ✅ BTW 卡 | Header → Side questions |
 | `subagent_lifecycle` / `subagent_progress` / `subagent_event` | ✅ Subagents pane / SubagentCard | Subagents pane / SubagentCard |
 
 ### 4.3 后台

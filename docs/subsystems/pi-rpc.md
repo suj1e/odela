@@ -156,7 +156,7 @@
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | Goal | — 不显示入口 | — |
-| BTW / Recap | — 不显示入口 | — |
+| BTW | — 不显示入口 | — |
 | Auth RPC | — Settings 显示 CLI-only | Settings → Accounts（CLI-only） |
 | Host tools / Host URI | — 不显示入口 | — |
 | Word prediction | — 不显示 ghost text | — |

@@ -13,11 +13,14 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/componen
 import { NewSessionDialog } from '@/features/session/NewSessionDialog'
 import { RenameSessionDialog } from '@/features/session/RenameSessionDialog'
 import { RemoveSessionDialog } from '@/features/session/RemoveSessionDialog'
+import { SessionQuickActions } from '@/features/session/SessionQuickActions'
 import { RemoveProjectDialog } from '@/features/sidebar/RemoveProjectDialog'
 import { SessionView } from '@/features/chat/SessionView'
 import { EmptyWorkspace } from '@/features/session/EmptyWorkspace'
 import { isOnboarded, OnboardingFlow } from '@/features/onboarding/OnboardingFlow'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
+import { HistoryDialog } from '@/features/history/HistoryDialog'
+import { BtwDialog } from '@/features/btw/BtwDialog'
 import { useSettings } from '@/features/settings/SettingsContext'
 import { UpdateDialog } from '@/features/updater/UpdateDialog'
 import { useUpdater } from '@/features/updater/useUpdater'
@@ -67,6 +70,8 @@ export function App(): React.JSX.Element {
   const openResolvedFile = useOpenFileInTab(host, openPluginTab)
   const { openFile } = useFileOpenRequest(activeSession?.cwd, openResolvedFile)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [btwOpen, setBtwOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const [sessionRevision, setSessionRevision] = useState(0)
   const [renameOpen, setRenameOpen] = useState(false)
@@ -152,8 +157,6 @@ export function App(): React.JSX.Element {
   const allowedTabs = RIGHT_TABS.filter((tab) => {
     if (!capabilities) return true
     if (tab.id === 'goal') return capabilities.goals
-    if (tab.id === 'recap') return capabilities.btw
-    if (tab.id === 'history') return capabilities.sessionTree
     return true
   }).map((tab) => tab.id)
 
@@ -340,6 +343,12 @@ export function App(): React.JSX.Element {
                   </div>
 
                   <div className="ml-auto flex items-center gap-0.5">
+                    {activeSession ? (
+                      <SessionQuickActions
+                        onHistory={() => setHistoryOpen(true)}
+                        onBtw={() => setBtwOpen(true)}
+                      />
+                    ) : null}
                     <Hint label={t('shell.toggleRightPanel')} side="bottom">
                       <Button
                         variant="ghost"
@@ -403,7 +412,6 @@ export function App(): React.JSX.Element {
                         onHide={hideRightPanel}
                         onToggleMaximize={toggleRightMaximized}
                         onReorderTabs={setRightTabs}
-                        onSessionChanged={() => void refreshSessions()}
                         onOpenFile={openFile}
                         allowedTabs={allowedTabs}
                       />
@@ -461,6 +469,17 @@ export function App(): React.JSX.Element {
             setSettingsOpen(false)
             setOnboardingOpen(true)
           }}
+        />
+        <HistoryDialog
+          open={historyOpen}
+          onOpenChange={setHistoryOpen}
+          sessionId={activeSession?.id}
+          onChanged={() => void refreshSessions()}
+        />
+        <BtwDialog
+          open={btwOpen}
+          onOpenChange={setBtwOpen}
+          sessionId={activeSession?.id}
         />
         <UpdateDialog
           open={updater.open}

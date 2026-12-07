@@ -20,6 +20,7 @@
 | 组件来源、冻结与 hash 规则 | `design/component-policy.md` |
 | harness 工具适配清单 | `subsystems/tools.md` |
 | OMP RPC / RPC-UI 覆盖 | `subsystems/omp-rpc.md` |
+| OMP 命令覆盖核对 | `plans/omp-command-audit.md` |
 | Pi RPC 覆盖 | `subsystems/pi-rpc.md` |
 | 方向性决策 | `decisions/` |
 | 跨端协议 | `../contracts/README.md` |

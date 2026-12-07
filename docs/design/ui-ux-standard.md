@@ -121,7 +121,7 @@
 
 - 采用嵌套 `ResizablePanelGroup`：外层 left sidebar + workspace，内层 chat + right dock；右侧展开/收起/拖拽只重排 chat，不改变 sidebar。左栏默认约 20%、最小 220px、最大 360px；内层 chat 默认 70%、右栏默认 30%，右栏最小 360px、最大 70%（均相对 workspace）。
 - `< 960px` 改为 shadcn `Sheet`，不挤压聊天。
-- tab strip：所有标签页（新标签页、Files、Changes、Browser、Terminal 等）都在同一条横向滚动行里，没有固定入口；每个 tab 占固定 148×34px 槽位，切换激活态不移动其他 tab；相邻 tab 之间不留 gap，分隔线本身只占 1px。
+- tab strip：所有标签页（新标签页、Files、Browser、Terminal 等）都在同一条横向滚动行里，没有固定入口；每个 tab 占固定 148×34px 槽位，切换激活态不移动其他 tab；相邻 tab 之间不留 gap，分隔线本身只占 1px。
 - 横向滚动条隐藏；激活 tab 变化时滚动到该 tab，若它是最后一个同时把 `+` 滚入视野。
 - tab 标题超长时用 `truncate` 显示省略号；`title` 提供完整标题、surface 类型和快捷键，hover 可查看。
 - active tab 在槽位内绘制完整胶囊：12px 圆角、12px 横向内边距、关闭按钮固定右侧；quiet tab 不套胶囊，只显示 muted 图标和标题。
@@ -140,16 +140,15 @@
 
 | surface | 内容 |
 | --- | --- |
-| Changes | git status、整栏文件清单；点击文件打开居中 Diff Dialog（上一个/下一个、自动换行、全部/已暂存切换） |
-| Files | 文件树（搜索）、Git 状态、刷新、在文件管理器中显示；点击文件打开独立 File tab；不提供文件/文件夹操作入口 |
+| Files | 文件树（搜索）、Git 状态、刷新、在文件管理器中显示；Changes 是同一 surface 内的视图，列出 git status，点击文件打开居中 Diff Dialog（上一个/下一个、自动换行、全部/已暂存切换）；点击文件打开独立 File tab；不提供文件/文件夹操作入口 |
 | File | 每个文件由 Tab contribution 打开，多实例；文本实时编辑，PDF/DOCX 等由各自插件渲染；同一路径复用已有 tab，关闭未保存 tab 先确认 |
 | Browser | 每个顶层 tab 一个网页；单行 toolbar：后退/前进/刷新、地址栏、agent 状态、外部打开；无内部 tab strip |
 | Terminal | 每个顶层 tab 一个 xterm + node-pty 终端；无内部 tab strip |
 | Subagents | 子代理状态、任务、当前工具、token/context |
 
-Changes / Files 在重新激活时自动刷新数据；File/插件 tab 各自保留编辑状态；Browser / Terminal 保持当前页面和会话，不因切 tab 重载。关闭最后一个 tab 直接关闭右侧 dock，不创建空白 tab。
+Files 在重新激活时自动刷新数据；Changes 是 Files 内的视图，不再占独立 tab；File/插件 tab 各自保留编辑状态；Browser / Terminal 保持当前页面和会话，不因切 tab 重载。关闭最后一个 tab 直接关闭右侧 dock，不创建空白 tab。
 
-Changes 不在窄右栏里做文件列表 + diff 双栏；列表是唯一主视图，详情通过 shadcn `Dialog` 覆盖窗口，详情宽度不受右栏宽度限制。
+Files 的 Changes 视图不在窄右栏里做文件列表 + diff 双栏；列表是唯一主视图，详情通过 shadcn `Dialog` 覆盖窗口，详情宽度不受右栏宽度限制。
 
 Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐藏或挂起，不能靠 CSS `z-index` 覆盖。
 
@@ -180,9 +179,9 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Inline Citation | `InlineCitation` | `Button secondary xs` + `HoverCard`；嵌在最后一条正文里 |
 | Suggestion | `SuggestionsBar` | 横向滚动 `Button outline sm`；点击填入 composer，不自动发送 |
 | New Session | `NewSessionDialog` | shadcn `Dialog` + `ToggleGroup` + `Input`；core `session.open` 新建 |
-| Session History | `HistoryPane` | `DropdownMenu` + entry rows；restore / branch / fork / label |
+| Session History | `HistoryDialog` / `HistoryPane` | Header 入口；`DropdownMenu` + entry rows；restore / branch / fork / label |
 | Goal | `GoalPane` | Goal create/resume/pause/drop |
-| Recap | `RecapPane` | BTW ask/cancel/history |
+| Side questions | `BtwPane` | BTW ask/cancel/history |
 | Accounts | `SettingsDialog` | OMP auth providers / accounts |
 | Word Prediction | `ChatComposer` | debounce `predict_word`，Tab 接受 |
 | File Tree | `FileTree` | `Collapsible` + `Button` rows；folder trigger `asChild`，Chevron 按 state 旋转，选中文件 `aria-current` |
@@ -230,7 +229,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 
 ### Session History
 
-- 右侧 `History` tab；树节点按 parent 深度缩进。
+- Header 的 History 按钮打开 `HistoryDialog`；树节点按 parent 深度缩进。
 - 节点操作：Restore → `session.navigate`，Branch → `session.branch`，Fork → `session.fork`，Label → `session.label`。
 - `branch/fork` 按 capabilities 显示；Pi 不显示 branch。
 - 操作后刷新 tree + snapshot，并通过 `onSessionChanged` 重载当前 SessionView。
@@ -241,9 +240,9 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - 支持 get/create/resume/pause/drop；create 支持 objective 和 token budget。
 - 没有 goal 时显示创建表单；有 goal 时显示状态、tokens 和操作。
 
-### Recap
+### Side questions
 
-- 右侧 `Recap` tab；订阅 `btw.record` / `btw.delta`。
+- Header 的 Side question 按钮打开 `BtwDialog`；订阅 `btw.record` / `btw.delta`。
 - 支持 ask/cancel/history；记录不写入主 transcript。
 - 运行中显示 streaming answer，可取消。
 

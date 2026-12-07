@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import {
   Bell,
   Bot,
+  Keyboard,
   MessagesSquare,
   Palette,
   RefreshCw,
   RotateCcw,
   Settings2,
+  Sparkles,
   UserRound,
   Wifi
 } from 'lucide-react'
@@ -44,6 +46,8 @@ import { AccountsSettings } from './AccountsSettings'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
 import { SettingsRow } from './SettingsRow'
 import { ShortcutSetting } from './ShortcutSetting'
+import { ShortcutsSettings } from './ShortcutsSettings'
+import { SkillsSettings } from './SkillsSettings'
 import { HarnessMark } from '@/features/harness/HarnessMark'
 import { LANGUAGES } from '@/i18n'
 
@@ -136,6 +140,18 @@ export function SettingsDialog({
       label: t('settings.nav.conversation.label'),
       description: t('settings.nav.conversation.description'),
       icon: MessagesSquare
+    },
+    {
+      value: 'shortcuts',
+      label: t('settings.nav.shortcuts.label'),
+      description: t('settings.nav.shortcuts.description'),
+      icon: Keyboard
+    },
+    {
+      value: 'skills',
+      label: t('settings.nav.skills.label'),
+      description: t('settings.nav.skills.description'),
+      icon: Sparkles
     },
     ...(authEnabled
       ? [
@@ -319,6 +335,14 @@ export function SettingsDialog({
               <Separator />
               <ShortcutSetting />
             </FieldGroup>
+          </TabsContent>
+
+          <TabsContent value="shortcuts">
+            <ShortcutsSettings />
+          </TabsContent>
+
+          <TabsContent value="skills">
+            <SkillsSettings open={open && tab === 'skills'} sessionId={sessionId} />
           </TabsContent>
 
           <TabsContent value="accounts">

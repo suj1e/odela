@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Folder, RefreshCw } from 'lucide-react'
+import { Folder, GitCompare, RefreshCw } from 'lucide-react'
 import type { GitStatus } from '@shared/files'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { cn } from 'cn'
 import { Hint } from '@/features/hints/Hint'
+import { ChangesPane } from './ChangesPane'
 import { FilesWorkspaceEmpty } from './FilesEmpty'
 import { FileTree } from './FileTree'
 
 export function FilesExplorerPane({
   root,
+  sessionId,
   onOpenFile
 }: {
   root: string
+  sessionId?: string
   onOpenFile: (path: string) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
@@ -21,6 +24,7 @@ export function FilesExplorerPane({
   const [error, setError] = useState<string | null>(null)
   const [refreshToken, setRefreshToken] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
+  const [view, setView] = useState<'files' | 'changes'>('files')
 
   const statusByPath = useMemo(
     () =>
@@ -79,6 +83,29 @@ export function FilesExplorerPane({
             {rootName}
           </span>
         </div>
+        <div className="flex items-center rounded-lg border border-border p-0.5">
+          <Button
+            type="button"
+            variant={view === 'files' ? 'secondary' : 'ghost'}
+            size="sm"
+            className="h-6 px-2 text-[11px]"
+            aria-pressed={view === 'files'}
+            onClick={() => setView('files')}
+          >
+            {t('panes.files.viewFiles')}
+          </Button>
+          <Button
+            type="button"
+            variant={view === 'changes' ? 'secondary' : 'ghost'}
+            size="sm"
+            className="h-6 px-2 text-[11px]"
+            aria-pressed={view === 'changes'}
+            onClick={() => setView('changes')}
+          >
+            <GitCompare data-icon="inline-start" />
+            {t('panes.files.viewChanges')}
+          </Button>
+        </div>
         <Hint label={t('panes.files.refreshTree')}>
           <Button
             type="button"
@@ -112,17 +139,21 @@ export function FilesExplorerPane({
       ) : null}
 
       <div className="min-h-0 flex-1">
-        <FileTree
-          root={root}
-          selected={null}
-          statusByPath={statusByPath}
-          refreshToken={refreshToken}
-          searchReset={refreshToken}
-          reveal={null}
-          onOpen={onOpenFile}
-          onDirectory={() => undefined}
-          onError={setError}
-        />
+        {view === 'files' ? (
+          <FileTree
+            root={root}
+            selected={null}
+            statusByPath={statusByPath}
+            refreshToken={refreshToken}
+            searchReset={refreshToken}
+            reveal={null}
+            onOpen={onOpenFile}
+            onDirectory={() => undefined}
+            onError={setError}
+          />
+        ) : (
+          <ChangesPane root={root} active sessionId={sessionId} />
+        )}
       </div>
     </div>
   )
