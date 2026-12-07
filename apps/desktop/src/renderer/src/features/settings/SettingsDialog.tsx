@@ -169,7 +169,7 @@ export function SettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[min(660px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-[0.8px] overflow-hidden border-[0.8px] bg-canvas! p-[0.8px] sm:max-w-[min(820px,calc(100vw-2rem))]"
+        className="flex h-[min(660px,86vh)] max-h-[86vh] max-w-[calc(100%-2rem)] flex-col gap-px overflow-hidden border bg-canvas! p-px sm:max-w-[min(820px,calc(100vw-2rem))]"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           const target = event.currentTarget as HTMLElement | null
@@ -188,12 +188,12 @@ export function SettingsDialog({
           value={tab}
           onValueChange={setTab}
           orientation="vertical"
-          className="grid min-h-0 flex-1 grid-cols-[168px_minmax(0,1fr)] gap-[0.8px]"
+          className="grid min-h-0 flex-1 grid-cols-[168px_minmax(0,1fr)] gap-px"
         >
-          <div className="min-h-0 overflow-y-auto rounded-xl border-[0.8px] border-border bg-surface p-2">
+          <div className="min-h-0 overflow-y-auto rounded-xl border border-border bg-surface p-2">
             <SettingsNav sections={sections} />
           </div>
-          <div className="min-h-0 overflow-y-auto rounded-xl border-[0.8px] border-border bg-surface px-4 py-4">
+          <div className="min-h-0 overflow-y-auto rounded-xl border border-border bg-surface px-4 py-4">
             <div className="mx-auto flex w-full max-w-[640px] flex-col">
               <div className="flex flex-col gap-1 pb-5">
                 <h2 className="text-base font-semibold">{activeSection?.label}</h2>
@@ -459,7 +459,7 @@ export function SettingsDialog({
           </div>
         </Tabs>
 
-        <div className="flex items-center justify-between gap-2 rounded-xl border-[0.8px] border-border bg-surface px-3 py-1.5">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-1.5">
           <Button
             variant="ghost"
             size="sm"

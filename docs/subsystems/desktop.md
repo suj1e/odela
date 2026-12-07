@@ -26,7 +26,7 @@
 ## UI 形态
 
 - shell + 内置 panes：shell 管布局、命令总线、焦点与生命周期；chat、browser、files、terminal 是内置 pane，subagents 是按需 surface。
-- island 布局：canvas 底面 + 0.8px gutter；左侧栏、chat、右侧 dock 是三块 surface island（12px 圆角、0.8px hairline border、`--shadow-raised`）；列间是 0.8px 透明 `ResizableHandle`，不画 1px 分隔线。Chat 顶栏只有左侧栏 toggle、居中会话标题 + 所在文件夹名、右侧栏 toggle，不显示 harness/model/状态，不放大状态点或 `...`。
+- island 布局：canvas 底面 + 1px gutter；左侧栏、chat、右侧 dock 是三块 surface island（12px 圆角、1px border、`--shadow-raised`）；列间是 1px 透明 `ResizableHandle`，不画 1px 分隔线。Chat 顶栏只有左侧栏 toggle、居中会话标题 + 所在文件夹名、右侧栏 toggle，不显示 harness/model/状态，不放大状态点或 `...`。
 - composer 在 chat island 内，不另套卡片；browser 的 `WebContentsView` 在 island 内容区 inset 6px，native bounds 随内容区收窄。设置等大型 modal 使用 canvas 外壳 + 导航/内容/底部操作 island。
 - 文件树图标使用官方 `vscode-icons`：`vscode-icons-js` 只做文件/目录到图标名的映射，`@iconify-json/vscode-icons` 提供图标数据，`@iconify/react` 渲染；lucide 只做通用动作图标，不维护手写扩展名映射。
 - 语言识别、字节/相对时间格式化和下载文件名清洗分别使用 CodeMirror language-data、pretty-bytes/Intl、filenamify；文件树图标数据和右侧 pane 按需加载；见 ADR-0010。
