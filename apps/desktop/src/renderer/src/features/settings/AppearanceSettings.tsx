@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from 'next-themes'
 import { FieldGroup } from '@/components/ui/field'
 import { Separator } from '@/components/ui/separator'
+import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { FontSettings } from './FontSettings'
 import { IslandSpacingSetting } from './IslandSpacingSetting'
@@ -64,6 +65,17 @@ export function AppearanceSettings(): React.JSX.Element {
         <IslandSpacingSetting
           value={settings.islandSpacing}
           onChange={(value) => set('islandSpacing', value)}
+        />
+      </SettingsRow>
+      <Separator />
+      <SettingsRow
+        title={t('settings.appearance.sidebarIsland.title')}
+        description={t('settings.appearance.sidebarIsland.description')}
+      >
+        <Switch
+          checked={settings.sidebarIsland}
+          onCheckedChange={(value) => set('sidebarIsland', value)}
+          aria-label={t('settings.appearance.sidebarIsland.title')}
         />
       </SettingsRow>
       <Separator />

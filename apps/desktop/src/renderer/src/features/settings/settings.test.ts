@@ -7,6 +7,7 @@ describe('parseSettings', () => {
     expect(DEFAULT_SETTINGS.groupResearch).toBe(false)
     expect(DEFAULT_SETTINGS.fontLigatures).toBe(true)
     expect(DEFAULT_SETTINGS.islandSpacing).toBe(1.2)
+    expect(DEFAULT_SETTINGS.sidebarIsland).toBe(false)
   })
 
   it('accepts valid values', () => {
@@ -41,7 +42,8 @@ describe('parseSettings', () => {
       fontLigatures: true,
       emptySessionEffect: 'none',
       accentColor: '#14b8a6',
-      islandSpacing: 1.2
+      islandSpacing: 1.2,
+      sidebarIsland: false
     })
   })
 
@@ -60,6 +62,12 @@ describe('parseSettings', () => {
     expect(parseSettings(JSON.stringify({ islandSpacing: 9 })).islandSpacing).toBe(4)
     expect(parseSettings(JSON.stringify({ islandSpacing: 1.26 })).islandSpacing).toBe(1.3)
     expect(parseSettings(JSON.stringify({ islandSpacing: '1.2' })).islandSpacing).toBe(1.2)
+  })
+
+  it('only enables the sidebar island when explicitly set', () => {
+    expect(parseSettings(JSON.stringify({ sidebarIsland: true })).sidebarIsland).toBe(true)
+    expect(parseSettings(JSON.stringify({ sidebarIsland: false })).sidebarIsland).toBe(false)
+    expect(parseSettings(JSON.stringify({ sidebarIsland: 'yes' })).sidebarIsland).toBe(false)
   })
 
   it('sanitizes custom font names and rejects unknown presets', () => {

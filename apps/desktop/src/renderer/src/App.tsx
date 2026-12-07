@@ -39,6 +39,7 @@ const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
 export function App(): React.JSX.Element {
   const { t } = useTranslation()
   const { settings } = useSettings()
+  const sidebarIsland = settings.sidebarIsland
   const [status, setStatus] = useState<AppStatus>(initialStatus)
   const [sessions, setSessions] = useState<SessionSummary[]>([])
   const [activeSession, setActiveSession] = useState<SessionSummary | null>(null)
@@ -270,12 +271,12 @@ export function App(): React.JSX.Element {
     <TooltipProvider>
       <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
         <WindowTitleBar onOpenSettings={() => setSettingsOpen(true)} onNewSession={() => { setNewSessionCwd(''); setNewSessionOpen(true) }} />
-        <main className="flex min-h-0 flex-1 overflow-hidden bg-canvas p-[var(--island-size)]">
+        <main className={`flex min-h-0 flex-1 overflow-hidden bg-canvas ${sidebarOpen && !sidebarIsland ? 'py-[var(--island-size)] pr-[var(--island-size)] pl-0' : 'p-[var(--island-size)]'}`}>
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
             {sidebarOpen ? (
               <>
                 <ResizablePanel id="sidebar" panelRef={sidebarPanelRef} defaultSize="20" minSize={220} maxSize={360}>
-                  <div className="h-full min-h-0 overflow-hidden rounded-xl border-[length:var(--island-size)] border-border bg-surface shadow-[var(--shadow-raised)]">
+                  <div className={`h-full min-h-0 overflow-hidden bg-surface ${sidebarIsland ? 'rounded-xl border-[length:var(--island-size)] border-border shadow-[var(--shadow-raised)]' : ''}`}>
                     <Sidebar
                       sessions={sessions}
                       activeSessionId={activeSession?.id ?? null}
