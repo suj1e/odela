@@ -21,6 +21,7 @@ export interface DesktopSettings {
   emptySessionEffect: EmptySessionEffect
   accentColor: string
   islandSpacing: number
+  sidebarIsland: boolean
 }
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
@@ -37,7 +38,8 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   fontLigatures: true,
   emptySessionEffect: 'skip',
   accentColor: DEFAULT_ACCENT,
-  islandSpacing: 1.2
+  islandSpacing: 1.2,
+  sidebarIsland: false
 }
 
 export const SETTINGS_STORAGE_KEY = 'odela.settings'
@@ -88,7 +90,8 @@ export function parseSettings(raw: string | null): DesktopSettings {
           ? (record.emptySessionEffect as EmptySessionEffect)
           : DEFAULT_SETTINGS.emptySessionEffect,
       accentColor: normalizeAccent(record.accentColor),
-      islandSpacing: normalizeIslandSpacing(record.islandSpacing, DEFAULT_SETTINGS.islandSpacing)
+      islandSpacing: normalizeIslandSpacing(record.islandSpacing, DEFAULT_SETTINGS.islandSpacing),
+      sidebarIsland: booleanSetting(record.sidebarIsland, DEFAULT_SETTINGS.sidebarIsland)
     }
   } catch {
     return DEFAULT_SETTINGS
