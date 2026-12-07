@@ -1,13 +1,10 @@
 export type RightTab =
-  | 'changes'
   | 'browser'
   | 'files'
   | 'plugin'
   | 'terminal'
   | 'subagents'
-  | 'history'
   | 'goal'
-  | 'recap'
 
 export interface SidePanelTab {
   key: string

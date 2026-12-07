@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Item, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item'
 
-export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Element {
+export function BtwPane({ sessionId }: { sessionId: string }): React.JSX.Element {
   const { t } = useTranslation()
   const [records, setRecords] = useState<WorkspaceBtwRecord[]>([])
   const [question, setQuestion] = useState('')
@@ -54,7 +54,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
         })
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : t('session.recap.readFailed'))
+        if (active) setError(reason instanceof Error ? reason.message : t('session.btw.readFailed'))
       })
     return () => {
       active = false
@@ -71,7 +71,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
       await window.odela.core.btwAsk(sessionId, text)
       setQuestion('')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('session.recap.askFailed'))
+      setError(reason instanceof Error ? reason.message : t('session.btw.askFailed'))
     } finally {
       setBusy(false)
     }
@@ -81,7 +81,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
     try {
       await window.odela.core.btwCancel(sessionId, record.id)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('session.recap.cancelFailed'))
+      setError(reason instanceof Error ? reason.message : t('session.btw.cancelFailed'))
     }
   }
 
@@ -91,9 +91,9 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3">
         <MessageSquareQuote className="size-3.5 text-muted-foreground" />
-        <span className="text-xs font-medium">{t('session.recap.header')}</span>
+        <span className="text-xs font-medium">{t('session.btw.header')}</span>
         {running ? (
-          <Button variant="ghost" size="icon-xs" className="ml-auto" aria-label={t('session.recap.cancelAria')} onClick={() => void cancel(running)}>
+          <Button variant="ghost" size="icon-xs" className="ml-auto" aria-label={t('session.btw.cancelAria')} onClick={() => void cancel(running)}>
             <X />
           </Button>
         ) : null}
@@ -103,7 +103,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
           <InputGroupInput
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder={t('session.recap.placeholder')}
+            placeholder={t('session.btw.placeholder')}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault()
@@ -114,7 +114,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
           <InputGroupAddon align="inline-end">
             <InputGroupButton
               size="icon-xs"
-              aria-label={t('session.recap.sendAria')}
+              aria-label={t('session.btw.sendAria')}
               disabled={busy || !question.trim()}
               onClick={() => void ask()}
             >
@@ -131,7 +131,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
               <EmptyMedia variant="icon">
                 <MessageSquareQuote />
               </EmptyMedia>
-              <EmptyTitle>{t('session.recap.empty')}</EmptyTitle>
+              <EmptyTitle>{t('session.btw.empty')}</EmptyTitle>
             </EmptyHeader>
           </Empty>
         ) : null}
@@ -140,7 +140,7 @@ export function RecapPane({ sessionId }: { sessionId: string }): React.JSX.Eleme
             <ItemContent>
               <ItemTitle className="line-clamp-none">{record.question}</ItemTitle>
               <ItemDescription className="whitespace-pre-wrap">
-                {record.answer || (record.status === 'running' ? t('session.recap.thinking') : '')}
+                {record.answer || (record.status === 'running' ? t('session.btw.thinking') : '')}
               </ItemDescription>
             </ItemContent>
             <Badge variant={record.status === 'running' ? 'secondary' : 'outline'}>

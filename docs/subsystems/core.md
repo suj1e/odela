@@ -103,7 +103,7 @@ adapter 的硬性要求：
 | queue | ✅ | ✅ | OMP steer/follow-up、移除/提升；Pi steer/follow-up/clear，单条移除/提升无 RPC |
 | sessionTree / branch / fork | ✅ | ✅ / ❌ / ✅ | OMP/Pi entries/tree/fork 已接；Pi branch/navigate/label 无 RPC；desktop tree UI 已接 |
 | goals | ✅ | ❌ | OMP goal RPC；Pi 无 |
-| btw | ✅ | ❌ | OMP BTW RPC + desktop recap；Pi 无 |
+| btw | ✅ | ❌ | OMP BTW RPC + desktop BtwPane；Pi 无 |
 | auth | ✅ | ❌ | OMP auth RPC + open_url + desktop accounts tab；Pi 仅 CLI |
 | modelPicker | ✅ | ✅ | OMP ranked picker；Pi `get_available_models` |
 | wordPrediction | ✅ | ❌ | OMP 已接；Pi 无 RPC |

@@ -24,9 +24,6 @@ import {
 const BrowserPane = lazy(() =>
   import('@/features/browser/BrowserPane').then((module) => ({ default: module.BrowserPane }))
 )
-const ChangesPane = lazy(() =>
-  import('@/features/files/ChangesPane').then((module) => ({ default: module.ChangesPane }))
-)
 const FilesExplorerPane = lazy(() =>
   import('@/features/files/FilesExplorerPane').then((module) => ({
     default: module.FilesExplorerPane
@@ -37,14 +34,8 @@ const PluginTabHost = lazy(() =>
     default: module.PluginTabHost
   }))
 )
-const HistoryPane = lazy(() =>
-  import('@/features/history/HistoryPane').then((module) => ({ default: module.HistoryPane }))
-)
 const GoalPane = lazy(() =>
   import('@/features/goal/GoalPane').then((module) => ({ default: module.GoalPane }))
-)
-const RecapPane = lazy(() =>
-  import('@/features/recap/RecapPane').then((module) => ({ default: module.RecapPane }))
 )
 const SubagentsPane = lazy(() =>
   import('@/features/subagents/SubagentsPane').then((module) => ({ default: module.SubagentsPane }))
@@ -73,7 +64,6 @@ interface SidePanelProps {
   browserSuspended: boolean
   cwd: string
   sessionId: string
-  onSessionChanged: () => void
   allowedTabs?: RightTab[]
   onOpenTab: (id: RightTab) => void
   onOpenFile?: (path: string) => void
@@ -108,7 +98,6 @@ export function SidePanel({
   browserSuspended,
   cwd,
   sessionId,
-  onSessionChanged,
   allowedTabs,
   onOpenTab,
   onOpenFile,
@@ -340,7 +329,11 @@ export function SidePanel({
                 </Suspense>
               ) : tab.kind === 'files' ? (
                 <Suspense fallback={<PaneFallback />}>
-                  <FilesExplorerPane root={cwd} onOpenFile={onOpenFile ?? (() => undefined)} />
+                  <FilesExplorerPane
+                    root={cwd}
+                    sessionId={sessionId}
+                    onOpenFile={onOpenFile ?? (() => undefined)}
+                  />
                 </Suspense>
               ) : tab.kind === 'plugin' ? (
                 <Suspense fallback={<PaneFallback />}>
@@ -353,10 +346,6 @@ export function SidePanel({
                     onDirtyChange={(dirty) => setTabDirty(tab.key, dirty)}
                   />
                 </Suspense>
-              ) : tab.kind === 'changes' ? (
-                <Suspense fallback={<PaneFallback />}>
-                  <ChangesPane root={cwd} active={open && active} />
-                </Suspense>
               ) : tab.kind === 'terminal' ? (
                 <Suspense fallback={<PaneFallback />}>
                   <TerminalPane root={cwd} active={open && active} />
@@ -364,14 +353,6 @@ export function SidePanel({
               ) : tab.kind === 'goal' ? (
                 <Suspense fallback={<PaneFallback />}>
                   <GoalPane sessionId={sessionId} />
-                </Suspense>
-              ) : tab.kind === 'recap' ? (
-                <Suspense fallback={<PaneFallback />}>
-                  <RecapPane sessionId={sessionId} />
-                </Suspense>
-              ) : tab.kind === 'history' ? (
-                <Suspense fallback={<PaneFallback />}>
-                  <HistoryPane sessionId={sessionId} onChanged={onSessionChanged} />
                 </Suspense>
               ) : tab.kind === 'subagents' ? (
                 <Suspense fallback={<PaneFallback />}>

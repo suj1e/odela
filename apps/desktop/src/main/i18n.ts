@@ -106,6 +106,7 @@ const MESSAGES = {
   'menu.newSession': { zh: '新建会话', en: 'New session' },
   'menu.closeWindow': { zh: '关闭窗口', en: 'Close window' },
   'menu.quit': { zh: '退出 odela', en: 'Quit odela' },
+  'menu.restart': { zh: '重启 odela', en: 'Restart odela' },
   'menu.file': { zh: '文件', en: 'File' },
   'menu.edit': { zh: '编辑', en: 'Edit' },
   'menu.view': { zh: '视图', en: 'View' },

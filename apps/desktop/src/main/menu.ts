@@ -32,6 +32,11 @@ function openExternal(url: string): void {
   }
 }
 
+function restartApp(): void {
+  app.relaunch()
+  app.exit(0)
+}
+
 function showAbout(): void {
   const window = targetWindow()
   const options = {
@@ -130,6 +135,11 @@ function template(): MenuItemConstructorOptions[] {
         click: () => send(IPC.appNewSession)
       },
       { type: 'separator' },
+      {
+        label: mainT('menu.restart'),
+        click: restartApp
+      },
+      { type: 'separator' },
       { role: 'close', label: mainT('menu.closeWindow') },
       ...(process.platform === 'darwin'
         ? []
@@ -154,6 +164,7 @@ function template(): MenuItemConstructorOptions[] {
       { role: 'hideOthers' },
       { role: 'unhide' },
       { type: 'separator' },
+      { label: mainT('menu.restart'), click: restartApp },
       { role: 'quit', label: mainT('menu.quit') }
     ]
   }

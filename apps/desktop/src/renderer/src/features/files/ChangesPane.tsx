@@ -4,6 +4,7 @@ import {
   ArrowUp,
   Check,
   GitBranch,
+  GitCommit,
   Loader2,
   RefreshCw
 } from 'lucide-react'
@@ -13,6 +14,14 @@ import type { GitStatus } from '@shared/files'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { ChangeDiffDialog } from './ChangeDiffDialog'
 import { ChangesList } from './ChangesList'
@@ -23,10 +32,12 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export function ChangesPane({
   root,
-  active = false
+  active = false,
+  sessionId
 }: {
   root: string
   active?: boolean
+  sessionId?: string
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [status, setStatus] = useState<GitStatus | null>(null)
@@ -35,6 +46,9 @@ export function ChangesPane({
   const [detailOpen, setDetailOpen] = useState(false)
   const [loadingStatus, setLoadingStatus] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [commitOpen, setCommitOpen] = useState(false)
+  const [committing, setCommitting] = useState(false)
+  const [commitError, setCommitError] = useState<string | null>(null)
   const previousActive = useRef(active)
 
   useEffect(() => {
@@ -78,6 +92,21 @@ export function ChangesPane({
     if (selected && status.files.some((file) => file.path === selected)) return
     setSelected(status.files[0]?.path ?? null)
   }, [selected, status])
+
+  async function commit(): Promise<void> {
+    if (!sessionId || committing) return
+    setCommitting(true)
+    setCommitError(null)
+    try {
+      await window.odela.core.prompt(sessionId, '/commit')
+      setCommitOpen(false)
+      setReloadToken((token) => token + 1)
+    } catch (reason) {
+      setCommitError(reason instanceof Error ? reason.message : t('panes.files.commitFailed'))
+    } finally {
+      setCommitting(false)
+    }
+  }
 
   useEffect(() => {
     if (status && (!status.isRepo || status.files.length === 0)) setDetailOpen(false)
@@ -123,6 +152,20 @@ export function ChangesPane({
           <Badge variant="secondary" className="text-[10px]">
             {t('panes.files.fileCount', { count: status.files.length })}
           </Badge>
+        ) : null}
+        {sessionId && status?.isRepo && status.files.length > 0 ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7"
+            onClick={() => {
+              setCommitError(null)
+              setCommitOpen(true)
+            }}
+          >
+            <GitCommit data-icon="inline-start" />
+            {t('panes.files.commit')}
+          </Button>
         ) : null}
         <Button
           variant="ghost"
@@ -178,6 +221,33 @@ export function ChangesPane({
           />
         </div>
       )}
+
+      <Dialog open={commitOpen} onOpenChange={(next) => !committing && setCommitOpen(next)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('panes.files.commitTitle')}</DialogTitle>
+            <DialogDescription>{t('panes.files.commitDescription')}</DialogDescription>
+          </DialogHeader>
+          {commitError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{commitError}</AlertDescription>
+            </Alert>
+          ) : null}
+          <DialogFooter>
+            <Button variant="outline" disabled={committing} onClick={() => setCommitOpen(false)}>
+              {t('panes.files.commitCancel')}
+            </Button>
+            <Button disabled={committing} onClick={() => void commit()}>
+              {committing ? (
+                <Loader2 data-icon="inline-start" className="animate-spin" />
+              ) : (
+                <GitCommit data-icon="inline-start" />
+              )}
+              {t('panes.files.commitConfirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
