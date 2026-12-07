@@ -34,7 +34,6 @@ import { todoPhasesFromTool } from './TodoQueue'
 import { ChatComposer, type ChatComposerHandle } from './ChatComposer'
 import { ChatDropSurface } from './ChatDropSurface'
 import { summarizeUsage } from './context/context-usage'
-import type { SessionAction } from './composer-options'
 import { UserMessageRail } from './UserMessageRail'
 import { ChatViewport } from './ChatViewport'
 import { ReasoningShortcut } from './ReasoningShortcut'
@@ -57,12 +56,10 @@ import { answerCopyTarget, isGroupRunning } from './answer-actions'
 import { scrollToLatest } from './scroll-to-latest'
 export function SessionView({
   session,
-  onSessionAction,
   onSnapshot,
   onOpenFile
 }: {
   session: WorkspaceSession
-  onSessionAction?: (action: SessionAction) => void
   onSnapshot?: (snapshot: WorkspaceSnapshot) => void
   onOpenFile?: (path: string) => void
 }): React.JSX.Element {
@@ -478,7 +475,6 @@ export function SessionView({
         canSteer={capabilities?.steer ?? true}
         canFollowUp={capabilities?.followUp ?? true}
         canPredict={capabilities?.wordPrediction ?? false}
-        onSessionAction={onSessionAction}
         onSend={send}
         onStop={stop}
       />

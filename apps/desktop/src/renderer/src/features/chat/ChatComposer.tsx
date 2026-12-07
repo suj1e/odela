@@ -12,7 +12,6 @@ import { ModelPicker } from './ModelPicker'
 import { ComposerOverflowMenu } from './ComposerOverflowMenu'
 import { ComposerQueueMenu } from './ComposerQueueMenu'
 import { ComposerResizeHandle } from './ComposerResizeHandle'
-import { LOCAL_COMMANDS, type SessionAction } from './composer-options'
 import { buildSlashCommands } from './command-registry'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
 import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
@@ -36,7 +35,6 @@ interface ChatComposerProps {
   canSteer?: boolean
   canFollowUp?: boolean
   canPredict?: boolean
-  onSessionAction?: (action: SessionAction) => void
   onSend: (
     text: string,
     images: PromptImage[],
@@ -66,7 +64,6 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
       canSteer = true,
       canFollowUp = true,
       canPredict = false,
-      onSessionAction,
       onSend,
       onStop
     },
@@ -126,7 +123,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
     return () => observer.disconnect()
   }, [])
 
-  const allCommands = buildSlashCommands(commands, LOCAL_COMMANDS)
+  const allCommands = buildSlashCommands(commands)
   const groupLabel = (group: string): string => t(`chat.composer.groups.${group}`)
   const slashContext = slashDismissed ? null : parseSlashContext(draft, allCommands)
   const slashItems: SlashMenuItem[] = []
@@ -208,17 +205,6 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 
   async function send(behavior?: 'steer' | 'followUp'): Promise<void> {
     const text = draft.trim()
-    const local = /^\/(info|history|goal|recap)\s*$/.exec(text)?.[1] as
-      | SessionAction
-      | undefined
-    if (local && !images.length && !attachments.length) {
-      onSessionAction?.(local)
-      setDraft('')
-      clearPrediction()
-      resetHistory()
-      setSlashDismissed(false)
-      return
-    }
     if (!hasContent || attachmentBlocked || (running && !canQueue)) return
 
     setSending(true)

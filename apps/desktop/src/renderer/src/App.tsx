@@ -10,7 +10,6 @@ import { WindowTitleBar } from '@/features/shell/WindowTitleBar'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { SessionInspectDialog } from '@/features/session/SessionInspectDialog'
 import { NewSessionDialog } from '@/features/session/NewSessionDialog'
 import { RenameSessionDialog } from '@/features/session/RenameSessionDialog'
 import { RemoveSessionDialog } from '@/features/session/RemoveSessionDialog'
@@ -71,7 +70,6 @@ export function App(): React.JSX.Element {
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const [sessionRevision, setSessionRevision] = useState(0)
   const [renameOpen, setRenameOpen] = useState(false)
-  const [inspectOpen, setInspectOpen] = useState(false)
   const [renameValue, setRenameValue] = useState('')
   const [removeTarget, setRemoveTarget] = useState<SessionSummary | null>(null)
   const [removeOpen, setRemoveOpen] = useState(false)
@@ -123,16 +121,6 @@ export function App(): React.JSX.Element {
       await refreshSessions()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('shell.toast.removeFolderFailed'))
-    }
-  }
-
-  async function compactSession(): Promise<void> {
-    if (!activeSession) return
-    try {
-      await window.odela.core.compact(activeSession.id)
-      await refreshSessions()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('shell.toast.compactFailed'))
     }
   }
 
@@ -382,12 +370,6 @@ export function App(): React.JSX.Element {
                         current?.id === next.id ? { ...current, ...next } : current
                       )
                     }}
-                    onSessionAction={(action) => {
-                      if (action === 'info') setInspectOpen(true)
-                      else if (action === 'history' || action === 'goal' || action === 'recap') {
-                        openRightTab(action)
-                      } else if (action === 'compact') void compactSession()
-                    }}
                   />
                 ) : (
                   <EmptyWorkspace
@@ -434,12 +416,6 @@ export function App(): React.JSX.Element {
           </ResizablePanelGroup>
         </main>
 
-        <SessionInspectDialog
-        session={activeSession}
-        open={inspectOpen}
-        onOpenChange={setInspectOpen}
-        shellEnabled={capabilities?.shell ?? false}
-      />
       <RemoveSessionDialog
         open={removeOpen}
         session={removeTarget}
