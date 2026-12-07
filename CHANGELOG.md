@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.38] - 2026-12-07
+
+- feat(desktop): make the sidebar island optional (#165)
+- feat(desktop): make island spacing configurable (#163)
+
 ## [0.1.37] - 2026-12-07
 
 - fix(desktop): use 1px island borders and gutters (#161)
