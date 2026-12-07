@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.37] - 2026-12-07
+
+- fix(desktop): use 1px island borders and gutters (#161)
+
 ## [0.1.36] - 2026-12-07
 
 - fix(desktop): tighten island gutters to 0.8px (#159)
