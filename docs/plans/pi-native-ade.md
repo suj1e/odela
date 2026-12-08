@@ -52,6 +52,7 @@
 
 - 区域 1：左侧 sidebar，贴边，`border-right: 1px` 分隔；没有圆角和阴影。
 - 区域 2：workspace，纯平铺面；chat 和右侧 dock 共用背景，中间只有 1px 内部分隔线；没有外框、圆角、阴影和 gutter。
+- 顶栏、sidebar、workspace、chat、right dock 统一使用 `--canvas`，不再用偏绿的 `--surface` 当页面底色。
 - 1440 下：sidebar 288，workspace 1152，其中 chat 792、right dock 360。
 - right dock 关闭时，workspace 只剩 chat，不留空栏。
 
