@@ -52,7 +52,8 @@
 
 - 区域 1：左侧 sidebar，贴边，`border-right: 1px` 分隔；没有圆角和阴影。
 - 区域 2：workspace，纯平铺面；chat 和右侧 dock 共用背景，中间只有 1px 内部分隔线；没有外框、圆角、阴影和 gutter。
-- 顶栏、workspace、chat、right dock 使用 `--canvas`；sidebar 使用和 composer 输入框相同的 `--surface-2`。
+- 顶栏右侧、workspace、chat、right dock 使用中性黑 `--canvas`；sidebar 使用和 composer 输入框相同的中性灰 `--surface-2`。
+- 顶栏左侧的 sidebar 宽度区域也用 `--surface-2`，和 sidebar 连成一块；sidebar 隐藏时这块恢复为 `--canvas`。
 - 1440 下：sidebar 288，workspace 1152，其中 chat 792、right dock 360。
 - right dock 关闭时，workspace 只剩 chat，不留空栏。
 
