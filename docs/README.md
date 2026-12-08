@@ -13,6 +13,7 @@
 | 应用契约 | `subsystems/` |
 | mobile UI / 数据 / 存储 / 实时 | `subsystems/mobile.md` |
 | mobile 全量重构执行 | `plans/mobile-rewrite.md` |
+| Pi-native ADE 设计与 RPC 分批 | `plans/pi-native-ade.md` |
 | 桌面 UI/UX 标准 | `design/ui-ux-standard.md` |
 | 桌面平台行为、窗口、菜单、选择、外链与系统集成 | `design/desktop-standard.md` |
 | 插件协议、Tab contribution、安装 | `plugins.md` |
