@@ -57,9 +57,18 @@
 
 顶部栏 44px，统一管理全局动作：
 
-- 左：菜单、侧栏开关、新建项目、新建会话、项目名
+- 左：菜单、侧栏开关、项目名
 - 右：右侧面板开关、窗口控制（原型按 Windows 展示；macOS 用原生交通灯）
-- 侧栏开关和右侧面板开关从 chat header 移到顶栏；chat header 只保留会话标题、项目和 history
+- 侧栏开关和右侧面板开关从 chat header 移到顶栏；chat header 只保留会话标题和项目名，不再有 history 时钟
+- 新建项目、新建会话不在顶栏
+
+侧栏只有：
+
+- New session
+- Plugins
+- 文件夹分组，以及每个文件夹下的会话
+
+不再有 Agents/Projects tab、搜索框和 Working/Blocked/Done/Idle 状态分组。文件夹可折叠；切换会话会同步顶栏项目名和 chat header 项目名。
 
 | 方向 | 轴 | 说明 |
 |---|---|---|
@@ -67,9 +76,10 @@
 
 已实现的原型交互：
 
-- 会话切换
+- 会话切换，并同步项目名
+- 文件夹分组折叠
 - 右侧 Files / Changes / Browser / Terminal 切换
-- 右侧 dock 开关
+- 侧栏和右侧 dock 开关
 - Composer 发送和模拟回复
 - 审批 Deny / Allow 关闭
 
