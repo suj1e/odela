@@ -142,9 +142,7 @@ export function DownloadsPopover({
             downloads.map((item) => (
               <Item key={item.id} size="sm" className="flex-nowrap items-start rounded-sm">
                 <ItemContent>
-                  <Hint label={item.filename}>
-                    <ItemTitle className="text-xs">{item.filename}</ItemTitle>
-                  </Hint>
+                  <ItemTitle className="text-xs" title={item.filename}>{item.filename}</ItemTitle>
                   <ItemDescription className="text-[10px]">
                     {t(DOWNLOAD_STATE_KEY[item.state])}
                     {item.state === 'progressing'
@@ -153,9 +151,7 @@ export function DownloadsPopover({
                         ? ` · ${formatBytes(item.totalBytes)}`
                         : ''}
                   </ItemDescription>
-                  <Hint label={item.path}>
-                    <ItemDescription className="text-[10px]">{item.path}</ItemDescription>
-                  </Hint>
+                  <ItemDescription className="text-[10px]" title={item.path}>{item.path}</ItemDescription>
                 </ItemContent>
                 <ItemActions>
                   <Hint label={t('panes.browser.open')}>

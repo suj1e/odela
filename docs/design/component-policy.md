@@ -65,6 +65,8 @@ just check-components
 - 左侧栏：New session、Plugins、按 workspace 目录分组的 folder/session 列表；不保留 Agents/Projects 状态分组；Pi 使用官方品牌 mark。
 - 右侧栏：一个 tab strip + 一个 active surface；不写第二套 tab primitive。
 - 输入框、上下文、模型选择、附件、审批等使用 AI Elements/shadcn 现有模式；没有聊天 header 可放 context 胶囊。
+- `Hint` 只用于 icon-only chrome、工具栏、图表 hover 等没有可见文字的可交互目标；可见标题、文件路径、badge、模型行、下载项和普通按钮使用 `title` / `aria-label`，不再套 `Hint`。
+- modal 内自动聚焦的输入框不要包 `Hint`；tooltip 会成为更高层可关闭层，吞掉第一次 Escape。完整路径用 `title`。
 
 ## 评审
 

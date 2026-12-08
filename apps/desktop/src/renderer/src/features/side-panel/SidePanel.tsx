@@ -233,19 +233,16 @@ export function SidePanel({
                       className={cn(TAB_SLOT, dragKey === tab.key && 'opacity-45')}
                     >
                       <div className={cn(TAB_CAPSULE, active ? TAB_ACTIVE : TAB_QUIET)}>
-                        <Hint label={tooltip} side="bottom">
-                          <span className="flex h-full min-w-0 flex-1">
-                            <TabsTrigger
-                              value={tab.key}
-                              className="h-full min-w-0 flex-1 justify-start gap-2 rounded-none border-0 bg-transparent px-0 py-0 text-inherit shadow-none outline-none after:hidden focus-visible:ring-0 focus-visible:outline-none data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent"
-                            >
-                              <Icon className="shrink-0" />
-                              <span className={cn('truncate text-[13px]', active ? 'font-semibold' : 'font-medium')}>
-                                {title}
-                              </span>
-                            </TabsTrigger>
+                        <TabsTrigger
+                          value={tab.key}
+                          title={tooltip}
+                          className="h-full min-w-0 flex-1 justify-start gap-2 rounded-none border-0 bg-transparent px-0 py-0 text-inherit shadow-none outline-none after:hidden focus-visible:ring-0 focus-visible:outline-none data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent"
+                        >
+                          <Icon className="shrink-0" />
+                          <span className={cn('truncate text-[13px]', active ? 'font-semibold' : 'font-medium')}>
+                            {title}
                           </span>
-                        </Hint>
+                        </TabsTrigger>
                         {active ? (
                           <Button
                             type="button"

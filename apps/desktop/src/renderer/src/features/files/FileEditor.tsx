@@ -9,7 +9,6 @@ import { cn } from 'cn'
 import type { LanguageSupport } from '@codemirror/language'
 import type { FileMetadata, GitChangeKind } from '@shared/files'
 import { Button } from '@/components/ui/button'
-import { Hint } from '@/features/hints/Hint'
 import { formatBytes } from '@/lib/format'
 import { languageFor } from './file-language'
 import { gitBadge } from './git-display'
@@ -96,11 +95,12 @@ export function FileEditor({
             </span>
           ) : null}
           {badge ? (
-            <Hint label={t(badge.labelKey)}>
-              <span className={cn('shrink-0 font-mono text-[10px] font-semibold', badge.tone)}>
-                {badge.letter}
-              </span>
-            </Hint>
+            <span
+              title={t(badge.labelKey)}
+              className={cn('shrink-0 font-mono text-[10px] font-semibold', badge.tone)}
+            >
+              {badge.letter}
+            </span>
           ) : null}
           {status ? (
             <span
@@ -113,18 +113,16 @@ export function FileEditor({
             </span>
           ) : null}
           {canUndo && showUndo ? (
-            <Hint label={t('panes.files.undoTitle')}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                className="h-6 gap-1 px-[7px] text-[11px]"
-                onClick={undoChange}
-              >
-                <Undo2 data-icon="inline-start" />
-                {t('panes.files.undo')}
-              </Button>
-            </Hint>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="h-6 gap-1 px-[7px] text-[11px]"
+              onClick={undoChange}
+            >
+              <Undo2 data-icon="inline-start" />
+              {t('panes.files.undo')}
+            </Button>
           ) : null}
         </div>
       </div>

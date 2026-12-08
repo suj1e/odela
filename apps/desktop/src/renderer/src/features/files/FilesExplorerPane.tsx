@@ -118,18 +118,16 @@ export function FilesExplorerPane({
             <RefreshCw className={cn(refreshing && 'animate-spin')} />
           </Button>
         </Hint>
-        <Hint label={t('panes.files.revealInFileManager')}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 gap-[7px] rounded-[9px] border-border bg-surface px-[11px] text-[13px]"
-            onClick={() => void revealRoot()}
-          >
-            <Folder data-icon="inline-start" />
-            {t('panes.files.open')}
-          </Button>
-        </Hint>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 gap-[7px] rounded-[9px] border-border bg-surface px-[11px] text-[13px]"
+          onClick={() => void revealRoot()}
+        >
+          <Folder data-icon="inline-start" />
+          {t('panes.files.open')}
+        </Button>
       </header>
 
       {error ? (

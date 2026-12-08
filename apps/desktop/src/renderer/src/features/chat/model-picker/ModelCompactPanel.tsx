@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, LayoutGrid } from 'lucide-react'
 import { cn } from 'cn'
-import { Hint } from '@/features/hints/Hint'
 import type { ModelPickerRow } from '@shared/chat'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -121,14 +120,12 @@ export function ModelCompactPanel({
                 const level = levelForRow(row)
                 const hasLevels = levelsFor(row).length > 0
                 return (
-                  <Hint
-                    key={key}
-                    label={`${row.name} · ${row.provider}/${row.id}${
-                      row.overContext ? ` · ${t('chat.modelPicker.compact.overContextTitle')}` : ''
-                    }`}
-                  >
-                    <CommandItem
+                  <CommandItem
+                      key={key}
                       value={key}
+                      title={`${row.name} · ${row.provider}/${row.id}${
+                        row.overContext ? ` · ${t('chat.modelPicker.compact.overContextTitle')}` : ''
+                      }`}
                       disabled={busy}
                       onSelect={() => onSelect(row)}
                       aria-current={selected ? 'true' : undefined}
@@ -152,7 +149,6 @@ export function ModelCompactPanel({
                       ) : null}
                       {selected ? <Check className="model-compact-check" aria-hidden="true" /> : null}
                     </CommandItem>
-                  </Hint>
                 )
               })}
             </CommandGroup>

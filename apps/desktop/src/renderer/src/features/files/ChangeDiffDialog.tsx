@@ -175,11 +175,12 @@ export function ChangeDiffDialog({
             </DialogClose>
           </div>
           <div className="mt-1 flex min-w-0 items-center gap-2">
-            <Hint label={selectedFile.path}>
-              <DialogDescription className="min-w-0 flex-1 truncate font-mono text-[11px] select-text">
-                {selectedFile.path}
-              </DialogDescription>
-            </Hint>
+            <DialogDescription
+              title={selectedFile.path}
+              className="min-w-0 flex-1 truncate font-mono text-[11px] select-text"
+            >
+              {selectedFile.path}
+            </DialogDescription>
             {selectedFile.untracked ? (
               <Badge variant="outline" className="shrink-0 text-[10px]">
                 {t('panes.files.untracked')}

@@ -21,7 +21,6 @@ import {
   SidebarMenu
 } from '@/components/ui/sidebar'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Hint } from '@/features/hints/Hint'
 import { SessionRow } from './SessionRow'
 import type { ProjectGroup } from './sidebar-groups'
 
@@ -88,9 +87,7 @@ export function SidebarProjects({
                   </Button>
                 </CollapsibleTrigger>
                 <Folder className="shrink-0" strokeWidth={1.6} />
-                <Hint label={group.key}>
-                  <span className="min-w-0 flex-1 truncate">{group.label}</span>
-                </Hint>
+                <span title={group.key} className="min-w-0 flex-1 truncate">{group.label}</span>
                 <Badge
                   variant="secondary"
                   className="h-4 rounded px-1.5 text-[10px] font-normal text-muted-foreground tabular-nums"

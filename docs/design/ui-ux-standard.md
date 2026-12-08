@@ -558,7 +558,7 @@ core ── workspace events ──> Electron main ── contextBridge ──> 
 
 ## 9. 交互与可访问性
 
-- 顶栏只有左侧栏 toggle 和右侧栏 toggle 两个全局 toggle；图标按钮都有 `aria-label` 和 title。
+- 顶栏只有左侧栏 toggle 和右侧栏 toggle 两个全局 toggle；图标按钮都有 `aria-label`；自定义 `Hint` 只给 icon-only 控件，可见标签/路径/行内容用原生 `title`。
 - 菜单/弹层用 Radix：Esc 关闭、焦点返回触发控件。
 - tab/row 有 active 状态；关闭 tab 后保留 pane 状态。
 - 附件、suggestion、checkpoint restore、test/stack 展开都必须可键盘操作。

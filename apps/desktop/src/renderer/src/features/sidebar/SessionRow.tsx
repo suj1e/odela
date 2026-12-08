@@ -65,17 +65,14 @@ export function SessionRow({
         onClick={onSelect}
         className="h-9 w-full min-w-0 items-center gap-2 rounded-xl px-2 pr-7"
       >
-        <Hint label={disconnected ? t('shell.disconnected') : undefined}>
-          <span
-            className={cn('size-1.5 shrink-0 rounded-full', status.dot)}
-            aria-label={disconnected ? t('shell.disconnected') : undefined}
-          />
-        </Hint>
-        <Hint label="Pi">
-          <span className="flex size-5 shrink-0 items-center justify-center" aria-label="Pi">
-            <HarnessMark harness={session.harnessId} className="size-4" />
-          </span>
-        </Hint>
+        <span
+          title={disconnected ? t('shell.disconnected') : undefined}
+          className={cn('size-1.5 shrink-0 rounded-full', status.dot)}
+          aria-label={disconnected ? t('shell.disconnected') : undefined}
+        />
+        <span className="flex size-5 shrink-0 items-center justify-center" aria-label="Pi">
+          <HarnessMark harness={session.harnessId} className="size-4" />
+        </span>
         <span className="min-w-0 flex-1 truncate text-[14px] leading-5 font-medium tracking-[-0.01em]">
           {sessionLabel(session, t('shell.root'))}
         </span>

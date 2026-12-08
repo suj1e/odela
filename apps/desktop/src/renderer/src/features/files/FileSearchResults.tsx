@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from 'cn'
-import { Hint } from '@/features/hints/Hint'
 import type { VscodeIconsApi } from './file-icons'
 import { FileIcon } from './FileIcon'
 import { gitBadge } from './git-display'
@@ -130,11 +129,12 @@ function SearchRows({
             </span>
             <span className="min-w-0 flex-1 truncate">{node.name}</span>
             {badge ? (
-              <Hint label={t(badge.labelKey)}>
-                <span className={cn('shrink-0 font-mono text-[10px] font-semibold', badge.tone)}>
-                  {badge.letter}
-                </span>
-              </Hint>
+              <span
+                title={t(badge.labelKey)}
+                className={cn('shrink-0 font-mono text-[10px] font-semibold', badge.tone)}
+              >
+                {badge.letter}
+              </span>
             ) : null}
           </Button>
         )

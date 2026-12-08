@@ -2,7 +2,6 @@ import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import type { ModelPickerRow } from '@shared/chat'
-import { Hint } from '@/features/hints/Hint'
 import { GRID_COLUMNS } from './slots'
 
 export function ModelCell({
@@ -51,10 +50,10 @@ export function ModelCell({
   const columnIndex = (slot % GRID_COLUMNS) + 1
 
   return (
-    <Hint label={`${row.name} · ${row.provider}/${row.id}`}>
-      <button
+    <button
         type="button"
         role="gridcell"
+        title={`${row.name} · ${row.provider}/${row.id}`}
         data-grid-slot={slot}
         data-selected={selected ? 'true' : undefined}
         data-hovered={hovered ? 'true' : undefined}
@@ -89,6 +88,5 @@ export function ModelCell({
         {row.overContext ? <span className="model-picker-cell-flag">!</span> : null}
         {selected ? <Check className="model-picker-cell-check" aria-hidden="true" /> : null}
       </button>
-    </Hint>
   )
 }
