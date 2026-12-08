@@ -59,9 +59,9 @@
 
 顶部栏 44px，统一管理全局动作：
 
-- 左：菜单、侧栏开关、项目名
-- 右：右侧面板开关、窗口控制（原型按 Windows 展示；macOS 用原生交通灯）
-- 侧栏开关和右侧面板开关从 chat header 移到顶栏；chat header 只保留会话标题和项目名，不再有 history 时钟
+- 左侧灰色区域和 sidebar 同宽：菜单、侧栏开关
+- 右侧 workspace 区域：会话标题和项目名靠左；右侧面板开关、窗口控制靠右
+- chat header 已删除，chat 内容直接从顶栏下面开始
 - 新建项目、新建会话不在顶栏
 
 侧栏只有：
@@ -70,7 +70,7 @@
 - Plugins
 - 文件夹分组，以及每个文件夹下的会话
 
-不再有 Agents/Projects tab、搜索框和 Working/Blocked/Done/Idle 状态分组。文件夹可折叠；切换会话会同步顶栏项目名和 chat header 项目名。
+不再有 Agents/Projects tab、搜索框和 Working/Blocked/Done/Idle 状态分组。文件夹可折叠；切换会话会同步顶栏会话标题和项目名。
 
 | 方向 | 轴 | 说明 |
 |---|---|---|
