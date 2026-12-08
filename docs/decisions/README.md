@@ -19,5 +19,6 @@
 | 0013 | 会话状态采用 OSC 7501 五态 + 显式 seen | 已采纳 |
 | 0014 | 外部插件按可信代码处理，不做沙箱 | 已采纳 |
 | 0015 | mobile UI 采用 gluestack-ui v5 + UniWind | 已采纳 |
-| 0016 | 桌面 shell 采用 island 布局 | 已采纳 |
+| 0016 | 桌面 shell 采用 island 布局 | 被 0018 取代 |
 | 0017 | Pi-native ADE；保留 adapter 边界 | 已采纳 |
+| 0018 | 桌面 shell 改为两区域平面布局 | 已采纳 |

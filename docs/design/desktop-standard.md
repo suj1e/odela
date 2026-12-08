@@ -20,7 +20,7 @@
 - 主窗口使用 frameless + 原生窗口控制：
   - macOS：`hiddenInset`，红黄绿按钮是原生控件。
   - Windows/Linux：标题栏 overlay，最小化/最大化/关闭是原生控件。
-- 标题栏、onboarding 顶栏和任何全宽 header 必须按平台留出安全区：
+- 主顶栏 44px；左侧 cap 与 sidebar 同宽。标题栏、onboarding 顶栏和任何全宽 header 必须按平台留出安全区：
   - macOS 左侧避开 traffic lights。
   - Windows 右侧避开 caption buttons。
 - 顶部拖拽区使用 `-webkit-app-region: drag`；拖拽区内只放非交互内容。按钮、输入框、链接等必须是 `no-drag`。

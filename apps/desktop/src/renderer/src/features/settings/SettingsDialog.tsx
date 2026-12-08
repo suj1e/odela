@@ -166,7 +166,7 @@ export function SettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex flex-col gap-[var(--island-size)] overflow-hidden border-[length:var(--island-size)] bg-canvas! p-[var(--island-size)]"
+        className="flex flex-col gap-[var(--modal-gap)] overflow-hidden border-[length:var(--modal-gap)] bg-canvas! p-[var(--modal-gap)]"
         style={{
           width: size.width,
           height: size.height,
@@ -192,12 +192,12 @@ export function SettingsDialog({
           value={tab}
           onValueChange={setTab}
           orientation="vertical"
-          className="grid min-h-0 flex-1 grid-cols-[184px_minmax(0,1fr)] gap-[var(--island-size)]"
+          className="grid min-h-0 flex-1 grid-cols-[184px_minmax(0,1fr)] gap-[var(--modal-gap)]"
         >
-          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--island-size)] border-border bg-surface p-2">
+          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--modal-gap)] border-border bg-surface p-2">
             <SettingsNav sections={sections} />
           </div>
-          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--island-size)] border-border bg-surface px-4 py-4">
+          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--modal-gap)] border-border bg-surface px-4 py-4">
             <div className="mx-auto flex w-full max-w-[720px] flex-col">
               <div className="flex flex-col gap-1 pb-5">
                 <h2 className="text-base font-semibold">{activeSection?.label}</h2>
@@ -364,7 +364,7 @@ export function SettingsDialog({
           </div>
         </Tabs>
 
-        <div className="flex items-center justify-between gap-2 rounded-xl border-[length:var(--island-size)] border-border bg-surface px-3 pe-7 py-1.5">
+        <div className="flex items-center justify-between gap-2 rounded-xl border-[length:var(--modal-gap)] border-border bg-surface px-3 pe-7 py-1.5">
           <Button
             variant="ghost"
             size="sm"

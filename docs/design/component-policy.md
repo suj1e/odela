@@ -61,10 +61,10 @@ just check-components
 
 ## Shell 与 Chat 边界
 
-- Chat 顶栏只保留两个 toggle：左侧栏、右侧栏；标题居中。状态点在 session 行，更多操作留在各自 pane/tab strip，不往 Chat 顶栏堆图标。
-- 左侧栏：Agents 按状态分组（Blocked、Working、Done、Idle）；Projects 按项目分组；Pi 使用官方品牌 mark。
+- 顶栏只保留两个全局 toggle：左侧栏、右侧栏；会话标题靠左，不显示项目名。chat 没有独立 header。状态点在 session 行，更多操作留在各自 pane/tab strip。
+- 左侧栏：New session、Plugins、按 workspace 目录分组的 folder/session 列表；不保留 Agents/Projects 状态分组；Pi 使用官方品牌 mark。
 - 右侧栏：一个 tab strip + 一个 active surface；不写第二套 tab primitive。
-- 输入框、上下文、模型选择、附件、审批等使用 AI Elements/shadcn 现有模式；不在聊天 header 叠加 context 胶囊。
+- 输入框、上下文、模型选择、附件、审批等使用 AI Elements/shadcn 现有模式；没有聊天 header 可放 context 胶囊。
 
 ## 评审
 

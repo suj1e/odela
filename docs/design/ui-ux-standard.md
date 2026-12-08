@@ -31,7 +31,7 @@
 
 ### 表面与主题
 
-- 全局只有三个表面角色：`canvas`（shell 底面）、`surface`（island 与真正抬升面）、`overlay`（模态遮罩）。标题栏使用 `canvas`；sidebar、chat、right dock 使用 `surface` island；Dialog、Sheet、Popover、Dropdown、Composer 使用 `surface`。不再为每个组件新增近黑/近白实色。
+- 全局只有三个表面角色：`canvas`（workspace / chat / right dock / 顶栏右侧）、`surface`（sidebar / 顶栏左侧 / Composer / Dialog）、`overlay`（模态遮罩）。主界面是平面区域，不再使用 island；chat / right dock 共用 `canvas`，只保留 1px 分隔线。
 - light canvas 为 `#f3f0e8`，light surface 为 `#fffdf8`；窗口背景与 browser view 背景必须同步 canvas。
 - 主题变量在 `apps/desktop/src/renderer/src/styles.css` 定义：`--canvas`、`--surface`、`--overlay`、`--state-hover`、`--state-active`、`--border-subtle`、`--border-strong`、`--shadow-raised`、`--terminal-*`。组件只消费 `bg-canvas`、`bg-surface`、`bg-state-*` 和语义 token，不在 `features/**` 写背景 hex。
 - shadcn 角色映射：`--background`、`--card`、`--sidebar`、`--popover`、`--muted`、`--accent`、`--secondary` 由上述角色派生；Dialog / Popover / Sheet 等受保护 primitive 通过宿主 token 统一，不 fork 组件。
@@ -44,40 +44,39 @@
 
 ```txt
 ┌ canvas ──────────────────────────────────────────────────────┐
-│ 36px window drag strip                                      │
-│  ┌ sidebar ───┐  ┌ chat ──────────────┐  ┌ dock ─────────┐  │
-│  │ Agents     │  │ 58px header        │  │ 58px tabs     │  │
-│  │ Projects   │  │ title centered     │  │ + ... max     │  │
-│  │ sessions   │  ├────────────────────┤  ├───────────────┤  │
-│  │            │  │ MessageScroller    │  │ Active surface│  │
-│  │            │  │                    │  │ Tabs/panes    │  │
-│  │            │  │                    │  │               │  │
-│  │            │  ├────────────────────┤  │               │  │
-│  │ Settings   │  │ Composer           │  │               │  │
-│  └────────────┘  └────────────────────┘  └───────────────┘  │
+│ 44px topbar                                                  │
+│ ┌ surface ───┐  ┌ canvas workspace ────────────────────────┐ │
+│ │ menu       │  │ session title       right toggle          │ │
+│ │ sidebar    │  ├──────────────────────┬────────────────────┤ │
+│ │ New session│  │ chat                 │ right dock         │ │
+│ │ Plugins    │  │ no header            │ 58px tabs          │ │
+│ │ folders    │  │ transcript           │ active pane        │ │
+│ │ sessions   │  │ composer             │                    │ │
+│ └────────────┘  └──────────────────────┴────────────────────┘ │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 ### 窗口
 
-- 顶部 36px 是原生窗口拖拽区，`-webkit-app-region: drag`。
-- 主体是 canvas + 三块 surface 区域：外沿与列间默认 1.2px（设置 → 外观可调，0.5–4px），列间用透明 `ResizableHandle`；不画 1px 分隔线。chat / right dock 默认是 island；左侧栏默认 full-bleed，可在外观开启 island。
-- island 统一 12px 圆角、默认 1.2px border（跟随设置）、`--shadow-raised`；chat 的 header、消息流和 composer 仍在同一个 island 内，不把 composer 再套成卡片。
-- 设置等大型 modal 使用 canvas 外壳 + 导航/内容/底部操作 island；设置弹窗可从右下角拖拽调整大小，默认 820×660、最小 720×520，尺寸记忆，双击 grip 恢复默认；导航列 184px，`Remote access` 不得截断。不要保留旧的整块 border-r / border-t 平面分栏。
-- browser pane 的 `WebContentsView` 在 island 内容区内 inset 4px，native bounds 随内容区收窄；CSS 不能裁切原生视图的角。
-- 窄屏或专注时收起 sidebar / right dock，让 chat island 占满剩余宽度；不做四向 docking。
-- 右侧 dock 关闭时，聊天列占满剩余宽度。
-- 右侧 dock 最大化时保留 sidebar、隐藏聊天列，dock 占满剩余宽度；`Restore` 还原。
-- Chat 顶栏 toggle 与右栏 tab strip 的标题、关闭、`+`、最大化、隐藏图标共用同一垂直中心线，不靠 `mb-*` 或 `self-end` 各自偏置。
+- 顶部 44px 是原生窗口拖拽区，`-webkit-app-region: drag`；按钮和输入区必须 `no-drag`。
+- 顶栏分两段：左侧灰色区域与 sidebar 同宽，放菜单和侧栏开关；右侧 workspace 区域放会话标题、右侧面板开关和原生窗口控制安全区。
+- 主界面只有两个区域：sidebar（`surface`）和 workspace（`canvas`）。chat 与 right dock 共用 workspace 背景，中间只有 1px 分隔线；没有 island、圆角、阴影、gutter。
+- 顶栏左侧、sidebar、右侧 workspace 之间都用 1px 边框；顶栏底部 1px。没有 1.2px 外沿，也没有透明 handle。
+- 原生窗口控制由 Electron 负责：Windows/Linux 右侧留 caption buttons 安全区，macOS 左侧留 traffic lights 安全区；不在 React 里重画最小化/最大化/关闭。
+- 设置等大型 modal 仍使用 modal surface；主 shell 不再有 island 设置。
+- 设置弹窗可从右下角拖拽调整大小，默认 820×660、最小 720×520，尺寸记忆，双击 grip 恢复默认；导航列 184px，`Remote access` 不得截断。
+- browser pane 的 `WebContentsView` 跟随内容区 native bounds；CSS 不能裁切原生视图的角。
+- 窄屏或专注时先收起 right dock，再收起 sidebar，让 chat 保持主宽度；不做四向 docking。
+- 右侧 dock 关闭时，聊天列占满 workspace。
+- 右侧 dock 最大化时保留 sidebar、隐藏聊天列，dock 占满剩余 workspace；`Restore` 还原。
 
-### Chat 顶栏
+### 顶层栏
 
-- 左侧：左侧栏 toggle。
-- 中间：会话标题 + 所在文件夹名，绝对居中；不随两侧按钮宽度漂移；不显示 harness 名、model 或状态。
-- 右侧：右侧栏 toggle。
-- 只有这两个图标。状态点、`...`、上下文胶囊都不放在这里。
-- 左侧栏 toggle 固定 `PanelLeft`，右侧固定 `PanelRight`，不切换 close glyph。
-
+- 高度 44px；左侧 cap 宽度使用 sidebar 实际像素（`--sidebar-px`），不写死。
+- 左侧：非 macOS 菜单按钮、侧栏 toggle；macOS 留 traffic lights 安全区。
+- 右侧：会话标题靠左、右侧栏 toggle；不显示项目名、harness、model 或状态。
+- 会话标题必须 truncate；不能挤压右侧窗口控制安全区。
+- chat 没有独立 header，内容直接从顶栏下方开始；右侧 dock 仍保留自己的 58px tab strip。
 ### Composer
 
 - 固定在聊天列底部，独立于右侧 dock 宽度。
@@ -91,16 +90,11 @@
 
 ## 3. 左侧栏
 
-- 宽度 280px；宽窗 300px（`min-[1180px]`）。
-- 可收起/展开；收起状态由 Chat 顶栏的 left toggle 控制。
-- 顶部 `Agents` / `Projects` 使用 shadcn `Tabs` composition（`TabsList` / `TabsTrigger`）。
-- `Agents` 按 OSC 7501 状态分组：`Working` → `Blocked` → `Done` → `Idle` → `Error`。
-  - 状态值直接使用协议值：`working` / `blocked` / `done` / `idle` / `error`。
-  - `done` / `error` 表示结果已完成但用户尚未查看；只有用户点击会话行（含点击当前行）或显式选择时才发 `session.seen`，启动自动选中和 `SessionView` 挂载不发。
-  - `blocked` 只由待处理的审批/问题触发；`connected=false` 的空闲会话仍在 `Idle` 分组，可用 tooltip/aria 提示「未连接」，不进入 `Blocked`。
-  - 分组圆点与行内圆点使用同一个 `STATUS[status].dot`，不维护第二套颜色。
-- `Projects` 按 workspace 目录分组；同名目录用短路径消歧。
-- 左侧栏搜索框上方保留一行 app 级 `插件` 入口；点击打开 Plugin Center，不在侧栏内铺插件列表。
+- 宽度由外层 `ResizablePanel` 决定：默认约 20%、最小 220px、最大 360px；顶栏左侧 cap 同步同一宽度。
+- 顶部只有 `New session` 和 `Plugins`；没有 Agents/Projects tab，也没有搜索框。
+- 会话按 workspace 目录分组；文件夹头显示 Folder 图标、目录名、会话数和项目管理菜单；可独立折叠。
+- 每个文件夹下的会话保持最近顺序；不按 OSC 状态分组。
+- `Plugins` 打开 Plugin Center；不在侧栏内铺插件列表。
 - Plugin Center 分 `内置` / `外部`；外部插件支持 GitHub/npm/URL 安装、启用/禁用、卸载；本地目录只用于开发。
 - 安装前先预览 manifest、来源与 SHA-256，确认后才安装；取消要丢弃暂存包。
 - 外部插件提供 `更新`；有上一版本时提供 `回滚到 vX`；本地插件不显示更新，重新加载目录即可刷新，替换过托管版本时仍可回滚。
@@ -179,7 +173,6 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Inline Citation | `InlineCitation` | `Button secondary xs` + `HoverCard`；嵌在最后一条正文里 |
 | Suggestion | `SuggestionsBar` | 横向滚动 `Button outline sm`；点击填入 composer，不自动发送 |
 | New Session | `NewSessionDialog` | shadcn `Dialog` + `ToggleGroup` + `Input`；core `session.open` 新建 |
-| Session History | `HistoryDialog` / `HistoryPane` | Header 入口；`DropdownMenu` + entry rows；restore / branch / fork / label |
 | File Tree | `FileTree` | `Collapsible` + `Button` rows；folder trigger `asChild`，Chevron 按 state 旋转，选中文件 `aria-current` |
 | Confirmation | `ApprovalItem` / `UiRequestDialog` | 审批用消息流内 `Item` + `Button`；问题/表单仍用 `Dialog` |
 | Compaction | `CompactionNotice` / `CompactionDialog` | 聊天时间线内紧凑分隔行；点击打开压缩详情，不生成 assistant/system 消息 |
@@ -222,13 +215,6 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - 使用 shadcn `Dialog` / `Input`，选择工作目录和可选模型；产品只创建 Pi 会话。
 - 调用 core `session.open`（不带 `sessionFile`）创建新 native session；创建后刷新 session list 并选中。
 - 不使用旧的 dead `SpacesList` 路径承载新会话。
-
-### Session History
-
-- Header 的 History 按钮打开 `HistoryDialog`；树节点按 parent 深度缩进。
-- 节点操作：Restore → `session.navigate`，Branch → `session.branch`，Fork → `session.fork`，Label → `session.label`。
-- `branch/fork` 按 capabilities 显示；Pi 不显示 branch。
-- 操作后刷新 tree + snapshot，并通过 `onSessionChanged` 重载当前 SessionView。
 
 ### Tool
 
@@ -503,7 +489,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 ### Feature composition（业务组合，允许）
 
 - `App.tsx`：shell 布局、sidebar 开关、右栏状态、快捷键、最大化。
-- `Sidebar.tsx`：Agents/Projects 分组、状态、harness mark、session 行。
+- `Sidebar.tsx` / `SidebarProjects.tsx` / `SessionRow.tsx`：folder 分组、new session、plugins、harness mark、session 行。
 - `SidePanel.tsx`：右栏 tab strip、宽度拖拽、surface 切换、空状态。
 - `SessionView.tsx`：聊天状态、消息流、drop surface、提交/停止、checkpoint；时间线分组由 `timeline.ts` 生成。
 - `ChatComposer.tsx`：composer 状态、slash command、模型选择、建议、队列菜单。
@@ -538,9 +524,9 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 | token | 值 | 用途 |
 | --- | --- | --- |
 | canvas | `#f3f0e8` | shell 底面、窗口背景 |
-| surface | `#fffdf8` | sidebar / chat / dock islands、Dialog、Composer |
+| surface | `#fffdf8` | sidebar、顶栏左侧、Dialog、Composer |
 | overlay | `rgb(37 35 30 / 22%)` | 模态遮罩 |
-| border | `rgb(37 35 30 / 10%)` | island 默认 1.2px（可调）/ card 1px border |
+| border | `rgb(37 35 30 / 10%)` | 区域分隔和控件 1px border |
 | muted-foreground | `#8a867c` | 次要文字 |
 | primary | `#25231e` | 主要文字/按钮 |
 | brand-1 | 派生自调色板，默认 `#0f766e` | 强调边框/图标/渐变起点 |
@@ -572,7 +558,7 @@ core ── workspace events ──> Electron main ── contextBridge ──> 
 
 ## 9. 交互与可访问性
 
-- 只有两个 Chat header toggle；图标按钮都有 `aria-label` 和 title。
+- 顶栏只有左侧栏 toggle 和右侧栏 toggle 两个全局 toggle；图标按钮都有 `aria-label` 和 title。
 - 菜单/弹层用 Radix：Esc 关闭、焦点返回触发控件。
 - tab/row 有 active 状态；关闭 tab 后保留 pane 状态。
 - 附件、suggestion、checkpoint restore、test/stack 展开都必须可键盘操作。
@@ -584,10 +570,10 @@ core ── workspace events ──> Electron main ── contextBridge ──> 
 
 | 宽度 | 行为 |
 | --- | --- |
-| ≥1180 | sidebar 300px，右栏默认 460/可拖至 70% |
-| 960–1180 | sidebar 260px，右栏约 55% workspace |
-| <960 | 右栏变 sheet，不压缩聊天 |
-| 800×700 | 验证 sheet、tab 溢出、composer、空状态 |
+| ≥1180 | sidebar 20%（min 220 / max 360）；right dock 默认关闭，打开时占 workspace 30% 且 min 360 |
+| 960–1180 | sidebar 走 min 220；right dock 仍按 workspace 30% 但会被 min 360 约束 |
+| <960 | 窗口最小宽度 960；不支持更窄的主窗口，避免 chat 过窄 |
+| 800×700 | 不适用主窗口；移动端走 mobile 应用 |
 
 ## 11. 验证
 

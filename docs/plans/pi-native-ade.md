@@ -25,20 +25,20 @@
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
-│ 标题 / 项目 / 会话状态                 History  Right dock   │
-├──────────────┬──────────────────────────────┬───────────────┤
-│ Sessions     │ Session                      │ Dock          │
-│ Spaces       │  transcript                  │ Browser       │
-│ status       │  running line                │ Files         │
-│              │  composer                    │ Terminal      │
-│              │                              │ Subagents     │
-└──────────────┴──────────────────────────────┴───────────────┘
+│ 菜单 · 侧栏开关 │ 会话标题（靠左）        Right dock          │
+├──────────────┬──────────────────────────────────────────────┤
+│ New session  │ Session                                      │
+│ Plugins      │  transcript                                  │
+│ folders      │  running line                                │
+│ sessions     │  composer                                    │
+│              │                         Browser / Files /... │
+└──────────────┴──────────────────────────────────────────────┘
 ```
 
-- 左栏：会话、项目/Spaces、真实状态；不再有 harness 选择。
-- 中栏：会话标题、transcript、运行行、composer；附件与图片在 composer 内。
+- 左栏：New session、Plugins、按文件夹分组的会话；不再有 harness 选择、Agents/Projects tab 或搜索。
+- 中栏：transcript、运行行、composer；会话标题在顶栏。
 - 右栏：Browser、Files、Terminal、Subagents；Files 内含 Changes 视图。
-- Header：History、右栏开关；不放 harness、model、状态文案。
+- 顶栏：菜单、侧栏开关、会话标题、右栏开关；不放 History、项目名、harness、model、状态文案。
 - Settings：常规、Pi、外观、通知、对话显示、快捷键、技能、远程访问、更新；不放 Accounts。
 - 空状态：只显示真实可执行动作，不显示 Pi 不支持的入口。
 
