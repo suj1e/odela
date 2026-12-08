@@ -55,6 +55,12 @@
 - 1440 下：sidebar 288，workspace 1152，其中 chat 792、right dock 360。
 - right dock 关闭时，workspace 只剩 chat，不留空栏。
 
+顶部栏 44px，统一管理全局动作：
+
+- 左：菜单、侧栏开关、新建项目、新建会话、项目名
+- 右：右侧面板开关、窗口控制（原型按 Windows 展示；macOS 用原生交通灯）
+- 侧栏开关和右侧面板开关从 chat header 移到顶栏；chat header 只保留会话标题、项目和 history
+
 | 方向 | 轴 | 说明 |
 |---|---|---|
 | Current | 现有代码基线 | 唯一原型；后续在当前布局上迭代，不再保留其他风格 |
