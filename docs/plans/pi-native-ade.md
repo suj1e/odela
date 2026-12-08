@@ -46,24 +46,21 @@
 
 先定布局，再定 RPC 批次。布局决定信息密度、面板行为和后续组件的落点。
 
-原型：`.prototype/index.html`（本地打开，1440×900 桌面视图；picker 在顶部）。当前基线是 `Current`，右侧 dock 默认打开；代码默认 `rightOpen=false`，这里为了对照布局显示打开状态。
+原型：`.prototype/index.html`（本地打开，1440×900 桌面视图）。只保留 `Current`，其余三个方向已删除。右侧 dock 默认打开；代码默认 `rightOpen=false`，这里为了对照布局显示打开状态。
 
-| 方向 | 轴 | 适合 | 代价 |
-|---|---|---|---|
-| Current | 现有代码基线 | 对照现状；确认还原是否成立 | 不是新设计方向 |
-| Harbor | canvas + 三块 island | 日常桌面工作台；层级清楚 | chrome 更多，屏幕利用率略低 |
-| Studio | 紧凑三栏 workbench | 代码、文件、终端并行；高密度 | 视觉更重，阅读空间更窄 |
-| Focus | 居中单栏 + 侧栏浮层 | 专注对话和阅读 | 工具入口更隐蔽，切换成本更高 |
+| 方向 | 轴 | 说明 |
+|---|---|---|
+| Current | 现有代码基线 | 唯一原型；后续在当前布局上迭代，不再保留其他风格 |
 
-已实现的原型交互（四个变体都可用）：
+已实现的原型交互：
 
 - 会话切换
 - 右侧 Files / Changes / Browser / Terminal 切换
-- Focus 的 Sessions / Tools 浮层
+- 右侧 dock 开关
 - Composer 发送和模拟回复
-- Picker 数字键、方向键、点击切换
+- 审批 Deny / Allow 关闭
 
-待确认：先确认 `Current` 是否忠实还原现有代码；确认后再选一个方向，或把 Harbor 的层级、Studio 的密度、Focus 的阅读宽度合并。
+待确认：`Current` 是否忠实还原现有代码。确认后直接在当前布局上改，不再做变体选择。
 
 ## 5. RPC 能力分批
 
