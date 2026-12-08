@@ -11,3 +11,6 @@ build/
 .env
 .env.*
 *.tsbuildinfo
+
+# Local layout prototypes
+.prototype/
