@@ -14,7 +14,6 @@ import {
 } from '@/components/ui/dialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Hint } from '@/features/hints/Hint'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 
 export function NewSessionDialog({
@@ -83,17 +82,14 @@ export function NewSessionDialog({
           <Field>
             <FieldLabel htmlFor="session-cwd">{t('session.new.folder')}</FieldLabel>
             <InputGroup>
-              <Hint label={cwd}>
-                <span className="flex min-w-0 flex-1">
-                  <InputGroupInput
-                    id="session-cwd"
-                    value={cwd}
-                    readOnly
-                    placeholder={t('session.new.folderPlaceholder')}
-                    className="font-mono text-xs"
-                  />
-                </span>
-              </Hint>
+              <InputGroupInput
+                id="session-cwd"
+                value={cwd}
+                readOnly
+                title={cwd}
+                placeholder={t('session.new.folderPlaceholder')}
+                className="font-mono text-xs"
+              />
               <InputGroupAddon align="inline-end">
                 <InputGroupButton
                   variant="outline"
