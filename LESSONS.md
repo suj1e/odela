@@ -77,3 +77,9 @@
 - 修复：`PR #54`，液面改为从底部按真实 `contextUsage.percent` 上升；加入固定步长 24 节点浅水波、弯月面、焦散、悬浮微粒、上浮气泡、hover ripple 和点击溅射；保留 2D/CSS 降级与 reduced-motion。
 - 做对的样子：在真实 Electron WebGL2 里至少采两帧并触发 hover，核对液面与 25/50/75% 刻度方向；确认 `fallback=false`、canvas 为 2× 超采样，再算视觉验收。
 - Seen 1× (2026-11-30)
+
+**Modal 打开时第一个 Escape 必须关闭 modal，不能被 tooltip 层消耗**
+- 事故：2026-12-08 新增桌面 shell 后 smoke 点开 `NewSessionDialog`，按一次 Escape 没有关闭；实测发现自动聚焦的 cwd 输入外层 `Hint` 恰好触发 tooltip，tooltip 成为最高 dismissable layer，第一次 Escape 只关 tooltip，第二次才关 dialog，导致后续脚本等待侧栏按钮超时。
+- 修复：`90f42137`，去掉 dialog 内自动聚焦输入框的 `Hint` 包装，改用 `title` 暴露完整路径；按一次 Escape 关闭 dialog。
+- 做对的样子：modal 内不要给自动聚焦控件挂会自己开层的 tooltip/popover；Electron smoke 按一次 Escape 断言 dialog 关闭，不只看 Cancel。
+- Seen 1× (2026-12-08)
