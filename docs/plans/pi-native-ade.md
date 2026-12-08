@@ -48,10 +48,10 @@
 
 原型：`.prototype/index.html`（本地打开，1440×900 桌面视图）。只保留 `Current`，其余三个方向已删除。右侧 dock 默认打开；代码默认 `rightOpen=false`，这里为了对照布局显示打开状态。
 
-布局是两个区域，不是三个 island：
+布局是两个区域，没有 island：
 
-- 区域 1：左侧 sidebar，贴边。
-- 区域 2：workspace island，chat 和右侧 dock 共用同一个外框、圆角和阴影；两者之间只有 1px 内部分隔线，没有第二个 gutter。
+- 区域 1：左侧 sidebar，贴边，`border-right: 1px` 分隔；没有圆角和阴影。
+- 区域 2：workspace，纯平铺面；chat 和右侧 dock 共用背景，中间只有 1px 内部分隔线；没有外框、圆角、阴影和 gutter。
 - 1440 下：sidebar 288，workspace 1152，其中 chat 792、right dock 360。
 - right dock 关闭时，workspace 只剩 chat，不留空栏。
 
