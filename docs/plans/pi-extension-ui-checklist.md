@@ -41,6 +41,8 @@
 
 ### 已定决策（2026-12-08）
 
+- **四种双向方法不是限制**：`confirm` / `select` / `input` / `editor` 是 Pi 当前全部的双向 UI 方法，四种都会支持；我们不会再加一个更窄的允许列表。Pi 未来新增方法时扩 adapter，不靠猜测 UI。
+- **契约只保留 Pi 当前能力**：删除 `ask` / `form` / `open_url`、`required`、`url`、`questions`、`fields` 以及只服务它们的回答形状；以后 Pi 有了再加回。
 - **secret 请求要接**：core 必须产生带 `secret: true` 的 `ui.requested`；桌面和手机显示密码输入（masked / secureTextEntry）。secret 值不得写入日志、transcript 或 `ui.resolved.answer`。没有客户端时保持 pending/blocked，不自动取消，也不默认批准。
 - **不认识的 UI 类型不是正常产品场景**：Pi 的双向 UI 方法固定为 `confirm` / `select` / `input` / `editor`，我们全部适配。只有 Pi 升级新增方法或接到非文档方法时才会出现“未知”；core 应主动回 cancelled 并记录诊断，不能挂起等待，也不做猜测 UI。
 - **桌面和手机是同一个用户**：不做多用户审批仲裁，也不做“桌面优先”。两边同时在线的同一请求，谁先提交有效回答谁生效；core 发 `ui.resolved` 后两边都关闭；后到的回答直接忽略，不再写回 Pi。
@@ -80,18 +82,29 @@
 | Pi 字段 | workspace 字段 | 现状 | 状态 |
 |---|---|---|---|
 | `id` | `request.id` | 保留原 id | ✅ |
-| `method` | `request.method` | 四种方法白名单 | ✅ |
+| `method` | `request.method` | Pi 当前全部四种双向方法 | ✅ |
 | `title` | `request.title` | 透传 | ✅ |
 | `message` | `request.message` | 非空才写入 | ✅ |
 | `options` | `request.options[]` | label/value 都用选项文字 | ✅ |
 | `multiple` | `request.multiple` | 透传 | ✅ |
 | `defaultValue` | `request.defaultValue` | 透传 | ✅ |
-| `placeholder` / `prefill` | `request.defaultValue` | 没有 defaultValue 时作为默认值 | ✅ |
+| `placeholder` | `request.placeholder` | 新增独立字段；输入框灰色提示，不作为真实值 | ⚠ |
+| `prefill` | `request.defaultValue` | 没有 defaultValue 时才作为默认值 | ⚠ |
 | `timeout` | `request.timeoutMs` | 透传；目标是桌面/手机显示倒计时，Pi 仍负责 resolve | ⚠ |
-| `secret` | 无 | adapter 直接丢弃，不产生事件 | ⚠ |
+| `secret` | `request.secret` | 目标：桥接 `secret:true`，显示密码框，答案脱敏 | ⚠ |
 | `targetId` | cancel 关联 | 用于取消 pending request | ✅ |
-| `required` | — | Pi 当前帧没有该字段 | — |
-| `url` / `questions` / `fields` | — | Pi 没有 `open_url` / ask / form | — |
+| `required` | — | 删除：Pi 当前没有这个字段 | ○ |
+| `url` / `questions` / `fields` | — | 删除：Pi 没有 `open_url` / ask / form | ○ |
+
+### 本批契约清理
+
+- 从 `ui-request` 枚举和 schema 删除 `ask` / `form` / `open_url`
+- 删除 `url`、`questions`、`fields`、`required`
+- 从 `ui-answer` 删除 `answers`、`data`；只保留 `value`、`confirmed`、`cancelled`
+- 删除只服务 ask/form 的 `ui-question`、`ui-form-field`、`ui-form-option`、`ui-answer-item`
+- 删除桌面 `AskQuestions` / form / open_url 分支，删除移动端 `ui-request-form` 分支
+- 重新生成 Go / TS 类型和 examples
+- 新增 `placeholder` 到 `ui-request`，桌面/手机输入框分别消费 value 和 placeholder
 
 ## 4. 批次 3：四种双向请求
 
@@ -112,7 +125,7 @@
 - 方法不匹配的 answer：必须 fail closed，不能把 `value` 当成 `confirm`
 - `ui.resolved` 的 answer 形状是否与客户端提交的一致
 
-当前 `ui.requested` 契约还保留 `ask` / `form` / `open_url` 字段，这是给未来其它 harness 的通用 workspace 形状；Pi adapter 不会生成它们。
+契约只保留 Pi 当前的双向方法；`ask` / `form` / `open_url` 不保留占位。
 
 ## 5. 批次 4：回包和安全语义
 
@@ -121,8 +134,8 @@
 | `{ value }` | value 字符串 | ✅ |
 | `{ confirmed }` | 布尔 | ✅ |
 | `{ cancelled }` | 取消 | ✅ |
-| `{ answers }` | Pi 没有 ask/form；作为 cancelled | ✅ |
-| `{ data }` | Pi 没有 form；作为 cancelled | ✅ |
+| `{ answers }` | 删除：Pi 没有 ask/form | ○ |
+| `{ data }` | 删除：Pi 没有 form | ○ |
 | 未知 answer | fail closed → cancelled | ✅ |
 | 无 UI 时默认批准 | 不做 | ✅ |
 | secret 值写日志 | 目标：bridge secret，但永不写日志 | ⚠ |
