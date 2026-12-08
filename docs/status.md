@@ -8,12 +8,12 @@
 | 编码规范与布局检查 | 已建立；`just check` 为唯一门禁 |
 | 桌面工程 | Electron 45 + electron-vite 6 + React 19 + TypeScript；shell、chat、browser、files、terminal、settings 可运行 |
 | 桌面发布 | macOS arm64、Windows x64、Linux x64 安装包由 `release.yml` 构建并发布到 `suj1e/odela-releases` |
-| 桌面 UI | island shell（canvas + sidebar/chat/dock surface islands）；shadcn/ui `radix-vega` + AI Elements 底层组件；Chat、Reasoning、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Stack Trace、Test Results、Suggestion 等已接入；chat 支持从文件管理器拖入图片、PDF、文本/代码；设置页含常规、智能体、外观、通知、对话显示、快捷键、技能、账号、远程访问、更新；更新页含发布记录；BTW 已从 Recap 改名并收为 Header 弹窗；History 收为 Header 弹窗 |
-| 首次启动 | 全屏两步 onboarding：Welcome（真实 OMP/Pi 状态）→ Choose agent（内联官方安装）→ Open odela；不创建项目或 session，设置 → 常规可重看 |
-| Agent 管理 | 设置 → 智能体扫描本机 OMP/Pi；显示真实路径/版本；按官方命令安装并重新扫描 |
+| 桌面 UI | island shell（canvas + sidebar/chat/dock surface islands）；shadcn/ui `radix-vega` + AI Elements 底层组件；Chat、Reasoning、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Stack Trace、Test Results、Suggestion 等已接入；chat 支持从文件管理器拖入图片、PDF、文本/代码；设置页含常规、智能体、外观、通知、对话显示、快捷键、技能、远程访问、更新；更新页含发布记录；History 收为 Header 弹窗 |
+| 首次启动 | 全屏 onboarding：Welcome（真实 Pi 状态）→ 内联官方安装 → Open odela；不创建项目或 session，设置 → 常规可重看 |
+| Agent 管理 | 设置 → 智能体扫描本机 Pi；显示真实路径/版本；按官方命令安装并重新扫描 |
 | 通知 | 主进程监听完成/审批事件，通过 Electron 原生通知发送；窗口前台不重复弹；点击通知打开对应 session |
 | CLI | `apps/cli` Go 模块；status / pane / browser / files 控制面随安装包发布 |
-| Core | OMP/Pi adapter、session、workspace 事件、恢复/重连已实现；headless daemon |
+| Core | Pi adapter、session、workspace 事件、恢复/重连已实现；headless daemon |
 | 契约 v1 | workspace/control 生成与 examples 通过；control 命令与桌面/CLI 同步 |
 | Browser | `WebContentsView`：标签、导航、history、downloads、find、zoom、screenshot、click/fill/type/press/snapshot/eval/content 已可用 |
 | Terminal | 当前 main 的 `TerminalHost` + `node-pty` + xterm，多 tab；utility process 隔离仍待做 |

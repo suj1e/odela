@@ -6,7 +6,6 @@
 
 - `MessagePart.type` 增加 `image`，携带 `InlineImage`：`data`（base64）、`mimeType`、可选 `alt`。
 - `Tool.images` 增加图片数组，工具结果里的 image content block 显示在工具卡片内。
-- OMP adapter 按官方内容块解析 `data` / `mimeType`；持久化 session 的 `blob:sha256:` 引用从 `~/.omp/agent/blobs/<sha256>` 解析（默认数据目录）。
 - Pi adapter 按 `@earendil-works/pi-ai` 的 `ImageContent`（`type`、`data`、`mimeType`）解析。
 - 桌面端 `RichImage`：聊天内图片、工具图片、点击全屏、Esc 关闭、alt。
 - 手机端 `RichImage`：聊天内图片、工具图片、点击全屏。
@@ -16,7 +15,7 @@
 ## 明确的 v1 边界
 
 - 图片字节内联在消息/工具载荷里，还没有独立 artifact store；后续大文件需要改引用模型。
-- OMP blob 解析使用官方默认目录；自定义 OMP 数据目录暂不支持。
+- Pi blob 解析使用官方默认目录；自定义 Pi 数据目录暂不支持。
 - 手机端 Mermaid 仍未渲染，只显示代码块。
 - 手机端数学、复杂表格、sources 还是后续项。
 - 用户上传图片还没有写回 transcript。
@@ -35,6 +34,6 @@
 
 ## 依据
 
-- OMP RPC / session format：<https://omp.sh/docs/rpc>、<https://omp.sh/docs/session-format>
+- Pi RPC / session format：<https://pi.dev/docs/latest/rpc-commands>、<https://pi.dev/docs/latest/session-format>
 - Pi `ImageContent`：`@earendil-works/pi-ai` 类型定义；Pi RPC 文档 <https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/rpc.md>
 - 契约：`contracts/workspace/schemas/message-part.json`、`inline-image.json`、`tool.json`

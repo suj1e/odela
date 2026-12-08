@@ -55,7 +55,7 @@ export interface components {
          * @description Harness adapter identifier. New adapters are additive.
          * @enum {string}
          */
-        "harness-id": "omp" | "pi";
+        "harness-id": "pi";
         /**
          * CommandSessionOpen
          * @description Open a new session or resume a harness-native one.
@@ -295,7 +295,7 @@ export interface components {
         };
         /**
          * UiAnswerItem
-         * @description Answer to one OMP ask question.
+         * @description Answer to one extension ask question.
          */
         "ui-answer-item": {
             id: string;
@@ -1051,7 +1051,7 @@ export interface components {
             input?: {
                 [key: string]: unknown;
             };
-            /** @description Short harness-authored description of what this call is doing, such as OMP's tool_execution_start.intent. Clients prefer it over tool arguments when naming the running turn. */
+            /** @description Short harness-authored description of what this call is doing. Clients prefer it over tool arguments when naming the running turn. */
             intent?: string;
             /** @description Final tool result as reported by the harness. */
             result?: {
@@ -1094,7 +1094,7 @@ export interface components {
         };
         /**
          * UiQuestion
-         * @description One question in an OMP ask dialog.
+         * @description One question in an extension ask dialog.
          */
         "ui-question": {
             id: string;
@@ -1169,7 +1169,7 @@ export interface components {
              */
             url?: string;
             options?: components["schemas"]["ui-option"][];
-            /** @description Questions of an OMP extension ask dialog; present when method is ask. */
+            /** @description Questions of an extension ask dialog; present when method is ask. */
             questions?: components["schemas"]["ui-question"][];
             /** @description Controls of a normalized HTML form; present when method is form. */
             fields?: components["schemas"]["ui-form-field"][];

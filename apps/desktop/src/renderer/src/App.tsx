@@ -20,7 +20,6 @@ import { EmptyWorkspace } from '@/features/session/EmptyWorkspace'
 import { isOnboarded, OnboardingFlow } from '@/features/onboarding/OnboardingFlow'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { HistoryDialog } from '@/features/history/HistoryDialog'
-import { BtwDialog } from '@/features/btw/BtwDialog'
 import { useSettings } from '@/features/settings/SettingsContext'
 import { UpdateDialog } from '@/features/updater/UpdateDialog'
 import { useUpdater } from '@/features/updater/useUpdater'
@@ -71,7 +70,6 @@ export function App(): React.JSX.Element {
   const { openFile } = useFileOpenRequest(activeSession?.cwd, openResolvedFile)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [btwOpen, setBtwOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const [sessionRevision, setSessionRevision] = useState(0)
   const [renameOpen, setRenameOpen] = useState(false)
@@ -82,7 +80,6 @@ export function App(): React.JSX.Element {
   const [removeProjectOpen, setRemoveProjectOpen] = useState(false)
   const [newSessionOpen, setNewSessionOpen] = useState(false)
   const [newSessionCwd, setNewSessionCwd] = useState('')
-  const [capabilities, setCapabilities] = useState<WorkspaceSnapshot['capabilities'] | null>(null)
   const updater = useUpdater()
   const [runtime, setRuntime] = useState<WorkspaceSnapshot['state'] | null>(null)
 
@@ -131,7 +128,6 @@ export function App(): React.JSX.Element {
 
   useEffect(() => {
     if (!activeSession) {
-      setCapabilities(null)
       return
     }
     let active = true
@@ -139,14 +135,12 @@ export function App(): React.JSX.Element {
       .snapshot(activeSession.id)
       .then((snapshot) => {
         if (active) {
-          setCapabilities(snapshot.capabilities ?? null)
           setRuntime(snapshot.state ?? null)
         }
       })
       .catch(() => {
         if (active) {
-          setCapabilities(null)
-          setRuntime(null)
+              setRuntime(null)
         }
       })
     return () => {
@@ -154,19 +148,7 @@ export function App(): React.JSX.Element {
     }
   }, [activeSession?.id])
 
-  const allowedTabs = RIGHT_TABS.filter((tab) => {
-    if (!capabilities) return true
-    if (tab.id === 'goal') return capabilities.goals
-    return true
-  }).map((tab) => tab.id)
-
-  useEffect(() => {
-    if (!capabilities) return
-    const allowed = new Set(allowedTabs)
-    setRightTabs((current) =>
-      current.filter((tab) => tab.kind === 'new' || allowed.has(tab.kind))
-    )
-  }, [capabilities])
+  const allowedTabs = RIGHT_TABS.map((tab) => tab.id)
 
   const refreshSessions = useCallback(async (): Promise<void> => {
     const next = await window.odela.core.listSessions()
@@ -344,10 +326,7 @@ export function App(): React.JSX.Element {
 
                   <div className="ml-auto flex items-center gap-0.5">
                     {activeSession ? (
-                      <SessionQuickActions
-                        onHistory={() => setHistoryOpen(true)}
-                        onBtw={() => setBtwOpen(true)}
-                      />
+                      <SessionQuickActions onHistory={() => setHistoryOpen(true)} />
                     ) : null}
                     <Hint label={t('shell.toggleRightPanel')} side="bottom">
                       <Button
@@ -435,7 +414,6 @@ export function App(): React.JSX.Element {
         open={newSessionOpen}
         onOpenChange={setNewSessionOpen}
         defaultCwd={newSessionCwd}
-        defaultHarness={settings.harness}
         onCreated={(session) => {
           setSessions((current) => [...current, session])
           setActiveSession(session)
@@ -464,7 +442,6 @@ export function App(): React.JSX.Element {
           onOpenChange={setSettingsOpen}
           version={status.version}
           sessionId={activeSession?.id}
-          authEnabled={capabilities?.auth ?? true}
           onReplayOnboarding={() => {
             setSettingsOpen(false)
             setOnboardingOpen(true)
@@ -475,11 +452,6 @@ export function App(): React.JSX.Element {
           onOpenChange={setHistoryOpen}
           sessionId={activeSession?.id}
           onChanged={() => void refreshSessions()}
-        />
-        <BtwDialog
-          open={btwOpen}
-          onOpenChange={setBtwOpen}
-          sessionId={activeSession?.id}
         />
         <UpdateDialog
           open={updater.open}

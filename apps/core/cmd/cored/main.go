@@ -11,8 +11,6 @@ import (
 	"syscall"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
-	"github.com/suj1e/odela/apps/core/internal/harness/fake"
-	"github.com/suj1e/odela/apps/core/internal/harness/omp"
 	"github.com/suj1e/odela/apps/core/internal/harness/pi"
 	"github.com/suj1e/odela/apps/core/internal/remote"
 	"github.com/suj1e/odela/apps/core/internal/session"
@@ -53,13 +51,7 @@ func run() error {
 	}
 
 	registry := harness.NewRegistry()
-	if err := registry.Register(fake.New()); err != nil {
-		return err
-	}
 	nativeDir := filepath.Join(*stateDir, "native")
-	if err := registry.Register(omp.New(omp.Config{SessionDir: nativeDir})); err != nil {
-		return err
-	}
 	if err := registry.Register(pi.New(pi.Config{SessionDir: nativeDir})); err != nil {
 		return err
 	}

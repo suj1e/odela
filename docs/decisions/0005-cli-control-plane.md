@@ -5,12 +5,12 @@
 
 ## 背景
 
-OMP / Pi 需要直接控制 odela：打开 browser pane、导航、放内容、打开 files / terminal。通用 UI 自动化靠坐标和元素树，脆弱且难发现；每个 harness 各接一套 host tools 又会分裂。需要一个任何 agent 都能通过 shell 调用的语义面。
+Pi 需要直接控制 odela：打开 browser pane、导航、放内容、打开 files / terminal。通用 UI 自动化靠坐标和元素树，脆弱且难发现；每个 harness 各接一套 host tools 又会分裂。需要一个任何 agent 都能通过 shell 调用的语义面。
 
 ## 选项
 
 1. 只用通用 UI 自动化（坐标 / 元素树）：能点按钮，但 agent 需要先理解界面，慢且易碎。
-2. 只做 host tools over RPC：OMP / Pi 各接一套，其他 agent 无法复用，CLI 场景缺失。
+2. 只做 host tools over RPC：每个 harness 各接一套，其他 agent 无法复用，CLI 场景缺失。
 3. 语义 CLI + 本地 socket + `--skills` 清单：任何 agent 用 shell 调；host tools 以后复用同一套 handler。
 
 ## 结论
@@ -60,11 +60,11 @@ OMP / Pi 需要直接控制 odela：打开 browser pane、导航、放内容、�
 - 命令写审计日志：时间、命令、参数摘要、调用方 pid；不记录页面内容与秘密。
 - `--skills --json` 的 schema 带 `schemaVersion`、`appVersion`、`running`、`commands[]`；新增命令只做加法。
 - app 未运行时，除 `--skills` / `status` 外的命令返回 `2`，不自动拉起 app。
-- CLI 由安装器放进 PATH；core spawn harness 时把 CLI 路径加入 `PATH`，OMP / Pi 可直接 `odela ...`。
+- CLI 由安装器放进 PATH；core spawn harness 时把 CLI 路径加入 `PATH`，Pi 可直接 `odela ...`。
 
 ## 后果
 
-- OMP / Pi 用 shell 就能控制 pane，不需要各自实现 UI 自动化。
+- Pi 用 shell 就能控制 pane，不需要各自实现 UI 自动化。
 - `--skills` 只列内置命令。
 - browser pane 是唯一的远程内容视图（`WebContentsView`），按标准浏览器工作；CLI 控制 URL、页面交互和截图，不让页面拿到应用权限。
 - 远程控制不走该 socket；M2 通过 workspace / relay，不暴露本地控制面。

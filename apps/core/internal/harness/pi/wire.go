@@ -9,7 +9,7 @@ import (
 )
 
 // wireFrame is the union of every Pi RPC frame the adapter consumes. Pi and
-// OMP share message shapes; unknown frame types stay zero and are dropped.
+// Pi message shapes; unknown frame types stay zero and are dropped.
 type wireFrame struct {
 	Type string `json:"type"`
 	Id   string `json:"id"`

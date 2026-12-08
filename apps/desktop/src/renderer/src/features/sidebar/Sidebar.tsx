@@ -434,14 +434,10 @@ function SessionRow({
 }
 
 function HarnessBadge({ harness }: { harness: SessionSummary['harnessId'] }): React.JSX.Element {
-  const pi = harness === 'pi'
   return (
-    <Hint label={pi ? 'Pi' : 'OMP'}>
-      <span
-        className="flex size-5 shrink-0 items-center justify-center"
-        aria-label={pi ? 'Pi' : 'OMP'}
-      >
-        <HarnessMark harness={harness} className={pi ? 'size-4' : 'size-4 rounded-[3px]'} />
+    <Hint label="Pi">
+      <span className="flex size-5 shrink-0 items-center justify-center" aria-label="Pi">
+        <HarnessMark harness={harness} className="size-4" />
       </span>
     </Hint>
   )

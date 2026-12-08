@@ -367,10 +367,7 @@ function SpaceRow({
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="truncate text-xs font-medium">{space.name}</span>
-              <Badge
-                variant={space.harness === 'omp' ? 'secondary' : 'outline'}
-                className="px-1.5 text-[9px] uppercase"
-              >
+              <Badge variant="outline" className="px-1.5 text-[9px] uppercase">
                 {space.harness}
               </Badge>
             </span>

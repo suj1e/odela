@@ -1,7 +1,7 @@
 {
   "session": {
     "id": "ses_1",
-    "harnessId": "omp",
+    "harnessId": "pi",
     "cwd": "/home/user/project",
     "model": "default",
     "title": "Browser check",

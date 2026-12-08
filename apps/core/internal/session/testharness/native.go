@@ -1,4 +1,4 @@
-package fake
+package testharness
 
 import (
 	"encoding/json"
@@ -11,7 +11,7 @@ import (
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
-// nativeVersion is the fake harness' own native session file version. It is
+// nativeVersion is the test harness own native session file version. It is
 // deliberately not a workspace contract: only this adapter reads or writes it.
 const nativeVersion = 1
 
@@ -38,7 +38,7 @@ func writeNative(path, sessionID string, messages []protocol.Message) error {
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".fake-native-*")
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".testharness-native-*")
 	if err != nil {
 		return err
 	}
@@ -78,10 +78,10 @@ func readNative(path string) ([]protocol.Message, error) {
 	}
 	var native nativeFile
 	if err := json.Unmarshal(payload, &native); err != nil {
-		return nil, fmt.Errorf("fake: decode native session %s: %w", path, err)
+		return nil, fmt.Errorf("test harness: decode native session %s: %w", path, err)
 	}
 	if native.Version != nativeVersion {
-		return nil, fmt.Errorf("fake: unsupported native session version %d", native.Version)
+		return nil, fmt.Errorf("test harness: unsupported native session version %d", native.Version)
 	}
 	return native.Messages, nil
 }

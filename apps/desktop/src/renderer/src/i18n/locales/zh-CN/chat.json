@@ -43,7 +43,7 @@
   "chat.composer.subcommandCount_other": "{{count}} 个子命令",
   "chat.composer.skillCount_other": "{{count}} 个技能",
   "chat.composer.slashMenuLabel": "斜杠命令",
-  "chat.composer.groups.omp": "OMP",
+  "chat.composer.groups.builtin": "Built-in",
   "chat.composer.groups.skills": "技能",
   "chat.composer.groups.plugins": "插件与自定义",
   "chat.composer.groups.odela": "odela",

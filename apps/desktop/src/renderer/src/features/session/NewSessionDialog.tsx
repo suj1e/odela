@@ -16,32 +16,24 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Hint } from '@/features/hints/Hint'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 export function NewSessionDialog({
   open,
   onOpenChange,
   defaultCwd,
-  defaultHarness,
   onCreated
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   defaultCwd: string
-  defaultHarness: 'omp' | 'pi'
   onCreated: (session: SessionSummary) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const [harness, setHarness] = useState<'omp' | 'pi'>(defaultHarness)
   const [cwd, setCwd] = useState(defaultCwd)
   const [model, setModel] = useState('')
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (open) setHarness(defaultHarness)
-  }, [open, defaultHarness])
 
   useEffect(() => {
     if (open) setCwd(defaultCwd)
@@ -66,7 +58,7 @@ export function NewSessionDialog({
     setError(null)
     try {
       const session = await window.odela.core.createSession(
-        harness,
+        'pi',
         cwd.trim(),
         model.trim() || undefined,
         'always-ask'
@@ -88,19 +80,6 @@ export function NewSessionDialog({
           <DialogDescription>{t('session.new.description')}</DialogDescription>
         </DialogHeader>
         <FieldGroup className="gap-4">
-          <Field>
-            <FieldLabel>{t('session.new.harness')}</FieldLabel>
-            <ToggleGroup
-              type="single"
-              value={harness}
-              onValueChange={(value) => value && setHarness(value as 'omp' | 'pi')}
-              variant="outline"
-              size="sm"
-            >
-              <ToggleGroupItem value="omp">OMP</ToggleGroupItem>
-              <ToggleGroupItem value="pi">Pi</ToggleGroupItem>
-            </ToggleGroup>
-          </Field>
           <Field>
             <FieldLabel htmlFor="session-cwd">{t('session.new.folder')}</FieldLabel>
             <InputGroup>

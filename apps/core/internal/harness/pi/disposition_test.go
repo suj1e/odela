@@ -57,7 +57,7 @@ func TestStartedPromptWaitsForTurnStart(t *testing.T) {
 	}
 }
 
-func TestQueuedPromptDoesNotFakeTurn(t *testing.T) {
+func TestQueuedPromptDoesNotCreateTurn(t *testing.T) {
 	process, _ := newWritableProcess(t)
 	prompt := command(t, `{"id":"p1","type":"prompt","protocolVersion":"1","sessionId":"session-test","text":"hello"}`)
 	if err := process.Send(context.Background(), prompt); err != nil {

@@ -34,9 +34,6 @@ const PluginTabHost = lazy(() =>
     default: module.PluginTabHost
   }))
 )
-const GoalPane = lazy(() =>
-  import('@/features/goal/GoalPane').then((module) => ({ default: module.GoalPane }))
-)
 const SubagentsPane = lazy(() =>
   import('@/features/subagents/SubagentsPane').then((module) => ({ default: module.SubagentsPane }))
 )
@@ -349,10 +346,6 @@ export function SidePanel({
               ) : tab.kind === 'terminal' ? (
                 <Suspense fallback={<PaneFallback />}>
                   <TerminalPane root={cwd} active={open && active} />
-                </Suspense>
-              ) : tab.kind === 'goal' ? (
-                <Suspense fallback={<PaneFallback />}>
-                  <GoalPane sessionId={sessionId} />
                 </Suspense>
               ) : tab.kind === 'subagents' ? (
                 <Suspense fallback={<PaneFallback />}>

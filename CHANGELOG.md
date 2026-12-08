@@ -2,7 +2,7 @@
 
 ## [0.1.39] - 2026-12-07
 
-- feat(desktop): complete OMP command coverage (#169)
+- feat(desktop): complete command coverage (#169)
 - refactor(desktop): remove local slash actions (#168)
 - feat(desktop): resizable settings and dynamic slash groups (#167)
 
@@ -176,5 +176,5 @@
 
 ## [0.1.0] - 2026-11-23
 
-- First M1 build: Electron desktop shell with the OMP/Pi workspace, panes, browser, files, terminal, CLI control, and recovery.
+- First M1 build: Electron desktop shell with the Pi workspace, panes, browser, files, terminal, CLI control, and recovery.
 - Added update checks in the Electron main process.

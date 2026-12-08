@@ -18,8 +18,8 @@
 - 一律用 mise 装：`mise use -g <tool>@<ver>`。不要手放二进制进 `mise/installs/<tool>/<ver>/bin`，升级即丢；Go / Node / gopls 都走这里。
 - desktop 的 pnpm 设置写在 `apps/desktop/pnpm-workspace.yaml`：`nodeLinker: hoisted`，`onlyBuiltDependencies` / `allowBuilds` 列出需要原生构建的包（electron、electron-winstaller、node-pty）。不要另建 `.npmrc`。
 - `just doctor` 检查 Go、Node、pnpm、just、gh 与平台依赖。
-- LSP：Go 用 `gopls`，TS 用仓库的 `tsconfig.json`。omp 的 LSP 解析不走 mise shim，按 cwd 找 `rootMarkers`；用户级 `~/.omp/agent/lsp.json` 配绝对路径，仓库 `.omp/lsp.json` 指向 `apps/core/go.mod`、`apps/cli/go.mod` 与 `apps/desktop/tsconfig.json`（本仓库不用 `go.work`，见 `scripts/contracts.mjs`）。改完跑 `lsp reload`，再用 `lsp definition` 验跨文件命中。
-- 浏览器：omp 自带无头引擎可直接驱动；要驱动本机 Chrome，需一次性在 `chrome://extensions` 打开开发者模式并加载 `~/.omp/browser-relay/extension`，之后 relay 自动同步；`omp config set browser.relay true` 才会默认用它。
+- LSP：Go 用 `gopls`，TS 用仓库的 `tsconfig.json`。本地 agent 的 LSP 解析按 cwd 找 `rootMarkers`；仓库内的 LSP 配置指向 `apps/core/go.mod`、`apps/cli/go.mod` 与 `apps/desktop/tsconfig.json`（本仓库不用 `go.work`，见 `scripts/contracts.mjs`）。改完跑 `lsp reload`，再用 `lsp definition` 验跨文件命中。
+- 浏览器：本地 agent 自带无头引擎可直接驱动；要驱动本机 Chrome，使用现有的 relay 扩展并在 `chrome://extensions` 打开开发者模式加载一次。
 
 ## 命令
 

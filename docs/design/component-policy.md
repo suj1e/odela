@@ -7,8 +7,7 @@
 1. **AI Elements**：聊天、输入、上下文、推理、工具、计划、队列、子代理、模型选择、文件树、终端、确认等 AI 界面，只使用 [AI Elements](https://ui.shadcn.com/docs/ai-elements) 页面当前列出的完整 patterns。
 2. **shadcn/ui**：AI Elements 不覆盖的 shell 与基础控件，使用 shadcn/ui 官方组件（Sidebar、Tabs、Resizable、Sheet、Dropdown Menu、Tooltip、Progress 等）。
 3. **Lucide**：通用 UI 图标只用配置里的 `lucide` 图标库。`components.json` 已声明 `iconLibrary: "lucide"`。
-4. **品牌标识**：只有 OMP 与 Pi 使用官方品牌图形，不替换成 Lucide 通用图标：
-   - OMP：<https://omp.sh/favicon.svg>
+4. **品牌标识**：Pi 使用官方品牌图形，不替换成 Lucide 通用图标：
    - Pi：<https://pi.dev/logo-auto.svg>
 
 没有现成组件时先停下来讨论。禁止临时手写 primitive、重复实现菜单/焦点/关闭/拖拽/tab/composer，或引入第二套图标库。
@@ -27,7 +26,7 @@
 - 禁止在 `features/**` 复刻受保护目录里已有的组件；特性目录只做 composition、业务状态与布局。
 - 需要视觉差异时，通过外层 composition、现有 variants、CSS token 和主题实现；不要 fork 组件。
 - `components/ui` 内不出现 `// custom`、临时覆盖或本地分叉。
-- 图标：通用图标来自 Lucide；OMP/Pi 用官方品牌 SVG；不新增图标包。
+- 图标：通用图标来自 Lucide；Pi 用官方品牌 SVG；不新增图标包。
 
 ## AI Elements
 
@@ -63,7 +62,7 @@ just check-components
 ## Shell 与 Chat 边界
 
 - Chat 顶栏只保留两个 toggle：左侧栏、右侧栏；标题居中。状态点在 session 行，更多操作留在各自 pane/tab strip，不往 Chat 顶栏堆图标。
-- 左侧栏：Agents 按状态分组（Blocked、Working、Done、Idle）；Projects 按项目分组；OMP/Pi 使用官方品牌 mark。
+- 左侧栏：Agents 按状态分组（Blocked、Working、Done、Idle）；Projects 按项目分组；Pi 使用官方品牌 mark。
 - 右侧栏：一个 tab strip + 一个 active surface；不写第二套 tab primitive。
 - 输入框、上下文、模型选择、附件、审批等使用 AI Elements/shadcn 现有模式；不在聊天 header 叠加 context 胶囊。
 

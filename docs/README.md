@@ -19,9 +19,8 @@
 | 富输出与图片渲染 | `design/rich-output.md` |
 | 组件来源、冻结与 hash 规则 | `design/component-policy.md` |
 | harness 工具适配清单 | `subsystems/tools.md` |
-| OMP RPC / RPC-UI 覆盖 | `subsystems/omp-rpc.md` |
-| OMP 命令覆盖核对 | `plans/omp-command-audit.md` |
 | Pi RPC 覆盖 | `subsystems/pi-rpc.md` |
+| Pi-native ADE 决策 | `decisions/0017-pi-native-ade.md` |
 | 方向性决策 | `decisions/` |
 | 跨端协议 | `../contracts/README.md` |
 | 编码规范与文件边界 | `coding-standard.md` |

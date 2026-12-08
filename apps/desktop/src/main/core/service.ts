@@ -94,7 +94,7 @@ export class CoreService {
   }
 
   async createSession(
-    harnessId: 'omp' | 'pi',
+    harnessId: 'pi',
     cwd: string,
     model?: string,
     approvalMode?: string

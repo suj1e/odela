@@ -1,6 +1,6 @@
 {
-  "id": "omp",
-  "name": "OMP",
+  "id": "pi",
+  "name": "Pi",
   "installed": true,
-  "version": "omp/19.4.5"
+  "version": "pi/1.8.0"
 }

@@ -1,4 +1,4 @@
-package fake
+package testharness
 
 import (
 	"context"
@@ -55,7 +55,7 @@ func (p *process) Send(ctx context.Context, cmd protocol.Command) error {
 	case p.cmds <- cmd:
 		return nil
 	case <-p.ctx.Done():
-		return fmt.Errorf("fake: process closed")
+		return fmt.Errorf("test harness: process closed")
 	case <-ctx.Done():
 		return ctx.Err()
 	}
@@ -183,7 +183,7 @@ func (p *process) runTurn(text string) {
 		TurnId:    &turnRef,
 		Method:    protocol.UiMethodSelect,
 		Title:     "Pick a target",
-		Message:   new("Which file should the fake inspect?"),
+		Message:   new("Which file should the test harness inspect?"),
 		CreatedAt: p.now().UTC(),
 		TimeoutMs: new(60000),
 		Options: &[]protocol.UiOption{

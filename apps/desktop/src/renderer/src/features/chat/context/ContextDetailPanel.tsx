@@ -63,7 +63,7 @@ export function ContextDetailPanel({
         if (parsed) setComposition(parsed)
       })
       .catch(() => {
-        // OMP may be unavailable, Pi has no composition query, or the session
+        // Pi has no composition query, or the session
         // is between states. Keep the real usage sections and hide only this.
       })
     return () => {
@@ -213,7 +213,7 @@ export function ContextDetailPanel({
                   ? t('chat.context.detail.windowSuffix', {
                       window: formatCompactNumber(composition.contextWindow)
                     })
-                  : 'OMP'}
+                  : 'Pi'}
               </span>
             </div>
             <div className="ctx-detail-composition">

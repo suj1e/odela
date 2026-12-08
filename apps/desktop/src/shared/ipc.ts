@@ -112,7 +112,7 @@ export interface OmpApi {
     archiveSession: (sessionId: string) => Promise<void>
     markSeen: (sessionId: string, completionSeq: number) => Promise<void>
     createSession: (
-      harnessId: 'omp' | 'pi',
+      harnessId: 'pi',
       cwd: string,
       model?: string,
       approvalMode?: string

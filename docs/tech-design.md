@@ -23,7 +23,7 @@
 | mobile | `apps/mobile` | M2；配对与远程访问；gluestack v5 + UniWind + ChatAI |
 | relay | `apps/relay` | 手机端跨网络中继；只转发 workspace 流量 |
 | core | `apps/core` | 网关、会话宿主、harness 适配；headless daemon，见 ADR-0006 |
-| harness | core 子进程 | OMP / Pi，由 adapter 接入 |
+| harness | core 子进程 | Pi，由 adapter 接入 |
 | contracts | `contracts/` | 协议、事件、错误码的单一事实源 |
 
 ## 数据流
@@ -40,7 +40,7 @@ mobile  ── relay 隧道 ─────────────────�
 - Electron main 走本机 IPC + 0600 token，不经过 relay；relay 只服务 mobile。socket 与 token 见 ADR-0006。
 - renderer 不直接连 core；所有 workspace 事件经 main 转发，令牌留在 main。
 - browser pane 的页面内容不与应用共享会话或权限；DOM 无法覆盖原生视图，全局弹层必须先隐藏或挂起它。
-- relay 只做隧道与连接管理，不解析 OMP / Pi 帧，也不持有 session 状态。
+- relay 只做隧道与连接管理，不解析 Pi 帧，也不持有 session 状态。
 - harness 协议差异由 core 的 adapter 消化；上层只认 workspace 模型，见 `docs/subsystems/core.md`。
 - 跨端消息格式由 `contracts/` 定义，应用代码不得私自定义线上字段。
 
@@ -54,7 +54,7 @@ mobile  ── relay 隧道 ─────────────────�
 - **mobile gluestack + UniWind**：跨平台组件与 Tailwind 4 语义 token 统一，聊天用 ChatAI；代价是放弃 Unistyles 和平台原生控件，ChatAI 内置 Markdown 成为聊天渲染入口。
 - **shell + 内置 panes**：shell 管布局/命令/状态；chat、browser、files、terminal 是内置 pane。
 - **CLI 控制面**：agent 通过 `odela --skills` 发现能力，再用语义命令控制 pane；不靠坐标点击，也不给 CLI 开 shell。
-- **多 harness adapter**：OMP / Pi 各一个驱动，向上归一成 workspace 模型；代价是每个 harness 一套协议测试，收益是新增 harness 不动客户端。
+- **Pi adapter + 边界**：产品只接 Pi；core 保留 adapter 边界，向上归一成 workspace 模型，未来新增 harness 不重写客户端。
 - **native session 为事实源**：直接复用 harness 的 resume / fork；core 的 transcript 只是可重建缓存。
 - **core 独立 daemon**：desktop 拉起或 attach，窗口关闭不影响 session；代价是进程与 token 生命周期由 core/desktop 自己管，见 ADR-0006。
 
@@ -63,7 +63,6 @@ mobile  ── relay 隧道 ─────────────────�
 - browser pane 的下载、证书、权限请求与外部页面权限策略。
 - remote machines 的传输方式（直连、隧道或复用 relay）。
 - 移动端常驻 core/relay、设备级 token、端到端加密、审批仲裁与推送；见 `milestones/m2.md`。
-- host tools 的资源所有权：desktop 执行，core 转发；见 ADR-0009。
 - 代码签名、公证与更严格的更新策略；托盘控制面、开机自启与崩溃自动重启。
 
 未定项先写 ADR，定了再更新这里。

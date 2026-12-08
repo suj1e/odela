@@ -13,7 +13,7 @@
 | UI | React 19 + TypeScript + Tailwind CSS 4 |
 | 基础组件 | shadcn/ui，preset `radix-vega` |
 | AI 界面 | AI Elements patterns（页面当前 patterns），以 composition 形式落在 `features/` |
-| 图标 | Lucide；OMP/Pi 只用官网品牌 SVG |
+| 图标 | Lucide；Pi 只用官网品牌 SVG |
 | 动效 | CSS/Tailwind + `tw-animate-css`；不手写 rAF 动画 |
 
 `apps/desktop/src/renderer/src/components/ui` 是受保护目录，禁止手改；`just check-components` 对照 `apps/desktop/components.lock.json` 的 sha256。
@@ -109,7 +109,7 @@
 - 插件的加载/激活错误必须显示在对应插件行；不能只写 console。
 - 每个 session 行：
   - 左侧状态小圆点
-  - 官方 harness mark（OMP 渐变方块；Pi 彩色几何 mark）
+  - 官方 Pi 品牌 mark（彩色几何）
   - 标题；不显示时间、model 或 status 文案
   - working 时右侧操作槽显示转圈；hover/focus 切回 `MoreVertical`，保留会话菜单入口
   - hover 出现 session menu
@@ -162,7 +162,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；用户消息提供复制，assistant 每轮只在最后一段正文提供复制 |
 | Prompt Input | `ChatComposer` | `form` + `InputGroup` + `InputGroupTextarea` + `InputGroupAddon`；附件在 block-start |
 | Attachment | `ChatComposer` + `ChatDropSurface` | `InputGroupAddon align="block-start"` + `Attachment`；图片、PDF、文本/代码；外部拖入先显示 Landing 投放页 |
-| Context | `ContextMeter` | `Dialog` + `Progress` + `Button` + 独立 WebGL2 水试管；OMP 上下文构成来自 `session.query` 的 `/context` 输出，Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
+| Context | `ContextMeter` | `Dialog` + `Progress` + `Button` + 独立 WebGL2 水试管；Pi 不提供上下文构成；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
 | Reasoning | `ThinkingBlock` | `Trace` + `TraceCollapsible`；运行时 Thinking，完成后 Thought |
 | Chain of Thought | `ChainOfThought` | 多个工具的 `Trace` + 嵌套 `TraceCollapsible` |
 | Tool | `ChainOfThought` step | `Trace` + 分类图标 + `ToolDetails`；running / error 由 TraceLine 表达 |
@@ -180,10 +180,6 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Suggestion | `SuggestionsBar` | 横向滚动 `Button outline sm`；点击填入 composer，不自动发送 |
 | New Session | `NewSessionDialog` | shadcn `Dialog` + `ToggleGroup` + `Input`；core `session.open` 新建 |
 | Session History | `HistoryDialog` / `HistoryPane` | Header 入口；`DropdownMenu` + entry rows；restore / branch / fork / label |
-| Goal | `GoalPane` | Goal create/resume/pause/drop |
-| Side questions | `BtwPane` | BTW ask/cancel/history |
-| Accounts | `SettingsDialog` | OMP auth providers / accounts |
-| Word Prediction | `ChatComposer` | debounce `predict_word`，Tab 接受 |
 | File Tree | `FileTree` | `Collapsible` + `Button` rows；folder trigger `asChild`，Chevron 按 state 旋转，选中文件 `aria-current` |
 | Confirmation | `ApprovalItem` / `UiRequestDialog` | 审批用消息流内 `Item` + `Button`；问题/表单仍用 `Dialog` |
 | Compaction | `CompactionNotice` / `CompactionDialog` | 聊天时间线内紧凑分隔行；点击打开压缩详情，不生成 assistant/system 消息 |
@@ -217,13 +213,13 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 ### Session Approval
 
 - odela 是 GUI 壳子，不提供审批模式切换，也不替 harness 选择审批策略。
-- OMP 不传 `--approval-mode`，使用 OMP 自身配置/默认值；Pi 不注入自定义 permission extension，遵循 Pi 的标准 OS/容器/扩展策略。
+- Pi 不注入自定义 permission extension，遵循 Pi 的标准 OS/容器/扩展策略。
 - 若 harness 仍发出 `extension_ui_request`，`confirm` 用消息流内 `ApprovalItem`，`select` 用 `UiRequestDialog`；未回答不自动放行。
 
 ### New Session
 
 - Chat 的会话操作菜单打开 `NewSessionDialog`。
-- 使用 shadcn `Dialog` / `ToggleGroup` / `Input`，选择 OMP 或 Pi、工作目录、可选模型。
+- 使用 shadcn `Dialog` / `Input`，选择工作目录和可选模型；产品只创建 Pi 会话。
 - 调用 core `session.open`（不带 `sessionFile`）创建新 native session；创建后刷新 session list 并选中。
 - 不使用旧的 dead `SpacesList` 路径承载新会话。
 
@@ -233,31 +229,6 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - 节点操作：Restore → `session.navigate`，Branch → `session.branch`，Fork → `session.fork`，Label → `session.label`。
 - `branch/fork` 按 capabilities 显示；Pi 不显示 branch。
 - 操作后刷新 tree + snapshot，并通过 `onSessionChanged` 重载当前 SessionView。
-
-### Goal
-
-- 右侧 `Goal` tab；订阅 `goal.updated`。
-- 支持 get/create/resume/pause/drop；create 支持 objective 和 token budget。
-- 没有 goal 时显示创建表单；有 goal 时显示状态、tokens 和操作。
-
-### Side questions
-
-- Header 的 Side question 按钮打开 `BtwDialog`；订阅 `btw.record` / `btw.delta`。
-- 支持 ask/cancel/history；记录不写入主 transcript。
-- 运行中显示 streaming answer，可取消。
-
-### Accounts
-
-- Settings → 账号；OMP 通过 `auth.providers` / `auth.accounts` 加载。
-- Login 打开 OMP 的 open_url；完成后刷新。
-- Logout 按 provider + credentialId 移除；Pi 没有 auth，显示空状态。
-
-### Word Prediction
-
-- `ChatComposer` 在 `wordPrediction` capability 为真时 debounce 调用 `predict_word`。
-- 预测文本显示在 composer 下方；Tab 接受并追加。
-- 运行中、空 draft、无 capability 时不请求。
-- OMP RPC 19.3 只暴露 `predict_word`；TUI 的“回复后预测下一句”没有 RPC，见 `subsystems/omp-rpc.md`，桌面不伪造。
 
 ### Tool
 
@@ -286,7 +257,7 @@ Test Results 使用真实 `tool.testResults`：
 Terminal pattern 分两层：
 
 - chat 内的 shell tool 由 `ChainOfThought` step + `ToolDetails` 展示，使用 `CodeBlock` 输出命令结果。
-- 输出优先读 `tool.result`，运行中读 `tool.partialResult`；同时兼容直接 `stdout/stderr/text` 和 OMP 的 `content[]` 结构。
+- 输出优先读 `tool.result`，运行中读 `tool.partialResult`；同时兼容直接 `stdout/stderr/text` 和 Pi 的 `content[]` 结构。
 - 有运行中的 shell tool 时 Chain 自动展开，输出随 `tool.updated` 流式更新；失败 step 默认展开。
 - 命令标题使用 `toolTitle()`，包含 Running / Ran / Failed 和 command summary。
 - 交互式终端仍是右侧 `TerminalPane` 的 xterm，不复用 chat 的只读输出卡。
@@ -366,7 +337,7 @@ Reasoning pattern 保持 trace 语义，不伪造耗时：
 
 ### Queue
 
-Queue 映射到 OMP 的 `todo` 工具，而不是把消息队列混成 todo 队列：
+Queue 只表达 Pi 的 steering / follow-up / clear_queue，不混成 todo 队列：
 
 - `TodoQueue` 从 `WorkspaceTool.result.details.phases` 读取真实任务状态：
   - `pending` / `in_progress` → “N to do”
@@ -474,10 +445,9 @@ Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪�
 - 左侧 rail 显示 `round(percent)%`、独立 WebGL2 水试管和 `used / limit`；右侧显示 `used / limit tok`、上下文进度条、当前模型、思考等级和用量明细。
 - 水试管只表达真实百分比：水位 = `contextUsage.percent`，刻度 = `contextWindow` 的 25/50/75%。水面、波纹、气泡、悬停涟漪和拖动/点击反馈都是装饰动画，不编码未提供的上下文构成。
 - 试管优先 WebGL2（固定步长浅水波 + 玻璃/弯月面/焦散/悬浮微粒）；上下文丢失时降级 2D canvas 和 CSS 试管。`prefers-reduced-motion` 冻结水面、气泡和面板动画。
-- 上下文构成通过 `session.query` 的 `op: "context"` 请求 OMP 内置 `/context` 命令；core 只转发并解析 OMP 的 `command_output`，不在前端重算 token。分类、token、百分比和 Auto-Compact Buffer / Free Space 都按 OMP 返回的原值显示；没有该输出的 harness（如 Pi）隐藏整段，不补零、不猜分类。
-- OMP 的 `/context` 输出可能是汇总分类（System prompt / System tools / System context / Instruction files / Skills / Messages / Auto-compact / Free），也可能是更细的 TUI 行；解析器支持已知标签、缩进的子项和 `<0.1%` 显示。不要根据 token 反推缺失的子分类。
+- Pi 不提供上下文构成树；Context 面板隐藏构成段，不补零、不猜分类，只显示真实的 tokens / contextWindow / percent。
 - Input / Output / Reasoning / Cache Read / Cache Write 行来自最近一条 assistant message 的 `usage`；缺失的字段直接隐藏，不显示 0 或假数据。
-- 会话累计只汇总真实 message usage；缓存字段存在时才显示。当前 OMP/Pi 都不提供 TTFT、TPS、quota window；这些行不显示。
+- 会话累计只汇总真实 message usage；缓存字段存在时才显示。Pi 不提供 TTFT、TPS、quota window；这些行不显示。
 - 没有 message usage 时只显示窗口总量、进度条、模型和思考等级，并显示「暂无本轮用量」。
 - `contextUsage` 仍只负责 tokens / contextWindow / percent；上下文构成是独立的只读查询，打开面板时获取，不写入会话状态。
 
@@ -578,11 +548,11 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 | brand-soft / brand-strong | 派生自调色板 | 浅色背景/深色强调 |
 
 - 字体沿用系统无衬线；代码/终端用 mono。
-- 调色板在「设置 → 外观」中配置：默认薄荷 `#14b8a6`，支持预设和自定义 hex；`react-colorful` 只负责色域/Hue 选择，外层用 shadcn Popover/InputGroup composition。所有 `brand-*`、图表强调色、Pixi 效果色由同一个 accent 派生；状态色（working/blocked/done/error）和 Context 分类色使用独立变量，不随 accent 混色。OMP 官方品牌渐变固定，不参与调色板。
+- 调色板在「设置 → 外观」中配置：默认薄荷 `#14b8a6`，支持预设和自定义 hex；`react-colorful` 只负责色域/Hue 选择，外层用 shadcn Popover/InputGroup composition。所有 `brand-*`、图表强调色、Pixi 效果色由同一个 accent 派生；状态色（working/blocked/done/error）和 Context 分类色使用独立变量，不随 accent 混色。Pi 官方品牌色固定，不参与调色板。
 - 圆角：控件 6–10px，主要 surface 12–16px；不使用大圆角卡片套卡片。
 - 阴影只用于浮层，不用于静态分栏。
 - preset 使用 `radix-vega`，`styles-vega.css` 提供 `cn-*` 组件样式。
-- 图标来自 Lucide；OMP/Pi 是官方 SVG，不能替换。
+- 图标来自 Lucide；Pi 是官方 SVG，不能替换。
 
 ## 8. 状态与数据流
 

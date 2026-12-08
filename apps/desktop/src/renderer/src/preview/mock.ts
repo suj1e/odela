@@ -132,8 +132,7 @@ export function installPreviewMock(): void {
     },
     agents: {
       scan: async () => [
-        { id: 'omp', installed: true, path: '/Users/preview/.local/bin/omp', version: '0.19.1', installCommand: 'curl -fsSL https://omp.sh/install | sh' },
-        { id: 'pi', installed: false, installCommand: 'curl -fsSL https://pi.dev/install.sh | sh' }
+        { id: 'pi', installed: true, path: '/Users/preview/.local/bin/pi', version: '1.8.0', installCommand: 'curl -fsSL https://pi.dev/install.sh | sh' }
       ],
       install: async (agent) => ({
         id: agent,
@@ -278,7 +277,7 @@ export function installPreviewMock(): void {
           id: 'space-payments',
           name: 'Payments',
           folder: '/Users/you/Projects/payments-api',
-          harness: 'omp',
+          harness: 'pi',
           createdAt: new Date(now - 1000 * 60 * 60 * 24 * 20).toISOString(),
           lastSessionId: 's-payments'
         }

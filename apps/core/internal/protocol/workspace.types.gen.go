@@ -1639,15 +1639,12 @@ func (e HarnessCapabilitiesRuntimeControls) Valid() bool {
 
 // Defines values for HarnessId.
 const (
-	HarnessIdOmp HarnessId = "omp"
-	HarnessIdPi  HarnessId = "pi"
+	HarnessIdPi HarnessId = "pi"
 )
 
 // Valid indicates whether the value is a known member of the HarnessId enum.
 func (e HarnessId) Valid() bool {
 	switch e {
-	case HarnessIdOmp:
-		return true
 	case HarnessIdPi:
 		return true
 	default:
@@ -3704,7 +3701,7 @@ type Tool struct {
 	// Input Tool arguments as reported by the harness.
 	Input *map[string]interface{} `json:"input,omitempty"`
 
-	// Intent Short harness-authored description of what this call is doing, such as OMP's tool_execution_start.intent. Clients prefer it over tool arguments when naming the running turn.
+	// Intent Short harness-authored description of what this call is doing. Clients prefer it over tool arguments when naming the running turn.
 	Intent *string `json:"intent,omitempty"`
 	Name   string  `json:"name"`
 
@@ -3771,7 +3768,7 @@ type UiAnswer4 struct {
 	Data map[string]interface{} `json:"data"`
 }
 
-// UiAnswerItem Answer to one OMP ask question.
+// UiAnswerItem Answer to one extension ask question.
 type UiAnswerItem struct {
 	CustomInput     *string  `json:"customInput,omitempty"`
 	Id              string   `json:"id"`
@@ -3825,7 +3822,7 @@ type UiOption struct {
 	Value   string  `json:"value"`
 }
 
-// UiQuestion One question in an OMP ask dialog.
+// UiQuestion One question in an extension ask dialog.
 type UiQuestion struct {
 	Header      *string    `json:"header,omitempty"`
 	Id          string     `json:"id"`
@@ -3853,7 +3850,7 @@ type UiRequest struct {
 	Multiple *bool       `json:"multiple,omitempty"`
 	Options  *[]UiOption `json:"options,omitempty"`
 
-	// Questions Questions of an OMP extension ask dialog; present when method is ask.
+	// Questions Questions of an extension ask dialog; present when method is ask.
 	Questions *[]UiQuestion `json:"questions,omitempty"`
 
 	// Required An answer is mandatory; an unanswered request must not be treated as consent.

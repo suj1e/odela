@@ -9,7 +9,6 @@ import {
   RotateCcw,
   Settings2,
   Sparkles,
-  UserRound,
   Wifi
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -42,13 +41,12 @@ import { useSettingsDialogSize } from './useSettingsDialogSize'
 import { SettingsResizeHandle } from './SettingsResizeHandle'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
 import { ReleaseHistory } from './ReleaseHistory'
-import { AccountsSettings } from './AccountsSettings'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
 import { SettingsRow } from './SettingsRow'
 import { ShortcutSetting } from './ShortcutSetting'
 import { ShortcutsSettings } from './ShortcutsSettings'
 import { SkillsSettings } from './SkillsSettings'
-import { HarnessMark } from '@/features/harness/HarnessMark'
+
 import { LANGUAGES } from '@/i18n'
 
 export function SettingsDialog({
@@ -56,14 +54,12 @@ export function SettingsDialog({
   onOpenChange,
   version,
   sessionId,
-  authEnabled = true,
   onReplayOnboarding
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   version: string
   sessionId?: string
-  authEnabled?: boolean
   onReplayOnboarding?: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
@@ -78,8 +74,7 @@ export function SettingsDialog({
   const [changelogLoading, setChangelogLoading] = useState(false)
 
   useEffect(() => {
-    if (!authEnabled && tab === 'accounts') setTab('general')
-  }, [authEnabled, tab])
+  }, [tab])
 
 
   useEffect(() => {
@@ -153,16 +148,6 @@ export function SettingsDialog({
       description: t('settings.nav.skills.description'),
       icon: Sparkles
     },
-    ...(authEnabled
-      ? [
-          {
-            value: 'accounts',
-            label: t('settings.nav.accounts.label'),
-            description: t('settings.nav.accounts.description'),
-            icon: UserRound
-          }
-        ]
-      : []),
     {
       value: 'remote',
       label: t('settings.nav.remote.label'),
@@ -246,33 +231,6 @@ export function SettingsDialog({
                   </SelectContent>
                 </Select>
               </SettingsRow>
-              <Separator />
-              <SettingsRow
-                title={t('settings.general.harness.title')}
-                description={t('settings.general.harness.description')}
-              >
-                <Select
-                  value={settings.harness}
-                  onValueChange={(value) => {
-                    if (value === 'omp' || value === 'pi') set('harness', value)
-                  }}
-                >
-                  <SelectTrigger className="w-[190px]" aria-label={t('settings.general.harness.aria')}>
-                    <HarnessMark harness={settings.harness} className="size-4 shrink-0" />
-                    <span>{settings.harness === 'omp' ? 'OMP' : 'Pi'}</span>
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    <SelectItem value="omp">
-                      <HarnessMark harness="omp" className="size-4 shrink-0" />
-                      OMP
-                    </SelectItem>
-                    <SelectItem value="pi">
-                      <HarnessMark harness="pi" className="size-4 shrink-0" />
-                      Pi
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </SettingsRow>
               {onReplayOnboarding ? (
                 <>
                   <Separator />
@@ -346,7 +304,6 @@ export function SettingsDialog({
           </TabsContent>
 
           <TabsContent value="accounts">
-            <AccountsSettings open={open} sessionId={sessionId} />
           </TabsContent>
 
           <TabsContent value="remote">

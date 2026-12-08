@@ -17,7 +17,7 @@ import { OnboardingWelcome as Welcome } from './OnboardingWelcome'
 import { OnboardingChooseAgent as ChooseAgent } from './OnboardingChooseAgent'
 
 const ONBOARDED_KEY = 'odela.onboarded'
-const AGENTS: AgentId[] = ['omp', 'pi']
+const AGENTS: AgentId[] = ['pi']
 
 export function isOnboarded(): boolean {
   return localStorage.getItem(ONBOARDED_KEY) === '1'
@@ -29,11 +29,11 @@ function markOnboarded(): void {
 
 export function OnboardingFlow({ onDone }: { onDone: () => void }): React.JSX.Element {
   const { t } = useTranslation()
-  const { settings, set } = useSettings()
+  const { set } = useSettings()
   const [step, setStep] = useState(0)
   const [agents, setAgents] = useState<AgentState[]>([])
   const [scanning, setScanning] = useState(true)
-  const [selected, setSelected] = useState<AgentId>(settings.harness)
+  const [selected, setSelected] = useState<AgentId>('pi')
   const [target, setTarget] = useState<AgentId | null>(null)
   const [installing, setInstalling] = useState(false)
   const [installResult, setInstallResult] = useState<AgentInstallResult | null>(null)
@@ -56,7 +56,7 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }): React.JSX.El
   }, [])
 
   function finish(): void {
-    set('harness', selected)
+    set('harness', 'pi')
     markOnboarded()
     onDone()
   }

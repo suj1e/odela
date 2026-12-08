@@ -80,7 +80,7 @@
   "panes.files.refreshChanges": "Refresh changes",
   "panes.files.commit": "Commit",
   "panes.files.commitTitle": "Commit agent changes?",
-  "panes.files.commitDescription": "OMP will commit only the changes this agent and its subagents made. Review the Changes list first; this starts an agent turn.",
+  "panes.files.commitDescription": "Pi will commit only the changes this agent and its subagents made. Review the Changes list first; this starts an agent turn.",
   "panes.files.commitCancel": "Cancel",
   "panes.files.commitConfirm": "Commit with agent",
   "panes.files.commitFailed": "Commit request failed",

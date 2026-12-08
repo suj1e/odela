@@ -64,17 +64,6 @@ export function OnboardingWelcome({
         </div>
         <div className="divide-y divide-border/60">
           <StatusRow
-            name="OMP"
-            detail={
-              agents.find((agent) => agent.id === 'omp')?.installed
-                ? `${t('onboarding.machine.installed')} · ${agents.find((agent) => agent.id === 'omp')?.version ?? ''}`
-                : scanning
-                  ? t('onboarding.machine.scanning')
-                  : t('onboarding.machine.notInstalled')
-            }
-            tone={agents.find((agent) => agent.id === 'omp')?.installed ? 'ok' : 'off'}
-          />
-          <StatusRow
             name="Pi"
             detail={
               agents.find((agent) => agent.id === 'pi')?.installed

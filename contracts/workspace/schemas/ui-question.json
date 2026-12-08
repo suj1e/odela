@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:odela:contracts:workspace/v1/ui-question.json",
   "title": "UiQuestion",
-  "description": "One question in an OMP ask dialog.",
+  "description": "One question in an extension ask dialog.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "question", "options"],

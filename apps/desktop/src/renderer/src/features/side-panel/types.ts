@@ -4,7 +4,6 @@ export type RightTab =
   | 'plugin'
   | 'terminal'
   | 'subagents'
-  | 'goal'
 
 export interface SidePanelTab {
   key: string

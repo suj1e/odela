@@ -38,7 +38,7 @@ export class SpacesStore {
   create(input: CreateSpaceInput): Promise<Space> {
     return this.#serialize(async () => {
       const name = normalizeName(input.name)
-      if (!isSpaceHarness(input.harness)) throw new Error('space harness must be omp or pi')
+      if (!isSpaceHarness(input.harness)) throw new Error('space harness must be pi')
       const folder = await assertFolder(input.folder)
 
       const spaces = await this.#load()
@@ -77,7 +77,7 @@ export class SpacesStore {
 
       if (patch.name !== undefined) next.name = normalizeName(patch.name)
       if (patch.harness !== undefined) {
-        if (!isSpaceHarness(patch.harness)) throw new Error('space harness must be omp or pi')
+        if (!isSpaceHarness(patch.harness)) throw new Error('space harness must be pi')
         const duplicate = spaces.find(
           (space) =>
             space.id !== id &&

@@ -1,4 +1,4 @@
-export type AgentId = 'omp' | 'pi'
+export type AgentId = 'pi'
 
 export interface AgentState {
   id: AgentId
@@ -33,11 +33,9 @@ export const AGENTS_IPC = {
 } as const
 
 export const AGENT_DOCS: Record<AgentId, string> = {
-  omp: 'https://omp.sh/docs/quickstart',
   pi: 'https://docs.pi.dev/latest/quickstart'
 }
 
 export const AGENT_LABELS: Record<AgentId, string> = {
-  omp: 'OMP',
   pi: 'Pi'
 }

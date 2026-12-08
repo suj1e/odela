@@ -262,7 +262,7 @@ type Process interface {
 }
 
 // NativeSessionReporter is implemented by processes that learn the harness's
-// native session file after startup (for example from OMP's get_state). Core
+// native session file after startup (for example from Pi's get_state). Core
 // records the reported path so a later resume uses the real file.
 type NativeSessionReporter interface {
 	NativeSessionFile() string

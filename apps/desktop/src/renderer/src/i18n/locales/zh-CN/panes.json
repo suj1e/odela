@@ -80,7 +80,7 @@
   "panes.files.refreshChanges": "刷新变更",
   "panes.files.commit": "提交",
   "panes.files.commitTitle": "提交 agent 的变更？",
-  "panes.files.commitDescription": "OMP 只会提交这个 agent 及其子代理做的变更。先检查变更列表；确认后会启动一轮 agent。",
+  "panes.files.commitDescription": "Pi 只会提交这个 agent 及其子代理做的变更。先检查变更列表；确认后会启动一轮 agent。",
   "panes.files.commitCancel": "取消",
   "panes.files.commitConfirm": "交给 agent 提交",
   "panes.files.commitFailed": "提交请求失败",

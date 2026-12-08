@@ -8,7 +8,7 @@ export type EmptySessionEffect = 'skip' | 'ripple' | 'none'
 
 export interface DesktopSettings {
   language: DesktopLanguage
-  harness: 'omp' | 'pi'
+  harness: 'pi'
   turnAlerts: boolean
   approvalAlerts: boolean
   groupResearch: boolean
@@ -26,7 +26,7 @@ export interface DesktopSettings {
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
   language: 'en',
-  harness: 'omp',
+  harness: 'pi',
   turnAlerts: true,
   approvalAlerts: true,
   groupResearch: false,
@@ -68,7 +68,7 @@ export function parseSettings(raw: string | null): DesktopSettings {
 
     return {
       language: isDesktopLanguage(record.language) ? record.language : DEFAULT_SETTINGS.language,
-      harness: record.harness === 'pi' ? 'pi' : DEFAULT_SETTINGS.harness,
+      harness: 'pi',
       turnAlerts: booleanSetting(record.turnAlerts, DEFAULT_SETTINGS.turnAlerts),
       approvalAlerts: booleanSetting(record.approvalAlerts, DEFAULT_SETTINGS.approvalAlerts),
       groupResearch: booleanSetting(record.groupResearch, DEFAULT_SETTINGS.groupResearch),

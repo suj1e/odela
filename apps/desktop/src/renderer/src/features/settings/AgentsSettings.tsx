@@ -31,7 +31,7 @@ import {
 import { HarnessMark } from '@/features/harness/HarnessMark'
 import { Hint } from '@/features/hints/Hint'
 
-const AGENTS: AgentId[] = ['omp', 'pi']
+const AGENTS: AgentId[] = ['pi']
 
 export function AgentsSettings({ open }: { open: boolean }): React.JSX.Element {
   const { t } = useTranslation()

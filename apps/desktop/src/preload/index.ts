@@ -84,7 +84,7 @@ const api: OmpApi = {
     markSeen: (sessionId: string, completionSeq: number) =>
       ipcRenderer.invoke(IPC.coreSessionSeen, sessionId, completionSeq) as Promise<void>,
     createSession: (
-      harnessId: 'omp' | 'pi',
+      harnessId: 'pi',
       cwd: string,
       model?: string,
       approvalMode?: string

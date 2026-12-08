@@ -8,7 +8,7 @@ export async function sessionQueryMock(
       toolCallCount: 4,
       contextUsage: { tokens: 124000, contextWindow: 200000, percent: 62 },
       model: 'opus-4.6',
-      harness: 'omp'
+      harness: 'pi'
     }
   }
   if (op === 'context') {

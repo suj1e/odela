@@ -69,7 +69,7 @@
     },
     "questions": {
       "type": "array",
-      "description": "Questions of an OMP extension ask dialog; present when method is ask.",
+      "description": "Questions of an extension ask dialog; present when method is ask.",
       "items": { "$ref": "ui-question.json" }
     },
     "fields": {

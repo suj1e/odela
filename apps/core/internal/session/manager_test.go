@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
-	"github.com/suj1e/odela/apps/core/internal/harness/fake"
+	"github.com/suj1e/odela/apps/core/internal/session/testharness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 	"github.com/suj1e/odela/apps/core/internal/session"
 )
@@ -17,8 +17,8 @@ const waitTimeout = 3 * time.Second
 func newManager(t *testing.T, stateDir string) *session.Manager {
 	t.Helper()
 	registry := harness.NewRegistry()
-	if err := registry.Register(fake.New()); err != nil {
-		t.Fatalf("register fake: %v", err)
+	if err := registry.Register(testharness.New()); err != nil {
+		t.Fatalf("register test harness: %v", err)
 	}
 	manager, err := session.NewManager(registry, session.Options{StateDir: stateDir})
 	if err != nil {
@@ -28,12 +28,12 @@ func newManager(t *testing.T, stateDir string) *session.Manager {
 	return manager
 }
 
-func openFake(t *testing.T, manager *session.Manager, cwd string) protocol.Session {
+func openTestSession(t *testing.T, manager *session.Manager, cwd string) protocol.Session {
 	t.Helper()
 	record, err := manager.Open(context.Background(), protocol.CommandSessionOpen{
 		Id:              "open-1",
 		ProtocolVersion: protocol.V1,
-		HarnessId:       fake.ID,
+		HarnessId:       testharness.ID,
 		Cwd:             cwd,
 	})
 	if err != nil {
@@ -48,7 +48,7 @@ func prompt(t *testing.T, manager *session.Manager, sessionID, id string) {
 		Id:              id,
 		ProtocolVersion: protocol.V1,
 		SessionId:       sessionID,
-		Text:            "hello fake",
+		Text:            "hello test harness",
 	}); err != nil {
 		t.Fatalf("prompt: %v", err)
 	}
@@ -94,7 +94,7 @@ func eventSeq(t *testing.T, event protocol.Event) int {
 }
 
 // drainTurn reads events until the session settles, answering UI requests so
-// the fake turn can finish.
+// the test turn can finish.
 func drainTurn(t *testing.T, manager *session.Manager, sessionID string, events <-chan protocol.Event) []protocol.Event {
 	t.Helper()
 	collected := make([]protocol.Event, 0, 16)
@@ -139,7 +139,7 @@ func TestOpenBroadcastsSessionUpdated(t *testing.T) {
 	events, unsubscribe := manager.SubscribeEvents(ctx)
 	defer unsubscribe()
 
-	record := openFake(t, manager, "/tmp/work")
+	record := openTestSession(t, manager, "/tmp/work")
 	deadline := time.After(waitTimeout)
 	for {
 		select {
@@ -165,7 +165,7 @@ func TestOpenBroadcastsSessionUpdated(t *testing.T) {
 
 func TestDeleteBroadcastsSessionDeleted(t *testing.T) {
 	manager := newManager(t, t.TempDir())
-	record := openFake(t, manager, "/tmp/work")
+	record := openTestSession(t, manager, "/tmp/work")
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -200,7 +200,7 @@ func TestDeleteBroadcastsSessionDeleted(t *testing.T) {
 
 func TestDeleteRemovesSessionRecord(t *testing.T) {
 	manager := newManager(t, t.TempDir())
-	record := openFake(t, manager, "/tmp/work")
+	record := openTestSession(t, manager, "/tmp/work")
 	if _, ok := manager.Snapshot(record.Id); !ok {
 		t.Fatal("session missing before delete")
 	}

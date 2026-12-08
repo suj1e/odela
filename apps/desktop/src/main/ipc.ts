@@ -46,7 +46,7 @@ export function registerAppIpc(
 export function registerAgentsIpc(): void {
   ipcMain.handle(AGENTS_IPC.scan, () => scanAgents())
   ipcMain.handle(AGENTS_IPC.install, (_event, agent: AgentId) => {
-    if (agent !== 'omp' && agent !== 'pi') throw new Error('unknown agent')
+    if (agent !== 'pi') throw new Error('unknown agent')
     return installAgent(agent)
   })
 }
@@ -89,7 +89,7 @@ export function registerCoreIpc(
     IPC.coreCreateSession,
     (
       _event,
-      harnessId: 'omp' | 'pi',
+      harnessId: 'pi',
       cwd: string,
       model?: string,
       approvalMode?: string

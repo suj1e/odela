@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { HarnessMark } from '@/features/harness/HarnessMark'
 
-const AGENTS: AgentId[] = ['omp', 'pi']
+const AGENTS: AgentId[] = ['pi']
 
 export function OnboardingChooseAgent({
   agents,

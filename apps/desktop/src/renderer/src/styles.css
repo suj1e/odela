@@ -1704,7 +1704,7 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   height: 100%;
 }
 
-/* Context detail: real OMP/Pi usage + an independent WebGL2 water vial. */
+/* Context detail: real Pi usage + an independent WebGL2 water vial. */
 .ctx-detail-dialog {
   border-radius: 12px;
 }

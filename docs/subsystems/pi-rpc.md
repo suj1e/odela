@@ -9,7 +9,7 @@
 | ○ | 未接 |
 | — | Pi 没有这个能力 |
 
-官方基线：Pi `1.6.0`。官方来源：[RPC Commands](https://pi.dev/docs/latest/rpc-commands)、[JSON Event Stream](https://pi.dev/docs/latest/json)、[RPC Extension UI](https://pi.dev/docs/latest/rpc-extension-ui)。
+官方基线：Pi `1.8.0`。官方来源：[RPC Commands](https://pi.dev/docs/latest/rpc-commands)、[JSON Event Stream](https://pi.dev/docs/latest/json)、[RPC Extension UI](https://pi.dev/docs/latest/rpc-extension-ui)。
 
 口径：命令 = 官方 RPC Commands；事件 = 官方 JSON Event Stream；UI = 官方 RPC Extension UI。`session` header 只属于 JSON 模式，不算 RPC 事件。
 
@@ -112,7 +112,7 @@
 ### 3.5.1 Approval and compaction boundary
 
 - odela 不注入 Pi permission extension，也不提供审批模式；Pi 按自己的 project trust / OS/容器隔离运行。用户扩展若发出 `extension_ui_request`，odela 只桥接 `confirm`/`select` 等请求，不改变 Pi 策略。
-- Pi 的 `compaction.enabled` 默认开启；odela 不覆盖默认值，只提供手动 `compact` 和运行控制里的 `set_auto_compaction`。压缩方法仍只有 Pi 的 LLM 总结路径。`compaction_start/end` 映射为 workspace `compaction.updated`；chat 时间线 marker 与 OMP 共用，tokensAfter 只有估算值时标“约”。
+- Pi 的 `compaction.enabled` 默认开启；odela 不覆盖默认值，只提供手动 `compact` 和运行控制里的 `set_auto_compaction`。压缩方法仍只有 Pi 的 LLM 总结路径。`compaction_start/end` 映射为 workspace `compaction.updated`；chat 时间线 marker 统一，tokensAfter 只有估算值时标“约”。
 
 ### 3.6 Compaction
 
@@ -151,7 +151,7 @@
 | `set_session_name` 改标题 | ✅ adapter 已接；桌面没有独立重命名入口 | Header / Sidebar（无入口） |
 | `get_commands` 命令目录 | ✅ Composer slash 菜单 | Composer / slash |
 
-### 3.10 Pi 没有的 OMP 能力
+### 3.10 Pi 不提供的能力
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
@@ -161,7 +161,7 @@
 | Host tools / Host URI | — 不显示入口 | — |
 | Word prediction | — 不显示 ghost text | — |
 | ask / form / open_url | — 不显示对应卡片 | — |
-| 单条 queue remove/promote | — Pi 1.6 没有该 RPC | Queue strip（无入口） |
+| 单条 queue remove/promote | — Pi 1.8 没有该 RPC | Queue strip（无入口） |
 
 ## 4. Pi 官方事件
 

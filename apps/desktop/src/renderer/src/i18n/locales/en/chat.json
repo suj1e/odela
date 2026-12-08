@@ -45,7 +45,7 @@
   "chat.composer.skillCount_one": "{{count}} skill",
   "chat.composer.skillCount_other": "{{count}} skills",
   "chat.composer.slashMenuLabel": "Slash commands",
-  "chat.composer.groups.omp": "OMP",
+  "chat.composer.groups.builtin": "Built-in",
   "chat.composer.groups.skills": "Skills",
   "chat.composer.groups.plugins": "Plugins & custom",
   "chat.composer.groups.odela": "odela",
