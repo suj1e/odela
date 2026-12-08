@@ -39,6 +39,12 @@
 | Pi 没有的 `ask` / `form` / `open_url` | 不生成 UI | — |
 | 单向 host UI | 当前基本忽略，见批次 5 | ○/◐ |
 
+### 已定决策（2026-12-08）
+
+- **secret 请求要接**：core 必须产生带 `secret: true` 的 `ui.requested`；桌面和手机显示密码输入（masked / secureTextEntry）。secret 值不得写入日志、transcript 或 `ui.resolved.answer`。没有客户端时保持 pending/blocked，不自动取消，也不默认批准。
+- **不认识的 UI 类型不是正常产品场景**：Pi 的双向 UI 方法固定为 `confirm` / `select` / `input` / `editor`，我们全部适配。只有 Pi 升级新增方法或接到非文档方法时才会出现“未知”；core 应主动回 cancelled 并记录诊断，不能挂起等待，也不做猜测 UI。
+- **桌面和手机是同一个用户**：不做多用户审批仲裁，也不做“桌面优先”。两边同时在线的同一请求，谁先提交有效回答谁生效；core 发 `ui.resolved` 后两边都关闭；后到的回答直接忽略，不再写回 Pi。
+
 ## 2. 批次 1：请求生命周期
 
 这一批只看“请求从 Pi 到客户端，再回到 Pi”的闭环。
@@ -58,18 +64,15 @@
 | 回答后 snapshot | 从 `uiRequests` 移除 | ✅ |
 | Pi 进程关闭 | pending 清空，避免 ghost dialog | ✅ |
 | 无客户端 | 保持 blocked；不自动 allow | ✅ |
-| 未知方法 | adapter 忽略；Pi 可能一直等待 | ⚠ |
+| 未知方法 | 仅版本/非文档方法保护；目标：回 cancelled + 诊断，不挂起 | ○ |
 | 重复 requestId | core 覆盖同一 request | ✅ |
 | timeout | Pi 自己的 `timeout` 字段透传为 `timeoutMs`；Pi 自行 resolve | ◐ |
-| secret | adapter 直接丢弃，不产生 `ui.requested` | ⚠ |
+| secret | 当前 adapter 丢弃；目标：桥接 `secret:true`，显示密码框，答案脱敏 | ⚠ |
 
-### 本批要确认
+### 本批剩余待定
 
-- 未知扩展 UI 方法：忽略并等待，还是主动回 `cancelled`，避免扩展死等？
-- `secret` 请求现在直接丢弃，客户端虽然有 `secureTextEntry`/password 支持，但根本收不到请求。需要决定：
-  - 桥接并保证不入日志、不入 transcript；或
-  - 明确不支持，并让 Pi/扩展得到 cancelled。
 - `timeoutMs` 是否需要在客户端显示倒计时/超时状态，还是只等 Pi 自己 cancel。
+- secret 请求在无客户端连接时保持 blocked；core 重启后是否继续保留 pending，需要按 snapshot 语义验证。
 
 ## 3. 批次 2：字段映射
 
@@ -121,17 +124,16 @@
 | `{ data }` | Pi 没有 form；作为 cancelled | ✅ |
 | 未知 answer | fail closed → cancelled | ✅ |
 | 无 UI 时默认批准 | 不做 | ✅ |
-| secret 值写日志 | Pi adapter 丢弃 secret；客户端输入框支持 password | ⚠ |
-| secret 值写 transcript | 丢弃；不产生事件 | ⚠ |
-| response 被重复提交 | pending 已删除；第二次仍会写 response | ⚠ |
-| 多客户端同时回答 | 没有仲裁；谁先到谁生效 | ○ |
-| 审批权限区分 | 没有独立 approval right；本地/移动 workspace 客户端都可回答 | ⚠ |
+| secret 值写日志 | 目标：bridge secret，但永不写日志 | ⚠ |
+| secret 值写 transcript | 目标：不写 transcript；`ui.resolved` 不带明文 | ⚠ |
+| response 被重复提交 | 目标：第一次有效回答生效；后到直接忽略，不再写 Pi | ○ |
+| 多客户端同时回答 | 同一用户；目标：first answer wins，广播 `ui.resolved`，后到忽略 | ○ |
+| 审批权限区分 | 同一用户；不引入独立 approval right | — |
 
-### 本批要确认
+### 本批剩余待定
 
-- 第二个回答应该返回已解决错误，还是静默忽略？
-- desktop 与 mobile 的审批是否等价，还是需要明确仲裁？
-- secret 是桥接、拒绝，还是只在可信客户端显示？
+- secret answer 的脱敏边界：`ui.resolved` 只保留 resolution，不带 answer；日志和 transcript 都要有测试。
+- 后到回答返回“已被处理”还是静默忽略；产品选择静默关闭即可，接口层可返回 resolved。
 
 ## 6. 批次 5：单向 host UI 和 widget
 
@@ -192,9 +194,9 @@
 | Pi fixtures：cancel | 有 | ✅ |
 | Pi fixtures：multiple | 需确认 | ◐ |
 | Pi fixtures：timeout | 有字段断言，无完整生命周期测试 | ◐ |
-| Pi fixtures：secret | 无；当前直接丢弃 | ○ |
-| 未知方法 | 无 | ○ |
-| 多客户端回答 | 无 | ○ |
+| Pi fixtures：secret | 目标：桥接、mask、answer 脱敏 | ○ |
+| 未知方法 | 目标：cancelled + 诊断；不是产品 UI | ○ |
+| 多客户端回答 | 目标：first answer wins，后到忽略 | ○ |
 | 无客户端 fail closed | core 状态有测试；完整 UI 测试缺失 | ◐ |
 | desktop `ui.requested` / `ui.resolved` state | 有 | ✅ |
 | mobile request sheet | 无完整自动化 | ◐ |
@@ -217,9 +219,9 @@
 
 ## 11. 批次顺序建议
 
-1. **生命周期和隐私**：未知方法、secret、timeout、重复回答
+1. **生命周期和隐私**：secret、timeout、重复回答、版本保护
 2. **四种双向方法**：confirm / select / input / editor 逐项验收
-3. **多客户端和审批仲裁**：desktop / mobile 同时在线
+3. **多客户端一致性**：同一用户，first answer wins，后到忽略
 4. **单向 host UI**：notify / setStatus / setTitle / set_editor_text
 5. **widget**：只保留 pi-subagents，还是支持通用 widget
 6. **测试补齐**：secret、unknown、timeout、multiple、真实扩展 E2E
