@@ -44,6 +44,7 @@
 - **secret 请求要接**：core 必须产生带 `secret: true` 的 `ui.requested`；桌面和手机显示密码输入（masked / secureTextEntry）。secret 值不得写入日志、transcript 或 `ui.resolved.answer`。没有客户端时保持 pending/blocked，不自动取消，也不默认批准。
 - **不认识的 UI 类型不是正常产品场景**：Pi 的双向 UI 方法固定为 `confirm` / `select` / `input` / `editor`，我们全部适配。只有 Pi 升级新增方法或接到非文档方法时才会出现“未知”；core 应主动回 cancelled 并记录诊断，不能挂起等待，也不做猜测 UI。
 - **桌面和手机是同一个用户**：不做多用户审批仲裁，也不做“桌面优先”。两边同时在线的同一请求，谁先提交有效回答谁生效；core 发 `ui.resolved` 后两边都关闭；后到的回答直接忽略，不再写回 Pi。
+- **timeout 必须显示**：请求卡和审批卡按 `createdAt + timeoutMs` 显示剩余秒数；到 0 后显示 timed out 并禁用提交，等待 Pi/core 的 `ui.resolved`。不自己伪造取消，也不把超时当成批准。
 
 ## 2. 批次 1：请求生命周期
 
@@ -66,13 +67,13 @@
 | 无客户端 | 保持 blocked；不自动 allow | ✅ |
 | 未知方法 | 仅版本/非文档方法保护；目标：回 cancelled + 诊断，不挂起 | ○ |
 | 重复 requestId | core 覆盖同一 request | ✅ |
-| timeout | Pi 自己的 `timeout` 字段透传为 `timeoutMs`；Pi 自行 resolve | ◐ |
+| timeout | 已透传 `timeoutMs`；目标：桌面/手机显示剩余时间，到 0 禁用提交，仍等 Pi resolve | ⚠ |
 | secret | 当前 adapter 丢弃；目标：桥接 `secret:true`，显示密码框，答案脱敏 | ⚠ |
 
 ### 本批剩余待定
 
-- `timeoutMs` 是否需要在客户端显示倒计时/超时状态，还是只等 Pi 自己 cancel。
 - secret 请求在无客户端连接时保持 blocked；core 重启后是否继续保留 pending，需要按 snapshot 语义验证。
+- timeout 倒计时在客户端断线/重连后的剩余时间以 `createdAt + timeoutMs` 计算，需验证时钟偏差。
 
 ## 3. 批次 2：字段映射
 
@@ -86,7 +87,7 @@
 | `multiple` | `request.multiple` | 透传 | ✅ |
 | `defaultValue` | `request.defaultValue` | 透传 | ✅ |
 | `placeholder` / `prefill` | `request.defaultValue` | 没有 defaultValue 时作为默认值 | ✅ |
-| `timeout` | `request.timeoutMs` | 透传；Pi 自己 resolve | ◐ |
+| `timeout` | `request.timeoutMs` | 透传；目标是桌面/手机显示倒计时，Pi 仍负责 resolve | ⚠ |
 | `secret` | 无 | adapter 直接丢弃，不产生事件 | ⚠ |
 | `targetId` | cancel 关联 | 用于取消 pending request | ✅ |
 | `required` | — | Pi 当前帧没有该字段 | — |
@@ -173,6 +174,8 @@
 
 桌面本批只验收实际组件，不重新定义协议。
 
+- timeout：`ApprovalItem` 和 `UiRequestDialog` 都显示剩余秒数；到 0 禁用按钮；`ui.resolved` 到达后关闭。
+
 ## 8. 批次 7：移动 UI
 
 | 项 | 现状 | 状态 |
@@ -181,6 +184,7 @@
 | secret secureTextEntry | UI 支持；Pi adapter 不发 | ⚠ |
 | multiple 选项 | 支持 | ✅ |
 | 键盘/安全区/长内容 | 基础已有；需真机验收 | ◐ |
+| timeout 倒计时 | 需在 sheet/审批区显示剩余时间，到 0 禁用 | ○ |
 | 审批通知/推送 | 未作为 extension UI 的完整闭环 | ○ |
 | 重连 pending request | 依赖 workspace snapshot | ◐ |
 
@@ -193,7 +197,7 @@
 | Pi fixtures：select / editor | 需确认覆盖 | ◐ |
 | Pi fixtures：cancel | 有 | ✅ |
 | Pi fixtures：multiple | 需确认 | ◐ |
-| Pi fixtures：timeout | 有字段断言，无完整生命周期测试 | ◐ |
+| Pi fixtures：timeout | 有字段断言；目标：桌面/手机倒计时和到 0 禁用 | ◐ |
 | Pi fixtures：secret | 目标：桥接、mask、answer 脱敏 | ○ |
 | 未知方法 | 目标：cancelled + 诊断；不是产品 UI | ○ |
 | 多客户端回答 | 目标：first answer wins，后到忽略 | ○ |
