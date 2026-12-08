@@ -83,3 +83,9 @@
 - 修复：`90f42137`，去掉 dialog 内自动聚焦输入框的 `Hint` 包装，改用 `title` 暴露完整路径；按一次 Escape 关闭 dialog。
 - 做对的样子：modal 内不要给自动聚焦控件挂会自己开层的 tooltip/popover；Electron smoke 按一次 Escape 断言 dialog 关闭，不只看 Cancel。
 - Seen 1× (2026-12-08)
+
+**Hint 只给没有可见文字的控件，不要包可见标签、路径、badge 或行内容**
+- 事故：2026-12-08 扫描 renderer，发现约 50 处 `Hint`，大量只是包住可见文件名、状态 badge、模型行、下载项、文件夹路径和已有文字按钮；重复 hover 干扰桌面操作，也给 Radix 增加了不必要的 layer；其中 dialog 内自动聚焦输入框的 Hint 直接造成第一次 Escape 被 tooltip 吞掉。
+- 修复：`147fe9bc`，Hint 从约 50 处收敛到 26 处；只保留 icon-only chrome、工具栏、图表 hover 等没有可见文字的目标；可见内容改用 `title` / `aria-label`，自动聚焦输入不再包 Hint。
+- 做对的样子：新增 Hint 前先问是否有可见文字；有则不包。需要暴露完整值用 `title`；需要可访问名称用 `aria-label`。modal 内自动聚焦控件禁止挂 tooltip。
+- Seen 1× (2026-12-08)
