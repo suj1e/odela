@@ -60,7 +60,8 @@
 顶部栏 44px，统一管理全局动作：
 
 - 左侧灰色区域和 sidebar 同宽：菜单、侧栏开关
-- 右侧 workspace 区域：会话标题和项目名靠左；右侧面板开关、窗口控制靠右
+- 右侧 workspace 区域：只放会话标题，靠左；右侧面板开关、窗口控制靠右
+- 顶栏底部有 1px 分隔线；项目名不再出现在顶栏
 - chat header 已删除，chat 内容直接从顶栏下面开始
 - 新建项目、新建会话不在顶栏
 
@@ -70,7 +71,7 @@
 - Plugins
 - 文件夹分组，以及每个文件夹下的会话
 
-不再有 Agents/Projects tab、搜索框和 Working/Blocked/Done/Idle 状态分组。文件夹可折叠；切换会话会同步顶栏会话标题和项目名。
+不再有 Agents/Projects tab、搜索框和 Working/Blocked/Done/Idle 状态分组。文件夹可折叠；切换会话只同步顶栏会话标题。
 
 | 方向 | 轴 | 说明 |
 |---|---|---|
