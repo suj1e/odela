@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.50] - 2026-12-09
+
+- feat(desktop): reorder projects and widen the right dock (#184)
+
 ## [0.1.49] - 2026-12-09
 
 - fix(release): stop core and relay from the Windows installer (#182)
