@@ -291,6 +291,7 @@
   "chat.uiRequest.confirmHint": "Esc to cancel",
   "chat.uiRequest.editorHint": "⌘Enter to save · Esc to cancel",
   "chat.uiRequest.inputHint": "Enter to submit · Esc to cancel",
+  "chat.hostUi.statuses.title": "Extension status",
   "chat.hostUi.editorSuggestion.title": "Extension wants to fill the composer",
   "chat.hostUi.editorSuggestion.description": "Your current draft will not be replaced until you confirm.",
   "chat.hostUi.editorSuggestion.apply": "Replace draft",

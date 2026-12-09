@@ -277,6 +277,7 @@
   "chat.uiRequest.confirmHint": "Esc 取消",
   "chat.uiRequest.editorHint": "⌘Enter 保存 · Esc 取消",
   "chat.uiRequest.inputHint": "Enter 提交 · Esc 取消",
+  "chat.hostUi.statuses.title": "扩展状态",
   "chat.hostUi.editorSuggestion.title": "扩展请求写入输入框",
   "chat.hostUi.editorSuggestion.description": "已有草稿不会被静默覆盖。",
   "chat.hostUi.editorSuggestion.apply": "替换草稿",
