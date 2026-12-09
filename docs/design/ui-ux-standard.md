@@ -64,7 +64,7 @@
 - 顶栏左侧、sidebar、右侧 workspace 之间都用 1px 边框；顶栏底部 1px。没有 1.2px 外沿，也没有透明 handle。
 - 原生窗口控制由 Electron 负责：Windows/Linux 右侧留 caption buttons 安全区，macOS 左侧留 traffic lights 安全区；不在 React 里重画最小化/最大化/关闭。
 - 设置等大型 modal 使用单一 modal surface；Header、导航、内容、Footer 只用 1px 分隔线，不拆 island，不叠加内层圆角/边框。
-- 设置弹窗可从右下角拖拽调整大小，默认 820×660、最小 720×520，尺寸记忆，双击 grip 恢复默认；导航列 184px，`Remote access` 不得截断。
+- 设置弹窗固定 820×660，不再提供右下角 resize grip 或尺寸记忆；导航列 184px，`Remote access` 不得截断。
 - browser pane 的 `WebContentsView` 跟随内容区 native bounds；CSS 不能裁切原生视图的角。
 - 窄屏或专注时先收起 right dock，再收起 sidebar，让 chat 保持主宽度；不做四向 docking。
 - 右侧 dock 关闭时，聊天列占满 workspace。

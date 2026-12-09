@@ -35,6 +35,8 @@ export function installPreviewMock(): void {
       getStatus: async () => ({ core: 'connected', version: '0.1.0' }),
       setTheme: async () => {},
       setLanguage: async () => {},
+      setTitleBarDimmed: async () => {},
+      setWindowControlsSide: async () => {},
       setNotifications: async () => {},
       toggleMaximize: noop,
       popupMenu: noop,

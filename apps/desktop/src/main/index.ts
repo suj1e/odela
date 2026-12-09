@@ -63,7 +63,14 @@ if (!singleInstance) app.quit()
 // Keep the native window chrome on the renderer's canvas token.
 // Must stay in sync with --canvas in apps/desktop/src/renderer/src/styles.css.
 const WINDOW_BACKGROUND = { light: '#f3f0e8', dark: '#161618' } as const
+const WINDOW_SURFACE = { light: '#fffdf8', dark: '#1d1d20' } as const
+const WINDOW_DIMMED = {
+  canvas: { light: '#c6c3bc', dark: '#080809' },
+  surface: { light: '#cfcdc8', dark: '#0b0b0c' }
+} as const
 const WINDOW_SYMBOL = { light: '#3f3b33', dark: '#f2efe8' } as const
+let titleBarDimmed = false
+let windowControlsSide: 'left' | 'right' = process.platform === 'darwin' ? 'left' : 'right'
 
 let mainWindow: BrowserWindow | null = null
 let browserHost: BrowserHost | null = null
@@ -84,19 +91,49 @@ const notifications = new NotificationService(
   (item) => mainWindow?.webContents.send(NOTIFICATION_IPC.inbox, item)
 )
 
-function setNativeTheme(theme: 'light' | 'dark' | 'system'): void {
-  nativeTheme.themeSource = theme
-  const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors)
+function chromeBackground(dark: boolean): string {
+  // Controls on the left sit over the sidebar surface; controls on the right
+  // sit over the workspace canvas. Linux reports its GTK side to the renderer.
+  const palette = windowControlsSide === 'left' ? WINDOW_SURFACE : WINDOW_BACKGROUND
+  return dark ? palette.dark : palette.light
+}
+
+function applyWindowChrome(): void {
+  const dark = nativeTheme.shouldUseDarkColors
   const window = BrowserWindow.getAllWindows()[0]
   if (!window) return
-  window.setBackgroundColor(dark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light)
+  window.setBackgroundColor(chromeBackground(dark))
   if (process.platform !== 'darwin') {
+    const color = titleBarDimmed
+      ? windowControlsSide === 'left'
+        ? dark
+          ? WINDOW_DIMMED.surface.dark
+          : WINDOW_DIMMED.surface.light
+        : dark
+          ? WINDOW_DIMMED.canvas.dark
+          : WINDOW_DIMMED.canvas.light
+      : chromeBackground(dark)
     window.setTitleBarOverlay({
-      color: dark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light,
+      color,
       symbolColor: dark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light,
       height: 44
     })
   }
+}
+
+function setNativeTheme(theme: 'light' | 'dark' | 'system'): void {
+  nativeTheme.themeSource = theme
+  applyWindowChrome()
+}
+
+function setTitleBarDimmedValue(dimmed: boolean): void {
+  titleBarDimmed = dimmed
+  applyWindowChrome()
+}
+
+function setWindowControlsSideValue(side: 'left' | 'right'): void {
+  windowControlsSide = side
+  applyWindowChrome()
 }
 
 function broadcastStatus(): void {
@@ -200,7 +237,7 @@ function createWindow(): void {
             height: 44
           }
         }),
-    backgroundColor: initialDark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light,
+    backgroundColor: chromeBackground(initialDark),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -243,6 +280,8 @@ app.whenReady().then(async () => {
   registerAppIpc(
     () => appStatus,
     setNativeTheme,
+    setTitleBarDimmedValue,
+    setWindowControlsSideValue,
     (preferences) => notifications.setPreferences(preferences)
   )
   registerAgentsIpc()

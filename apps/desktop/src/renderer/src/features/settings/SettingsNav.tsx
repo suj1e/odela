@@ -28,7 +28,7 @@ export function SettingsNav({ sections }: { sections: SettingsNavItem[] }): Reac
             {showGroup ? (
               <div
                 role="presentation"
-                className={`w-full px-0 pb-1 text-left text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase ${index === 0 ? 'pt-1' : 'pt-3'}`}
+                className={`flex w-full items-center ps-3 pe-2 pb-1 text-left text-[13px] font-medium text-muted-foreground ${index === 0 ? 'pt-1' : 'pt-3'}`}
               >
                 {t(`settings.nav.groups.${section.group}`)}
               </div>
@@ -36,10 +36,10 @@ export function SettingsNav({ sections }: { sections: SettingsNavItem[] }): Reac
             <TabsTrigger
               value={section.value}
               title={section.label}
-              className="relative flex h-9 w-full min-w-0 flex-none items-center justify-start! gap-2 overflow-hidden rounded-lg border-0 bg-transparent ps-3 pe-2 text-[13px] font-normal text-muted-foreground transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-ring before:opacity-0 before:transition-opacity hover:bg-state-hover hover:text-foreground data-[state=active]:bg-state-active data-[state=active]:text-foreground data-[state=active]:before:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring/70 focus-visible:outline-none"
+              className="relative flex h-9 w-full min-w-0 flex-none items-center justify-start! gap-2 overflow-hidden rounded-lg border-0 bg-transparent ps-3 pe-2 text-left text-[13px] font-normal text-muted-foreground transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-ring before:opacity-0 before:transition-opacity hover:bg-state-hover hover:text-foreground data-[state=active]:bg-state-active data-[state=active]:text-foreground data-[state=active]:before:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring/70 focus-visible:outline-none"
             >
               <Icon className="size-4 shrink-0" />
-              <span className="min-w-0 flex-1 truncate">{section.label}</span>
+              <span className="min-w-0 flex-1 truncate text-left">{section.label}</span>
             </TabsTrigger>
           </div>
         )

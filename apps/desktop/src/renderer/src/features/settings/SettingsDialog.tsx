@@ -37,8 +37,6 @@ import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { AgentsSettings } from './AgentsSettings'
 import { AppearanceSettings } from './AppearanceSettings'
 import { useSettings } from './SettingsContext'
-import { useSettingsDialogSize } from './useSettingsDialogSize'
-import { SettingsResizeHandle } from './SettingsResizeHandle'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
 import { ReleaseHistory } from './ReleaseHistory'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
@@ -60,7 +58,6 @@ export function SettingsDialog({
 }): React.JSX.Element {
   const { t } = useTranslation()
   const { settings, set, reset } = useSettings()
-  const { size, center, startResize, reset: resetSize, resizeByKey } = useSettingsDialogSize(open)
   const [tab, setTab] = useState('general')
   const [resetOpen, setResetOpen] = useState(false)
   const [updater, setUpdater] = useState<UpdaterState>({
@@ -159,14 +156,7 @@ export function SettingsDialog({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface p-0"
-        style={{
-          width: size.width,
-          height: size.height,
-          maxWidth: 'calc(100vw - 32px)',
-          maxHeight: 'calc(100vh - 32px)',
-          ...(center ? { left: center.x, top: center.y } : {})
-        }}
+        className="flex h-[min(660px,calc(100vh-32px))] w-[min(820px,calc(100vw-32px))] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-xl border border-border bg-surface p-0 sm:max-w-[820px]"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           const target = event.currentTarget as HTMLElement | null
@@ -191,13 +181,13 @@ export function SettingsDialog({
             <SettingsNav sections={sections} />
           </div>
           <div className="min-h-0 overflow-y-auto px-6 py-5">
-            <div className="mx-auto flex h-full w-full max-w-[720px] flex-col gap-6">
-              <div className="flex flex-col gap-1 pb-5">
+            <div className="mx-auto flex h-full w-full max-w-[720px] flex-col gap-4">
+              <div className="flex flex-col gap-1">
                 <h2 className="text-base font-semibold">{activeSection?.label}</h2>
                 <p className="text-sm text-muted-foreground">{activeSection?.description}</p>
               </div>
               <TabsContent value="general" className="flex h-full flex-col">
-                <div className="flex h-full flex-col gap-6">
+                <div className="flex h-full flex-col gap-5">
                   <SettingsRow
                     title={t('settings.general.language.title')}
                     description={t('settings.general.language.description')}
@@ -352,16 +342,11 @@ export function SettingsDialog({
           </div>
         </Tabs>
 
-        <div className="flex items-center justify-end border-t border-border px-6 py-3 pe-10">
+        <div className="flex items-center justify-end border-t border-border px-6 py-3">
           <Button size="sm" onClick={() => onOpenChange(false)}>
             {t('settings.footer.done')}
           </Button>
         </div>
-        <SettingsResizeHandle
-          onPointerDown={startResize}
-          onDoubleClick={resetSize}
-          onKeyDown={resizeByKey}
-        />
       </DialogContent>
       </Dialog>
 

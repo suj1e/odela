@@ -17,7 +17,7 @@ export function ChatViewport({
   return (
     <>
       <MessageScrollerViewport ref={viewportRef} className="chat-scroll-viewport select-text">
-        <MessageScrollerContent aria-busy={ariaBusy} className="chat-rail py-8">
+        <MessageScrollerContent aria-busy={ariaBusy} className="chat-rail gap-4 py-8">
           {children}
         </MessageScrollerContent>
       </MessageScrollerViewport>

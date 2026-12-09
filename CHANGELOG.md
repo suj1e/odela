@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.46] - 2026-12-09
+
+- fix(desktop): keep the titlebar divider full width and match native controls to the active chrome side
+- fix(desktop): dim native window controls together with modal overlays
+- fix(desktop): detect Linux window-control side from the window-controls overlay
+- fix(desktop): clear session selection while the Plugins page is open
+- fix(desktop): tighten chat message spacing
+- fix(desktop): remove the settings resize grip and tighten settings spacing
+- fix(desktop): left-align settings navigation and match group label type
+- fix(desktop): apply the configured UI font variable to the empty side panel
+- fix(desktop): update settings reset copy
+
 ## [0.1.45] - 2026-12-09
 
 - feat(desktop): add a metadata-driven plugin catalog page with categories, search, icons, and install flow

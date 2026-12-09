@@ -52,8 +52,9 @@ export function TopBar({
   }, [])
 
   return (
+    <>
     <header
-      className="flex h-11 shrink-0 items-stretch border-b border-border [-webkit-app-region:drag]"
+      className="flex h-11 shrink-0 items-stretch [-webkit-app-region:drag]"
       onDoubleClick={() => void window.odela.app.toggleMaximize()}
     >
       <div
@@ -145,5 +146,7 @@ export function TopBar({
         ) : null}
       </div>
     </header>
+    <div aria-hidden="true" className="h-px w-full shrink-0 bg-border" />
+    </>
   )
 }

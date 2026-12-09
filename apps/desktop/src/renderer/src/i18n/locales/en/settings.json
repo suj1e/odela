@@ -164,7 +164,7 @@
   "settings.nav.groups.agent": "Agent",
   "settings.nav.groups.system": "System",
   "settings.reset.section": "Danger zone",
-  "settings.reset.sectionDescription": "Restore language, appearance, notifications, shortcuts, and conversation display to defaults. Sessions, files, credentials, and provider data are not affected.",
+  "settings.reset.sectionDescription": "Restore language, appearance, notifications, and shortcuts to defaults. Sessions, files, credentials, and provider data are not affected.",
   "settings.reset.button": "Reset all settings…",
   "settings.reset.confirmTitle": "Reset all settings?",
   "settings.reset.confirmDescription": "This restores every preference to its default. Sessions, files, credentials, and provider data are not affected. This cannot be undone.",

@@ -22,7 +22,7 @@ export function SidePanelEmpty({
 }): React.JSX.Element {
   const { t } = useTranslation()
   return (
-    <Empty className="min-h-0 flex-1 border-0 px-6">
+    <Empty className="min-h-0 flex-1 border-0 px-6" style={{ fontFamily: 'var(--font-ui)' }}>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <CircleDot />
