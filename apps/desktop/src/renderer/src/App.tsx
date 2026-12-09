@@ -208,13 +208,26 @@ export function App(): React.JSX.Element {
       }
     ).windowControlsOverlay
     if (!overlay?.getTitlebarAreaRect) return
+    let last: 'left' | 'right' | null = null
+    let frame: number | null = null
     const sync = (): void => {
-      const rect = overlay.getTitlebarAreaRect?.()
-      if (rect) void window.odela.app.setWindowControlsSide(rect.x > 0 ? 'left' : 'right')
+      if (frame !== null) return
+      frame = requestAnimationFrame(() => {
+        frame = null
+        const rect = overlay.getTitlebarAreaRect?.()
+        if (!rect) return
+        const side = rect.x > 0 ? 'left' : 'right'
+        if (side === last) return
+        last = side
+        void window.odela.app.setWindowControlsSide(side)
+      })
     }
     sync()
     overlay.addEventListener?.('geometrychange', sync)
-    return () => overlay.removeEventListener?.('geometrychange', sync)
+    return () => {
+      overlay.removeEventListener?.('geometrychange', sync)
+      if (frame !== null) cancelAnimationFrame(frame)
+    }
   }, [])
 
   useEffect(() => {

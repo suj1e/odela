@@ -105,6 +105,7 @@
   "updater.description.manualAvailable": "odela {{version}} is available. This macOS build is ad-hoc signed and cannot install in place; update from the download page.",
   "updater.description.downloading": "Downloading odela {{version}}. It will install and restart automatically when finished.",
   "updater.description.ready": "odela {{version}} has been downloaded. Restart now to install.",
+  "updater.description.restartNote": "Installing restarts odela and its sessions; they reopen from the native session records.",
   "updater.description.checking": "Checking for updates.",
   "updater.description.errorFallback": "Failed to check for updates. Try again later.",
   "updater.action.later": "Later",

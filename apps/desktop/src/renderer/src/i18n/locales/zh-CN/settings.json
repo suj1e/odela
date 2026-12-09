@@ -47,6 +47,7 @@
   "settings.updater.note": "更新包必须使用 Developer ID 签名；当前 macOS 包为 ad-hoc 签名、未公证。",
   "settings.releaseHistory.title": "版本历史",
   "settings.releaseHistory.description": "最近桌面版本发布的内容。",
+  "settings.releaseHistory.open": "查看历史",
   "settings.releaseHistory.loading": "正在读取版本历史…",
   "settings.releaseHistory.empty": "当前安装包没有附带版本历史。",
   "settings.releaseHistory.current": "当前",

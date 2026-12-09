@@ -104,6 +104,7 @@
   "updater.description.manualAvailable": "odela {{version}} 可用。当前 macOS 构建为 ad-hoc 签名，无法应用内安装；请从下载页手动更新。",
   "updater.description.downloading": "正在下载 odela {{version}}，完成后会自动安装并重启。",
   "updater.description.ready": "odela {{version}} 已下载完成，现在重启安装。",
+  "updater.description.restartNote": "安装会重启 odela 及其会话，之后会从原生会话记录恢复。",
   "updater.description.checking": "正在检查更新。",
   "updater.description.errorFallback": "检查更新失败，请稍后重试。",
   "updater.action.later": "稍后",

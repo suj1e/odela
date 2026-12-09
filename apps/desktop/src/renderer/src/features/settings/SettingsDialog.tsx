@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import type { ChangelogEntry, UpdaterState } from '@shared/updater'
+import type { UpdaterState } from '@shared/updater'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -38,7 +38,7 @@ import { AgentsSettings } from './AgentsSettings'
 import { AppearanceSettings } from './AppearanceSettings'
 import { useSettings } from './SettingsContext'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
-import { ReleaseHistory } from './ReleaseHistory'
+import { ReleaseHistoryDialog } from './ReleaseHistoryDialog'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
 import { SettingsRow } from './SettingsRow'
 import { ShortcutsSettings } from './ShortcutsSettings'
@@ -60,12 +60,11 @@ export function SettingsDialog({
   const { settings, set, reset } = useSettings()
   const [tab, setTab] = useState('general')
   const [resetOpen, setResetOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [updater, setUpdater] = useState<UpdaterState>({
     status: 'idle',
     version
   })
-  const [changelog, setChangelog] = useState<ChangelogEntry[]>([])
-  const [changelogLoading, setChangelogLoading] = useState(false)
 
   useEffect(() => {
   }, [tab])
@@ -77,18 +76,6 @@ export function SettingsDialog({
     void window.odela.updater.getStatus().then((state) => {
       if (active) setUpdater(state)
     })
-    setChangelogLoading(true)
-    void window.odela.updater
-      .getChangelog()
-      .then((entries) => {
-        if (active) setChangelog(entries)
-      })
-      .catch(() => {
-        if (active) setChangelog([])
-      })
-      .finally(() => {
-        if (active) setChangelogLoading(false)
-      })
     const off = window.odela.updater.onStatus((state) => {
       if (active) setUpdater(state)
     })
@@ -316,12 +303,18 @@ export function SettingsDialog({
                 </div>
               </SettingsRow>
               <Separator />
-              <ReleaseHistory
-                entries={changelog}
+              <SettingsRow
+                title={t('settings.releaseHistory.title')}
+                description={t('settings.releaseHistory.description')}
+              >
+                <Button variant="outline" size="sm" onClick={() => setHistoryOpen(true)}>
+                  {t('settings.releaseHistory.open')}
+                </Button>
+              </SettingsRow>
+              <ReleaseHistoryDialog
+                open={historyOpen}
+                onOpenChange={setHistoryOpen}
                 currentVersion={version}
-                loading={changelogLoading}
-                releaseNotes={updater.releaseNotes}
-                availableVersion={updater.availableVersion}
               />
               {onReplayOnboarding ? (
                 <>

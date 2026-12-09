@@ -13,6 +13,10 @@ const MESSAGES = {
     zh: '下载更新失败',
     en: 'Failed to download the update'
   },
+  'updater.installFailed': {
+    zh: '安装前无法停止 core，请重启 odela 后重试',
+    en: 'Could not stop core before installing; restart odela and retry'
+  },
   'remote.notReady': {
     zh: '远程访问服务尚未就绪',
     en: 'Remote access service is not ready'

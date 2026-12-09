@@ -56,6 +56,11 @@ desktop 内部脚本：`pnpm --dir apps/desktop dev`、`typecheck`、`test`、`b
 
 细节以 Electron 官方文档为准：https://www.electronjs.org/docs/latest/
 
+## Windows 开发身份
+
+- dev 运行使用 AUMID `org.flooc.odela.dev`，安装版使用 `org.flooc.odela`。不要把 dev 窗口固定到开始菜单或任务栏。
+- 如果任务栏把安装版显示成 “Electron” 或 Electron 图标，删除 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Electron.lnk` 后重启 Explorer；这是 dev 快捷方式与生产 AUMID 冲突导致的。
+
 ## 多应用结构
 
 `apps/desktop` 是 pnpm 工程（Electron 主进程 / preload / renderer / utility / shared）；`apps/core` 与 `apps/cli` 各自有 `go.mod`，不共享 Go 包。跨端协议写在 `contracts/`，TS 生成到 `apps/desktop/src/shared/protocol`，Go 生成到各 module 的 `internal/protocol`，不在应用之间用相对路径引源码。

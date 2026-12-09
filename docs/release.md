@@ -83,6 +83,8 @@ RELEASE_TOKEN
 - `electron-builder.yml` 的 `publish` 指向 `suj1e/odela-releases`。
 - 每个 release 包含 `latest.yml` / `latest-mac.yml` / `latest-linux.yml`。
 - 应用启动 5 秒后自动检查更新；发现新版本时 toast 提供「下载」，下载完成后 toast 提供「重启安装」。
+- 安装前桌面会停止 core 与 relay 并等待进程退出，避免安装器无法覆盖运行中的 `resources/bin/*.exe`；安装后 core 从新安装包重新启动，session 通过 native 文件恢复。
+- Windows/Linux 关闭差分下载，更新只走一次完整下载；进度不会在接近 100% 后归零。日志写入 `%APPDATA%/odela/logs/updater.log`。
 - Settings → 更新仍保留手动检查；只有支持应用内安装的构建才显示下载/安装入口。
 - 当前 macOS 产物为 ad-hoc 签名、未公证。ad-hoc 签名的 designated requirement 绑定当前 cdhash，Squirrel.Mac 无法用后续构建满足它；因此 macOS 检测到新版本时只提供「前往下载页」，不会下载或调用 `quitAndInstall`。接入 Developer ID Application 签名后才会恢复应用内安装。
 - Windows/Linux 产物未签名，SmartScreen 会警告。

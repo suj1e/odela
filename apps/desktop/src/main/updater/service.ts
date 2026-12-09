@@ -3,6 +3,7 @@ import { app } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { mainT } from '../i18n'
 import type { UpdaterState } from '../../shared/updater'
+import { logUpdater, updaterLogger } from './log'
 
 const AUTO_CHECK_INTERVAL_MS = 30 * 60 * 1000
 
@@ -37,21 +38,29 @@ function canInstallUpdates(): boolean {
 
 export class UpdaterService {
   #state: UpdaterState
-  #timer: ReturnType<typeof setInterval> | null = null
+  #timer: NodeJS.Timeout | null = null
   #checking = false
+  #downloading = false
+  #installing = false
   readonly #manualUpdates: boolean
   readonly #onStatus: (state: UpdaterState) => void
+  readonly #stopServices: () => Promise<void>
 
-  constructor(onStatus: (state: UpdaterState) => void) {
+  constructor(onStatus: (state: UpdaterState) => void, stopServices: () => Promise<void>) {
     this.#onStatus = onStatus
+    this.#stopServices = stopServices
     this.#manualUpdates = !canInstallUpdates()
     this.#state = {
       status: 'idle',
       version: app.getVersion(),
       manual: this.#manualUpdates
     }
+    autoUpdater.logger = updaterLogger
     autoUpdater.autoDownload = false
     autoUpdater.autoInstallOnAppQuit = false
+    // Differential downloads can reach ~100% and then fall back to a full
+    // download, restarting the progress bar. One full download is predictable.
+    autoUpdater.disableDifferentialDownload = true
 
     autoUpdater.on('checking-for-update', () => this.#set({ status: 'checking' }))
     autoUpdater.on('update-available', (info) =>
@@ -84,8 +93,10 @@ export class UpdaterService {
   }
 
   close(): void {
-    if (this.#timer) clearInterval(this.#timer)
-    this.#timer = null
+    if (this.#timer) {
+      clearInterval(this.#timer)
+      this.#timer = null
+    }
   }
 
   async check(): Promise<void> {
@@ -95,9 +106,11 @@ export class UpdaterService {
     }
     if (this.#checking || this.#state.status === 'downloading' || this.#state.status === 'downloaded') return
     this.#checking = true
+    logUpdater('info', `checking for updates from ${app.getVersion()}`)
     try {
       await autoUpdater.checkForUpdates()
     } catch (error) {
+      logUpdater('error', 'check failed', error)
       this.#set({ status: 'error', error: error instanceof Error ? error.message : mainT('updater.checkFailed') })
     } finally {
       this.#checking = false
@@ -106,24 +119,56 @@ export class UpdaterService {
 
   async download(): Promise<void> {
     if (this.#manualUpdates) return
+    if (this.#downloading || this.#state.status === 'downloading' || this.#state.status === 'downloaded') {
+      return
+    }
+    this.#downloading = true
+    const started = Date.now()
+    logUpdater('info', `download started for ${this.#state.availableVersion ?? 'unknown version'}`)
     try {
       await autoUpdater.downloadUpdate()
+      logUpdater('info', `download finished in ${Date.now() - started}ms`)
     } catch (error) {
+      logUpdater('error', 'download failed', error)
       this.#set({ status: 'error', error: error instanceof Error ? error.message : mainT('updater.downloadFailed') })
+    } finally {
+      this.#downloading = false
     }
   }
 
-  install(): void {
-    if (this.#manualUpdates) return
+  async install(): Promise<void> {
+    if (this.#manualUpdates || this.#installing) return
+    this.#installing = true
+    const started = Date.now()
+    logUpdater('info', 'install requested; stopping core and relay')
+    try {
+      await this.#stopServices()
+    } catch (error) {
+      this.#installing = false
+      logUpdater('error', 'could not stop services before install', error)
+      this.#set({
+        status: 'error',
+        error: error instanceof Error ? error.message : mainT('updater.installFailed')
+      })
+      return
+    }
+    logUpdater('info', `services stopped in ${Date.now() - started}ms; running installer`)
     autoUpdater.quitAndInstall(true, true)
   }
 
   #set(patch: Partial<UpdaterState>): void {
+    const previous = this.#state
     this.#state = {
-      ...this.#state,
+      ...previous,
       ...patch,
       version: app.getVersion(),
       manual: this.#manualUpdates
+    }
+    if (this.#state.status !== previous.status) {
+      logUpdater('info', `status ${previous.status} -> ${this.#state.status}`)
+    }
+    if (this.#state.status === 'error' && this.#state.error) {
+      logUpdater('error', this.#state.error)
     }
     this.#onStatus(this.#state)
   }

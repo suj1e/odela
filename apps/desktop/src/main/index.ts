@@ -43,7 +43,11 @@ import { destroyTray, installTray, refreshTray } from './tray'
 import { DEFAULT_WINDOW_BOUNDS, loadWindowState, trackWindowState } from './window-state'
 
 app.setName('odela')
-if (process.platform === 'win32') app.setAppUserModelId('org.flooc.odela')
+if (process.platform === 'win32') {
+  // Dev runs must not claim the installed app's AUMID: a pinned dev window
+  // otherwise makes Windows show Electron's name and icon for odela.
+  app.setAppUserModelId(app.isPackaged ? 'org.flooc.odela' : 'org.flooc.odela.dev')
+}
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -99,27 +103,36 @@ function chromeBackground(dark: boolean): string {
   return dark ? palette.dark : palette.light
 }
 
+function overlayOptions(dark: boolean): { color: string; symbolColor: string; height: number } {
+  const color = titleBarDimmed
+    ? windowControlsSide === 'left'
+      ? dark
+        ? WINDOW_DIMMED.surface.dark
+        : WINDOW_DIMMED.surface.light
+      : dark
+        ? WINDOW_DIMMED.canvas.dark
+        : WINDOW_DIMMED.canvas.light
+    : chromeBackground(dark)
+  return { color, symbolColor: dark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light, height: 44 }
+}
+
+function overlayKey(options: { color: string; symbolColor: string; height: number }): string {
+  return `${options.color}|${options.symbolColor}|${options.height}`
+}
+
+let appliedChrome: { background: string; overlay: string } | null = null
+
 function applyWindowChrome(): void {
   const dark = nativeTheme.shouldUseDarkColors
   const window = BrowserWindow.getAllWindows()[0]
   if (!window) return
-  window.setBackgroundColor(chromeBackground(dark))
-  if (process.platform !== 'darwin') {
-    const color = titleBarDimmed
-      ? windowControlsSide === 'left'
-        ? dark
-          ? WINDOW_DIMMED.surface.dark
-          : WINDOW_DIMMED.surface.light
-        : dark
-          ? WINDOW_DIMMED.canvas.dark
-          : WINDOW_DIMMED.canvas.light
-      : chromeBackground(dark)
-    window.setTitleBarOverlay({
-      color,
-      symbolColor: dark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light,
-      height: 44
-    })
-  }
+  const background = chromeBackground(dark)
+  const overlay = process.platform === 'darwin' ? null : overlayOptions(dark)
+  const key = overlay ? overlayKey(overlay) : ''
+  if (appliedChrome?.background === background && appliedChrome.overlay === key) return
+  if (appliedChrome?.background !== background) window.setBackgroundColor(background)
+  if (overlay && appliedChrome?.overlay !== key) window.setTitleBarOverlay(overlay)
+  appliedChrome = { background, overlay: key }
 }
 
 function setNativeTheme(theme: 'light' | 'dark' | 'system'): void {
@@ -128,11 +141,13 @@ function setNativeTheme(theme: 'light' | 'dark' | 'system'): void {
 }
 
 function setTitleBarDimmedValue(dimmed: boolean): void {
+  if (titleBarDimmed === dimmed) return
   titleBarDimmed = dimmed
   applyWindowChrome()
 }
 
 function setWindowControlsSideValue(side: 'left' | 'right'): void {
+  if (windowControlsSide === side) return
   windowControlsSide = side
   applyWindowChrome()
 }
@@ -225,6 +240,8 @@ function createWindow(): void {
   // back to the Electron logo (WM_GETICON stays empty and the shell resolves
   // the process icon itself).
   const icon = process.platform === 'darwin' ? null : loadAppIcon()
+  const background = chromeBackground(initialDark)
+  const overlay = process.platform === 'darwin' ? null : overlayOptions(initialDark)
   mainWindow = new BrowserWindow({
     width: saved?.width ?? DEFAULT_WINDOW_BOUNDS.width,
     height: saved?.height ?? DEFAULT_WINDOW_BOUNDS.height,
@@ -234,16 +251,8 @@ function createWindow(): void {
     minHeight: 640,
     show: false,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
-    ...(process.platform === 'darwin'
-      ? {}
-      : {
-          titleBarOverlay: {
-            color: initialDark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light,
-            symbolColor: initialDark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light,
-            height: 44
-          }
-        }),
-    backgroundColor: chromeBackground(initialDark),
+    ...(overlay ? { titleBarOverlay: overlay } : {}),
+    backgroundColor: background,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -251,6 +260,7 @@ function createWindow(): void {
       nodeIntegration: false
     }
   })
+  appliedChrome = { background, overlay: overlay ? overlayKey(overlay) : '' }
 
   trackWindowState(mainWindow)
   installApplicationMenu()
@@ -317,7 +327,11 @@ app.whenReady().then(async () => {
   registerSettingsIpc(settingsStore)
   registerBrowserIpc(() => browserHost)
   registerTerminalIpc(() => terminalHost)
-  updaterService = new UpdaterService(broadcastUpdaterStatus)
+  updaterService = new UpdaterService(broadcastUpdaterStatus, async () => {
+    // Both binaries live in resources/bin; a running copy blocks the installer.
+    await remoteService?.shutdown()
+    await coreService?.shutdown()
+  })
   registerUpdaterIpc(() => updaterService)
   remoteService = new RemoteService(broadcastRemoteInfo)
   registerRemoteIpc(() => remoteService)
