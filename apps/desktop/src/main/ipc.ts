@@ -1,10 +1,11 @@
-import { BrowserWindow, ipcMain, Menu } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron'
+import { join } from 'node:path'
 import { AGENTS_IPC, type AgentId } from '../shared/agents'
 import {
   NOTIFICATION_IPC,
   type NotificationPreferences
 } from '../shared/notifications'
-import type { AppStatus, SessionSummary, SubagentMessagesResult } from '../shared/ipc'
+import type { AppStatus, SessionExportResult, SessionSummary, SubagentMessagesResult } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
 import type { WorkspaceSessionTree, WorkspaceSnapshot, WorkspaceUiAnswer } from '../shared/protocol'
 import type { PromptImage } from '../shared/protocol'
@@ -13,6 +14,7 @@ import type { CoreService } from './core/service'
 import { setMainLanguage } from './i18n'
 import { refreshApplicationMenu } from './menu'
 import { installAgent, scanAgents } from './agents'
+import { sessionExportFilename } from './session-export'
 
 export function registerAppIpc(
   getStatus: () => AppStatus,
@@ -176,8 +178,10 @@ export function registerCoreIpc(
       _event,
       sessionId: string,
       op: 'run' | 'abort',
-      command?: string
-    ): Promise<Record<string, unknown>> => service().sessionShell(sessionId, op, command)
+      command?: string,
+      excludeFromContext?: boolean
+    ): Promise<Record<string, unknown>> =>
+      service().sessionShell(sessionId, op, command, excludeFromContext)
   )
   ipcMain.handle(
     IPC.coreSessionQuery,
@@ -187,6 +191,26 @@ export function registerCoreIpc(
       op: string,
       options?: Record<string, unknown>
     ): Promise<Record<string, unknown>> => service().sessionQuery(sessionId, op, options)
+  )
+  ipcMain.handle(
+    IPC.coreSessionExport,
+    async (event, sessionId: string, defaultName?: string): Promise<SessionExportResult> => {
+      const current = service()
+      const parent = BrowserWindow.fromWebContents(event.sender) ?? undefined
+      const options = {
+        defaultPath: join(app.getPath('downloads'), sessionExportFilename(defaultName)),
+        filters: [{ name: 'HTML', extensions: ['html'] }]
+      }
+      const result = parent
+        ? await dialog.showSaveDialog(parent, options)
+        : await dialog.showSaveDialog(options)
+      if (result.canceled || !result.filePath) return { canceled: true }
+      const data = await current.sessionQuery(sessionId, 'export', {
+        outputPath: result.filePath
+      })
+      const exported = typeof data.path === 'string' && data.path ? data.path : result.filePath
+      return { canceled: false, path: exported }
+    }
   )
   ipcMain.handle(
     IPC.coreCompact,

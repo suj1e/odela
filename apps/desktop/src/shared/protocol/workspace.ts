@@ -43,7 +43,7 @@ export interface components {
          * Event
          * @description Discriminated workspace event union, ordered by `seq`.
          */
-        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-subagent-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-session-deleted"] | components["schemas"]["event-compaction"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
+        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-ui-host"] | components["schemas"]["event-shell-updated"] | components["schemas"]["event-subagent-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-session-deleted"] | components["schemas"]["event-compaction"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
         /**
          * ProtocolVersion
          * @description Workspace protocol version carried by every command, response and event frame.
@@ -294,32 +294,15 @@ export interface components {
             turnId?: string;
         };
         /**
-         * UiAnswerItem
-         * @description Answer to one extension ask question.
-         */
-        "ui-answer-item": {
-            id: string;
-            selectedOptions: string[];
-            customInput?: string;
-        };
-        /**
          * UiAnswer
-         * @description Method-specific answer to a workspace UI request.
+         * @description Method-specific answer to a workspace UI request. Pi 1.8 uses value, confirmed or cancelled only.
          */
         "ui-answer": {
             value: string;
         } | {
             confirmed: boolean;
         } | {
-            answers: components["schemas"]["ui-answer-item"][];
-        } | {
             cancelled: boolean;
-            timedOut?: boolean;
-        } | {
-            /** @description Submitted HTML form values by control name. */
-            data: {
-                [key: string]: unknown;
-            };
         };
         /**
          * CommandUiResponse
@@ -756,6 +739,8 @@ export interface components {
             /** @enum {string} */
             op: "run" | "abort";
             command?: string;
+            /** @description Run without adding the command output to the model context. */
+            excludeFromContext?: boolean;
         };
         /** TodoTask */
         "todo-task": {
@@ -1093,86 +1078,26 @@ export interface components {
             preview?: string;
         };
         /**
-         * UiQuestion
-         * @description One question in an extension ask dialog.
-         */
-        "ui-question": {
-            id: string;
-            question: string;
-            header?: string;
-            options: components["schemas"]["ui-option"][];
-            multiple?: boolean;
-            recommended?: number;
-        };
-        /**
-         * UiFormOption
-         * @description One option of a select, radio, or checkbox field.
-         */
-        "ui-form-option": {
-            value: string;
-            label: string;
-            checked?: boolean;
-            disabled?: boolean;
-        };
-        /**
-         * UiFormField
-         * @description One control of a normalized HTML form routed to a workspace client.
-         */
-        "ui-form-field": {
-            name: string;
-            label: string;
-            /** @enum {string} */
-            type: "text" | "textarea" | "select" | "radio" | "checkbox" | "hidden";
-            /** @description HTML input type for text fields: text, number, email, url, password, search, tel, date, time, range, and so on. */
-            inputType?: string;
-            required?: boolean;
-            disabled?: boolean;
-            /** @description Select or checkbox accepts more than one value. */
-            multiple?: boolean;
-            placeholder?: string;
-            /** @description Default text, hidden value, or the selected value of a single checkbox/radio. */
-            value?: string;
-            options?: components["schemas"]["ui-form-option"][];
-            min?: number;
-            max?: number;
-            minLength?: number;
-            maxLength?: number;
-            pattern?: string;
-            rows?: number;
-        };
-        /**
          * UiRequest
-         * @description Question routed from the harness to a client with approval rights.
+         * @description Question routed from Pi to a client. Pi 1.8 supports four dialog methods.
          */
         "ui-request": {
             id: string;
             sessionId: string;
             turnId?: string;
             /** @enum {string} */
-            method: "select" | "confirm" | "input" | "editor" | "ask" | "form" | "open_url";
+            method: "select" | "confirm" | "input" | "editor";
             /**
              * @description Approval requests fail closed when unanswered; questions may be dismissed.
              * @enum {string}
              */
             kind?: "approval" | "question";
-            /** @description An answer is mandatory; an unanswered request must not be treated as consent. */
-            required?: boolean;
-            /** @description Input must be masked and never written to logs or events. */
-            secret?: boolean;
-            /** @description Select or ask accepts more than one value. */
-            multiple?: boolean;
             title: string;
             message?: string;
-            /**
-             * Format: uri
-             * @description Target of an open_url request.
-             */
-            url?: string;
             options?: components["schemas"]["ui-option"][];
-            /** @description Questions of an extension ask dialog; present when method is ask. */
-            questions?: components["schemas"]["ui-question"][];
-            /** @description Controls of a normalized HTML form; present when method is form. */
-            fields?: components["schemas"]["ui-form-field"][];
+            /** @description Input hint; never a submitted value. */
+            placeholder?: string;
+            /** @description Normalized initial value, including editor prefill. */
             defaultValue?: string;
             timeoutMs?: number;
             /** Format: date-time */
@@ -1509,6 +1434,49 @@ export interface components {
             answer?: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * EventUiHost
+         * @description A fire-and-forget Pi extension host UI update.
+         */
+        "event-ui-host": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ui.host";
+            protocolVersion: components["schemas"]["protocol-version"];
+            seq: number;
+            sessionId: string;
+            /** @enum {string} */
+            method: "notify" | "setStatus" | "setWidget" | "setTitle" | "set_editor_text";
+            message?: string;
+            /** @enum {string} */
+            level?: "info" | "warning" | "error";
+            statusKey?: string;
+            statusText?: string;
+            widgetKey?: string;
+            widgetLines?: string[];
+            /** @enum {string} */
+            widgetPlacement?: "aboveEditor" | "belowEditor";
+            title?: string;
+            text?: string;
+        };
+        /**
+         * EventShellUpdated
+         * @description One streamed chunk from a harness-owned shell command.
+         */
+        "event-shell-updated": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "shell.updated";
+            protocolVersion: components["schemas"]["protocol-version"];
+            seq: number;
+            sessionId: string;
+            requestId: string;
+            delta: string;
         };
         /**
          * EventSubagentUpdated

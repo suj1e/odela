@@ -1,6 +1,6 @@
 # Pi-native ADE 设计（草案）
 
-状态：草案，待逐批评审；未开始实现。
+状态：设计草案，按批评审；批次状态见下表。代码已有基线不等于讨论已确认。
 
 目标：把 odela 重新设计成 Pi-native ADE（Agentic Development Environment），产品只接 Pi，core 保留 harness adapter 边界，GUI 只使用 Pi RPC 能表达的能力和真实 extension UI。
 
@@ -90,6 +90,31 @@
 
 ## 5. RPC 能力分批
 
+### 批次状态
+
+状态口径：
+
+- **讨论**：`已确认` / `待讨论` / `未记录`（早期代码先于评审）
+- **实现**：`✅` / `◐` / `○` / `—`（Pi 没有或明确不做）
+
+| 批次 | 主题 | 讨论 | 实现 | 备注 |
+|---|---|---|---|---|
+| 0 | 布局与信息架构 | 已确认（原型 Current） | ◐ | 生产代码还需对齐布局 |
+| 1 | 核心对话与生命周期 | 未记录 | ✅ | 已有实现，缺逐批结论 |
+| 2 | 模型、推理与命令目录 | 未记录 | ✅ | 已有实现，缺逐批结论 |
+| 3 | 队列与运行控制 | 未记录 | ✅ | 已有实现，缺逐批结论 |
+| 4 | 会话树、分支与恢复 | 未记录 | ◐ | `new_session` / `switch_session` 仍待确认 |
+| 5 | 压缩与重试 | 未记录 | ✅ | 已有实现，缺逐批结论 |
+| 6 | Extension 标准交互 | 已确认（extension checklist 1–4） | ◐ | 仍缺 timeout、duplicate、敏感答案与契约清理 |
+| 7 | Extension 非阻塞 UI | 已确认（本轮全支持） | ○ | notify/status/widget/title/editor text 全接 |
+| 8 | 工具、附件与富输出 | ✅ 已确认 | ◐ | 通用工具卡、diff 打开 Files、附件回写 transcript、未知块降级 |
+| 9 | Pi Bash Shell | ✅ 已确认 | ◐ | RPC 已有；目标独立 Pi Shell tab、流式事件、excludeFromContext |
+| 10 | Session 数据与导出 | ✅ 已确认 | ◐ | Session details、HTML 导出、复制最后回复；get_messages 仅内部 |
+| 11 | 扩展、命令与 TUI-only 边界 | ✅ 已确认 | ◐ | 只通过 RPC / 插件 tab；TUI-only 标 terminal-only |
+| 12 | Pi 1.8 回归 | ✅ 已确认 | ○ | 用真实 Pi 1.8 fixture 做发布门禁 |
+
+当前讨论顺序：extension UI checklist 批次 1–8 已确认；Pi-native 批次 8–12 已确认；讨论阶段完成，进入实施。
+
 每批只讨论一个能力组；确认后更新本文档状态，再实现。状态：
 
 - 待讨论
@@ -171,27 +196,27 @@
 
 | 能力 | RPC / 事件 | GUI |
 |---|---|---|
-| 选择 | `extension_ui_request.select` | 原生选项卡 |
-| 确认 | `extension_ui_request.confirm` | 原生确认卡 |
-| 输入 | `extension_ui_request.input` | 输入卡 |
-| 编辑器 | `extension_ui_request.editor` | 多行编辑器 |
+| 选择 | `extension_ui_request.select` | 消息流内 `UiRequestCard` |
+| 确认 | `extension_ui_request.confirm` | 消息流内 `UiRequestCard` |
+| 输入 | `extension_ui_request.input` | 消息流内 `UiRequestCard` |
+| 编辑器 | `extension_ui_request.editor` | 消息流内 `UiRequestCard` |
 | 回答 | `extension_ui_response` | 回传 value / confirmed / cancelled |
-| 取消 | `extension_ui_request.cancel` | 关闭并取消 |
+| 取消 | `extension_ui_response.cancelled` | 关闭并取消；Pi 不发 cancel request |
 
-待确认：超时展示、secret 请求、多个请求排队。
+已定：四种请求统一内联；一次只显示 `uiRequests[0]` 并标 `1 of N`；pending 时只禁发送，保留编辑/滚动/Stop；timeout、首答生效、input/editor 答案脱敏见 `pi-extension-ui-checklist.md` 批次 4/6。Pi 1.8 没有 secret / multiple。
 
 ### 批次 7：Extension 非阻塞 UI
 
 | 能力 | RPC / 事件 | GUI |
 |---|---|---|
-| 通知 | `notify` | toast / notification inbox |
-| 状态 | `setStatus` | 状态条 |
-| Widget | `setWidget` | 通用 widget 区 |
-| 标题 | `setTitle` | 会话/tab 标题 |
-| 回填 | `set_editor_text` | Composer 回填 |
+| 通知 | `notify` | toast + 通知中心；不写 transcript |
+| 状态 | `setStatus` | composer 上方扩展状态条；按 key 更新/清空 |
+| Widget | `setWidget` | composer 上方/下方通用 widget；`pi-subagents` 单独结构化 |
+| 标题 | `setTitle` | TopBar 临时扩展标题；会话标题仍是 sidebar 事实源 |
+| 回填 | `set_editor_text` | 空草稿直接填入；非空草稿显示建议，用户确认后替换 |
 | 错误 | `extension_error` | 错误卡 |
 
-待确认：ANSI 清理、widget 位置、setTitle 是否覆盖窗口标题、回填是否覆盖草稿。
+已定：全部单向方法都接，不做“暂不接”。ANSI 统一清理；widget 按 Pi 的 aboveEditor/belowEditor；setTitle 不覆盖 session name；set_editor_text 不静默覆盖草稿。
 
 ### 批次 8：工具、附件与富输出
 
@@ -203,7 +228,15 @@
 | 富内容 | Pi `ImageContent` | RichImage |
 | 工具更新 | `tool_execution_update` | 流式状态 |
 
-待确认：工具分类卡片、diff 打开 Files、图片解码上限。
+已定：
+
+- 工具卡保持通用，按结果形状渲染 diff、tests、stack、stdout/stderr、image；不为工具名写交互分支。
+- diff 在卡片内预览，并提供 `Open in Files`；不自动打开右栏。
+- 用户附件必须显示在用户消息/transcript 中；图片走 `prompt.images`，文本/PDF 走 `<file>` 并标注“已转换为文本”。
+- 图片只接受官方支持类型，单图 12 MiB；超限显示明确错误，不阻塞整条消息。
+- 未知内容块降级为占位，不丢整条消息。
+- 不渲染 HTML/SVG/PDF/音视频；Pi 没有这些内容块。
+- 移动端 Mermaid 是独立渲染缺口，不把“工具/富输出完成”当作移动端 Markdown 完成。
 
 ### 批次 9：Pi Bash Shell
 
@@ -214,7 +247,15 @@
 | 停止 | `abort_bash` | 停止按钮 |
 | 最终结果 | bash response | exit code、truncated、full output |
 
-待确认：Pi shell 与 Terminal pane 的边界；Pi shell 输出进入模型上下文，和独立终端不是同一条流。
+已定：
+
+- Pi Shell 是右侧独立 tab，不复用 Terminal，也不做 Terminal 的第二个模式。
+- `session.shell` 增加 `excludeFromContext`，透传到 Pi `bash`。
+- 新增 workspace 流式事件（`session.shell.started` / `delta` / `completed` 或等价 `shell.updated`），不暴露 Pi 内部 bash id。
+- 面板包含命令输入、Run/Stop、流式输出、exit code、cancelled、truncated、full output 打开 Files。
+- 非交互式：不支持 stdin/交互式程序；一次只跑一条；不自动执行。
+- 命令/输出不写日志，不写 transcript；in-context/excluded 必须有明确 badge。
+- 完成 UI 后，Terminal 仍是独立 PTY；两者语义和输入模型不同。
 
 ### 批次 10：Session 数据与导出
 
@@ -225,7 +266,13 @@
 | 最后回复 | `get_last_assistant_text` | 复制/摘要 |
 | 全量消息 | `get_messages` | 只用于重建，不作为实时主路径 |
 
-待确认：stats 的 `contextUsage` 在压缩后可能为 null；导出默认目录；是否显示 cost。
+已定：
+
+- Session details 放在侧栏会话菜单，不新增顶栏按钮；用 `Dialog` 展示 counts、tokens、cost、context、session file/id。
+- `contextUsage: null` 显示 unavailable，不补 0；cost 缺失不显示 $0。
+- Export as HTML 走 Electron `showSaveDialog`，默认文件名清洗，取消不报错；成功后 toast + Open / Show in folder。
+- Copy last reply 使用 `get_last_assistant_text`，不扫描本地消息猜；无回复时禁用。
+- `get_messages` 只做内部重建/恢复，不做用户可见的历史浏览器。
 
 ### 批次 11：扩展、命令与 TUI-only 边界
 
@@ -233,10 +280,18 @@
 |---|---|---|
 | extension 命令 | `get_commands` + `prompt` | 原生命令菜单 |
 | extension 工具 | `tool_execution_*` | 通用卡片 |
-| `custom()` 全屏组件 | RPC 下 no-op | 不解析 TUI；原生实现或标为终端专用 |
-| `/subagents-fleet` | 插件自定义面板 | 优先用插件 RPC/widget 原生重画 |
-| `/mcp-adapter setup` | 插件管理向导 | 用文件/状态原生设置，或终端专用 |
-| 主题、终端按键、footer/header | TUI-only | 不做 |
+| `custom()` 全屏组件 | RPC 下 no-op | 不解析 TUI；标为 terminal-only |
+| `/subagents-fleet` | 插件自定义面板 | 只有插件 tab contribution 才原生打开；否则 terminal-only |
+| `/mcp-adapter setup` | 插件管理向导 | 只有插件 tab contribution 才原生打开；否则 terminal-only |
+| 主题、终端按键、footer/header | TUI-only | 不做；app 自己拥有主题与布局 |
+
+已定：
+
+- extension command 只从 `get_commands` 展示，通过 `prompt` 执行；不按命令名写特例。
+- extension tool 走通用 `tool_execution_*` 卡，不按工具名写交互。
+- `custom()`、TUI-only 设置、终端主题/按键/header/footer 不做原生伪装，也不抓 TUI。
+- 插件面板只接受真实插件 tab contribution；没有 contribution 的命令标 terminal-only，不造空入口。
+- 可以显示 extension command 的文本输出/错误；不能因为它出现在命令目录就假设有专用面板。
 
 明确不做：TUI 屏幕抓取、ANSI 组件解析、终端键盘模拟。
 
@@ -249,6 +304,8 @@
 | `contextUsage` | 压缩后 tokens/percent 可为 null | UI 显示暂无数据，不补零 |
 | `appendUsage` | 子代理/扩展 usage 进入 stats | 成本统计 |
 | MCP | Pi 自己管理配置 | 只显示状态，不复制配置系统 |
+
+已定：批次 12 是发布门禁，不是特性批次。必须使用真实 Pi 1.8 fixture；旧 1.6 fixture 不能作为通过依据；`contextUsage` / cost / usage 缺失不补零；版本不一致直接失败。
 
 ## 6. 评审方式
 

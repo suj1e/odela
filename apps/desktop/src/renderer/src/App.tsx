@@ -44,9 +44,13 @@ export function App(): React.JSX.Element {
     removeProjectOpen,
     newSessionOpen,
     newSessionCwd,
+    detailsTarget,
+    detailsOpen,
+    exportingSessionId,
     removeProjectName,
     removeProjectCount,
     setRenameOpen,
+    setDetailsOpen,
     setRenameValue,
     setRemoveOpen,
     setRemoveProjectOpen,
@@ -55,6 +59,9 @@ export function App(): React.JSX.Element {
     openRemove,
     openRemoveProject,
     openNewSession,
+    openDetails,
+    exportSession,
+    copyLastReply,
     renameSession,
     removeSession,
     removeProjectFolder
@@ -189,6 +196,9 @@ export function App(): React.JSX.Element {
                 }}
                 onRemoveProject={openRemoveProject}
                 onNewSession={openNewSession}
+                onSessionDetails={openDetails}
+                onExportSession={(session) => void exportSession(session)}
+                onCopyLastReply={(session) => void copyLastReply(session)}
                 updateState={updater.state}
                 onUpdateClick={() => updater.setOpen(true)}
                 onSettings={() => setSettingsOpen(true)}
@@ -262,6 +272,16 @@ export function App(): React.JSX.Element {
         onRenameOpenChange={setRenameOpen}
         onRenameValueChange={setRenameValue}
         onRenameSave={() => void renameSession()}
+        detailsOpen={detailsOpen}
+        detailsTarget={detailsTarget}
+        exportingSessionId={exportingSessionId}
+        onDetailsOpenChange={setDetailsOpen}
+        onDetailsExport={() => {
+          if (detailsTarget) void exportSession(detailsTarget)
+        }}
+        onDetailsCopyLastReply={() => {
+          if (detailsTarget) void copyLastReply(detailsTarget)
+        }}
         settingsOpen={settingsOpen}
         version={status.version}
         sessionId={activeSession?.id}

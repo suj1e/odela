@@ -1,6 +1,15 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Archive, LoaderCircle, MoreVertical, Pencil, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  Copy,
+  Download,
+  Info,
+  LoaderCircle,
+  MoreVertical,
+  Pencil,
+  Trash2
+} from 'lucide-react'
 import type { SessionSummary } from '@shared/ipc'
 import { cn } from 'cn'
 import {
@@ -39,7 +48,10 @@ export function SessionRow({
   onSelect,
   onRename,
   onArchive,
-  onRemove
+  onRemove,
+  onDetails,
+  onExport,
+  onCopyLastReply
 }: {
   session: SessionSummary
   active: boolean
@@ -47,12 +59,27 @@ export function SessionRow({
   onRename: () => void
   onArchive: () => void
   onRemove: () => void
+  onDetails: () => void
+  onExport: () => void
+  onCopyLastReply: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const status = statusFor(session)
   const working = session.status === 'working'
   const disconnected = session.status === 'idle' && !session.connected
   const rowRef = useRef<HTMLLIElement>(null)
+  const [lastReplyAvailable, setLastReplyAvailable] = useState<boolean | null>(null)
+
+  function handleMenuOpen(open: boolean): void {
+    if (!open) return
+    setLastReplyAvailable(null)
+    void window.odela.core
+      .sessionQuery(session.id, 'last-assistant-text')
+      .then((data) => {
+        setLastReplyAvailable(typeof data.text === 'string' && data.text.trim() !== '')
+      })
+      .catch(() => setLastReplyAvailable(null))
+  }
 
   useEffect(() => {
     if (active) rowRef.current?.scrollIntoView({ block: 'nearest' })
@@ -78,7 +105,7 @@ export function SessionRow({
         </span>
       </SidebarMenuButton>
 
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={handleMenuOpen}>
         <Hint label={working ? t('shell.session.runningActions') : t('shell.session.actions')}>
           <DropdownMenuTrigger asChild>
             <SidebarMenuAction
@@ -102,6 +129,22 @@ export function SessionRow({
               <Pencil />
               {t('shell.session.rename')}
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onDetails}>
+              <Info />
+              {t('session.details.action')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onExport}>
+              <Download />
+              {t('session.export.action')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={lastReplyAvailable === false}
+              onSelect={onCopyLastReply}
+            >
+              <Copy />
+              {t('session.copyLastReply.action')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={onArchive}>
               <Archive />
               {t('shell.session.archive')}

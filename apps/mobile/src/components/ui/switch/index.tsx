@@ -32,7 +32,7 @@ const Switch = React.forwardRef<
     <UISwitch
       ref={ref}
       {...props}
-      className={switchStyle({ size, class: className })}
+      className={switchStyle({ size: size as 'sm' | 'md' | 'lg', class: className }) as never}
     />
   );
 });

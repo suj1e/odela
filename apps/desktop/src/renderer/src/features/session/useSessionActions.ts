@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { SessionSummary } from '@shared/ipc'
@@ -25,9 +25,13 @@ export function useSessionActions({
   removeProjectOpen: boolean
   newSessionOpen: boolean
   newSessionCwd: string
+  detailsTarget: SessionSummary | null
+  detailsOpen: boolean
+  exportingSessionId: string | null
   removeProjectName: string
   removeProjectCount: number
   setRenameOpen: (open: boolean) => void
+  setDetailsOpen: (open: boolean) => void
   setRenameValue: (value: string) => void
   setRemoveOpen: (open: boolean) => void
   setRemoveProjectOpen: (open: boolean) => void
@@ -36,6 +40,9 @@ export function useSessionActions({
   openRemove: (session: SessionSummary) => void
   openRemoveProject: (cwd: string) => void
   openNewSession: (cwd?: string) => void
+  openDetails: (session: SessionSummary) => void
+  exportSession: (session: SessionSummary) => Promise<void>
+  copyLastReply: (session: SessionSummary) => Promise<void>
   renameSession: () => Promise<void>
   removeSession: () => Promise<void>
   removeProjectFolder: () => Promise<void>
@@ -49,6 +56,10 @@ export function useSessionActions({
   const [removeProjectOpen, setRemoveProjectOpen] = useState(false)
   const [newSessionOpen, setNewSessionOpen] = useState(false)
   const [newSessionCwd, setNewSessionCwd] = useState('')
+  const [detailsTarget, setDetailsTarget] = useState<SessionSummary | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const [exportingSessionId, setExportingSessionId] = useState<string | null>(null)
+  const exportingRef = useRef(false)
 
   const openRename = useCallback(
     (session: SessionSummary): void => {
@@ -73,6 +84,60 @@ export function useSessionActions({
     setNewSessionCwd(cwd)
     setNewSessionOpen(true)
   }, [])
+
+  const openDetails = useCallback((session: SessionSummary): void => {
+    setDetailsTarget(session)
+    setDetailsOpen(true)
+  }, [])
+
+  async function exportSession(session: SessionSummary): Promise<void> {
+    if (exportingRef.current) return
+    exportingRef.current = true
+    setExportingSessionId(session.id)
+    try {
+      const result = await window.odela.core.exportSession(
+        session.id,
+        session.title || session.cwd
+      )
+      if (result.canceled || !result.path) return
+      const path = result.path
+      toast.success(t('session.export.success'), {
+        description: path,
+        action: {
+          label: t('session.export.open'),
+          onClick: () => {
+            void window.odela.files.openPath(path).catch(() => undefined)
+          }
+        },
+        cancel: {
+          label: t('session.export.showInFolder'),
+          onClick: () => {
+            void window.odela.files.revealPath(path).catch(() => undefined)
+          }
+        }
+      })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('session.export.failed'))
+    } finally {
+      exportingRef.current = false
+      setExportingSessionId(null)
+    }
+  }
+
+  async function copyLastReply(session: SessionSummary): Promise<void> {
+    try {
+      const data = await window.odela.core.sessionQuery(session.id, 'last-assistant-text')
+      const text = typeof data.text === 'string' ? data.text : ''
+      if (!text.trim()) {
+        toast.info(t('session.copyLastReply.empty'))
+        return
+      }
+      await navigator.clipboard.writeText(text)
+      toast.success(t('session.copyLastReply.copied'))
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('session.copyLastReply.failed'))
+    }
+  }
 
   async function renameSession(): Promise<void> {
     if (!activeSession || !renameValue.trim()) return
@@ -124,9 +189,13 @@ export function useSessionActions({
     removeProjectOpen,
     newSessionOpen,
     newSessionCwd,
+    detailsTarget,
+    detailsOpen,
+    exportingSessionId,
     removeProjectName: removeProject ? projectName(removeProject) : t('shell.projectFallback'),
     removeProjectCount: sessions.filter((session) => session.cwd === removeProject).length,
     setRenameOpen,
+    setDetailsOpen,
     setRenameValue,
     setRemoveOpen,
     setRemoveProjectOpen,
@@ -135,6 +204,9 @@ export function useSessionActions({
     openRemove,
     openRemoveProject,
     openNewSession,
+    openDetails,
+    exportSession,
+    copyLastReply,
     renameSession,
     removeSession,
     removeProjectFolder

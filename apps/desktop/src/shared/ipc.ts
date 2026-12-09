@@ -41,6 +41,11 @@ export interface SubagentMessagesResult {
   nextByte: number
 }
 
+export interface SessionExportResult {
+  canceled: boolean
+  path?: string
+}
+
 export const IPC = {
   appGetStatus: 'app:get-status',
   appStatus: 'app:status',
@@ -72,6 +77,7 @@ export const IPC = {
   coreApproval: 'core:approval',
   coreSessionControl: 'core:session-control',
   coreSessionQuery: 'core:session-query',
+  coreSessionExport: 'core:session-export',
   coreSessionShell: 'core:session-shell',
   coreSetTodos: 'core:set-todos',
   coreCompact: 'core:compact',
@@ -149,7 +155,8 @@ export interface OmpApi {
     sessionShell: (
       sessionId: string,
       op: 'run' | 'abort',
-      command?: string
+      command?: string,
+      excludeFromContext?: boolean
     ) => Promise<Record<string, unknown>>
     sessionQuery: (
       sessionId: string,
@@ -162,6 +169,7 @@ export interface OmpApi {
         sessionPath?: string
       }
     ) => Promise<Record<string, unknown>>
+    exportSession: (sessionId: string, defaultName?: string) => Promise<SessionExportResult>
     compact: (sessionId: string, customInstructions?: string) => Promise<void>
     goal: (
       sessionId: string,

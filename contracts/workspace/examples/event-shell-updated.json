@@ -1,0 +1,8 @@
+{
+  "type": "shell.updated",
+  "protocolVersion": "1",
+  "seq": 13,
+  "sessionId": "ses_1",
+  "requestId": "shell_1",
+  "delta": "hello\\n"
+}

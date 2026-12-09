@@ -33,7 +33,6 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 			protocol.UiMethodConfirm,
 			protocol.UiMethodInput,
 			protocol.UiMethodEditor,
-			protocol.UiMethodAsk,
 		},
 		HostTools: false,
 		Subagents: true,

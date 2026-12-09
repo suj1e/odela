@@ -19,7 +19,7 @@ func startShell(t *testing.T, process *Process, command string) <-chan shellCall
 	t.Helper()
 	done := make(chan shellCall, 1)
 	go func() {
-		result, err := process.RunShell(context.Background(), command)
+		result, err := process.RunShell(context.Background(), command, false, nil)
 		done <- shellCall{result: result, err: err}
 	}()
 	return done
@@ -203,4 +203,36 @@ func TestCapabilitiesAdvertiseShell(t *testing.T) {
 	if len(capabilities.RuntimeControls) != 7 {
 		t.Fatalf("runtime controls = %v", capabilities.RuntimeControls)
 	}
+}
+
+func TestRunShellStreamsDeltas(t *testing.T) {
+	process, collector := newWritableProcess(t)
+	deltas := make(chan string, 4)
+	done := make(chan shellCall, 1)
+	go func() {
+		result, err := process.RunShell(context.Background(), "printf hi", false, func(delta string) {
+			deltas <- delta
+		})
+		done <- shellCall{result: result, err: err}
+	}()
+	request := waitOutboundFrame(t, collector, "bash")
+	id, _ := request["id"].(string)
+	feed(t, process,
+		fmt.Sprintf(`{"type":"bash_execution_update","id":%q,"delta":"h"}`, id),
+		fmt.Sprintf(`{"type":"bash_execution_update","id":%q,"delta":"i"}`, id),
+		fmt.Sprintf(`{"id":%q,"type":"response","command":"bash","success":true,"data":{"output":"hi","exitCode":0}}`, id),
+	)
+	call := awaitShell(t, done)
+	if call.err != nil || call.result.Output != "hi" {
+		t.Fatalf("shell = %+v", call)
+	}
+	first, second := <-deltas, <-deltas
+	if first != "h" || second != "i" {
+		t.Fatalf("deltas = %q %q", first, second)
+	}
+}
+
+func TestBashDeltaWithoutPendingCallIsIgnored(t *testing.T) {
+	process := &Process{bashPending: make(map[string]*bashCall)}
+	process.handleBashExecutionUpdate(&wireFrame{Id: "gone", Delta: "late"})
 }

@@ -283,5 +283,12 @@
   "chat.attachments.errors.unsupported": "Unsupported file type. Drop images, PDFs, text, or code.",
   "chat.attachments.errors.invalid-utf8": "This file is not UTF-8 text.",
   "chat.attachments.errors.pdf-empty": "This PDF has no extractable text.",
-  "chat.attachments.errors.read-failed": "Could not read this file."
+  "chat.attachments.errors.read-failed": "Could not read this file.",
+  "chat.actions.save": "Save",
+  "chat.uiRequest.expiresIn": "Expires in {{seconds}}s",
+  "chat.uiRequest.expired": "Expired",
+  "chat.uiRequest.expiredHint": "This request expired. Waiting for Pi to close it.",
+  "chat.uiRequest.confirmHint": "Esc to cancel",
+  "chat.uiRequest.editorHint": "⌘Enter to save · Esc to cancel",
+  "chat.uiRequest.inputHint": "Enter to submit · Esc to cancel"
 }

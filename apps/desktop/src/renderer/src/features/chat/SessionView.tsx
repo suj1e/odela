@@ -24,8 +24,9 @@ import {
   EmptyMedia,
   EmptyTitle
 } from '@/components/ui/empty'
-import { ApprovalItem } from './ApprovalItem'
-import { UiRequestDialog } from './UiRequestDialog'
+import { UiRequestCard } from './UiRequestCard'
+import { HostUiBlocks } from './HostUiBlocks'
+import { useHostUi } from './useHostUi'
 import { CommandOutputs } from './CommandOutput'
 import { MessageBody } from './MessageBody'
 import { QueueBar } from './QueueBar'
@@ -70,6 +71,7 @@ export function SessionView({
   const historicalCompactions = useCompactionEntries(session.id)
   const awaitingAssistantIds = useRef<Set<string>>(new Set())
   const composerRef = useRef<ChatComposerHandle>(null)
+  const hostUi = useHostUi(session.id, composerRef)
   const previousRunning = useRef(false)
   const lastEscapeAt = useRef(0)
   useEffect(() => {
@@ -200,8 +202,12 @@ export function SessionView({
     messages,
     historicalCompactions
   )
-  const approval = state.uiRequests.find((item) => item.kind === 'approval') ?? null
-  const dialogRequest = state.uiRequests.find((item) => item.kind !== 'approval') ?? null
+  const activeRequest = state.uiRequests[0] ?? null
+
+  useEffect(() => {
+    if (activeRequest) scrollToLatest()
+  }, [activeRequest?.id])
+
   const currentModel = state.snapshot?.state?.model ?? state.snapshot?.session.model
   const currentThinking = state.snapshot?.state?.thinkingLevel
   const contextUsage = state.snapshot?.state?.contextUsage
@@ -410,11 +416,14 @@ export function SessionView({
                   />
                 </MessageScrollerItem>
               ) : null}
-              {approval ? (
-                <MessageScrollerItem messageId={`approval-${approval.id}`}>
-                  <ApprovalItem
-                    request={approval}
-                    onAnswer={(value) => void answer(approval, value)}
+              {activeRequest ? (
+                <MessageScrollerItem messageId={`ui-request-${activeRequest.id}`}>
+                  <UiRequestCard
+                    request={activeRequest}
+                    total={state.uiRequests.length}
+                    index={0}
+                    onAnswer={(value) => void answer(activeRequest, value)}
+                    onCancel={() => void cancel(activeRequest)}
                   />
                 </MessageScrollerItem>
               ) : null}
@@ -460,11 +469,13 @@ export function SessionView({
 
       <ReasoningShortcut sessionId={session.id} capabilities={capabilities} />
 
+      <HostUiBlocks state={hostUi} placement="aboveEditor" />
       <ChatComposer
         ref={composerRef}
         sessionId={session.id}
         running={state.running}
         loading={loading}
+        blocked={Boolean(activeRequest)}
         commands={state.commands}
         history={promptHistory}
         contextUsage={contextUsage}
@@ -478,14 +489,7 @@ export function SessionView({
         onSend={send}
         onStop={stop}
       />
-
-      {dialogRequest ? (
-        <UiRequestDialog
-          request={dialogRequest}
-          onAnswer={(value) => void answer(dialogRequest, value)}
-          onCancel={() => void cancel(dialogRequest)}
-        />
-      ) : null}
+      <HostUiBlocks state={hostUi} placement="belowEditor" />
     </ChatDropSurface>
   )
 }

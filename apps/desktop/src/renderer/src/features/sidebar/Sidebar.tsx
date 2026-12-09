@@ -31,6 +31,9 @@ export function Sidebar({
   onArchiveSession,
   onRemoveProject,
   onNewSession,
+  onSessionDetails,
+  onExportSession,
+  onCopyLastReply,
   updateState,
   onUpdateClick,
   onSettings
@@ -43,6 +46,9 @@ export function Sidebar({
   onArchiveSession: (session: SessionSummary) => void
   onRemoveProject: (cwd: string) => void
   onNewSession: (cwd: string) => void
+  onSessionDetails: (session: SessionSummary) => void
+  onExportSession: (session: SessionSummary) => void
+  onCopyLastReply: (session: SessionSummary) => void
   updateState: UpdaterState
   onUpdateClick: () => void
   onSettings: () => void
@@ -89,6 +95,9 @@ export function Sidebar({
               onArchiveSession={onArchiveSession}
               onRemoveProject={onRemoveProject}
               onNewSession={onNewSession}
+              onSessionDetails={onSessionDetails}
+              onExportSession={onExportSession}
+              onCopyLastReply={onCopyLastReply}
             />
           </div>
         </SidebarContent>

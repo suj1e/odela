@@ -324,7 +324,7 @@ export default function SessionScreen() {
         </View>
       </KeyboardAvoidingView>
 
-      <UiRequestSheet request={activeRequest} client={client} />
+      <UiRequestSheet request={activeRequest} total={uiRequests.length} client={client} />
     </View>
   )
 }

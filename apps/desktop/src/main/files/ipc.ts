@@ -1,4 +1,5 @@
 import { ipcMain, shell } from 'electron'
+import { isAbsolute } from 'node:path'
 import type { FileContent, FileDocument, FileEntry, FileImage, FileMetadata, GitDiff, GitDiffRequest, GitStatus } from '../../shared/files'
 import { FILES_IPC } from '../../shared/files'
 import type { FilesService } from './service'
@@ -64,6 +65,19 @@ export function registerFilesIpc(service: FilesService): void {
       shell.showItemInFolder(await service.absolutePath(root, path))
     }
   )
+  ipcMain.handle(FILES_IPC.revealPath, (_event, path: string): void => {
+    if (typeof path !== 'string' || !path || path.includes('\0') || !isAbsolute(path)) {
+      throw new Error('invalid path')
+    }
+    shell.showItemInFolder(path)
+  })
+  ipcMain.handle(FILES_IPC.openPath, async (_event, path: string): Promise<void> => {
+    if (typeof path !== 'string' || !path || path.includes('\0') || !isAbsolute(path)) {
+      throw new Error('invalid path')
+    }
+    const error = await shell.openPath(path)
+    if (error) throw new Error(error)
+  })
   ipcMain.handle(FILES_IPC.openExternal, async (_event, url: string): Promise<void> => {
     const target = new URL(url)
     if (target.protocol !== 'http:' && target.protocol !== 'https:') {

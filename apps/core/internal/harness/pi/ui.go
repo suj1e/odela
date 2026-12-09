@@ -2,6 +2,7 @@ package pi
 
 import (
 	"encoding/json"
+	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
@@ -18,30 +19,39 @@ type outUiResponse struct {
 
 func (p *Process) sendUIResponse(cmd protocol.CommandUiResponse) error {
 	p.mu.Lock()
-	_, pending := p.pending[cmd.RequestId]
-	delete(p.pending, cmd.RequestId)
+	request, pending := p.pending[cmd.RequestId]
+	if pending {
+		delete(p.pending, cmd.RequestId)
+		p.stopUITimerLocked(cmd.RequestId)
+	}
 	p.mu.Unlock()
 
-	answer, response := uiAnswer(cmd)
-	if pending {
-		resolution := protocol.UiResolutionAnswered
-		if cmd.Action == protocol.UiResponseActionCancel {
-			resolution = protocol.UiResolutionCancelled
-			answer = map[string]interface{}{"cancelled": true}
-		}
-		var payload *map[string]interface{}
-		if answer != nil {
-			payload = &answer
-		}
-		p.emit(protocol.EventUiResolved{
-			ProtocolVersion: protocol.V1,
-			SessionId:       p.sessionID,
-			RequestId:       cmd.RequestId,
-			Resolution:      resolution,
-			Answer:          payload,
-			Type:            protocol.EventTypeUiResolved,
-		})
+	// A late or duplicate answer must not be written back to Pi. The first
+	// valid answer already removed the pending request.
+	if !pending {
+		return nil
 	}
+
+	answer, response := uiAnswer(cmd)
+	resolution := protocol.UiResolutionAnswered
+	if cmd.Action == protocol.UiResponseActionCancel || response.Cancelled != nil {
+		resolution = protocol.UiResolutionCancelled
+		answer = map[string]interface{}{"cancelled": true}
+	}
+	var payload *map[string]interface{}
+	// Free-form input/editor values may contain credentials even though Pi 1.8
+	// has no secret flag. Keep them out of the persisted/resolved event.
+	if answer != nil && request.Method != protocol.UiMethodInput && request.Method != protocol.UiMethodEditor {
+		payload = &answer
+	}
+	p.emit(protocol.EventUiResolved{
+		ProtocolVersion: protocol.V1,
+		SessionId:       p.sessionID,
+		RequestId:       cmd.RequestId,
+		Resolution:      resolution,
+		Answer:          payload,
+		Type:            protocol.EventTypeUiResolved,
+	})
 	response.Type = "extension_ui_response"
 	response.Id = cmd.RequestId
 	return p.write(response)
@@ -80,16 +90,8 @@ func answerFields(fields map[string]interface{}) (map[string]interface{}, outUiR
 	if confirmed, ok := fields["confirmed"].(bool); ok {
 		return fields, outUiResponse{Confirmed: &confirmed}, true
 	}
-	if value, ok := fields["value"].(bool); ok {
-		// Legacy clients submit a confirmation through value.
-		return fields, outUiResponse{Confirmed: &value}, true
-	}
 	if cancelled, ok := fields["cancelled"].(bool); ok && cancelled {
-		return fields, cancelledResponse(), true
-	}
-	if _, ok := fields["answers"]; ok {
-		// Pi 1.6.0 has no ask/form dialog; answer cannot be encoded.
-		return fields, cancelledResponse(), true
+		return map[string]interface{}{"cancelled": true}, cancelledResponse(), true
 	}
 	return nil, outUiResponse{}, false
 }
@@ -99,46 +101,26 @@ func cancelledResponse() outUiResponse {
 }
 
 func (p *Process) handleUIRequest(frame *wireFrame) {
-	if frame.Method == "cancel" {
-		p.mu.Lock()
-		request, ok := p.pending[frame.TargetId]
-		delete(p.pending, frame.TargetId)
-		p.mu.Unlock()
-		if ok {
-			p.emit(protocol.EventUiResolved{
-				ProtocolVersion: protocol.V1,
-				SessionId:       p.sessionID,
-				RequestId:       request.Id,
-				Resolution:      protocol.UiResolutionCancelled,
-				Type:            protocol.EventTypeUiResolved,
-			})
-		}
-		return
-	}
 	method, ok := uiMethod(frame.Method)
 	if !ok {
 		if frame.Method == "setWidget" && frame.WidgetKey == asyncSubagentWidget {
 			// pi-subagents reports async children as widget lines. Observe
-			// them; every other widget/status/notify method still has no
-			// workspace event.
+			// them; every other widget/status/notify method is forwarded as a
+			// generic host UI event.
 			p.handleSubagentWidget(frame)
+			return
 		}
-		return
-	}
-	if frame.Secret {
-		// Secret prompts never enter workspace events or logs.
+		p.handleHostUI(frame)
 		return
 	}
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	p.ensureTurnLocked()
 	request := protocol.UiRequest{
-		Id:           frame.Id,
-		SessionId:    p.sessionID,
-		Method:       method,
-		Title:        frame.Title,
-		CreatedAt:    p.now().UTC(),
-		DefaultValue: frame.DefaultValue,
+		Id:        frame.Id,
+		SessionId: p.sessionID,
+		Method:    method,
+		Title:     frame.Title,
+		CreatedAt: p.now().UTC(),
 	}
 	if message := rawString(frame.Message); message != "" {
 		request.Message = &message
@@ -146,21 +128,16 @@ func (p *Process) handleUIRequest(frame *wireFrame) {
 	if frame.Timeout != nil && *frame.Timeout > 0 {
 		request.TimeoutMs = frame.Timeout
 	}
-	if request.DefaultValue == nil {
-		switch {
-		case frame.Placeholder != "":
-			placeholder := frame.Placeholder
-			request.DefaultValue = &placeholder
-		case frame.Prefill != "":
-			prefill := frame.Prefill
-			request.DefaultValue = &prefill
-		}
+	if frame.Placeholder != "" {
+		placeholder := frame.Placeholder
+		request.Placeholder = &placeholder
+	}
+	if frame.Prefill != "" {
+		prefill := frame.Prefill
+		request.DefaultValue = &prefill
 	}
 	if p.turnID != "" {
 		request.TurnId = new(p.turnID)
-	}
-	if frame.Multiple {
-		request.Multiple = new(true)
 	}
 	kind := protocol.UiKindQuestion
 	if method == protocol.UiMethodConfirm {
@@ -174,13 +151,114 @@ func (p *Process) handleUIRequest(frame *wireFrame) {
 		}
 		request.Options = &options
 	}
+	// Reusing an id must cancel the old timer before replacing the request.
+	p.stopUITimerLocked(request.Id)
 	p.pending[request.Id] = request
+	p.mu.Unlock()
+
 	p.emit(protocol.EventUiRequested{
 		ProtocolVersion: protocol.V1,
 		SessionId:       p.sessionID,
 		Request:         request,
 		Type:            protocol.EventTypeUiRequested,
 	})
+	p.armUITimeout(request)
+}
+
+// armUITimeout clears only odela's pending mirror when Pi's declared timeout
+// elapses. Pi resolves its own dialog and does not emit a completion event; we
+// must not send a response back.
+func (p *Process) armUITimeout(request protocol.UiRequest) {
+	if request.TimeoutMs == nil || *request.TimeoutMs <= 0 {
+		return
+	}
+	timer := time.AfterFunc(time.Duration(*request.TimeoutMs)*time.Millisecond, func() {
+		p.mu.Lock()
+		_, pending := p.pending[request.Id]
+		if pending {
+			delete(p.pending, request.Id)
+			delete(p.pendingTimers, request.Id)
+		}
+		p.mu.Unlock()
+		if !pending {
+			return
+		}
+		p.emit(protocol.EventUiResolved{
+			ProtocolVersion: protocol.V1,
+			SessionId:       p.sessionID,
+			RequestId:       request.Id,
+			Resolution:      protocol.UiResolutionTimeout,
+			Type:            protocol.EventTypeUiResolved,
+		})
+	})
+	p.mu.Lock()
+	if _, pending := p.pending[request.Id]; pending {
+		p.pendingTimers[request.Id] = timer
+	} else {
+		timer.Stop()
+	}
+	p.mu.Unlock()
+}
+
+func (p *Process) handleHostUI(frame *wireFrame) {
+	event := protocol.EventUiHost{
+		ProtocolVersion: protocol.V1,
+		SessionId:       p.sessionID,
+		Type:            protocol.EventTypeUiHost,
+	}
+	switch frame.Method {
+	case "notify":
+		message := rawString(frame.Message)
+		if message == "" {
+			return
+		}
+		event.Method = protocol.UiHostNotify
+		event.Message = &message
+		level := protocol.UiHostInfo
+		switch frame.NotifyType {
+		case "warning":
+			level = protocol.UiHostWarning
+		case "error":
+			level = protocol.UiHostError
+		}
+		event.Level = &level
+	case "setStatus":
+		if frame.StatusKey == "" {
+			return
+		}
+		key := frame.StatusKey
+		event.Method = protocol.UiHostSetStatus
+		event.StatusKey = &key
+		event.StatusText = frame.StatusText
+	case "setWidget":
+		if frame.WidgetKey == "" {
+			return
+		}
+		key := frame.WidgetKey
+		event.Method = protocol.UiHostSetWidget
+		event.WidgetKey = &key
+		if frame.WidgetLines != nil {
+			lines := make([]string, len(frame.WidgetLines))
+			copy(lines, frame.WidgetLines)
+			event.WidgetLines = &lines
+		}
+		placement := protocol.UiHostAboveEditor
+		if frame.WidgetPlacement == "belowEditor" {
+			placement = protocol.UiHostBelowEditor
+		}
+		event.WidgetPlacement = &placement
+	case "setTitle":
+		title := frame.Title
+		event.Method = protocol.UiHostSetTitle
+		event.Title = &title
+	case "set_editor_text":
+		text := frame.Text
+		event.Method = protocol.UiHostSetEditorText
+		event.Text = &text
+	default:
+		return
+	}
+	p.emit(event)
 }
 
 func uiMethod(method string) (protocol.UiRequestMethod, bool) {

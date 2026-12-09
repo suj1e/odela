@@ -23,7 +23,6 @@
   "panes.tabs.sidePanelDescription": "会话工具面板",
   "panes.tabs.loading": "加载中…",
   "panes.tabs.emptyDescription": "选择一个工具开始。",
-
   "panes.browser.history": "历史记录",
   "panes.browser.clear": "清除",
   "panes.browser.noHistory": "暂无历史",
@@ -51,7 +50,6 @@
   "panes.browser.zoomOut": "缩小",
   "panes.browser.zoomReset": "重置为 100%",
   "panes.browser.zoomPresets": "预设",
-
   "panes.git.modified": "已修改",
   "panes.git.added": "新增",
   "panes.git.deleted": "已删除",
@@ -60,7 +58,6 @@
   "panes.git.typeChanged": "类型变更",
   "panes.git.untracked": "未跟踪",
   "panes.git.conflicted": "冲突",
-
   "panes.files.unableToReadDiff": "无法读取 diff",
   "panes.files.previousFile": "上一个文件",
   "panes.files.nextFile": "下一个文件",
@@ -128,5 +125,21 @@
   "panes.files.hideTree": "隐藏文件树",
   "panes.files.showTree": "显示文件树",
   "panes.files.revealInFileManager": "在文件管理器中显示",
-  "panes.files.open": "打开"
+  "panes.files.open": "打开",
+  "panes.tabs.shell": "Pi Shell",
+  "panes.shell.context": "Pi 上下文",
+  "panes.shell.inContext": "进入上下文",
+  "panes.shell.truncated": "已截断",
+  "panes.shell.exit": "退出码 {{code}}",
+  "panes.shell.emptyOutput": "命令结束，没有输出。",
+  "panes.shell.title": "Pi Shell",
+  "panes.shell.description": "在 Pi 上下文中运行非交互命令，输出对模型可见。",
+  "panes.shell.placeholder": "命令",
+  "panes.shell.stop": "停止",
+  "panes.shell.run": "运行",
+  "panes.shell.openFullOutput": "打开完整输出",
+  "panes.shell.nonInteractive": "非交互命令；需要 stdin 的程序不要在这里运行。",
+  "panes.shell.excluded": "不进入上下文",
+  "panes.shell.exclude": "输出不进入模型上下文",
+  "panes.shell.running": "运行中…"
 }

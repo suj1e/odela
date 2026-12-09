@@ -138,6 +138,7 @@
 | File | 每个文件由 Tab contribution 打开，多实例；文本实时编辑，PDF/DOCX 等由各自插件渲染；同一路径复用已有 tab，关闭未保存 tab 先确认 |
 | Browser | 每个顶层 tab 一个网页；单行 toolbar：后退/前进/刷新、地址栏、agent 状态、外部打开；无内部 tab strip |
 | Terminal | 每个顶层 tab 一个 xterm + node-pty 终端；无内部 tab strip |
+| Pi Shell | 独立 tab；命令输入、Run/Stop、流式输出、exit/truncated、full output；不是 PTY |
 | Subagents | 子代理状态、任务、当前工具、token/context |
 
 Files 在重新激活时自动刷新数据；Changes 是 Files 内的视图，不再占独立 tab；File/插件 tab 各自保留编辑状态；Browser / Terminal 保持当前页面和会话，不因切 tab 重载。关闭最后一个 tab 直接关闭右侧 dock，不创建空白 tab。
@@ -174,7 +175,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Suggestion | `SuggestionsBar` | 横向滚动 `Button outline sm`；点击填入 composer，不自动发送 |
 | New Session | `NewSessionDialog` | shadcn `Dialog` + `ToggleGroup` + `Input`；core `session.open` 新建 |
 | File Tree | `FileTree` | `Collapsible` + `Button` rows；folder trigger `asChild`，Chevron 按 state 旋转，选中文件 `aria-current` |
-| Confirmation | `ApprovalItem` / `UiRequestDialog` | 审批用消息流内 `Item` + `Button`；问题/表单仍用 `Dialog` |
+| Confirmation | `UiRequestCard` | 四种 extension 请求统一消息流内卡片；不用 modal |
 | Compaction | `CompactionNotice` / `CompactionDialog` | 聊天时间线内紧凑分隔行；点击打开压缩详情，不生成 assistant/system 消息 |
 | Model Selector | `ModelPicker` | `InputGroupButton` + 紧凑 `Popover`（短列表 + 滑轨）+ `Dialog` 18×7 周期表 + 详情井 + Radix Slider；PixiJS 只做效果层 |
 
@@ -207,7 +208,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 
 - odela 是 GUI 壳子，不提供审批模式切换，也不替 harness 选择审批策略。
 - Pi 不注入自定义 permission extension，遵循 Pi 的标准 OS/容器/扩展策略。
-- 若 harness 仍发出 `extension_ui_request`，`confirm` 用消息流内 `ApprovalItem`，`select` 用 `UiRequestDialog`；未回答不自动放行。
+- 若 harness 仍发出 `extension_ui_request`，`confirm` / `select` / `input` / `editor` 统一用消息流内 `UiRequestCard`；未回答不自动放行。
 
 ### New Session
 
@@ -237,6 +238,17 @@ Test Results 使用真实 `tool.testResults`：
 - 有失败时默认展开；failed test 默认展开，message/error 用 `CodeBlock` 显示。
 - passed / skipped 行使用 Check / CircleDashed，skipped 标题加 `Skipped`。
 - 没有 suite 的旧数据仍按扁平列表渲染，不伪造 suite。
+
+### Pi Shell
+
+Pi Shell 是 Pi-owned shell，不是 Terminal：
+
+- 独立右栏 tab，用 `InputGroup` + `ScrollArea` + `Badge` + `Empty` + `Button` 组成，不使用 xterm。
+- 命令输入显式 Run；运行中只保留 Stop；一次只跑一条。
+- `excludeFromContext` 用 `Checkbox`/`Switch` 明示；运行中不可切换。
+- 输出按纯文本流式追加；ANSI 清理；上滚暂停跟随并显示 Jump to latest。
+- 有 full output path 时打开 Files；不把完整输出一次性塞进 DOM。
+- 不支持 stdin/交互式程序，不把 Pi Shell 伪装成终端。
 
 ### Terminal
 
@@ -439,14 +451,17 @@ Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪�
 
 ### Confirmation
 
-Confirmation 分两种 UI，不能把所有 `ui.request` 都塞进 modal：
+Confirmation 统一为消息流内 `UiRequestCard`，不允许把 extension 请求做成第二个 modal 系统：
 
-- `kind === "approval"`：在消息流末尾渲染 `ApprovalItem`，用 `Item variant="outline" size="sm"` + `ItemActions` + “拒绝/允许”按钮。
-- `kind === "question"` 或其他 select / ask / input / editor / form / open_url：继续用 `UiRequestDialog`。
-- 审批项不是 Trace activity；它需要用户显式回答，不能折叠进 “Thought/Researched” 里。
-- 按钮调用 `core.respondUi(..., { confirmed })`；请求在收到 `ui.resolved` 前仍然存在，core 负责 fail closed，不在 UI 层假装已批准。
+- `confirm` / `select` / `input` / `editor` 都渲染在 transcript 末尾；`confirm` 用 `Item variant="outline" size="sm"` + `ItemActions`，其余用同卡片的选项、输入和编辑区。
+- 一次只显示 `uiRequests[0]`，顶部显示 `1 of N`；resolved 后显示下一个，不堆叠多张卡。
+- 请求不是 Trace activity；它需要用户显式回答，不能折叠进 “Thought/Researched” 里。
+- 按钮调用 `core.respondUi`；请求在收到 `ui.resolved` 前仍然存在，core 负责 fail closed，不在 UI 层假装已批准。
 - 当前数据源是 `WorkspaceUiRequest`，不是外部 tool approval part；不新增客户端 SDK 依赖。
-- 审批项没有关闭按钮；未回答的审批不能通过关闭弹层绕过。
+- 取消必须显式发送 `cancelled`，不能只隐藏卡片；confirm 的 Enter 不批准，只有 Deny / Allow 明确点击才生效。
+- timeout 显示 `Expires in Ns`；最后 5 秒 warning；到 0 禁用所有操作，等待 core 的 `ui.resolved(timeout)`。
+- 请求 pending 时 composer 只禁发送，保留编辑、滚动和 Stop。
+- 删除 `UiRequestDialog`、`AskQuestions`、`FormFields` 以及 ask / form / open_url 分支；Pi 1.8 没有这些请求。
 
 ### Checkpoint
 
@@ -495,13 +510,13 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - `ChatComposer.tsx`：composer 状态、slash command、模型选择、建议、队列菜单。
 - `ChatDropSurface.tsx` / `ChatDropOverlay.tsx`：外部文件拖入的 Landing 欢迎页与整栏投放区。
 - `useComposerAttachments.ts` / `ComposerAttachmentTray.tsx`：附件分类、限制、预览、移除与发送前准备。
-- `ApprovalItem.tsx`：消息流内审批项；只处理 approval，问题/表单仍走 `UiRequestDialog`。
+- `UiRequestCard.tsx`：消息流内请求卡，统一处理 confirm / select / input / editor；替换 `ApprovalItem` 与 `UiRequestDialog`。
 - `InlineCitation.tsx`：正文末尾的来源 chip 与 HoverCard；`SourcesBlock` 只做无正文 fallback。
 - `MessageActions.tsx`：消息 footer 的复制动作；编辑、like/dislike/retry 未接入。
 - `TodoQueue.tsx`：从 `todo` tool details 读取真实任务状态，渲染 pending / completed / abandoned。
 - `TaskCard.tsx`：可复用的 task 标题 + 步骤卡；由 `SubagentCard` 使用。
 - `MessageBody.tsx`：消息 part → Message/Bubble/Tool/Thinking/Sources。
-- `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`QueueBar.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestDialog.tsx`。
+- `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`QueueBar.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestCard.tsx`。
 - `FilesExplorerPane.tsx` / `PluginTabHost.tsx` / 插件 tab 实现 / `FileTree.tsx` / `FileEditor.tsx` / `ChangesPane.tsx` / `DiffView.tsx`。
 - `BrowserPane.tsx`、`TerminalPane.tsx`、`SubagentsPane.tsx`、`SettingsDialog.tsx`、`ReleaseHistory.tsx`、`OnboardingFlow.tsx`、`SpacesList.tsx`。
 

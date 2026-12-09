@@ -40,6 +40,9 @@ const SubagentsPane = lazy(() =>
 const TerminalPane = lazy(() =>
   import('@/features/terminal/TerminalPane').then((module) => ({ default: module.TerminalPane }))
 )
+const PiShellPane = lazy(() =>
+  import('@/features/shell/PiShellPane').then((module) => ({ default: module.PiShellPane }))
+)
 import { SidePanelEmpty } from './SidePanelEmpty'
 import { RIGHT_TABS } from './tabs'
 import type { RightTab, SidePanelTab } from './types'
@@ -343,6 +346,10 @@ export function SidePanel({
               ) : tab.kind === 'terminal' ? (
                 <Suspense fallback={<PaneFallback />}>
                   <TerminalPane root={cwd} active={open && active} />
+                </Suspense>
+              ) : tab.kind === 'shell' ? (
+                <Suspense fallback={<PaneFallback />}>
+                  <PiShellPane key={sessionId} sessionId={sessionId} onOpenFile={onOpenFile} />
                 </Suspense>
               ) : tab.kind === 'subagents' ? (
                 <Suspense fallback={<PaneFallback />}>

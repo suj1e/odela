@@ -1,4 +1,4 @@
-import { Bot, FileCode, Folder, Globe2, TerminalSquare, type LucideIcon } from 'lucide-react'
+import { Bot, FileCode, Folder, Globe2, SquareTerminal, TerminalSquare, type LucideIcon } from 'lucide-react'
 import type { RightTab } from './types'
 
 
@@ -10,6 +10,7 @@ export const TAB_INSTANCE_POLICY: Record<RightTab, TabInstancePolicy> = {
   files: 'single',
   plugin: 'multi',
   terminal: 'multi',
+  shell: 'single',
   subagents: 'single'
 }
 
@@ -24,6 +25,7 @@ export const RIGHT_TABS: Array<{
   { id: 'files', labelKey: 'panes.tabs.files', icon: Folder, shortcut: '⌘⇧F' },
   { id: 'plugin', labelKey: 'panes.tabs.plugin', icon: FileCode, shortcut: '', hidden: true },
   { id: 'terminal', labelKey: 'panes.tabs.terminal', icon: TerminalSquare, shortcut: '⌘J' },
+  { id: 'shell', labelKey: 'panes.tabs.shell', icon: SquareTerminal, shortcut: '' },
   { id: 'subagents', labelKey: 'panes.tabs.subagents', icon: Bot, shortcut: '⌘⇧A' }
 ]
 
@@ -32,5 +34,6 @@ export const TAB_TINT: Record<RightTab, string> = {
   files: 'text-chart-3',
   plugin: 'text-chart-3',
   terminal: 'text-muted-foreground',
+  shell: 'text-chart-1',
   subagents: 'text-chart-4'
 }

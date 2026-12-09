@@ -151,7 +151,7 @@ func (p *Process) sendPrompt(cmd protocol.CommandPrompt) error {
 		p.requestID = cmd.Id
 		p.turnID = ""
 		p.turnSettled = true
-		p.pending = make(map[string]protocol.UiRequest)
+		p.stopUIPendingLocked()
 	}
 	p.mu.Unlock()
 	return p.write(out)

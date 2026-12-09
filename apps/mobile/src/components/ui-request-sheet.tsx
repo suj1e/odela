@@ -1,14 +1,10 @@
-import { useState } from 'react'
-import { Linking, useWindowDimensions, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { HelpCircle, ShieldCheck } from 'lucide-react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 
-import {
-  Modal,
-  ModalBackdrop,
-  ModalContent,
-} from '@/components/ui/modal'
+import { Modal, ModalBackdrop, ModalContent } from '@/components/ui/modal'
 import { Button, ButtonText } from '@/components/ui/button'
 import { Input, InputField } from '@/components/ui/input'
 import { Text } from '@/components/ui/text'
@@ -18,32 +14,33 @@ import { errorMessage } from '../workspace/client'
 import type { UiAnswer, UiRequest } from '../workspace/types'
 import { useChatTokens } from './chat-tokens'
 import { OptionList } from './ui-request-options'
-import { RequestForm } from './ui-request-form'
 
 export const UiRequestSheet = ({
   request,
+  total,
   client,
 }: {
   request: UiRequest | null
+  total: number
   client: WorkspaceClient | null
 }) => (
-  <Modal
-    isOpen={request !== null}
-    onClose={() => undefined}
-    closeOnOverlayClick={false}
-  >
+  <Modal isOpen={request !== null} onClose={() => undefined} closeOnOverlayClick={false}>
     <ModalBackdrop />
     <ModalContent className="absolute bottom-0 mb-0 w-full max-w-[640px] rounded-b-none rounded-t-3xl border-0 bg-card p-0">
-      {request ? <UiRequestContent key={request.id} request={request} client={client} /> : null}
+      {request ? (
+        <UiRequestContent key={request.id} request={request} total={total} client={client} />
+      ) : null}
     </ModalContent>
   </Modal>
 )
 
 const UiRequestContent = ({
   request,
+  total,
   client,
 }: {
   request: UiRequest
+  total: number
   client: WorkspaceClient | null
 }) => {
   const { height } = useWindowDimensions()
@@ -51,14 +48,24 @@ const UiRequestContent = ({
   const { primary, mutedForeground } = useChatTokens()
   const Icon = request.kind === 'approval' ? ShieldCheck : HelpCircle
 
-  const [text, setText] = useState(request.defaultValue ?? '')
+  const [text, setText] = useState(request.method === 'editor' ? request.defaultValue ?? '' : '')
   const [selected, setSelected] = useState<string[]>([])
-  const [askAnswers, setAskAnswers] = useState<Record<string, { selected: string[]; custom: string }>>(
-    {},
-  )
-  const [questionErrors, setQuestionErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  const remaining = (() => {
+    if (!request.timeoutMs || request.timeoutMs <= 0) return null
+    const deadline = Date.parse(request.createdAt) + request.timeoutMs
+    return Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline - now) / 1000)) : null
+  })()
+  const expired = remaining === 0
+  const disabled = submitting || !client || expired
+
+  useEffect(() => {
+    if (request.timeoutMs == null || request.timeoutMs <= 0) return
+    const timer = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(timer)
+  }, [request.timeoutMs])
 
   const changeText = (next: string) => {
     setText(next)
@@ -66,7 +73,7 @@ const UiRequestContent = ({
   }
 
   const submit = async (answer: UiAnswer) => {
-    if (!client || submitting) return
+    if (disabled) return
     setSubmitting(true)
     setError(null)
     try {
@@ -78,7 +85,7 @@ const UiRequestContent = ({
   }
 
   const cancel = async () => {
-    if (!client || submitting) return
+    if (disabled) return
     setSubmitting(true)
     setError(null)
     try {
@@ -87,16 +94,6 @@ const UiRequestContent = ({
       setError(errorMessage(failure))
       setSubmitting(false)
     }
-  }
-
-  const toggleSelected = (value: string, multiple: boolean) => {
-    if (error) setError(null)
-    setSelected((current) => {
-      if (!multiple) return current.includes(value) ? [] : [value]
-      return current.includes(value)
-        ? current.filter((item) => item !== value)
-        : [...current, value]
-    })
   }
 
   const submitSelection = () => {
@@ -108,45 +105,7 @@ const UiRequestContent = ({
   }
 
   const submitInput = () => {
-    if (!text.trim()) {
-      setError('Enter a value first.')
-      return
-    }
     void submit({ value: text })
-  }
-
-  const updateAnswer = (id: string, next: { selected?: string[]; custom?: string }) => {
-    if (error) setError(null)
-    setAskAnswers((current) => ({
-      ...current,
-      [id]: { ...(current[id] ?? { selected: [], custom: '' }), ...next },
-    }))
-    setQuestionErrors((current) => {
-      if (!current[id]) return current
-      const remaining = { ...current }
-      delete remaining[id]
-      return remaining
-    })
-  }
-
-  const submitAsk = () => {
-    const answers: Array<{ id: string; selectedOptions: string[]; customInput?: string }> = []
-    const errors: Record<string, string> = {}
-    for (const question of request.questions ?? []) {
-      const draft = askAnswers[question.id]
-      const customInput = draft?.custom?.trim()
-      if (!draft?.selected.length && !customInput) {
-        errors[question.id] = `Answer “${question.header || question.question}” first.`
-        continue
-      }
-      answers.push({
-        id: question.id,
-        selectedOptions: draft?.selected ?? [],
-        ...(customInput ? { customInput } : {}),
-      })
-    }
-    setQuestionErrors(errors)
-    if (Object.keys(errors).length === 0) void submit({ answers })
   }
 
   return (
@@ -172,6 +131,24 @@ const UiRequestContent = ({
             {request.title}
           </Text>
         </View>
+        <View className="flex-row items-center gap-2">
+          {total > 1 ? (
+            <Text className="text-[11px] text-muted-foreground">1 / {total}</Text>
+          ) : null}
+          {remaining !== null ? (
+            <Text
+              className={
+                expired
+                  ? 'text-[11px] text-destructive'
+                  : remaining <= 5
+                    ? 'text-[11px] text-destructive'
+                    : 'text-[11px] text-muted-foreground'
+              }
+            >
+              {expired ? 'Expired' : `${remaining}s`}
+            </Text>
+          ) : null}
+        </View>
         {request.message ? (
           <Text selectable className="text-sm leading-5 text-muted-foreground">
             {request.message}
@@ -184,14 +161,14 @@ const UiRequestContent = ({
           <Button
             className="min-h-11 flex-1 rounded-xl"
             variant="outline"
-            isDisabled={submitting || !client}
+            isDisabled={disabled}
             onPress={() => void submit({ confirmed: false })}
           >
             <ButtonText>Decline</ButtonText>
           </Button>
           <Button
             className="min-h-11 flex-1 rounded-xl"
-            isDisabled={submitting || !client}
+            isDisabled={disabled}
             onPress={() => void submit({ confirmed: true })}
           >
             <ButtonText>{submitting ? 'Sending…' : 'Confirm'}</ButtonText>
@@ -204,12 +181,16 @@ const UiRequestContent = ({
           <OptionList
             options={request.options ?? []}
             selected={selected}
-            multiple={Boolean(request.multiple)}
-            onToggle={(value) => toggleSelected(value, Boolean(request.multiple))}
+            multiple={false}
+            onToggle={(value) => {
+              if (expired) return
+              setError(null)
+              setSelected([value])
+            }}
           />
           <Button
             className="min-h-11 rounded-xl"
-            isDisabled={submitting || !client}
+            isDisabled={disabled || selected.length === 0}
             onPress={submitSelection}
           >
             <ButtonText>{submitting ? 'Sending…' : 'Submit'}</ButtonText>
@@ -224,11 +205,9 @@ const UiRequestContent = ({
               <TextareaInput
                 value={text}
                 onChangeText={changeText}
-                placeholder={request.secret ? 'Secret value' : 'Type a value'}
+                placeholder={request.placeholder ?? 'Type a value'}
                 placeholderTextColor={mutedForeground}
-                secureTextEntry={request.secret}
-                autoCapitalize="none"
-                autoCorrect={false}
+                editable={!disabled}
                 className="text-[15px] leading-5"
               />
             </Textarea>
@@ -237,104 +216,21 @@ const UiRequestContent = ({
               <InputField
                 value={text}
                 onChangeText={changeText}
-                placeholder={request.secret ? 'Secret value' : 'Type a value'}
+                placeholder={request.placeholder ?? 'Type a value'}
                 placeholderTextColor={mutedForeground}
-                secureTextEntry={request.secret}
-                autoCapitalize="none"
-                autoCorrect={false}
+                editable={!disabled}
                 className="text-[15px]"
               />
             </Input>
           )}
           <Button
             className="min-h-11 rounded-xl"
-            isDisabled={submitting || !client}
+            isDisabled={disabled}
             onPress={submitInput}
           >
             <ButtonText>{submitting ? 'Sending…' : 'Submit'}</ButtonText>
           </Button>
         </>
-      ) : null}
-
-      {request.method === 'ask'
-        ? (request.questions ?? []).map((question) => {
-            const draft = askAnswers[question.id] ?? { selected: [], custom: '' }
-            return (
-              <View key={question.id} className="gap-2">
-                <View className="gap-0.5">
-                  <Text className="text-sm font-medium text-foreground">
-                    {question.header || question.question}
-                  </Text>
-                  {question.header ? (
-                    <Text className="text-sm leading-5 text-muted-foreground">
-                      {question.question}
-                    </Text>
-                  ) : null}
-                </View>
-                <OptionList
-                  options={question.options}
-                  selected={draft.selected}
-                  multiple={Boolean(question.multiple)}
-                  onToggle={(value) =>
-                    updateAnswer(question.id, {
-                      selected: question.multiple
-                        ? draft.selected.includes(value)
-                          ? draft.selected.filter((item) => item !== value)
-                          : [...draft.selected, value]
-                        : [value],
-                    })
-                  }
-                />
-                <Input className="min-h-11 rounded-xl bg-background">
-                  <InputField
-                    value={draft.custom}
-                    onChangeText={(custom) => updateAnswer(question.id, { custom })}
-                    placeholder="Custom answer (optional)"
-                    placeholderTextColor={mutedForeground}
-                    className="text-[15px]"
-                  />
-                </Input>
-                {questionErrors[question.id] ? (
-                  <Text className="text-xs text-destructive">{questionErrors[question.id]}</Text>
-                ) : null}
-              </View>
-            )
-          })
-        : null}
-      {request.method === 'ask' ? (
-        <Button className="min-h-11 rounded-xl" isDisabled={submitting || !client} onPress={submitAsk}>
-          <ButtonText>{submitting ? 'Sending…' : 'Submit'}</ButtonText>
-        </Button>
-      ) : null}
-
-      {request.method === 'form' ? (
-        <RequestForm
-          fields={request.fields ?? []}
-          disabled={!client}
-          submitting={submitting}
-          onSubmit={(data) => void submit({ data })}
-        />
-      ) : null}
-
-      {request.method === 'open_url' ? (
-        <View className="flex-row gap-2">
-          <Button
-            className="min-h-11 flex-1 rounded-xl"
-            variant="outline"
-            onPress={() => {
-              if (request.url) void Linking.openURL(request.url).catch(() => undefined)
-            }}
-          >
-            <ButtonText>Open link</ButtonText>
-          </Button>
-          <Button
-            className="min-h-11 flex-1 rounded-xl"
-            isDisabled={submitting || !client}
-            onPress={() => void submit({ value: request.url ?? '' })}
-          >
-            <ButtonText>{submitting ? 'Sending…' : 'Continue'}</ButtonText>
-          </Button>
-        </View>
       ) : null}
 
       {error ? (
@@ -348,7 +244,7 @@ const UiRequestContent = ({
       <Button
         variant="ghost"
         className="min-h-11 rounded-xl"
-        isDisabled={submitting}
+        isDisabled={disabled}
         onPress={() => void cancel()}
       >
         <ButtonText className="text-destructive">

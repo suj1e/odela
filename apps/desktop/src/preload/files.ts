@@ -30,6 +30,7 @@ export const filesApi: FilesApi = {
   readImage: (root, path) =>
     ipcRenderer.invoke(FILES_IPC.readImage, root, path) as Promise<FileImage>,
   openExternal: (url) => ipcRenderer.invoke(FILES_IPC.openExternal, url) as Promise<void>,
+  openPath: (path) => ipcRenderer.invoke(FILES_IPC.openPath, path) as Promise<void>,
   createFile: (root, path) =>
     ipcRenderer.invoke(FILES_IPC.createFile, root, path) as Promise<void>,
   createDirectory: (root, path) =>
@@ -39,6 +40,7 @@ export const filesApi: FilesApi = {
   remove: (root, path) => ipcRenderer.invoke(FILES_IPC.remove, root, path) as Promise<void>,
   search: (root, query) => ipcRenderer.invoke(FILES_IPC.search, root, query) as Promise<FileEntry[]>,
   reveal: (root, path) => ipcRenderer.invoke(FILES_IPC.reveal, root, path) as Promise<void>,
+  revealPath: (path) => ipcRenderer.invoke(FILES_IPC.revealPath, path) as Promise<void>,
   gitStatus: (root) => ipcRenderer.invoke(FILES_IPC.gitStatus, root) as Promise<GitStatus>,
   gitDiff: (root, request?: GitDiffRequest) =>
     ipcRenderer.invoke(FILES_IPC.gitDiff, root, request) as Promise<GitDiff>

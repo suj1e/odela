@@ -313,7 +313,23 @@ func (m *Manager) SessionShell(ctx context.Context, cmd protocol.CommandSessionS
 	case protocol.SessionShellAbort:
 		return nil, runner.AbortShell(ctx)
 	case protocol.SessionShellRun:
-		result, err := runner.RunShell(ctx, derefString(cmd.Command))
+		result, err := runner.RunShell(
+			ctx,
+			derefString(cmd.Command),
+			cmd.ExcludeFromContext != nil && *cmd.ExcludeFromContext,
+			func(delta string) {
+				var event protocol.Event
+				if err := event.FromEventShellUpdated(protocol.EventShellUpdated{
+					ProtocolVersion: protocol.V1,
+					SessionId:       cmd.SessionId,
+					RequestId:       cmd.Id,
+					Delta:           delta,
+					Type:            protocol.EventTypeShellUpdated,
+				}); err == nil {
+					live.consume(event)
+				}
+			},
+		)
 		if err != nil {
 			return nil, err
 		}

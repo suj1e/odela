@@ -91,6 +91,7 @@ export function installPreviewMock(): void {
           ? {}
           : { output: `$ ${command ?? ''}\nok`, exitCode: 0, cancelled: false, truncated: false },
       sessionQuery: sessionQueryMock,
+      exportSession: async () => ({ canceled: true }),
       goal: noop,
       btwAsk: noop,
       btwCancel: noop,
@@ -221,6 +222,7 @@ export function installPreviewMock(): void {
       write: noop,
       readImage: async (_root, path) => previewImage(path),
       openExternal: noop,
+      openPath: noop,
       metadata: async (_root, path) => ({
         path,
         name: path.split('/').pop() ?? path,
@@ -235,6 +237,7 @@ export function installPreviewMock(): void {
       remove: noop,
       search: async (_root, query) => searchFiles(query),
       reveal: noop,
+      revealPath: noop,
       gitStatus: async () => ({
         isRepo: true,
         branch: 'feature/payments-migration',

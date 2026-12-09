@@ -32,7 +32,10 @@ export function SidebarProjects({
   onRemoveSession,
   onArchiveSession,
   onRemoveProject,
-  onNewSession
+  onNewSession,
+  onSessionDetails,
+  onExportSession,
+  onCopyLastReply
 }: {
   groups: ProjectGroup[]
   activeSessionId: string | null
@@ -42,6 +45,9 @@ export function SidebarProjects({
   onArchiveSession: (session: SessionSummary) => void
   onRemoveProject: (cwd: string) => void
   onNewSession: (cwd: string) => void
+  onSessionDetails: (session: SessionSummary) => void
+  onExportSession: (session: SessionSummary) => void
+  onCopyLastReply: (session: SessionSummary) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
@@ -135,6 +141,9 @@ export function SidebarProjects({
                         onRename={() => onRenameSession(session)}
                         onArchive={() => onArchiveSession(session)}
                         onRemove={() => onRemoveSession(session)}
+                        onDetails={() => onSessionDetails(session)}
+                        onExport={() => onExportSession(session)}
+                        onCopyLastReply={() => onCopyLastReply(session)}
                       />
                     ))}
                   </SidebarMenu>

@@ -73,6 +73,7 @@ type Process struct {
 	transcript      []protocol.Message
 	toolIDs         map[string]protocol.Tool
 	pending         map[string]protocol.UiRequest
+	pendingTimers   map[string]*time.Timer
 	queryPending    map[string]chan queryResult
 	querySeq        int
 	// subagentStates dedupes async widget rows so repeated setWidget frames do
@@ -124,6 +125,7 @@ func newProcess(sessionID string, in io.ReadCloser, out io.WriteCloser, cmd *exe
 		messageIDs:       make(map[string]int),
 		toolIDs:          make(map[string]protocol.Tool),
 		pending:          make(map[string]protocol.UiRequest),
+		pendingTimers:    make(map[string]*time.Timer),
 		subagentStates:   make(map[string]string),
 		pendingCmds:      make(map[string]pendingCommand),
 		actionPending:    make(map[string]chan actionResult),
@@ -323,10 +325,29 @@ func (p *Process) run() {
 // Events returns normalized workspace events.
 func (p *Process) Events() <-chan protocol.Event { return p.events }
 
+// stopUITimerLocked cancels one pending request timer. Caller holds p.mu.
+func (p *Process) stopUITimerLocked(id string) {
+	if timer := p.pendingTimers[id]; timer != nil {
+		timer.Stop()
+		delete(p.pendingTimers, id)
+	}
+}
+
+// stopUIPendingLocked cancels every pending request and timer. Caller holds p.mu.
+func (p *Process) stopUIPendingLocked() {
+	for id := range p.pendingTimers {
+		p.stopUITimerLocked(id)
+	}
+	p.pending = make(map[string]protocol.UiRequest)
+}
+
 // Close stops the process. It is safe to call more than once.
 func (p *Process) Close(ctx context.Context) error {
 	p.closeOnce.Do(func() {
 		p.closed.Store(true)
+		p.mu.Lock()
+		p.stopUIPendingLocked()
+		p.mu.Unlock()
 		close(p.done)
 		if p.out != nil {
 			_ = p.out.Close()

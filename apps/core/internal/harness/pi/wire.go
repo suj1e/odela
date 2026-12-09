@@ -34,14 +34,10 @@ type wireFrame struct {
 	WillRetry bool              `json:"willRetry"`
 	Aborted   bool              `json:"aborted"`
 
-	Method       string          `json:"method"`
-	Title        string          `json:"title"`
-	Options      []string        `json:"options"`
-	TargetId     string          `json:"targetId"`
-	Secret       bool            `json:"secret"`
-	Multiple     bool            `json:"multiple"`
-	DefaultValue *string         `json:"defaultValue"`
-	Value        json.RawMessage `json:"value"`
+	Method  string          `json:"method"`
+	Title   string          `json:"title"`
+	Options []string        `json:"options"`
+	Value   json.RawMessage `json:"value"`
 
 	// Dialogs: confirm carries text in message, input a placeholder, editor a
 	// prefill. timeout is milliseconds; Pi resolves on its own when it elapses.
@@ -74,7 +70,11 @@ type wireFrame struct {
 	ExtensionPath string `json:"extensionPath"`
 	Event         string `json:"event"`
 
-	// setWidget is fire-and-forget; widget lines carry extension-owned text.
+	// Fire-and-forget host UI fields.
+	NotifyType      string   `json:"notifyType"`
+	StatusKey       string   `json:"statusKey"`
+	StatusText      *string  `json:"statusText"`
+	Text            string   `json:"text"`
 	WidgetKey       string   `json:"widgetKey"`
 	WidgetLines     []string `json:"widgetLines"`
 	WidgetPlacement string   `json:"widgetPlacement"`

@@ -5,13 +5,51 @@
   "description": "Run one command in the harness-owned shell, or abort the current run.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "type", "protocolVersion", "sessionId", "op"],
+  "required": [
+    "id",
+    "type",
+    "protocolVersion",
+    "sessionId",
+    "op"
+  ],
   "properties": {
-    "id": { "type": "string", "minLength": 1 },
-    "type": { "type": "string", "enum": ["session.shell"], "x-enum-varnames": ["CommandTypeSessionShell"] },
-    "protocolVersion": { "$ref": "protocol-version.json" },
-    "sessionId": { "type": "string", "minLength": 1 },
-    "op": { "type": "string", "enum": ["run", "abort"], "x-enum-varnames": ["SessionShellRun", "SessionShellAbort"] },
-    "command": { "type": "string" }
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "session.shell"
+      ],
+      "x-enum-varnames": [
+        "CommandTypeSessionShell"
+      ]
+    },
+    "protocolVersion": {
+      "$ref": "protocol-version.json"
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "op": {
+      "type": "string",
+      "enum": [
+        "run",
+        "abort"
+      ],
+      "x-enum-varnames": [
+        "SessionShellRun",
+        "SessionShellAbort"
+      ]
+    },
+    "command": {
+      "type": "string"
+    },
+    "excludeFromContext": {
+      "type": "boolean",
+      "description": "Run without adding the command output to the model context."
+    }
   }
 }

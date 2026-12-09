@@ -29,14 +29,16 @@ type bashCommandResult struct {
 // response. The response remains authoritative; deltas are a fallback for a
 // response that omits output.
 type bashCall struct {
-	wait   chan bashCommandResult
-	deltas strings.Builder
+	wait    chan bashCommandResult
+	deltas  strings.Builder
+	onDelta func(string)
 }
 
 type outBash struct {
-	Type    string `json:"type"`
-	Id      string `json:"id"`
-	Command string `json:"command"`
+	Type               string `json:"type"`
+	Id                 string `json:"id"`
+	Command            string `json:"command"`
+	ExcludeFromContext bool   `json:"excludeFromContext,omitempty"`
 }
 
 type outAbortBash struct {
@@ -49,9 +51,9 @@ var _ harness.ShellRunner = (*Process)(nil)
 // Bash runs one command through Pi's RPC shell. Bash requests dispatch
 // concurrently, so the response is correlated by id and may arrive after a
 // later command's response.
-func (p *Process) Bash(ctx context.Context, command string) (BashResult, error) {
+func (p *Process) Bash(ctx context.Context, command string, excludeFromContext bool, onDelta func(string)) (BashResult, error) {
 	id := p.newBashID()
-	call := &bashCall{wait: make(chan bashCommandResult, 1)}
+	call := &bashCall{wait: make(chan bashCommandResult, 1), onDelta: onDelta}
 	p.mu.Lock()
 	if p.bashPending == nil {
 		p.bashPending = make(map[string]*bashCall)
@@ -64,7 +66,7 @@ func (p *Process) Bash(ctx context.Context, command string) (BashResult, error) 
 		p.mu.Unlock()
 	}()
 
-	if err := p.write(outBash{Type: "bash", Id: id, Command: command}); err != nil {
+	if err := p.write(outBash{Type: "bash", Id: id, Command: command, ExcludeFromContext: excludeFromContext}); err != nil {
 		return BashResult{}, err
 	}
 	select {
@@ -130,10 +132,15 @@ func (p *Process) handleBashExecutionUpdate(frame *wireFrame) {
 	}
 	p.mu.Lock()
 	call := p.bashPending[frame.Id]
+	var onDelta func(string)
 	if call != nil {
 		call.deltas.WriteString(frame.Delta)
+		onDelta = call.onDelta
 	}
 	p.mu.Unlock()
+	if onDelta != nil {
+		onDelta(frame.Delta)
+	}
 }
 
 // finishBashResponse resolves one tracked bash command. It reports whether the
@@ -226,8 +233,8 @@ func (p *Process) finishAbortBashResponse(frame *wireFrame) bool {
 // RunShell adapts Pi's bash command to the workspace shell contract. Output is
 // left intact because Pi has already recorded the command in the session
 // context.
-func (p *Process) RunShell(ctx context.Context, command string) (harness.ShellResult, error) {
-	result, err := p.Bash(ctx, command)
+func (p *Process) RunShell(ctx context.Context, command string, excludeFromContext bool, onDelta func(string)) (harness.ShellResult, error) {
+	result, err := p.Bash(ctx, command, excludeFromContext, onDelta)
 	if err != nil {
 		return harness.ShellResult{}, err
 	}

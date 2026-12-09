@@ -88,7 +88,7 @@ export class CoreRequestError extends Error {
 interface PendingRequest {
   resolve: (value: unknown) => void
   reject: (reason: unknown) => void
-  timer: NodeJS.Timeout
+  timer: NodeJS.Timeout | null
 }
 
 type Frame = CoreResponseFrame | CoreEventFrame
@@ -159,10 +159,18 @@ export class CoreClient {
     }
 
     const { promise, resolve, reject } = Promise.withResolvers<T>()
-    const timer = setTimeout(() => {
-      this.#pending.delete(id)
-      reject(new CoreRequestError({ code: 'timeout', message: `core request timed out: ${command.type}` }))
-    }, timeoutMs)
+    const timer =
+      timeoutMs > 0
+        ? setTimeout(() => {
+            this.#pending.delete(id)
+            reject(
+              new CoreRequestError({
+                code: 'timeout',
+                message: `core request timed out: ${command.type}`
+              })
+            )
+          }, timeoutMs)
+        : null
 
     this.#pending.set(id, { resolve: (value) => resolve(value as T), reject, timer })
     socket.write(`${JSON.stringify(frame)}\n`)
@@ -290,7 +298,7 @@ export class CoreClient {
     const pending = this.#pending.get(response.id)
     if (!pending) return
     this.#pending.delete(response.id)
-    clearTimeout(pending.timer)
+    if (pending.timer) clearTimeout(pending.timer)
 
     if (response.ok) {
       pending.resolve(response.result)
@@ -301,7 +309,7 @@ export class CoreClient {
 
   #rejectPending(error: unknown): void {
     for (const pending of this.#pending.values()) {
-      clearTimeout(pending.timer)
+      if (pending.timer) clearTimeout(pending.timer)
       pending.reject(error)
     }
     this.#pending.clear()

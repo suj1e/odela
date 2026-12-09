@@ -344,11 +344,14 @@ func (s *liveSession) consume(event protocol.Event) {
 		s.mu.Unlock()
 		return
 	}
-	s.events = append(s.events, stamped)
+	transient := isTransientEvent(stamped)
+	if !transient {
+		s.events = append(s.events, stamped)
+	}
 	s.apply(stamped)
 	s.record.LastSeq = s.seq
-	settled := isSettled(stamped)
-	persistRecord := settled || isDurableStateEvent(stamped)
+	settled := !transient && isSettled(stamped)
+	persistRecord := settled || (!transient && isDurableStateEvent(stamped))
 	var cache transcriptCache
 	cacheable := cachesTranscript(stamped)
 	if cacheable {
@@ -387,6 +390,11 @@ func (s *liveSession) cacheLocked() transcriptCache {
 		State:      s.state,
 		LastSeq:    s.seq,
 	}
+}
+
+func isTransientEvent(event protocol.Event) bool {
+	disc, err := event.Discriminator()
+	return err == nil && disc == string(protocol.EventTypeShellUpdated)
 }
 
 func isSettled(event protocol.Event) bool {

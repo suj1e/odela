@@ -1,0 +1,9 @@
+{"type":"extension_ui_request","id":"db5b62ce-b07f-4049-bbf0-07907af8a2c3","method":"setTitle","title":"pi RPC Demo"}
+{"type":"extension_ui_request","id":"23f885ec-44fa-47b5-b903-d3812146743d","method":"setWidget","widgetKey":"rpc-demo","widgetLines":["--- RPC Extension UI Demo ---","Loaded and ready."]}
+{"type":"extension_ui_request","id":"6c60f963-27b1-4586-ad16-124fca66a6c9","method":"setStatus","statusKey":"rpc-demo","statusText":"Turns: 0"}
+{"type":"extension_ui_request","id":"40c3f9e0-0a8b-409e-a49b-7c9b1c3c88b9","method":"input","title":"Enter a value","placeholder":"type something..."}
+{"type":"extension_ui_request","id":"3a9f0a2a-7287-4daa-9cfa-b72708f4f59e","method":"notify","message":"You entered: hello","notifyType":"info"}
+{"type":"extension_ui_request","id":"5b7bee81-5c36-44be-aed0-339acc57d83b","method":"editor","title":"Edit some text","prefill":"Line 1\nLine 2\nLine 3"}
+{"type":"extension_ui_request","id":"fdbbaf2e-5f8c-4dd6-bea5-90fda7383c6a","method":"notify","message":"Editor submitted (2 lines)","notifyType":"info"}
+{"type":"extension_ui_request","id":"4bb8983e-7f1c-44db-8f01-a78664b2e655","method":"set_editor_text","text":"This text was set by the rpc-demo extension."}
+{"type":"extension_ui_request","id":"856962b9-ba13-4f1e-be35-b4c184685c63","method":"notify","message":"Editor prefilled","notifyType":"info"}

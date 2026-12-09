@@ -34,7 +34,7 @@
 | Composer | 编辑器 + shadcn `Button` / `Popover` | 输入、附件、图片、模型/推理/权限、发送/停止 |
 | Running line | renderer 组件 + CSS / WAAPI | 剑标、计时、当前动作、Working 流光 |
 | Transcript | 原生滚动容器 + Markdown 渲染 + shadcn 卡片 | 用户消息、Markdown、thinking、工具卡、错误、完成 |
-| 请求卡 | shadcn `Dialog` / 表单控件 + Radix | 审批、单选、文本输入、编辑器 |
+| 请求卡 | shadcn `Item` / `Button` / 表单控件 + Radix | 审批、单选、文本输入、编辑器；消息流内卡片，不用 modal |
 | Queue strip | DOM 列表 + shadcn `Badge` | steer/follow-up chips |
 | Session tools | shadcn `Popover` / `Command` / `Checkbox` | 会话树、Compact、工作区信息 |
 | Subagents pane | 列表 + 原生滚动 | 从工具结果和 `pi-subagents` widget 观察子代理 |
@@ -132,22 +132,22 @@
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `bash` RPC shell | ○ API 可用，桌面无入口；在 Pi 上下文中执行，输出进入模型上下文，不是独立 Terminal pane | — |
-| `abort_bash` 停止 shell | ○ API 可用，桌面无入口 | — |
+| `bash` RPC shell | ○ API 可用；目标独立 Pi Shell tab；在 Pi 上下文中执行，输出进入模型上下文，不是独立 Terminal pane | Pi Shell |
+| `abort_bash` 停止 shell | ○ API 可用；目标 Pi Shell 的 Stop | Pi Shell |
 
 ### 3.9 Session
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `get_session_stats` 统计 | ○ API 可用，桌面无入口 | — |
-| `export_html` 导出 | ○ API 可用，桌面无入口 | — |
+| `get_session_stats` 统计 | ○ API 可用；目标 Session details | 会话菜单 → Session details |
+| `export_html` 导出 | ○ API 可用；目标 HTML 导出 | 会话菜单 → Export as HTML |
 | `switch_session` 切会话 | ○ API 可用，桌面无入口 | — |
 | `fork` fork | ✅ Session tree | Session tree |
 | `clone` clone | ✅ Session tree | Session tree |
 | `get_fork_messages` fork 消息 | ✅ `session.query` | —（API） |
 | `get_entries` entries | ✅ Session tree | Session tree |
 | `get_tree` tree | ✅ Session tree | Session tree |
-| `get_last_assistant_text` 最后回复 | ✅ `session.query` | —（API） |
+| `get_last_assistant_text` 最后回复 | ✅ `session.query`；目标 Copy last reply | 会话菜单 |
 | `set_session_name` 改标题 | ✅ adapter 已接；桌面没有独立重命名入口 | Header / Sidebar（无入口） |
 | `get_commands` 命令目录 | ✅ Composer slash 菜单 | Composer / slash |
 
@@ -233,8 +233,8 @@
 |---|---|
 | 运行中改写的 steer/follow-up | 只能等当前 turn |
 | 队列 chip 编辑 | Pi 只支持 clear；remove/promote 按 capability 隐藏 |
-| Pi shell 实时输出 | adapter 累积 `bash_execution_update`，界面只显示最终结果 |
-| Pi shell 与 Terminal | Pi shell 输出进入模型上下文，和独立 Terminal pane 不是同一条流 |
+| Pi shell 实时输出 | adapter 累积 `bash_execution_update`；目标增加 workspace 流式事件并在 Pi Shell tab 展示 |
+| Pi shell 与 Terminal | 目标拆成独立 Pi Shell tab；Pi shell 输出进入模型上下文，和独立 Terminal pane 不是同一条流 |
 | 消息分页 | 长会话可能内存增长 |
 | 子代理管理 | 只能观察，不能 wait/close/fork |
 | new_session | adapter 方法已接，缺 workspace 命令与 UI 路径 |

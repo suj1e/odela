@@ -165,6 +165,8 @@ components:
         - $ref: ./schemas/event-tool-completed.json
         - $ref: ./schemas/event-ui-requested.json
         - $ref: ./schemas/event-ui-resolved.json
+        - $ref: ./schemas/event-ui-host.json
+        - $ref: ./schemas/event-shell-updated.json
         - $ref: ./schemas/event-subagent-updated.json
         - $ref: ./schemas/event-commands-updated.json
         - $ref: ./schemas/event-command-output.json
@@ -195,6 +197,8 @@ components:
           tool.completed: ./schemas/event-tool-completed.json
           ui.requested: ./schemas/event-ui-requested.json
           ui.resolved: ./schemas/event-ui-resolved.json
+          ui.host: ./schemas/event-ui-host.json
+          shell.updated: ./schemas/event-shell-updated.json
           subagent.updated: ./schemas/event-subagent-updated.json
           commands.updated: ./schemas/event-commands-updated.json
           command.output: ./schemas/event-command-output.json

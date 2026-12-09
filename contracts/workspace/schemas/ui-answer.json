@@ -2,12 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:odela:contracts:workspace/v1/ui-answer.json",
   "title": "UiAnswer",
-  "description": "Method-specific answer to a workspace UI request.",
+  "description": "Method-specific answer to a workspace UI request. Pi 1.8 uses value, confirmed or cancelled only.",
   "oneOf": [
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["value"],
+      "required": [
+        "value"
+      ],
       "properties": {
         "value": {
           "type": "string"
@@ -17,7 +19,9 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["confirmed"],
+      "required": [
+        "confirmed"
+      ],
       "properties": {
         "confirmed": {
           "type": "boolean"
@@ -27,38 +31,12 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["answers"],
-      "properties": {
-        "answers": {
-          "type": "array",
-          "items": {
-            "$ref": "ui-answer-item.json"
-          }
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["cancelled"],
+      "required": [
+        "cancelled"
+      ],
       "properties": {
         "cancelled": {
           "type": "boolean"
-        },
-        "timedOut": {
-          "type": "boolean"
-        }
-      }
-    },
-    {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["data"],
-      "properties": {
-        "data": {
-          "type": "object",
-          "additionalProperties": true,
-          "description": "Submitted HTML form values by control name."
         }
       }
     }

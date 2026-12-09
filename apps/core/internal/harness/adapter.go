@@ -235,7 +235,7 @@ type ShellResult struct {
 // ShellRunner runs a command in the harness shell so its context and
 // transcript stay authoritative.
 type ShellRunner interface {
-	RunShell(ctx context.Context, command string) (ShellResult, error)
+	RunShell(ctx context.Context, command string, excludeFromContext bool, onDelta func(string)) (ShellResult, error)
 	AbortShell(ctx context.Context) error
 }
 

@@ -25,6 +25,7 @@ interface ChatComposerProps {
   sessionId: string
   running: boolean
   loading: boolean
+  blocked?: boolean
   commands: WorkspaceSlashCommand[]
   history: string[]
   contextUsage?: { tokens: number; contextWindow: number; percent: number }
@@ -46,6 +47,7 @@ interface ChatComposerProps {
 export interface ChatComposerHandle {
   addFiles: (files: FileList | File[]) => Promise<void>
   focus: () => void
+  setDraft: (text: string) => void
 }
 
 export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
@@ -54,6 +56,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
       sessionId,
       running,
       loading,
+      blocked = false,
       commands,
       history,
       contextUsage,
@@ -172,7 +175,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
       : queueMode
   const attachmentBlocked = attachments.some((attachment) => attachment.error)
   const hasContent = draft.trim().length > 0 || images.length > 0 || attachments.length > 0
-  const canSend = hasContent && !attachmentBlocked && !sending && !loading && (!running || canQueue)
+  const canSend = hasContent && !attachmentBlocked && !blocked && !sending && !loading && (!running || canQueue)
 
   function chooseCommand(name: string): void {
     setDraft(`/${name} `)
@@ -198,14 +201,15 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
     ref,
     () => ({
       addFiles: (files) => addFilesRef.current(files),
-      focus: () => textareaRef.current?.focus()
+      focus: () => textareaRef.current?.focus(),
+      setDraft: (text) => setDraft((current) => (current.trim() ? current : text))
     }),
     []
   )
 
   async function send(behavior?: 'steer' | 'followUp'): Promise<void> {
     const text = draft.trim()
-    if (!hasContent || attachmentBlocked || (running && !canQueue)) return
+    if (!hasContent || attachmentBlocked || blocked || (running && !canQueue)) return
 
     setSending(true)
     let outgoingText = text

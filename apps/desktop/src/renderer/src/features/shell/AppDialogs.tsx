@@ -4,6 +4,7 @@ import { AppToaster } from './AppToaster'
 import { NewSessionDialog } from '@/features/session/NewSessionDialog'
 import { RemoveSessionDialog } from '@/features/session/RemoveSessionDialog'
 import { RenameSessionDialog } from '@/features/session/RenameSessionDialog'
+import { SessionDetailsDialog } from '@/features/session/SessionDetailsDialog'
 import { RemoveProjectDialog } from '@/features/sidebar/RemoveProjectDialog'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { UpdateDialog } from '@/features/updater/UpdateDialog'
@@ -29,6 +30,12 @@ export function AppDialogs({
   onRenameOpenChange,
   onRenameValueChange,
   onRenameSave,
+  detailsOpen,
+  detailsTarget,
+  exportingSessionId,
+  onDetailsOpenChange,
+  onDetailsExport,
+  onDetailsCopyLastReply,
   settingsOpen,
   version,
   sessionId,
@@ -59,6 +66,12 @@ export function AppDialogs({
   onRenameOpenChange: (open: boolean) => void
   onRenameValueChange: (value: string) => void
   onRenameSave: () => void
+  detailsOpen: boolean
+  detailsTarget: SessionSummary | null
+  exportingSessionId: string | null
+  onDetailsOpenChange: (open: boolean) => void
+  onDetailsExport: () => void
+  onDetailsCopyLastReply: () => void
   settingsOpen: boolean
   version: string
   sessionId: string | undefined
@@ -99,6 +112,14 @@ export function AppDialogs({
         value={renameValue}
         onValueChange={onRenameValueChange}
         onSave={onRenameSave}
+      />
+      <SessionDetailsDialog
+        open={detailsOpen}
+        session={detailsTarget}
+        exporting={detailsTarget !== null && exportingSessionId === detailsTarget.id}
+        onOpenChange={onDetailsOpenChange}
+        onExport={onDetailsExport}
+        onCopyLastReply={onDetailsCopyLastReply}
       />
       <AppToaster />
       <SettingsDialog

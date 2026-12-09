@@ -132,10 +132,10 @@ apps/mobile/
 - 用 gluestack ChatAI 生成 `components/chat/`：Conversation、Message、MessageResponse、PromptInput、Attachments。
 - 写 `workspace/message-adapter.ts`：把 workspace message/parts 映射成 ChatAI 使用的消息结构；不要接 Vercel `useChat`，数据源仍是 core。
 - Markdown：先用 ChatAI 内置 `react-native-markdown-display`；长流式/代码块验收后，如不足只替换 `MessageResponse`。
-- 审批：用 gluestack Actionsheet / BottomSheet / FormControl / Checkbox / Radio / Select；替换旧 `ui-request-sheet`。
+- 审批：用 gluestack `Modal` 的 bottom sheet / FormControl / Radio / Input / Textarea；替换旧 `ui-request-sheet`，不引入 `@expo/ui`。
 - 保留真实工具、推理、图片、失败与取消状态；不伪造 UI。
 
-**出口**：prompt 流式、tool、reasoning、审批 select/confirm/input/editor/ask/form、取消与失败重试全通过。
+**出口**：prompt 流式、tool、reasoning、审批 select/confirm/input/editor、timeout、取消与失败重试全通过。Pi 1.8 没有 ask/form。
 
 ### Wave 5：SQLite、WebSocket 与离线
 
@@ -172,7 +172,7 @@ apps/mobile/
 - [ ] 会话列表实时刷新
 - [ ] 新建目录 + 新建会话
 - [ ] prompt 流式、abort、重连
-- [ ] 审批表单全部类型
+- [ ] 审批 select/confirm/input/editor、timeout、取消
 - [ ] 断网缓存与 outbox 不重复发送
 - [ ] 暗色/浅色、键盘、Safe Area
 - [ ] 长 Markdown / 代码块

@@ -19,6 +19,16 @@
 - Expo SecureStore 只存配对信息与令牌；令牌不进 SQLite、日志或 WebSocket URL 以外的持久化。
 - `/events` 用 WebSocket；断线重连后以 `session.list` / `session.get` 重新对齐，事件只做增量。
 
+## 请求 sheet
+
+- Pi 的 `confirm` / `select` / `input` / `editor` 用 gluestack `Modal` 的底部 sheet（bottom-aligned content），不用 `@expo/ui`，也不做居中 web modal。
+- 只展示 `uiRequests[0]`，标题显示 `1 of N`；resolved 后切换到下一个。
+- 标题、timeout、消息、错误在 sheet；内容滚动，主/次操作固定在底部安全区；所有操作最小 44pt。
+- timeout 按 `createdAt + timeoutMs` 显示；最后 5 秒 warning；到 0 禁用操作，等 core `ui.resolved(timeout)` 关闭。
+- overlay、硬件 Back、下滑都不静默取消；只允许显式 `Cancel request`。
+- 提交失败保留草稿并显示错误，允许重试；远端已处理时随 `ui.resolved` 关闭。
+- input/editor 的 value 不写 transcript、不写日志；Pi 1.8 没有 secret / multiple / ask / form / open_url。
+
 ## 会怎么坏
 
 - WebSocket 断线、后台回收或 relay 重启：指数退避重连，保留最后快照，不能把断线显示成空列表。
