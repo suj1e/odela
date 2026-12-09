@@ -3,12 +3,10 @@ import {
   Bell,
   Bot,
   Keyboard,
-  MessagesSquare,
   Palette,
   RefreshCw,
   RotateCcw,
   Settings2,
-  Sparkles,
   Wifi
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -20,6 +18,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
@@ -33,6 +32,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
+import { toast } from 'sonner'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { AgentsSettings } from './AgentsSettings'
 import { AppearanceSettings } from './AppearanceSettings'
@@ -43,9 +43,7 @@ import { RemoteAccessSettings } from './RemoteAccessSettings'
 import { ReleaseHistory } from './ReleaseHistory'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
 import { SettingsRow } from './SettingsRow'
-import { ShortcutSetting } from './ShortcutSetting'
 import { ShortcutsSettings } from './ShortcutsSettings'
-import { SkillsSettings } from './SkillsSettings'
 
 import { LANGUAGES } from '@/i18n'
 
@@ -53,19 +51,18 @@ export function SettingsDialog({
   open,
   onOpenChange,
   version,
-  sessionId,
   onReplayOnboarding
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   version: string
-  sessionId?: string
   onReplayOnboarding?: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const { settings, set, reset } = useSettings()
   const { size, center, startResize, reset: resetSize, resizeByKey } = useSettingsDialogSize(open)
   const [tab, setTab] = useState('general')
+  const [resetOpen, setResetOpen] = useState(false)
   const [updater, setUpdater] = useState<UpdaterState>({
     status: 'idle',
     version
@@ -110,63 +107,59 @@ export function SettingsDialog({
       value: 'general',
       label: t('settings.nav.general.label'),
       description: t('settings.nav.general.description'),
-      icon: Settings2
-    },
-    {
-      value: 'agents',
-      label: t('settings.nav.agents.label'),
-      description: t('settings.nav.agents.description'),
-      icon: Bot
+      icon: Settings2,
+      group: 'application'
     },
     {
       value: 'appearance',
       label: t('settings.nav.appearance.label'),
       description: t('settings.nav.appearance.description'),
-      icon: Palette
+      icon: Palette,
+      group: 'application'
     },
     {
       value: 'notifications',
       label: t('settings.nav.notifications.label'),
       description: t('settings.nav.notifications.description'),
-      icon: Bell
-    },
-    {
-      value: 'conversation',
-      label: t('settings.nav.conversation.label'),
-      description: t('settings.nav.conversation.description'),
-      icon: MessagesSquare
+      icon: Bell,
+      group: 'application'
     },
     {
       value: 'shortcuts',
       label: t('settings.nav.shortcuts.label'),
       description: t('settings.nav.shortcuts.description'),
-      icon: Keyboard
+      icon: Keyboard,
+      group: 'application'
     },
     {
-      value: 'skills',
-      label: t('settings.nav.skills.label'),
-      description: t('settings.nav.skills.description'),
-      icon: Sparkles
+      value: 'agents',
+      label: t('settings.nav.agents.label'),
+      description: t('settings.nav.agents.description'),
+      icon: Bot,
+      group: 'agent'
     },
     {
       value: 'remote',
       label: t('settings.nav.remote.label'),
       description: t('settings.nav.remote.description'),
-      icon: Wifi
+      icon: Wifi,
+      group: 'system'
     },
     {
       value: 'updates',
       label: t('settings.nav.updates.label'),
       description: t('settings.nav.updates.description'),
-      icon: RefreshCw
+      icon: RefreshCw,
+      group: 'system'
     }
   ]
   const activeSection = sections.find((section) => section.value === tab) ?? sections[0]
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex flex-col gap-[var(--modal-gap)] overflow-hidden border-[length:var(--modal-gap)] bg-canvas! p-[var(--modal-gap)]"
+        className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface p-0"
         style={{
           width: size.width,
           height: size.height,
@@ -180,7 +173,7 @@ export function SettingsDialog({
           target?.querySelector<HTMLElement>('[data-settings-title]')?.focus()
         }}
       >
-        <DialogHeader className="px-2 py-1 text-left">
+        <DialogHeader className="border-b border-border px-6 py-4 text-left">
           <DialogTitle data-settings-title tabIndex={-1} className="flex items-center gap-2 outline-none focus:outline-none focus-visible:outline-none">
             <Settings2 className="size-4" />
             {t('settings.dialog.title')}
@@ -192,60 +185,65 @@ export function SettingsDialog({
           value={tab}
           onValueChange={setTab}
           orientation="vertical"
-          className="grid min-h-0 flex-1 grid-cols-[184px_minmax(0,1fr)] gap-[var(--modal-gap)]"
+          className="grid min-h-0 flex-1 grid-cols-[184px_minmax(0,1fr)] gap-0"
         >
-          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--modal-gap)] border-border bg-surface p-2">
+          <div className="min-h-0 overflow-y-auto border-r border-border p-2">
             <SettingsNav sections={sections} />
           </div>
-          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--modal-gap)] border-border bg-surface px-4 py-4">
-            <div className="mx-auto flex w-full max-w-[720px] flex-col">
+          <div className="min-h-0 overflow-y-auto px-6 py-5">
+            <div className="mx-auto flex h-full w-full max-w-[720px] flex-col gap-6">
               <div className="flex flex-col gap-1 pb-5">
                 <h2 className="text-base font-semibold">{activeSection?.label}</h2>
                 <p className="text-sm text-muted-foreground">{activeSection?.description}</p>
               </div>
-              <TabsContent value="general">
-            <FieldGroup className="gap-4">
-              <SettingsRow
-                title={t('settings.general.language.title')}
-                description={t('settings.general.language.description')}
-              >
-                <Select
-                  value={settings.language}
-                  onValueChange={(value) => {
-                    if (value === 'zh-CN' || value === 'en') set('language', value)
-                  }}
-                >
-                  <SelectTrigger
-                    size="sm"
-                    className="w-[132px]"
-                    aria-label={t('settings.general.language.aria')}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    {LANGUAGES.map((language) => (
-                      <SelectItem key={language.value} value={language.value}>
-                        {language.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </SettingsRow>
-              {onReplayOnboarding ? (
-                <>
-                  <Separator />
+              <TabsContent value="general" className="flex h-full flex-col">
+                <div className="flex h-full flex-col gap-6">
                   <SettingsRow
-                    title={t('settings.general.onboarding.title')}
-                    description={t('settings.general.onboarding.description')}
+                    title={t('settings.general.language.title')}
+                    description={t('settings.general.language.description')}
                   >
-                    <Button variant="outline" size="sm" onClick={onReplayOnboarding}>
-                      {t('settings.general.onboarding.button')}
-                    </Button>
+                    <Select
+                      value={settings.language}
+                      onValueChange={(value) => {
+                        if (value === 'zh-CN' || value === 'en') set('language', value)
+                      }}
+                    >
+                      <SelectTrigger
+                        size="sm"
+                        className="w-[132px]"
+                        aria-label={t('settings.general.language.aria')}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent position="popper">
+                        {LANGUAGES.map((language) => (
+                          <SelectItem key={language.value} value={language.value}>
+                            {language.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </SettingsRow>
-                </>
-              ) : null}
-            </FieldGroup>
-          </TabsContent>
+
+                  <section className="mt-auto border-t border-border pt-5">
+                    <h3 className="text-sm font-semibold text-foreground">
+                      {t('settings.reset.section')}
+                    </h3>
+                    <p className="mt-1 max-w-[520px] text-xs leading-5 text-muted-foreground">
+                      {t('settings.reset.sectionDescription')}
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-3 gap-1.5 text-destructive"
+                      onClick={() => setResetOpen(true)}
+                    >
+                      <RotateCcw data-icon="inline-start" />
+                      {t('settings.reset.button')}
+                    </Button>
+                  </section>
+                </div>
+              </TabsContent>
 
           <TabsContent value="appearance">
             <AppearanceSettings />
@@ -279,31 +277,8 @@ export function SettingsDialog({
             </FieldGroup>
           </TabsContent>
 
-          <TabsContent value="conversation">
-            <FieldGroup className="gap-4">
-              <SettingsRow
-                title={t('settings.conversation.groupResearch.title')}
-                description={t('settings.conversation.groupResearch.description')}
-              >
-                <Switch
-                  checked={settings.groupResearch}
-                  onCheckedChange={(value) => set('groupResearch', value)}
-                />
-              </SettingsRow>
-              <Separator />
-              <ShortcutSetting />
-            </FieldGroup>
-          </TabsContent>
-
           <TabsContent value="shortcuts">
             <ShortcutsSettings />
-          </TabsContent>
-
-          <TabsContent value="skills">
-            <SkillsSettings open={open && tab === 'skills'} sessionId={sessionId} />
-          </TabsContent>
-
-          <TabsContent value="accounts">
           </TabsContent>
 
           <TabsContent value="remote">
@@ -358,22 +333,26 @@ export function SettingsDialog({
                 releaseNotes={updater.releaseNotes}
                 availableVersion={updater.availableVersion}
               />
+              {onReplayOnboarding ? (
+                <>
+                  <Separator />
+                  <SettingsRow
+                    title={t('settings.general.onboarding.title')}
+                    description={t('settings.general.onboarding.description')}
+                  >
+                    <Button variant="outline" size="sm" onClick={onReplayOnboarding}>
+                      {t('settings.general.onboarding.button')}
+                    </Button>
+                  </SettingsRow>
+                </>
+              ) : null}
             </FieldGroup>
               </TabsContent>
             </div>
           </div>
         </Tabs>
 
-        <div className="flex items-center justify-between gap-2 rounded-xl border-[length:var(--modal-gap)] border-border bg-surface px-3 pe-7 py-1.5">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 text-muted-foreground"
-            onClick={reset}
-          >
-            <RotateCcw data-icon="inline-start" />
-            {t('settings.footer.reset')}
-          </Button>
+        <div className="flex items-center justify-end border-t border-border px-6 py-3 pe-10">
           <Button size="sm" onClick={() => onOpenChange(false)}>
             {t('settings.footer.done')}
           </Button>
@@ -384,7 +363,33 @@ export function SettingsDialog({
           onKeyDown={resizeByKey}
         />
       </DialogContent>
-    </Dialog>
+      </Dialog>
+
+      <Dialog open={resetOpen} onOpenChange={setResetOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('settings.reset.confirmTitle')}</DialogTitle>
+            <DialogDescription>{t('settings.reset.confirmDescription')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResetOpen(false)}>
+              {t('settings.reset.cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                void reset().then(() => {
+                  setResetOpen(false)
+                  toast.success(t('settings.reset.success'))
+                })
+              }}
+            >
+              {t('settings.reset.confirmButton')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 

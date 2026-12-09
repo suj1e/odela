@@ -277,8 +277,13 @@ export class PluginService {
   async filePath(id: string, relative: string): Promise<string> {
     await this.load()
     const record = this.#records.get(id)
-    if (!record?.enabled) throw new Error('plugin is not enabled')
-    const path = resolveInside(record.directory, decodeURIComponent(relative))
+    if (!record) throw new Error('plugin not found')
+    const relativePath = decodeURIComponent(relative)
+    const isIcon = record.manifest.icon
+      ? relativePath.replaceAll('\\', '/') === record.manifest.icon.replaceAll('\\', '/')
+      : false
+    if (!record.enabled && !isIcon) throw new Error('plugin is not enabled')
+    const path = resolveInside(record.directory, relativePath)
     const info = await stat(path)
     if (!info.isFile()) throw new Error('not a plugin file')
     const realRoot = await realpath(record.directory)

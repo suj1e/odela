@@ -38,6 +38,32 @@ describe('plugin manifest', () => {
     })
   })
 
+  it('reads optional catalog metadata and an icon', async () => {
+    await writeManifest({
+      ...valid,
+      description: 'A tiny tab viewer',
+      category: 'Developer tools',
+      icon: 'icon.svg'
+    })
+    await writeFile(join(root, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>\n')
+    await expect(readPluginManifest(root)).resolves.toMatchObject({
+      description: 'A tiny tab viewer',
+      category: 'Developer tools',
+      icon: 'icon.svg'
+    })
+  })
+
+  it('rejects an icon outside the plugin package', async () => {
+    await writeManifest({ ...valid, icon: '../icon.png' })
+    await expect(readPluginManifest(root)).rejects.toThrow(/escapes/)
+  })
+
+  it('rejects an unsupported icon type', async () => {
+    await writeManifest({ ...valid, icon: 'icon.exe' })
+    await writeFile(join(root, 'icon.exe'), 'not an image')
+    await expect(readPluginManifest(root)).rejects.toThrow(/icon/)
+  })
+
   it('rejects an invalid minAppVersion', async () => {
     await writeManifest({ ...valid, minAppVersion: 'latest' })
     await expect(readPluginManifest(root)).rejects.toThrow(/minAppVersion/)

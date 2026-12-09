@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronRight, Folder, MoreVertical, Plus, Trash2 } from 'lucide-react'
+import { Folder, FolderOpen, MoreVertical, Plus, Trash2 } from 'lucide-react'
 import type { SessionSummary } from '@shared/ipc'
-import { cn } from 'cn'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -70,45 +68,48 @@ export function SidebarProjects({
       {groups.map((group) => {
         const collapsed = Boolean(collapsedGroups[group.key])
         return (
-          <SidebarGroup key={group.key} className="w-full min-w-0 gap-0 p-0">
+          <SidebarGroup key={group.key} className="w-full min-w-0 gap-1 p-0">
             <Collapsible
               open={!collapsed}
               onOpenChange={(open) => {
                 setCollapsedGroups((current) => ({ ...current, [group.key]: !open }))
               }}
             >
-              <SidebarGroupLabel className="h-8 gap-2 px-2 text-[11px] font-semibold tracking-[0.01em] text-muted-foreground">
+              <SidebarGroupLabel className="relative h-9 gap-1 px-0 text-xs font-medium tracking-[0.01em] text-muted-foreground">
                 <CollapsibleTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    className="-ml-1 h-5 w-5 text-muted-foreground"
+                  <button
+                    type="button"
+                    className="flex h-full w-full min-w-0 items-center gap-2 rounded-[10px] px-2 pr-10 text-left hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-sidebar-ring/70"
                     aria-label={
                       collapsed
                         ? t('shell.sidebar.expand', { label: group.label })
                         : t('shell.sidebar.collapse', { label: group.label })
                     }
                   >
-                    <ChevronRight className={cn('transition-transform', !collapsed && 'rotate-90')} />
-                  </Button>
+                    <span className="flex size-5 shrink-0 items-center justify-center">
+                      {collapsed ? (
+                        <Folder className="size-4" strokeWidth={1.6} />
+                      ) : (
+                        <FolderOpen className="size-4" strokeWidth={1.6} />
+                      )}
+                    </span>
+                    <span
+                      title={`${group.label} · ${group.sessions.length}`}
+                      className="min-w-0 flex-1 truncate"
+                    >
+                      {group.label}
+                    </span>
+                  </button>
                 </CollapsibleTrigger>
-                <Folder className="shrink-0" strokeWidth={1.6} />
-                <span title={group.key} className="min-w-0 flex-1 truncate">{group.label}</span>
-                <Badge
-                  variant="secondary"
-                  className="h-4 rounded px-1.5 text-[10px] font-normal text-muted-foreground tabular-nums"
-                >
-                  {group.sessions.length}
-                </Badge>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon-xs"
                       aria-label={t('shell.sidebar.actions', { label: group.label })}
-                      className="-mr-1 h-5 w-5 text-muted-foreground"
+                      className="absolute top-1.5 right-1 h-6 w-6 text-muted-foreground"
                     >
-                      <MoreVertical />
+                      <MoreVertical className="size-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" side="right">
@@ -129,9 +130,9 @@ export function SidebarProjects({
                   </DropdownMenuContent>
                 </DropdownMenu>
               </SidebarGroupLabel>
-              <CollapsibleContent>
+              <CollapsibleContent className="pt-1">
                 <SidebarGroupContent className="min-w-0">
-                  <SidebarMenu className="w-full min-w-0 gap-0.5">
+                  <SidebarMenu className="w-full min-w-0 gap-1">
                     {group.sessions.map((session) => (
                       <SessionRow
                         key={session.id}

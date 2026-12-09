@@ -25,23 +25,6 @@ import { Hint } from '@/features/hints/Hint'
 import { HarnessMark } from '@/features/harness/HarnessMark'
 import { sessionLabel } from './sidebar-groups'
 
-type StatusGroup = 'working' | 'blocked' | 'done' | 'idle' | 'error'
-
-const STATUS: Record<SessionSummary['status'], { group: StatusGroup; dot: string }> = {
-  working: { group: 'working', dot: 'bg-chart-3' },
-  blocked: { group: 'blocked', dot: 'bg-status-blocked' },
-  done: { group: 'done', dot: 'bg-chart-2' },
-  idle: { group: 'idle', dot: 'bg-muted-foreground/40' },
-  error: { group: 'error', dot: 'bg-destructive' }
-}
-
-// Blocked is a real pending UI request, not a disconnected process. A session
-// without a live harness stays in its own group and only hints 未连接.
-function statusFor(session: SessionSummary): (typeof STATUS)[SessionSummary['status']] {
-  if (session.status === 'blocked' && !session.blocked?.kind) return STATUS.idle
-  return STATUS[session.status]
-}
-
 export function SessionRow({
   session,
   active,
@@ -64,9 +47,7 @@ export function SessionRow({
   onCopyLastReply: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const status = statusFor(session)
   const working = session.status === 'working'
-  const disconnected = session.status === 'idle' && !session.connected
   const rowRef = useRef<HTMLLIElement>(null)
   const [lastReplyAvailable, setLastReplyAvailable] = useState<boolean | null>(null)
 
@@ -90,17 +71,18 @@ export function SessionRow({
       <SidebarMenuButton
         isActive={active}
         onClick={onSelect}
-        className="h-9 w-full min-w-0 items-center gap-2 rounded-xl px-2 pr-7"
+        aria-current={active ? 'page' : undefined}
+        className="h-9 w-full min-w-0 items-center gap-2 rounded-[10px] px-2 pr-8"
       >
-        <span
-          title={disconnected ? t('shell.disconnected') : undefined}
-          className={cn('size-1.5 shrink-0 rounded-full', status.dot)}
-          aria-label={disconnected ? t('shell.disconnected') : undefined}
-        />
-        <span className="flex size-5 shrink-0 items-center justify-center" aria-label="Pi">
+        <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
           <HarnessMark harness={session.harnessId} className="size-4" />
         </span>
-        <span className="min-w-0 flex-1 truncate text-[14px] leading-5 font-medium tracking-[-0.01em]">
+        <span
+          className={cn(
+            'min-w-0 flex-1 truncate text-[13px] leading-5 font-medium tracking-[-0.01em]',
+            active && 'font-semibold'
+          )}
+        >
           {sessionLabel(session, t('shell.root'))}
         </span>
       </SidebarMenuButton>
@@ -109,6 +91,7 @@ export function SessionRow({
         <Hint label={working ? t('shell.session.runningActions') : t('shell.session.actions')}>
           <DropdownMenuTrigger asChild>
             <SidebarMenuAction
+              showOnHover={!working}
               aria-label={working ? t('shell.session.runningActions') : t('shell.session.actions')}
               aria-busy={working || undefined}
             >

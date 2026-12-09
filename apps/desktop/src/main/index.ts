@@ -25,6 +25,8 @@ import { handleHostToolEvent, handleHostUriEvent } from './host-tools'
 import { registerAgentsIpc, registerAppIpc, registerCoreIpc } from './ipc'
 import { registerRemoteIpc } from './remote/ipc'
 import { RemoteService } from './remote/service'
+import { registerSettingsIpc } from './settings/ipc'
+import { SettingsStore } from './settings/store'
 import { createSpacesStore, registerSpacesIpc } from './spaces'
 import { TerminalHost } from './terminal/host'
 import { registerTerminalIpc } from './terminal/ipc'
@@ -70,6 +72,7 @@ let coreService: CoreService | null = null
 let controlServer: ControlServer | null = null
 let updaterService: UpdaterService | null = null
 let remoteService: RemoteService | null = null
+let settingsStore: SettingsStore | null = null
 let tray: Tray | null = null
 let quitting = false
 let appStatus: AppStatus = { core: 'connecting', version: app.getVersion() }
@@ -265,6 +268,8 @@ app.whenReady().then(async () => {
     console.error('[plugins] index load failed', error)
   }
   registerSpacesIpc(createSpacesStore())
+  settingsStore = new SettingsStore(join(app.getPath('userData'), 'settings.json'))
+  registerSettingsIpc(settingsStore)
   registerBrowserIpc(() => browserHost)
   registerTerminalIpc(() => terminalHost)
   updaterService = new UpdaterService(broadcastUpdaterStatus)
@@ -349,6 +354,7 @@ app.on('before-quit', () => {
   coreService?.close()
   remoteService?.close()
   remoteService = null
+  void settingsStore?.flush()
   terminalHost?.destroy()
   void controlServer?.close()
   controlServer = null

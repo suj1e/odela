@@ -4,6 +4,7 @@ import type { AppStatus } from '@shared/ipc'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { TopBar } from '@/features/shell/TopBar'
 import { ChatPane } from '@/features/shell/ChatPane'
+import { PluginCatalogPage } from '@/features/plugins/PluginCatalogPage'
 import { AppDialogs } from '@/features/shell/AppDialogs'
 import { toast } from 'sonner'
 import { WorkspaceLayout } from '@/features/shell/WorkspaceLayout'
@@ -98,19 +99,65 @@ export function App(): React.JSX.Element {
   const openResolvedFile = useOpenFileInTab(host, openPluginTab)
   const { openFile } = useFileOpenRequest(activeSession?.cwd, openResolvedFile)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [pluginsOpen, setPluginsOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const updater = useUpdater()
+
+  useEffect(() => {
+    if (!sidebarOpen) return
+    const shell = shellRef.current
+    const sidebar = shell?.querySelector<HTMLElement>('[data-slot="sidebar"]')
+    const handle = shell?.querySelector<HTMLElement>('[data-slot="resizable-handle"]')
+    if (!shell || !sidebar || !handle) return
+
+    const sync = (): void => {
+      shell.style.setProperty('--sidebar-px', `${handle.getBoundingClientRect().x}px`)
+    }
+    sync()
+    const frame = requestAnimationFrame(sync)
+    const observer = new ResizeObserver(sync)
+    observer.observe(sidebar)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [sidebarOpen])
 
 
   const allowedTabs = RIGHT_TABS.map((tab) => tab.id)
 
-  useNotificationClick(sessions, selectSession, setSessions)
+  const handleSelectSession = useCallback(
+    (session: Parameters<typeof selectSession>[0]) => {
+      setPluginsOpen(false)
+      selectSession(session)
+    },
+    [selectSession]
+  )
+
+  const handleNewSession = useCallback(
+    (cwd?: string) => {
+      setPluginsOpen(false)
+      openNewSession(cwd)
+    },
+    [openNewSession]
+  )
+
+  const togglePlugins = useCallback(() => {
+    setPluginsOpen((open) => !open)
+  }, [])
+
+  useEffect(() => {
+    if (pluginsOpen) hideRightPanel()
+  }, [hideRightPanel, pluginsOpen])
+
+  useNotificationClick(sessions, handleSelectSession, setSessions)
 
   useEffect(() => {
     if (!activeSession) setHostTitle(null)
   }, [activeSession])
 
   const toggleRightPanel = useCallback(() => {
+    if (pluginsOpen) return
     if (rightOpen) {
       hideRightPanel()
       return
@@ -123,7 +170,7 @@ export function App(): React.JSX.Element {
     if (!rightTab || !rightTabs.some((tab) => tab.key === rightTab)) {
       setRightTab(rightTabs[0]?.key ?? null)
     }
-  }, [createNewTab, hideRightPanel, rightOpen, rightTab, rightTabs])
+  }, [createNewTab, hideRightPanel, pluginsOpen, rightOpen, rightTab, rightTabs])
 
   useEffect(() => {
     const offSidebar = window.odela.app.onToggleSidebar(() => setSidebarOpen((open) => !open))
@@ -181,16 +228,20 @@ export function App(): React.JSX.Element {
     <TooltipProvider>
       <div ref={shellRef} className="flex h-full flex-col overflow-hidden bg-background text-foreground">
         <TopBar
-          sessionTitle={activeSession?.title || activeSession?.cwd || 'odela'}
-          extensionTitle={hostTitle ?? undefined}
+          sessionTitle={
+            pluginsOpen ? t('shell.plugins.title') : activeSession?.title || activeSession?.cwd || 'odela'
+          }
+          extensionTitle={pluginsOpen ? undefined : (hostTitle ?? undefined)}
+          rightPanelEnabled={!pluginsOpen}
+          showNotifications={!pluginsOpen}
           sidebarOpen={sidebarOpen}
           rightOpen={rightOpen}
           onToggleSidebar={() => setSidebarOpen((open) => !open)}
           onToggleRightPanel={toggleRightPanel}
           onOpenSettings={() => setSettingsOpen(true)}
-          onNewSession={() => openNewSession()}
+          onNewSession={() => handleNewSession()}
           sessions={sessions}
-          onSelectSession={selectSession}
+          onSelectSession={handleSelectSession}
         />
         <WorkspaceLayout
           sidebarOpen={sidebarOpen}
@@ -203,11 +254,11 @@ export function App(): React.JSX.Element {
             shellRef.current?.style.setProperty('--sidebar-px', `${size.inPixels}px`)
           }}
           sidebar={
-            <div className="h-full min-h-0 overflow-hidden border-r border-border bg-surface">
+            <div className="h-full min-h-0 overflow-hidden bg-surface">
               <Sidebar
                 sessions={sessions}
                 activeSessionId={activeSession?.id ?? null}
-                onSelectSession={selectSession}
+                onSelectSession={handleSelectSession}
                 onRenameSession={openRename}
                 onRemoveSession={openRemove}
                 onArchiveSession={(session) => {
@@ -223,10 +274,12 @@ export function App(): React.JSX.Element {
                     )
                 }}
                 onRemoveProject={openRemoveProject}
-                onNewSession={openNewSession}
+                onNewSession={handleNewSession}
                 onSessionDetails={openDetails}
                 onExportSession={(session) => void exportSession(session)}
                 onCopyLastReply={(session) => void copyLastReply(session)}
+                pluginsActive={pluginsOpen}
+                onOpenPlugins={togglePlugins}
                 updateState={updater.state}
                 onUpdateClick={() => updater.setOpen(true)}
                 onSettings={() => setSettingsOpen(true)}
@@ -234,6 +287,9 @@ export function App(): React.JSX.Element {
             </div>
           }
           chat={
+            pluginsOpen ? (
+              <PluginCatalogPage />
+            ) : (
             <ChatPane
               session={activeSession}
               revision={sessionRevision}
@@ -250,8 +306,9 @@ export function App(): React.JSX.Element {
                   current?.id === next.id ? { ...current, ...next } : current
                 )
               }}
-              onNewSession={() => openNewSession()}
+              onNewSession={() => handleNewSession()}
             />
+            )
           }
           right={
             <div className="h-full min-h-0 overflow-hidden bg-canvas">
@@ -261,7 +318,7 @@ export function App(): React.JSX.Element {
                 tabs={rightTabs}
                 activeTab={rightTab}
                 maximized={rightMaximized}
-                browserSuspended={settingsOpen || onboardingOpen}
+                browserSuspended={settingsOpen || onboardingOpen || pluginsOpen}
                 cwd={activeSession?.cwd ?? ''}
                 sessionId={activeSession?.id ?? ''}
                 onOpenTab={openRightTab}
@@ -289,6 +346,7 @@ export function App(): React.JSX.Element {
         onSessionCreated={(session) => {
           setSessions((current) => [...current, session])
           setActiveSession(session)
+          setPluginsOpen(false)
           void refreshSessions()
         }}
         removeProjectOpen={removeProjectOpen}
@@ -313,7 +371,6 @@ export function App(): React.JSX.Element {
         }}
         settingsOpen={settingsOpen}
         version={status.version}
-        sessionId={activeSession?.id}
         onSettingsOpenChange={setSettingsOpen}
         onReplayOnboarding={() => {
           setSettingsOpen(false)

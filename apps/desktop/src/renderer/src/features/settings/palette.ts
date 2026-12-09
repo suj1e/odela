@@ -1,4 +1,6 @@
-export const DEFAULT_ACCENT = '#14b8a6'
+import { DEFAULT_ACCENT, normalizeAccent } from '../../../../shared/settings'
+
+export { DEFAULT_ACCENT, normalizeAccent }
 
 export const ACCENT_PRESETS = [
   { id: 'mint', name: '薄荷', color: '#14b8a6' },
@@ -28,20 +30,8 @@ export interface ResolvedPalette {
   ripple: number
 }
 
-const HEX_PATTERN = /^#[0-9a-f]{6}$/i
-
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
-}
-
-function normalizeHex(value: string): string {
-  return value.startsWith('#') ? value : `#${value}`
-}
-
-export function normalizeAccent(value: unknown): string {
-  if (typeof value !== 'string') return DEFAULT_ACCENT
-  const candidate = normalizeHex(value.trim())
-  return HEX_PATTERN.test(candidate) ? candidate.toLowerCase() : DEFAULT_ACCENT
 }
 
 function hexToRgb(hex: string): [number, number, number] {

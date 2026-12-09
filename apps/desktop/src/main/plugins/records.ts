@@ -30,6 +30,9 @@ export function installedView(record: PluginRecord, appVersion: string): Install
     styleUrls: (record.manifest.styles ?? []).map(
       (style) => `${base}${style.split(sep).join('/')}`
     ),
+    iconUrl: record.manifest.icon
+      ? `${base}${record.manifest.icon.split(sep).join('/')}`
+      : null,
     archiveSha256: record.archiveSha256,
     blockedReason,
     rollback: record.rollback

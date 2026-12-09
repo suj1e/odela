@@ -13,6 +13,8 @@ export function TopBar({
   extensionTitle,
   sidebarOpen,
   rightOpen,
+  rightPanelEnabled = true,
+  showNotifications = true,
   onToggleSidebar,
   onToggleRightPanel,
   onOpenSettings,
@@ -24,6 +26,8 @@ export function TopBar({
   extensionTitle?: string
   sidebarOpen: boolean
   rightOpen: boolean
+  rightPanelEnabled?: boolean
+  showNotifications?: boolean
   onToggleSidebar: () => void
   onToggleRightPanel: () => void
   onOpenSettings: () => void
@@ -53,7 +57,13 @@ export function TopBar({
       onDoubleClick={() => void window.odela.app.toggleMaximize()}
     >
       <div
-        style={{ width: sidebarOpen ? 'var(--sidebar-px, 20%)' : isMac ? '120px' : '76px' }}
+        style={{
+          width: sidebarOpen
+            ? 'calc(var(--sidebar-px, 20%) + 1px)'
+            : isMac
+              ? '120px'
+              : '76px'
+        }}
         className={cn(
           'flex h-full shrink-0 items-center gap-0.5 border-r px-2',
           sidebarOpen ? 'border-border bg-surface' : 'border-transparent bg-canvas',
@@ -115,20 +125,24 @@ export function TopBar({
           ) : null}
           <span className="truncate">{extensionTitle || sessionTitle}</span>
         </span>
-        <Hint label={t('shell.toggleRightPanel')} side="bottom">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="[-webkit-app-region:no-drag]"
-            aria-label={t('shell.toggleRightPanel')}
-            aria-pressed={rightOpen}
-            onClick={onToggleRightPanel}
-          >
-            <PanelRight data-icon="inline-end" />
-          </Button>
-        </Hint>
-        <NotificationCenter sessions={sessions} onSelectSession={onSelectSession} />
+        {rightPanelEnabled ? (
+          <Hint label={t('shell.toggleRightPanel')} side="bottom">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="[-webkit-app-region:no-drag]"
+              aria-label={t('shell.toggleRightPanel')}
+              aria-pressed={rightOpen}
+              onClick={onToggleRightPanel}
+            >
+              <PanelRight data-icon="inline-end" />
+            </Button>
+          </Hint>
+        ) : null}
+        {showNotifications ? (
+          <NotificationCenter sessions={sessions} onSelectSession={onSelectSession} />
+        ) : null}
       </div>
     </header>
   )

@@ -1,0 +1,126 @@
+export const SETTINGS_VERSION = 1
+
+export const DEFAULT_ACCENT = '#14b8a6'
+
+export type UiFontChoice = 'geist' | 'inter' | 'noto' | 'system' | 'custom'
+export type MonoFontChoice = 'geist' | 'system' | 'custom'
+export type DesktopLanguage = 'zh-CN' | 'en'
+export type EmptySessionEffect = 'skip' | 'ripple' | 'none'
+
+export interface DesktopSettings {
+  language: DesktopLanguage
+  harness: 'pi'
+  turnAlerts: boolean
+  approvalAlerts: boolean
+  groupResearch: boolean
+  reasoningShortcut: string
+  uiFont: UiFontChoice
+  uiFontCustom: string
+  monoFont: MonoFontChoice
+  monoFontCustom: string
+  fontLigatures: boolean
+  emptySessionEffect: EmptySessionEffect
+  accentColor: string
+}
+
+const LANGUAGES: DesktopLanguage[] = ['zh-CN', 'en']
+const UI_FONTS: UiFontChoice[] = ['geist', 'inter', 'noto', 'system', 'custom']
+const MONO_FONTS: MonoFontChoice[] = ['geist', 'system', 'custom']
+const EMPTY_SESSION_EFFECTS: EmptySessionEffect[] = ['skip', 'ripple', 'none']
+const REASONING_SHORTCUTS = new Set([
+  'Shift+Tab',
+  'Mod+Shift+.',
+  'Mod+Shift+]',
+  'none'
+])
+const HEX_PATTERN = /^#[0-9a-f]{6}$/i
+
+export const DEFAULT_SETTINGS: DesktopSettings = {
+  language: 'en',
+  harness: 'pi',
+  turnAlerts: true,
+  approvalAlerts: true,
+  groupResearch: false,
+  reasoningShortcut: 'Shift+Tab',
+  uiFont: 'geist',
+  uiFontCustom: '',
+  monoFont: 'geist',
+  monoFontCustom: '',
+  fontLigatures: true,
+  emptySessionEffect: 'skip',
+  accentColor: DEFAULT_ACCENT
+}
+
+export const SETTINGS_IPC = {
+  get: 'settings:get',
+  update: 'settings:update',
+  reset: 'settings:reset'
+} as const
+
+export interface SettingsApi {
+  get: () => Promise<DesktopSettings>
+  update: (patch: Partial<DesktopSettings>) => Promise<DesktopSettings>
+  reset: () => Promise<DesktopSettings>
+}
+
+export function sanitizeFontName(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const cleaned = value
+    .replace(/[^\p{L}\p{N} ._-]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 64)
+  return cleaned
+}
+
+export function normalizeAccent(value: unknown): string {
+  if (typeof value !== 'string') return DEFAULT_ACCENT
+  const candidate = value.trim().startsWith('#') ? value.trim() : `#${value.trim()}`
+  return HEX_PATTERN.test(candidate) ? candidate.toLowerCase() : DEFAULT_ACCENT
+}
+
+export function parseSettings(raw: string | null): DesktopSettings {
+  if (!raw) return DEFAULT_SETTINGS
+
+  try {
+    const value: unknown = JSON.parse(raw)
+    if (!value || typeof value !== 'object') return DEFAULT_SETTINGS
+    const record = value as Record<string, unknown>
+
+    return {
+      language: isOneOf(record.language, LANGUAGES)
+        ? record.language
+        : DEFAULT_SETTINGS.language,
+      harness: 'pi',
+      turnAlerts: booleanSetting(record.turnAlerts, DEFAULT_SETTINGS.turnAlerts),
+      approvalAlerts: booleanSetting(record.approvalAlerts, DEFAULT_SETTINGS.approvalAlerts),
+      groupResearch: booleanSetting(record.groupResearch, DEFAULT_SETTINGS.groupResearch),
+      reasoningShortcut:
+        typeof record.reasoningShortcut === 'string' &&
+        REASONING_SHORTCUTS.has(record.reasoningShortcut)
+          ? record.reasoningShortcut
+          : DEFAULT_SETTINGS.reasoningShortcut,
+      uiFont: isOneOf(record.uiFont, UI_FONTS) ? record.uiFont : DEFAULT_SETTINGS.uiFont,
+      uiFontCustom: sanitizeFontName(record.uiFontCustom),
+      monoFont: isOneOf(record.monoFont, MONO_FONTS)
+        ? record.monoFont
+        : DEFAULT_SETTINGS.monoFont,
+      monoFontCustom: sanitizeFontName(record.monoFontCustom),
+      fontLigatures: booleanSetting(record.fontLigatures, DEFAULT_SETTINGS.fontLigatures),
+      emptySessionEffect: isOneOf(record.emptySessionEffect, EMPTY_SESSION_EFFECTS)
+        ? record.emptySessionEffect
+        : DEFAULT_SETTINGS.emptySessionEffect,
+      accentColor: normalizeAccent(record.accentColor)
+    }
+  } catch {
+    return DEFAULT_SETTINGS
+  }
+}
+
+function isOneOf<T extends string>(value: unknown, values: T[]): value is T {
+  return typeof value === 'string' && values.includes(value as T)
+}
+
+function booleanSetting(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback
+}

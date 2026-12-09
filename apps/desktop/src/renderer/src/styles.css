@@ -16,7 +16,6 @@
 :root {
   color-scheme: light;
   --radius: 0.75rem;
-  --modal-gap: 1.2px;
   --font-ui:
     'Geist', 'Noto Sans SC', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
@@ -81,7 +80,7 @@
   --status-blocked: #d97757;
   --cat-system-context: #0ea5e9;
   --cat-messages: var(--brand-2);
-  --sidebar: var(--canvas);
+  --sidebar: var(--surface);
   --sidebar-foreground: #25231e;
   --sidebar-primary: #25231e;
   --sidebar-primary-foreground: var(--canvas);
@@ -132,7 +131,7 @@
   --brand-strong: var(--brand-dark-strong);
   --brand-contrast: var(--brand-dark-contrast);
   --status-blocked: #f0a68a;
-  --sidebar: var(--canvas);
+  --sidebar: var(--surface);
   --sidebar-foreground: #f2efe8;
   --sidebar-primary: #f2efe8;
   --sidebar-primary-foreground: var(--canvas);
@@ -300,10 +299,6 @@ code,
 
 [data-slot='alert-description'] {
   user-select: text;
-}
-
-button {
-  font: inherit;
 }
 
 ::selection {
