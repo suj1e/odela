@@ -21,8 +21,10 @@
   - macOS：`hiddenInset`，红黄绿按钮是原生控件。
   - Windows/Linux：标题栏 overlay，最小化/最大化/关闭是原生控件。
 - 主顶栏 44px；左侧 cap 与 sidebar 同宽。标题栏、onboarding 顶栏和任何全宽 header 必须按平台留出安全区：
-  - macOS 左侧避开 traffic lights。
+  - macOS 左侧避开 traffic lights，且原生红黄绿按钮与顶栏内容同一条中心线：显式设置 `trafficLightPosition`，不依赖 Electron 默认位置。
+  - onboarding 顶栏同样使用 44px 行高，与主顶栏共享同一条中心线。
   - Windows 右侧避开 caption buttons。
+- 全屏时系统隐藏原生窗口控制；顶栏和 onboarding header 必须收起对应安全区（macOS 左侧、Windows/Linux 右侧），退出全屏后恢复，避免留下空白槽。
 - 顶部拖拽区使用 `-webkit-app-region: drag`；拖拽区内只放非交互内容。按钮、输入框、链接等必须是 `no-drag`。
 - 标题栏双击执行平台标准行为：macOS 按系统“双击标题栏”偏好缩放/最小化；Windows 最大化/还原。
 - 窗口关闭、最小化、恢复、重新激活走 Electron 生命周期：

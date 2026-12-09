@@ -388,7 +388,7 @@ func errorCode(err error) protocol.ErrorCode {
 	switch {
 	case errors.Is(err, ErrSessionNotFound):
 		return protocol.ErrorCodeNotFound
-	case errors.Is(err, harness.ErrUnknownAdapter):
+	case errors.Is(err, harness.ErrUnknownAdapter), errors.Is(err, harness.ErrUnavailable):
 		return protocol.ErrorCodeHarnessUnavailable
 	case errors.Is(err, ErrProcessGone):
 		return protocol.ErrorCodeHarnessUnavailable

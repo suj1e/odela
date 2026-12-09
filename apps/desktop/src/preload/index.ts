@@ -53,6 +53,13 @@ const api: OmpApi = {
       ipcRenderer.invoke(NOTIFICATION_IPC.setPreferences, preferences) as Promise<void>,
     toggleMaximize: () => ipcRenderer.invoke(IPC.appToggleMaximize) as Promise<void>,
     popupMenu: () => ipcRenderer.invoke(IPC.appPopupMenu) as Promise<void>,
+    isFullscreen: () => ipcRenderer.invoke(IPC.appIsFullscreen) as Promise<boolean>,
+    onFullscreenChange: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, fullscreen: boolean): void =>
+        listener(fullscreen === true)
+      ipcRenderer.on(IPC.appFullscreen, handler)
+      return () => ipcRenderer.off(IPC.appFullscreen, handler)
+    },
     onOpenSettings: (listener) => {
       const handler = (): void => listener()
       ipcRenderer.on(IPC.appOpenSettings, handler)

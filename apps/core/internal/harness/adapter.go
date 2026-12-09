@@ -17,6 +17,10 @@ import (
 // ErrUnknownAdapter is returned when no adapter is registered for an id.
 var ErrUnknownAdapter = errors.New("unknown harness adapter")
 
+// ErrUnavailable is returned when a harness executable cannot start because
+// its binary or runtime is missing from PATH.
+var ErrUnavailable = errors.New("harness executable unavailable")
+
 // Capabilities is the explicit feature set an adapter supports. Core hides
 // entry points for unsupported features instead of failing at runtime.
 type Capabilities struct {

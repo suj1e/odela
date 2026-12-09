@@ -40,6 +40,8 @@ export function installPreviewMock(): void {
       setNotifications: async () => {},
       toggleMaximize: noop,
       popupMenu: noop,
+      isFullscreen: async () => false,
+      onFullscreenChange: noopOff,
       onOpenSettings: noopOff,
       onNewSession: noopOff,
       onToggleSidebar: noopOff,

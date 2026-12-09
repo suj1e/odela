@@ -19,6 +19,7 @@ import type { CoreEventFrame } from './core/client'
 import { CoreService } from './core/service'
 import { DesktopControl } from './control/dispatch'
 import { resolveControlPaths } from './control/paths'
+import { prepareLaunchPath } from './launch-path'
 import { startControlServer, type ControlServer } from './control/server'
 import { registerFilesIpc } from './files/ipc'
 import { FilesService } from './files/service'
@@ -74,6 +75,13 @@ const WINDOW_DIMMED = {
   surface: { light: '#cfcdc8', dark: '#0b0b0c' }
 } as const
 const WINDOW_SYMBOL = { light: '#3f3b33', dark: '#f2efe8' } as const
+
+// TopBar renders a 44px header (h-11 in
+// apps/desktop/src/renderer/src/features/shell/TopBar.tsx). Native macOS
+// traffic lights must share that center line. trafficLightPosition is the
+// button container origin; the accessibility frame starts one pixel lower.
+const TITLEBAR_HEIGHT = 44
+const TRAFFIC_LIGHT_POSITION = { x: 12, y: 15 } as const
 let titleBarDimmed = false
 let windowControlsSide: 'left' | 'right' = process.platform === 'darwin' ? 'left' : 'right'
 
@@ -113,7 +121,7 @@ function overlayOptions(dark: boolean): { color: string; symbolColor: string; he
         ? WINDOW_DIMMED.canvas.dark
         : WINDOW_DIMMED.canvas.light
     : chromeBackground(dark)
-  return { color, symbolColor: dark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light, height: 44 }
+  return { color, symbolColor: dark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light, height: TITLEBAR_HEIGHT }
 }
 
 function overlayKey(options: { color: string; symbolColor: string; height: number }): string {
@@ -155,6 +163,12 @@ function setWindowControlsSideValue(side: 'left' | 'right'): void {
 function broadcastStatus(): void {
   for (const window of BrowserWindow.getAllWindows()) {
     window.webContents.send(IPC.appStatus, appStatus)
+  }
+}
+
+function broadcastFullscreen(fullscreen: boolean): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    window.webContents.send(IPC.appFullscreen, fullscreen)
   }
 }
 
@@ -251,6 +265,7 @@ function createWindow(): void {
     minHeight: 640,
     show: false,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
+    ...(process.platform === 'darwin' ? { trafficLightPosition: TRAFFIC_LIGHT_POSITION } : {}),
     ...(overlay ? { titleBarOverlay: overlay } : {}),
     backgroundColor: background,
     webPreferences: {
@@ -263,6 +278,8 @@ function createWindow(): void {
   appliedChrome = { background, overlay: overlay ? overlayKey(overlay) : '' }
 
   trackWindowState(mainWindow)
+  mainWindow.on('enter-full-screen', () => broadcastFullscreen(true))
+  mainWindow.on('leave-full-screen', () => broadcastFullscreen(false))
   installApplicationMenu()
   installContextMenu(mainWindow)
   installWindowLinks(mainWindow)
@@ -298,8 +315,12 @@ app.whenReady().then(async () => {
     setNativeTheme,
     setTitleBarDimmedValue,
     setWindowControlsSideValue,
-    (preferences) => notifications.setPreferences(preferences)
+    (preferences) => notifications.setPreferences(preferences),
+    () => mainWindow?.isFullScreen() ?? false
   )
+  // Resolve the login shell PATH before spawning core or probing agents; a
+  // Finder-launched app otherwise inherits launchd's minimal PATH.
+  void prepareLaunchPath()
   registerAgentsIpc()
   registerCoreIpc(
     () => coreService,
@@ -346,6 +367,7 @@ app.whenReady().then(async () => {
   }
 
   void (async () => {
+    await prepareLaunchPath()
     const service = new CoreService(app.isPackaged ? app.getVersion() : undefined)
     coreService = service
     service.onStatus((core) => {

@@ -5,8 +5,10 @@ package pi
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
+	"strings"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -134,13 +136,22 @@ func (a *Adapter) Spawn(ctx context.Context, input harness.SpawnInput) (harness.
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	if err := command.Start(); err != nil {
+		if errors.Is(err, exec.ErrNotFound) {
+			return nil, fmt.Errorf("%w: %s not found in PATH", harness.ErrUnavailable, a.config.Binary)
+		}
 		return nil, fmt.Errorf("pi: start %s: %w", a.config.Binary, err)
 	}
 	process := newProcess(input.SessionID, stdout, stdin, command)
 	if err := process.handshake(ctx); err != nil {
 		_ = command.Process.Kill()
 		_ = command.Wait()
-		return nil, fmt.Errorf("pi: handshake: %w (stderr: %s)", err, tail(stderr.String(), 512))
+		stderrText := stderr.String()
+		// The Pi launcher execs a Node entry point; a GUI-launched core can
+		// find pi but not the node its shebang needs.
+		if strings.Contains(stderrText, "env: node: No such file or directory") {
+			return nil, fmt.Errorf("%w: pi is installed but Node.js is not in PATH", harness.ErrUnavailable)
+		}
+		return nil, fmt.Errorf("pi: handshake: %w (stderr: %s)", err, tail(stderrText, 512))
 	}
 	process.start()
 	return process, nil

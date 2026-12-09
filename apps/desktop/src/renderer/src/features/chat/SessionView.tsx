@@ -41,6 +41,7 @@ import { ChatViewport } from './ChatViewport'
 import { ReasoningShortcut } from './ReasoningShortcut'
 import { SessionLoading } from './SessionLoading'
 import { SessionEmptyBackdrop } from './SessionEmptyBackdrop'
+import { cleanSessionError } from './session-error'
 import { TypingWave } from './TypingWave'
 import { CompactionNotice } from './CompactionNotice'
 import { buildTimelineForMessages } from './timeline'
@@ -109,7 +110,7 @@ export function SessionView({
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        const message = error instanceof Error ? error.message : t('chat.errors.sessionUnavailable')
+        const message = error instanceof Error ? cleanSessionError(error.message) : t('chat.errors.sessionUnavailable')
         setState((current) => ({ ...current, error: message }))
         setLoading(false)
       })

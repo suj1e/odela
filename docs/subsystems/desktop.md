@@ -27,7 +27,7 @@
 
 - shell + 内置 panes：shell 管布局、命令总线、焦点与生命周期；chat、browser、files、terminal、pi shell 是内置 pane，subagents 是按需 surface。
 - 两区域布局：sidebar（`surface`）和 workspace（`canvas`）。没有 island、圆角、阴影或 gutter；顶栏底部、sidebar 右边、chat/right dock 之间都是 1px。
-- 顶栏 44px：左侧 cap 与 sidebar 同宽（`--sidebar-px`），放菜单和侧栏 toggle；右侧 workspace 放会话标题（靠左）、右侧栏 toggle，并按平台留出原生窗口控制安全区。chat 没有独立 header。
+- 顶栏 44px：左侧 cap 与 sidebar 同宽（`--sidebar-px`），放菜单和侧栏 toggle；macOS 原生 traffic lights 与该行垂直居中；右侧 workspace 放会话标题（靠左）、右侧栏 toggle，并按平台留出原生窗口控制安全区。全屏时收起这些安全区（红绿灯与 caption buttons 不显示）。chat 没有独立 header。
 - composer 在 chat 内，不另套卡片；browser 的 `WebContentsView` 跟随 workspace 内容区，native bounds 随内容区收窄。设置等大型 modal 仍使用 modal surface。
 - 文件树图标使用官方 `vscode-icons`：`vscode-icons-js` 只做文件/目录到图标名的映射，`@iconify-json/vscode-icons` 提供图标数据，`@iconify/react` 渲染；lucide 只做通用动作图标，不维护手写扩展名映射。
 - 语言识别、字节/相对时间格式化和下载文件名清洗分别使用 CodeMirror language-data、pretty-bytes/Intl、filenamify；文件树图标数据和右侧 pane 按需加载；见 ADR-0010。

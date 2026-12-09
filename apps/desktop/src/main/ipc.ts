@@ -22,7 +22,8 @@ export function registerAppIpc(
   setTheme: (theme: 'light' | 'dark' | 'system') => void,
   setTitleBarDimmed: (dimmed: boolean) => void,
   setWindowControlsSide: (side: 'left' | 'right') => void,
-  setNotifications: (preferences: NotificationPreferences) => void
+  setNotifications: (preferences: NotificationPreferences) => void,
+  isFullscreen: () => boolean
 ): void {
   ipcMain.handle(IPC.appGetStatus, () => getStatus())
   ipcMain.handle(IPC.appSetTheme, (_event, theme: 'light' | 'dark' | 'system') => setTheme(theme))
@@ -41,6 +42,7 @@ export function registerAppIpc(
     const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
     if (window) Menu.getApplicationMenu()?.popup({ window })
   })
+  ipcMain.handle(IPC.appIsFullscreen, () => isFullscreen())
   ipcMain.handle(IPC.appToggleMaximize, () => {
     const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
     if (!window) return
