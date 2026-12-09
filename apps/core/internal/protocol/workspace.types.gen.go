@@ -1558,16 +1558,16 @@ func (e EventUiHostType) Valid() bool {
 
 // Defines values for EventUiHostWidgetPlacement.
 const (
-	UiHostAboveEditor EventUiHostWidgetPlacement = "aboveEditor"
-	UiHostBelowEditor EventUiHostWidgetPlacement = "belowEditor"
+	EventUiHostWidgetPlacementUiHostAboveEditor EventUiHostWidgetPlacement = "aboveEditor"
+	EventUiHostWidgetPlacementUiHostBelowEditor EventUiHostWidgetPlacement = "belowEditor"
 )
 
 // Valid indicates whether the value is a known member of the EventUiHostWidgetPlacement enum.
 func (e EventUiHostWidgetPlacement) Valid() bool {
 	switch e {
-	case UiHostAboveEditor:
+	case EventUiHostWidgetPlacementUiHostAboveEditor:
 		return true
-	case UiHostBelowEditor:
+	case EventUiHostWidgetPlacementUiHostBelowEditor:
 		return true
 	default:
 		return false
@@ -1775,6 +1775,24 @@ func (e HostUriRequestOperation) Valid() bool {
 	case Read:
 		return true
 	case Write:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HostWidgetPlacement.
+const (
+	HostWidgetPlacementUiHostAboveEditor HostWidgetPlacement = "aboveEditor"
+	HostWidgetPlacementUiHostBelowEditor HostWidgetPlacement = "belowEditor"
+)
+
+// Valid indicates whether the value is a known member of the HostWidgetPlacement enum.
+func (e HostWidgetPlacement) Valid() bool {
+	switch e {
+	case HostWidgetPlacementUiHostAboveEditor:
+		return true
+	case HostWidgetPlacementUiHostBelowEditor:
 		return true
 	default:
 		return false
@@ -3473,6 +3491,13 @@ type HostToolCall struct {
 	ToolName  string                 `json:"toolName"`
 }
 
+// HostUi Session-scoped UI state supplied by Pi extension host UI methods.
+type HostUi struct {
+	Statuses *map[string]string     `json:"statuses,omitempty"`
+	Title    *string                `json:"title,omitempty"`
+	Widgets  *map[string]HostWidget `json:"widgets,omitempty"`
+}
+
 // HostUriRequest defines model for host-uri-request.
 type HostUriRequest struct {
 	Content   *string                 `json:"content,omitempty"`
@@ -3484,6 +3509,15 @@ type HostUriRequest struct {
 
 // HostUriRequestOperation defines model for HostUriRequest.Operation.
 type HostUriRequestOperation string
+
+// HostWidget A text-only widget supplied by a Pi extension.
+type HostWidget struct {
+	Lines     []string            `json:"lines"`
+	Placement HostWidgetPlacement `json:"placement"`
+}
+
+// HostWidgetPlacement defines model for HostWidget.Placement.
+type HostWidgetPlacement string
 
 // InlineImage An image emitted by an assistant or returned by a tool. v1 embeds bounded base64 bytes so both desktop and mobile can render without an artifact service.
 type InlineImage struct {
@@ -3655,7 +3689,10 @@ type SessionSnapshot struct {
 
 	// Commands Harness-native slash command catalog.
 	Commands *[]SlashCommand `json:"commands,omitempty"`
-	Messages []Message       `json:"messages"`
+
+	// HostUi Session-scoped UI state supplied by Pi extension host UI methods.
+	HostUi   *HostUi   `json:"hostUi,omitempty"`
+	Messages []Message `json:"messages"`
 
 	// Seq Sequence number the snapshot is current through.
 	Seq int `json:"seq"`

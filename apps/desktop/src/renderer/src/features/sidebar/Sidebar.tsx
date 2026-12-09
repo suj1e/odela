@@ -15,7 +15,6 @@ import {
   SidebarProvider
 } from '@/components/ui/sidebar'
 import { Hint } from '@/features/hints/Hint'
-import { NotificationCenter } from '@/features/notifications/NotificationCenter'
 import { PluginLauncher } from '@/features/plugins/PluginLauncher'
 import { SidebarProjects } from './SidebarProjects'
 import { SidebarStatus } from './SidebarStatus'
@@ -115,7 +114,6 @@ export function Sidebar({
                   <Settings2 strokeWidth={1.6} />
                 </SidebarMenuButton>
               </Hint>
-              <NotificationCenter sessions={sessions} onSelectSession={onSelectSession} />
               <div className="ml-auto">
                 <UpdateButton state={updateState} onClick={onUpdateClick} />
               </div>

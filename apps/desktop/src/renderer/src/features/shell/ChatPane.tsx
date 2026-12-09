@@ -9,12 +9,14 @@ export function ChatPane({
   revision,
   onOpenFile,
   onSnapshot,
+  onHostTitleChange,
   onNewSession
 }: {
   session: SessionViewProps['session'] | null
   revision: number
   onOpenFile: SessionViewProps['onOpenFile']
   onSnapshot: SessionViewProps['onSnapshot']
+  onHostTitleChange: SessionViewProps['onHostTitleChange']
   onNewSession: () => void
 }): React.JSX.Element {
   return (
@@ -25,6 +27,7 @@ export function ChatPane({
           session={session}
           onOpenFile={onOpenFile}
           onSnapshot={onSnapshot}
+          onHostTitleChange={onHostTitleChange}
         />
       ) : (
         <EmptyWorkspace onNewSession={onNewSession} />

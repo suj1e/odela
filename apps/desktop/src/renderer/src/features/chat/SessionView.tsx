@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/empty'
 import { UiRequestCard } from './UiRequestCard'
 import { HostUiBlocks } from './HostUiBlocks'
+import { HostUiComposer } from './HostUiComposer'
 import { useHostUi } from './useHostUi'
 import { CommandOutputs } from './CommandOutput'
 import { MessageBody } from './MessageBody'
@@ -58,11 +59,13 @@ import { scrollToLatest } from './scroll-to-latest'
 export function SessionView({
   session,
   onSnapshot,
-  onOpenFile
+  onOpenFile,
+  onHostTitleChange
 }: {
   session: WorkspaceSession
   onSnapshot?: (snapshot: WorkspaceSnapshot) => void
   onOpenFile?: (path: string) => void
+  onHostTitleChange?: (title: string | undefined) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [state, setState] = useState<ChatState>(emptyChatState)
@@ -71,7 +74,7 @@ export function SessionView({
   const historicalCompactions = useCompactionEntries(session.id)
   const awaitingAssistantIds = useRef<Set<string>>(new Set())
   const composerRef = useRef<ChatComposerHandle>(null)
-  const hostUi = useHostUi(session.id, composerRef)
+  const hostUi = useHostUi(session.id, composerRef, state.snapshot?.hostUi, state.snapshot?.seq ?? -1, onHostTitleChange)
   const previousRunning = useRef(false)
   const lastEscapeAt = useRef(0)
   useEffect(() => {
@@ -330,7 +333,7 @@ export function SessionView({
         <SessionLoading />
       ) : (
         <MessageScrollerProvider autoScroll>
-          <MessageScroller>
+          <MessageScroller className="h-auto flex-1">
             <ChatViewport ariaBusy={state.running}>
               {messages.length === 0 ? (
                 <MessageScrollerItem messageId="empty">
@@ -469,7 +472,7 @@ export function SessionView({
 
       <ReasoningShortcut sessionId={session.id} capabilities={capabilities} />
 
-      <HostUiBlocks state={hostUi} placement="aboveEditor" />
+      <HostUiComposer controller={hostUi} />
       <ChatComposer
         ref={composerRef}
         sessionId={session.id}

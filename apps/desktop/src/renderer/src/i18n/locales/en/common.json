@@ -179,5 +179,6 @@
   "settings.general.onboarding.button": "Show tour",
   "onboarding.agent.selectedMissing": "{{agent}} is not installed. Choose another agent or install it.",
   "shell.empty.newSession": "New session",
-  "onboarding.welcome.selectedMissing": "{{agent}} is selected. You can install it in the next step."
+  "onboarding.welcome.selectedMissing": "{{agent}} is selected. You can install it in the next step.",
+  "shell.notifications.clear": "Clear all"
 }

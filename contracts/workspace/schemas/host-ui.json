@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/host-ui.json",
+  "title": "HostUi",
+  "description": "Session-scoped UI state supplied by Pi extension host UI methods.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": { "type": "string" },
+    "statuses": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "widgets": {
+      "type": "object",
+      "additionalProperties": { "$ref": "host-widget.json" }
+    }
+  }
+}

@@ -301,3 +301,45 @@ func TestPi180ExtensionUIFixture(t *testing.T) {
 		t.Fatalf("prefill = %v", editor.Request.DefaultValue)
 	}
 }
+
+func TestUnknownUiMethodIsCancelled(t *testing.T) {
+	process, collector := newWritableProcess(t)
+	feed(t, process, `{"type":"extension_ui_request","id":"future-1","method":"futureDialog","title":"Future"}`)
+	frames := collector.frames(t)
+	if len(frames) != 1 {
+		t.Fatalf("frames = %v", frames)
+	}
+	if frames[0]["type"] != "extension_ui_response" || frames[0]["id"] != "future-1" || frames[0]["cancelled"] != true {
+		t.Fatalf("frame = %v", frames[0])
+	}
+}
+
+func TestHostUiStripsAnsi(t *testing.T) {
+	process := newProcess("session-test", nopReadCloser{}, nopWriteCloser{}, nil)
+	feed(t, process,
+		`{"type":"extension_ui_request","id":"n1","method":"notify","message":"\u001b[31mred\u001b[0m"}`,
+		`{"type":"extension_ui_request","id":"s1","method":"setStatus","statusKey":"k","statusText":"\u001b[31mred\u001b[0m"}`,
+		`{"type":"extension_ui_request","id":"w1","method":"setWidget","widgetKey":"k","widgetLines":["\u001b[31mred\u001b[0m"]}`,
+		`{"type":"extension_ui_request","id":"t1","method":"setTitle","title":"\u001b[31mred\u001b[0m"}`,
+	)
+	events := drain(process)
+	if len(events) != 4 {
+		t.Fatalf("events = %d", len(events))
+	}
+	notify, _ := events[0].AsEventUiHost()
+	if notify.Message == nil || *notify.Message != "red" {
+		t.Fatalf("notify = %+v", notify)
+	}
+	status, _ := events[1].AsEventUiHost()
+	if status.StatusText == nil || *status.StatusText != "red" {
+		t.Fatalf("status = %+v", status)
+	}
+	widget, _ := events[2].AsEventUiHost()
+	if widget.WidgetLines == nil || (*widget.WidgetLines)[0] != "red" {
+		t.Fatalf("widget = %+v", widget)
+	}
+	title, _ := events[3].AsEventUiHost()
+	if title.Title == nil || *title.Title != "red" {
+		t.Fatalf("title = %+v", title)
+	}
+}

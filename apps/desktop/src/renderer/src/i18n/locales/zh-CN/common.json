@@ -176,5 +176,6 @@
   "settings.general.onboarding.button": "查看引导",
   "onboarding.agent.selectedMissing": "{{agent}} 尚未安装。可以换一个 agent，或先安装它。",
   "shell.empty.newSession": "新建会话",
-  "onboarding.welcome.selectedMissing": "已选择 {{agent}}。可以在下一步安装。"
+  "onboarding.welcome.selectedMissing": "已选择 {{agent}}。可以在下一步安装。",
+  "shell.notifications.clear": "全部清除"
 }

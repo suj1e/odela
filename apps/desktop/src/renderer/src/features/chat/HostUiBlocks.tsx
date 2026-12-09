@@ -14,18 +14,22 @@ export function HostUiBlocks({
   if (statuses.length === 0 && widgets.length === 0) return null
 
   return (
-    <div className="shrink-0 px-5 pb-1">
+    <div className="chat-rail shrink-0 space-y-1 pb-1">
       {statuses.length ? (
-        <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground">
+        <div className="flex flex-wrap gap-1">
           {statuses.map(([key, value]) => (
-            <span key={key} title={key}>
+            <span
+              key={key}
+              title={key}
+              className="rounded-full border border-border/60 bg-surface/60 px-2 py-0.5 text-[10px] leading-4 text-muted-foreground"
+            >
               {value}
             </span>
           ))}
         </div>
       ) : null}
       {widgets.length ? (
-        <div className="font-mono text-[10px] leading-4 text-muted-foreground">
+        <div className="rounded-xl border border-border/60 bg-surface/45 px-3 py-2 font-mono text-[10px] leading-4 text-muted-foreground">
           {widgets.flatMap(([key, widget]) =>
             widget.lines.map((line, index) => (
               <div key={`${key}-${index}`} className="whitespace-pre-wrap">

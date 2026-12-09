@@ -39,6 +39,25 @@ func (s *liveSession) snapshotLocked() protocol.SessionSnapshot {
 	if s.state != nil {
 		snapshot.State = s.state
 	}
+	if s.hostTitle != nil || len(s.hostStatuses) > 0 || len(s.hostWidgets) > 0 {
+		statuses := make(map[string]string, len(s.hostStatuses))
+		for key, value := range s.hostStatuses {
+			statuses[key] = value
+		}
+		widgets := make(map[string]protocol.HostWidget, len(s.hostWidgets))
+		for key, widget := range s.hostWidgets {
+			widgets[key] = protocol.HostWidget{
+				Lines:     append([]string(nil), widget.Lines...),
+				Placement: widget.Placement,
+			}
+		}
+		hostUi := protocol.HostUi{Statuses: &statuses, Widgets: &widgets}
+		if s.hostTitle != nil {
+			title := *s.hostTitle
+			hostUi.Title = &title
+		}
+		snapshot.HostUi = &hostUi
+	}
 	if s.adapter != nil {
 		capabilities := workspaceCapabilities(s.adapter.Capabilities())
 		snapshot.Capabilities = &capabilities

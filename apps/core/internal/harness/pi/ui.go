@@ -2,6 +2,8 @@ package pi
 
 import (
 	"encoding/json"
+	"log/slog"
+	"regexp"
 	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -100,6 +102,12 @@ func cancelledResponse() outUiResponse {
 	return outUiResponse{Cancelled: new(true)}
 }
 
+var hostAnsi = regexp.MustCompile("\x1b(?:\\[[0-?]*[ -/]*[@-~]|\\][^\x07]*(?:\x07|\\x1b\\\\)|[@-_])")
+
+func stripHostAnsi(value string) string {
+	return hostAnsi.ReplaceAllString(value, "")
+}
+
 func (p *Process) handleUIRequest(frame *wireFrame) {
 	method, ok := uiMethod(frame.Method)
 	if !ok {
@@ -110,7 +118,10 @@ func (p *Process) handleUIRequest(frame *wireFrame) {
 			p.handleSubagentWidget(frame)
 			return
 		}
-		p.handleHostUI(frame)
+		if p.handleHostUI(frame) {
+			return
+		}
+		p.rejectUnknownUI(frame)
 		return
 	}
 	p.mu.Lock()
@@ -200,7 +211,7 @@ func (p *Process) armUITimeout(request protocol.UiRequest) {
 	p.mu.Unlock()
 }
 
-func (p *Process) handleHostUI(frame *wireFrame) {
+func (p *Process) handleHostUI(frame *wireFrame) bool {
 	event := protocol.EventUiHost{
 		ProtocolVersion: protocol.V1,
 		SessionId:       p.sessionID,
@@ -208,9 +219,9 @@ func (p *Process) handleHostUI(frame *wireFrame) {
 	}
 	switch frame.Method {
 	case "notify":
-		message := rawString(frame.Message)
+		message := stripHostAnsi(rawString(frame.Message))
 		if message == "" {
-			return
+			return true
 		}
 		event.Method = protocol.UiHostNotify
 		event.Message = &message
@@ -224,41 +235,62 @@ func (p *Process) handleHostUI(frame *wireFrame) {
 		event.Level = &level
 	case "setStatus":
 		if frame.StatusKey == "" {
-			return
+			return true
 		}
 		key := frame.StatusKey
 		event.Method = protocol.UiHostSetStatus
 		event.StatusKey = &key
-		event.StatusText = frame.StatusText
+		if frame.StatusText != nil {
+			text := stripHostAnsi(*frame.StatusText)
+			event.StatusText = &text
+		}
 	case "setWidget":
 		if frame.WidgetKey == "" {
-			return
+			return true
 		}
 		key := frame.WidgetKey
 		event.Method = protocol.UiHostSetWidget
 		event.WidgetKey = &key
 		if frame.WidgetLines != nil {
 			lines := make([]string, len(frame.WidgetLines))
-			copy(lines, frame.WidgetLines)
+			for index, line := range frame.WidgetLines {
+				lines[index] = stripHostAnsi(line)
+			}
 			event.WidgetLines = &lines
 		}
-		placement := protocol.UiHostAboveEditor
+		placement := protocol.EventUiHostWidgetPlacementUiHostAboveEditor
 		if frame.WidgetPlacement == "belowEditor" {
-			placement = protocol.UiHostBelowEditor
+			placement = protocol.EventUiHostWidgetPlacementUiHostBelowEditor
 		}
 		event.WidgetPlacement = &placement
 	case "setTitle":
-		title := frame.Title
+		title := stripHostAnsi(frame.Title)
 		event.Method = protocol.UiHostSetTitle
 		event.Title = &title
 	case "set_editor_text":
-		text := frame.Text
+		text := stripHostAnsi(frame.Text)
 		event.Method = protocol.UiHostSetEditorText
 		event.Text = &text
 	default:
-		return
+		return false
 	}
 	p.emit(event)
+	return true
+}
+
+// rejectUnknownUI keeps a Pi version that adds a new blocking UI method from
+// hanging until its timeout. Fire-and-forget methods tolerate a stray
+// cancelled response; future dialog methods resolve immediately.
+func (p *Process) rejectUnknownUI(frame *wireFrame) {
+	slog.Warn("pi: unknown extension UI method", "method", frame.Method, "id", frame.Id)
+	if frame.Id == "" {
+		return
+	}
+	_ = p.write(outUiResponse{
+		Type:      "extension_ui_response",
+		Id:        frame.Id,
+		Cancelled: new(true),
+	})
 }
 
 func uiMethod(method string) (protocol.UiRequestMethod, bool) {

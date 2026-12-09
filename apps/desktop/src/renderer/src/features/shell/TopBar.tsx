@@ -1,28 +1,35 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Menu as MenuIcon, PanelLeft, PanelRight } from 'lucide-react'
+import { Menu as MenuIcon, PanelLeft, PanelRight, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Hint } from '@/features/hints/Hint'
+import { NotificationCenter } from '@/features/notifications/NotificationCenter'
 import { cn } from 'cn'
 
 const DARWIN = 'darwin'
 
 export function TopBar({
   sessionTitle,
+  extensionTitle,
   sidebarOpen,
   rightOpen,
   onToggleSidebar,
   onToggleRightPanel,
   onOpenSettings,
-  onNewSession
+  onNewSession,
+  sessions,
+  onSelectSession
 }: {
   sessionTitle: string
+  extensionTitle?: string
   sidebarOpen: boolean
   rightOpen: boolean
   onToggleSidebar: () => void
   onToggleRightPanel: () => void
   onOpenSettings: () => void
   onNewSession: () => void
+  sessions: Parameters<typeof NotificationCenter>[0]['sessions']
+  onSelectSession: Parameters<typeof NotificationCenter>[0]['onSelectSession']
 }): React.JSX.Element {
   const { t } = useTranslation()
   const settingsRef = useRef(onOpenSettings)
@@ -100,10 +107,13 @@ export function TopBar({
         )}
       >
         <span
-          className="min-w-0 flex-1 truncate text-[13px] leading-5 font-semibold tracking-[-0.01em]"
-          title={sessionTitle}
+          className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] leading-5 font-semibold tracking-[-0.01em]"
+          title={extensionTitle ? `${extensionTitle} — ${sessionTitle}` : sessionTitle}
         >
-          {sessionTitle}
+          {extensionTitle ? (
+            <Sparkles className="size-3 shrink-0 text-primary" aria-label="Extension title" />
+          ) : null}
+          <span className="truncate">{extensionTitle || sessionTitle}</span>
         </span>
         <Hint label={t('shell.toggleRightPanel')} side="bottom">
           <Button
@@ -118,6 +128,7 @@ export function TopBar({
             <PanelRight data-icon="inline-end" />
           </Button>
         </Hint>
+        <NotificationCenter sessions={sessions} onSelectSession={onSelectSession} />
       </div>
     </header>
   )

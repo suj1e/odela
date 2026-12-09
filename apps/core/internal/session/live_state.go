@@ -123,6 +123,8 @@ func (s *liveSession) apply(event protocol.Event) {
 			}
 			if v.Title != nil {
 				s.record.Title = v.Title
+				// A extension title override is temporary; a session rename wins.
+				s.hostTitle = nil
 			}
 			if v.Model != nil {
 				s.record.Model = v.Model
@@ -149,6 +151,10 @@ func (s *liveSession) apply(event protocol.Event) {
 		if v, err := event.AsEventUiResolved(); err == nil {
 			s.removeUIRequest(v.RequestId)
 			s.refreshBlocked()
+		}
+	case string(protocol.EventTypeUiHost):
+		if v, err := event.AsEventUiHost(); err == nil {
+			s.applyHostUi(v)
 		}
 	}
 }
@@ -242,4 +248,39 @@ func titleFromMessage(message protocol.Message) string {
 		title = strings.TrimSpace(string(runes[:48])) + "…"
 	}
 	return title
+}
+
+func (s *liveSession) applyHostUi(event protocol.EventUiHost) {
+	switch event.Method {
+	case protocol.UiHostSetStatus:
+		if event.StatusKey == nil || *event.StatusKey == "" {
+			return
+		}
+		if event.StatusText == nil || *event.StatusText == "" {
+			delete(s.hostStatuses, *event.StatusKey)
+			return
+		}
+		s.hostStatuses[*event.StatusKey] = *event.StatusText
+	case protocol.UiHostSetWidget:
+		if event.WidgetKey == nil || *event.WidgetKey == "" {
+			return
+		}
+		if event.WidgetLines == nil || len(*event.WidgetLines) == 0 {
+			delete(s.hostWidgets, *event.WidgetKey)
+			return
+		}
+		lines := append([]string(nil), (*event.WidgetLines)...)
+		placement := protocol.HostWidgetPlacementUiHostAboveEditor
+		if event.WidgetPlacement != nil && *event.WidgetPlacement == protocol.EventUiHostWidgetPlacementUiHostBelowEditor {
+			placement = protocol.HostWidgetPlacementUiHostBelowEditor
+		}
+		s.hostWidgets[*event.WidgetKey] = protocol.HostWidget{Lines: lines, Placement: placement}
+	case protocol.UiHostSetTitle:
+		if event.Title == nil || *event.Title == "" {
+			s.hostTitle = nil
+			return
+		}
+		title := *event.Title
+		s.hostTitle = &title
+	}
 }

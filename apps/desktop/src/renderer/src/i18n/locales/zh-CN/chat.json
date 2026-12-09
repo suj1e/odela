@@ -276,5 +276,11 @@
   "chat.uiRequest.expiredHint": "请求已过期，等待 Pi 关闭。",
   "chat.uiRequest.confirmHint": "Esc 取消",
   "chat.uiRequest.editorHint": "⌘Enter 保存 · Esc 取消",
-  "chat.uiRequest.inputHint": "Enter 提交 · Esc 取消"
+  "chat.uiRequest.inputHint": "Enter 提交 · Esc 取消",
+  "chat.hostUi.editorSuggestion.title": "扩展请求写入输入框",
+  "chat.hostUi.editorSuggestion.description": "已有草稿不会被静默覆盖。",
+  "chat.hostUi.editorSuggestion.apply": "替换草稿",
+  "chat.hostUi.editorSuggestion.dismiss": "忽略",
+  "chat.hostUi.editorSuggestion.applied": "输入框已由扩展更新。",
+  "chat.hostUi.editorSuggestion.undo": "撤销"
 }

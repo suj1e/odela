@@ -22,6 +22,7 @@
 | harness 工具适配清单 | `subsystems/tools.md` |
 | Pi RPC 覆盖 | `subsystems/pi-rpc.md` |
 | Pi extension UI 清单 | `plans/pi-extension-ui-checklist.md` |
+| Pi RPC UI 用户测试 | `plans/pi-rpc-ui-test.md` |
 | Pi-native ADE 决策 | `decisions/0017-pi-native-ade.md` |
 | 方向性决策 | `decisions/` |
 | 跨端协议 | `../contracts/README.md` |

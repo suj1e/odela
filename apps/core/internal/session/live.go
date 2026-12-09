@@ -32,6 +32,9 @@ type liveSession struct {
 	lastTurnStatus protocol.EventTurnSettledStatus
 	lastTurnError  *protocol.Error
 	state          *protocol.SessionState
+	hostTitle      *string
+	hostStatuses   map[string]string
+	hostWidgets    map[string]protocol.HostWidget
 
 	subscribers map[uint64]chan protocol.Event
 	nextSub     uint64
@@ -44,11 +47,13 @@ type liveSession struct {
 
 func newLive(record protocol.Session, adapter harness.Adapter, persist func(protocol.Session)) *liveSession {
 	return &liveSession{
-		record:      record,
-		adapter:     adapter,
-		seq:         record.LastSeq,
-		subscribers: make(map[uint64]chan protocol.Event),
-		persist:     persist,
+		record:       record,
+		adapter:      adapter,
+		seq:          record.LastSeq,
+		subscribers:  make(map[uint64]chan protocol.Event),
+		hostStatuses: make(map[string]string),
+		hostWidgets:  make(map[string]protocol.HostWidget),
+		persist:      persist,
 	}
 }
 

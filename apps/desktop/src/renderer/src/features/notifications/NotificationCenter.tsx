@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Bell, CircleAlert, CircleCheck } from 'lucide-react'
+import { Bell, CircleAlert, CircleCheck, Trash2, TriangleAlert } from 'lucide-react'
 import type { SessionSummary } from '@shared/ipc'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -17,7 +17,7 @@ export function NotificationCenter({
   onSelectSession: (session: SessionSummary) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const { items, unread, markRead, markAllRead } = useInboxNotifications()
+  const { items, unread, markRead, markAllRead, clearAll } = useInboxNotifications()
   const [open, setOpen] = useState(false)
 
   function openItem(item: InboxItem): void {
@@ -42,7 +42,7 @@ export function NotificationCenter({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="relative shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
+            className="relative shrink-0 text-muted-foreground [-webkit-app-region:no-drag] hover:bg-transparent hover:text-foreground"
             aria-label={t('shell.notifications.aria', { count: unread })}
           >
             <Bell />
@@ -55,24 +55,42 @@ export function NotificationCenter({
         </PopoverTrigger>
       </Hint>
       <PopoverContent
-        side="top"
-        align="start"
+        side="bottom"
+        align="end"
         sideOffset={8}
-        className="w-[360px] max-w-[calc(100vw-2rem)] p-0"
+        collisionPadding={12}
+        className="w-[min(360px,calc(100vw-24px))] p-0"
       >
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
           <p className="text-sm font-medium">{t('shell.notifications.title')}</p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={unread === 0}
-            onClick={markAllRead}
-          >
-            {t('shell.notifications.markAllRead')}
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={unread === 0}
+              onClick={markAllRead}
+            >
+              {t('shell.notifications.markAllRead')}
+            </Button>
+            <Hint label={t('shell.notifications.clear')} side="top">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={items.length === 0}
+                aria-label={t('shell.notifications.clear')}
+                onClick={clearAll}
+              >
+                <Trash2 />
+              </Button>
+            </Hint>
+          </div>
         </div>
-        <ScrollArea className="max-h-[360px]">
+        <ScrollArea
+          className="overflow-hidden"
+          style={{ maxHeight: 'min(320px, calc(100vh - 140px))' }}
+        >
           {items.length === 0 ? (
             <p className="px-4 py-8 text-center text-xs text-muted-foreground">
               {t('shell.notifications.empty')}
@@ -80,13 +98,20 @@ export function NotificationCenter({
           ) : (
             <div className="flex flex-col p-1">
               {items.map((item) => {
-                const Icon = item.kind === 'approval' ? CircleAlert : CircleCheck
+                const Icon =
+                  item.kind === 'approval' || (item.kind === 'notice' && item.level === 'error')
+                    ? CircleAlert
+                    : item.kind === 'notice' && item.level === 'warning'
+                      ? TriangleAlert
+                      : item.kind === 'notice'
+                        ? Bell
+                        : CircleCheck
                 return (
                   <Button
                     key={item.id}
                     type="button"
                     variant="ghost"
-                    className="h-auto w-full justify-start gap-3 whitespace-normal rounded-md px-3 py-2.5 text-left font-normal"
+                    className="h-auto w-full justify-start gap-3 whitespace-normal rounded-md px-3 py-2 text-left font-normal"
                     onClick={() => openItem(item)}
                   >
                     <Icon

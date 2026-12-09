@@ -1249,6 +1249,28 @@ export interface components {
             }[];
         };
         /**
+         * HostWidget
+         * @description A text-only widget supplied by a Pi extension.
+         */
+        "host-widget": {
+            lines: string[];
+            /** @enum {string} */
+            placement: "aboveEditor" | "belowEditor";
+        };
+        /**
+         * HostUi
+         * @description Session-scoped UI state supplied by Pi extension host UI methods.
+         */
+        "host-ui": {
+            title?: string;
+            statuses?: {
+                [key: string]: string;
+            };
+            widgets?: {
+                [key: string]: components["schemas"]["host-widget"];
+            };
+        };
+        /**
          * SessionSnapshot
          * @description Complete resumable session state sent on first attach and after reconnect.
          */
@@ -1267,6 +1289,7 @@ export interface components {
             subagents?: components["schemas"]["subagent"][];
             /** @description Harness-native slash command catalog. */
             commands?: components["schemas"]["slash-command"][];
+            hostUi?: components["schemas"]["host-ui"];
         };
         /**
          * EventSessionSnapshot
