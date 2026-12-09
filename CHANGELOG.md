@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.51] - 2026-12-09
+
+- fix: align macOS window chrome and resolve the login-shell PATH (#186)
+
 ## [0.1.50] - 2026-12-09
 
 - feat(desktop): reorder projects and widen the right dock (#184)
