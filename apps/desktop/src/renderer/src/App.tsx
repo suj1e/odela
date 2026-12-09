@@ -101,6 +101,26 @@ export function App(): React.JSX.Element {
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const updater = useUpdater()
 
+  useEffect(() => {
+    if (!sidebarOpen) return
+    const shell = shellRef.current
+    const sidebar = shell?.querySelector<HTMLElement>('[data-slot="sidebar"]')
+    const handle = shell?.querySelector<HTMLElement>('[data-slot="resizable-handle"]')
+    if (!shell || !sidebar || !handle) return
+
+    const sync = (): void => {
+      shell.style.setProperty('--sidebar-px', `${handle.getBoundingClientRect().x}px`)
+    }
+    sync()
+    const frame = requestAnimationFrame(sync)
+    const observer = new ResizeObserver(sync)
+    observer.observe(sidebar)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [sidebarOpen])
+
 
   const allowedTabs = RIGHT_TABS.map((tab) => tab.id)
 
@@ -203,7 +223,7 @@ export function App(): React.JSX.Element {
             shellRef.current?.style.setProperty('--sidebar-px', `${size.inPixels}px`)
           }}
           sidebar={
-            <div className="h-full min-h-0 overflow-hidden border-r border-border bg-surface">
+            <div className="h-full min-h-0 overflow-hidden bg-surface">
               <Sidebar
                 sessions={sessions}
                 activeSessionId={activeSession?.id ?? null}

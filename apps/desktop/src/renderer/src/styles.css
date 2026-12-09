@@ -81,7 +81,7 @@
   --status-blocked: #d97757;
   --cat-system-context: #0ea5e9;
   --cat-messages: var(--brand-2);
-  --sidebar: var(--canvas);
+  --sidebar: var(--surface);
   --sidebar-foreground: #25231e;
   --sidebar-primary: #25231e;
   --sidebar-primary-foreground: var(--canvas);
@@ -132,7 +132,7 @@
   --brand-strong: var(--brand-dark-strong);
   --brand-contrast: var(--brand-dark-contrast);
   --status-blocked: #f0a68a;
-  --sidebar: var(--canvas);
+  --sidebar: var(--surface);
   --sidebar-foreground: #f2efe8;
   --sidebar-primary: #f2efe8;
   --sidebar-primary-foreground: var(--canvas);
@@ -300,10 +300,6 @@ code,
 
 [data-slot='alert-description'] {
   user-select: text;
-}
-
-button {
-  font: inherit;
 }
 
 ::selection {

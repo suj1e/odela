@@ -14,7 +14,6 @@ import {
   SidebarMenuButton,
   SidebarProvider
 } from '@/components/ui/sidebar'
-import { Hint } from '@/features/hints/Hint'
 import { PluginLauncher } from '@/features/plugins/PluginLauncher'
 import { SidebarProjects } from './SidebarProjects'
 import { SidebarStatus } from './SidebarStatus'
@@ -55,8 +54,6 @@ export function Sidebar({
   const { t } = useTranslation()
   const rootLabel = t('shell.root')
   const groups = useMemo(() => groupSessions(sessions, rootLabel), [sessions, rootLabel])
-  const projects = new Set(sessions.map((session) => session.cwd)).size
-  const working = sessions.filter((session) => session.status === 'working').length
   const newSessionCwd =
     sessions.find((session) => session.id === activeSessionId)?.cwd ?? sessions[0]?.cwd ?? ''
 
@@ -71,14 +68,16 @@ export function Sidebar({
         aria-label={t('shell.sidebar.label')}
         className="h-full w-full bg-transparent text-sidebar-foreground"
       >
-        <SidebarHeader className="gap-2 px-3 pt-3 pb-2">
+        <SidebarHeader className="gap-1 px-2 pt-2 pb-1">
           <Button
-            variant="outline"
-            className="h-8 w-full justify-start gap-2 bg-surface px-2 text-xs"
+            variant="ghost"
+            className="h-9 w-full justify-start gap-2 rounded-[10px] border-0 px-2 text-xs font-normal text-muted-foreground hover:bg-state-hover hover:text-foreground"
             onClick={() => onNewSession(newSessionCwd)}
           >
-            <Plus data-icon="inline-start" />
-            {t('shell.newSession')}
+            <span className="flex size-5 shrink-0 items-center justify-center">
+              <Plus className="size-4" strokeWidth={1.6} />
+            </span>
+            <span className="truncate">{t('shell.newSession')}</span>
           </Button>
           <PluginLauncher />
         </SidebarHeader>
@@ -101,22 +100,21 @@ export function Sidebar({
           </div>
         </SidebarContent>
 
-        <SidebarFooter className="gap-1 border-t border-sidebar-border px-4 py-3">
-          <SidebarStatus projects={projects} working={working} updateState={updateState} />
+        <SidebarFooter className="gap-1 border-t border-sidebar-border px-2 py-2">
+          <SidebarStatus updateState={updateState} />
           <SidebarMenu>
             <SidebarMenuItem className="flex items-center gap-1">
-              <Hint label={t('shell.settings')} side="top">
-                <SidebarMenuButton
-                  onClick={onSettings}
-                  aria-label={t('shell.settings')}
-                  className="h-8 w-8 flex-none justify-center gap-0 px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
-                >
-                  <Settings2 strokeWidth={1.6} />
-                </SidebarMenuButton>
-              </Hint>
-              <div className="ml-auto">
-                <UpdateButton state={updateState} onClick={onUpdateClick} />
-              </div>
+              <SidebarMenuButton
+                onClick={onSettings}
+                aria-label={t('shell.settings')}
+                className="h-9 flex-1 justify-start gap-2 rounded-[10px] border-0 px-2 text-xs font-normal text-muted-foreground hover:bg-state-hover hover:text-foreground"
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center">
+                  <Settings2 className="size-4" strokeWidth={1.6} />
+                </span>
+                <span className="truncate">{t('shell.settings')}</span>
+              </SidebarMenuButton>
+              <UpdateButton state={updateState} onClick={onUpdateClick} />
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>

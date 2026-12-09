@@ -92,7 +92,7 @@
 
 - 宽度由外层 `ResizablePanel` 决定：默认约 20%、最小 220px、最大 360px；顶栏左侧 cap 同步同一宽度。
 - 顶部只有 `New session` 和 `Plugins`；没有 Agents/Projects tab，也没有搜索框。
-- 会话按 workspace 目录分组；文件夹头显示 Folder 图标、目录名、会话数和项目管理菜单；可独立折叠。
+- 会话按 workspace 目录分组；文件夹头显示 Folder / FolderOpen 图标、目录名和项目管理菜单；点击目录名折叠或展开，会话数只放在 title 提示里。
 - 每个文件夹下的会话保持最近顺序；不按 OSC 状态分组。
 - `Plugins` 打开 Plugin Center；不在侧栏内铺插件列表。
 - Plugin Center 分 `内置` / `外部`；外部插件支持 GitHub/npm/URL 安装、启用/禁用、卸载；本地目录只用于开发。
@@ -102,12 +102,10 @@
 - 安装区必须常驻信任警告：插件与应用同权限，可读写文件、运行终端、控制浏览器；只安装可信插件。
 - 插件的加载/激活错误必须显示在对应插件行；不能只写 console。
 - 每个 session 行：
-  - 左侧状态小圆点
   - 官方 Pi 品牌 mark（彩色几何）
-  - 标题；不显示时间、model 或 status 文案
-  - working 时右侧操作槽显示转圈；hover/focus 切回 `MoreVertical`，保留会话菜单入口
-  - hover 出现 session menu
-- 底部只保留 projects/working 摘要、Settings 图标、常驻通知铃铛和更新按钮；Settings 文字只做 tooltip/aria，不占横向空间；不放身份行。
+  - 标题；不显示状态点、时间、model 或 status 文案
+  - working 时右侧操作槽显示转圈；非 working 时 hover/focus 显示 `MoreVertical`，保留会话菜单入口
+- 底部只保留 Settings 行（图标 + 文案）和更新按钮；不显示 projects/working 摘要，不放身份行。通知入口在顶栏。
 - 铃铛常驻，未读时显示圆点/数字；点击向上打开通知 Popover，不自动清空未读。通知只收审批、会话完成、后台导出失败等可回看事件，不收复制、推理切换等微反馈。
 - 应用内 toast 放顶部居中、标题栏下方，使用中性 surface 与语义小图标；成功类微反馈优先内联，不堆叠全局 toast。
 

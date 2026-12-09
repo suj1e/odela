@@ -53,7 +53,13 @@ export function TopBar({
       onDoubleClick={() => void window.odela.app.toggleMaximize()}
     >
       <div
-        style={{ width: sidebarOpen ? 'var(--sidebar-px, 20%)' : isMac ? '120px' : '76px' }}
+        style={{
+          width: sidebarOpen
+            ? 'calc(var(--sidebar-px, 20%) + 1px)'
+            : isMac
+              ? '120px'
+              : '76px'
+        }}
         className={cn(
           'flex h-full shrink-0 items-center gap-0.5 border-r px-2',
           sidebarOpen ? 'border-border bg-surface' : 'border-transparent bg-canvas',
