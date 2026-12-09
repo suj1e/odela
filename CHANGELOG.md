@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.49] - 2026-12-09
+
+- fix(release): stop core and relay from the Windows installer (#182)
+
 ## [0.1.48] - 2026-12-09
 
 - fix(desktop): harden updates and polish status surfaces (#180)
