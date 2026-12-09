@@ -196,6 +196,53 @@ export function App(): React.JSX.Element {
     void window.odela.app.getStatus().then(setStatus)
     return window.odela.app.onStatus(setStatus)
   }, [])
+  useEffect(() => {
+    if (window.odela.platform === 'darwin') return
+    const overlay = (
+      navigator as Navigator & {
+        windowControlsOverlay?: {
+          getTitlebarAreaRect?: () => DOMRect
+          addEventListener?: (type: string, listener: () => void) => void
+          removeEventListener?: (type: string, listener: () => void) => void
+        }
+      }
+    ).windowControlsOverlay
+    if (!overlay?.getTitlebarAreaRect) return
+    const sync = (): void => {
+      const rect = overlay.getTitlebarAreaRect?.()
+      if (rect) void window.odela.app.setWindowControlsSide(rect.x > 0 ? 'left' : 'right')
+    }
+    sync()
+    overlay.addEventListener?.('geometrychange', sync)
+    return () => overlay.removeEventListener?.('geometrychange', sync)
+  }, [])
+
+  useEffect(() => {
+    let current: boolean | null = null
+    const sync = (): void => {
+      const dimmed = Boolean(
+        document.querySelector(
+          '[data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"], [data-slot="sheet-overlay"]'
+        )
+      )
+      if (dimmed === current) return
+      current = dimmed
+      void window.odela.app.setTitleBarDimmed(dimmed)
+    }
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-state']
+    })
+    return () => {
+      observer.disconnect()
+      void window.odela.app.setTitleBarDimmed(false)
+    }
+  }, [])
+
 
   usePaneEvents({ focusOrOpenTab, openFile, hideRightPanel })
 
@@ -257,7 +304,7 @@ export function App(): React.JSX.Element {
             <div className="h-full min-h-0 overflow-hidden bg-surface">
               <Sidebar
                 sessions={sessions}
-                activeSessionId={activeSession?.id ?? null}
+                activeSessionId={pluginsOpen ? null : (activeSession?.id ?? null)}
                 onSelectSession={handleSelectSession}
                 onRenameSession={openRename}
                 onRemoveSession={openRemove}

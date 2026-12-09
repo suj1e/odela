@@ -45,6 +45,10 @@ const api: OmpApi = {
       ipcRenderer.invoke(IPC.appSetTheme, theme) as Promise<void>,
     setLanguage: (language: 'zh-CN' | 'en') =>
       ipcRenderer.invoke(IPC.appSetLanguage, language) as Promise<void>,
+    setTitleBarDimmed: (dimmed: boolean) =>
+      ipcRenderer.invoke(IPC.appSetTitleBarDimmed, dimmed) as Promise<void>,
+    setWindowControlsSide: (side: 'left' | 'right') =>
+      ipcRenderer.invoke(IPC.appSetWindowControlsSide, side) as Promise<void>,
     setNotifications: (preferences: NotificationPreferences) =>
       ipcRenderer.invoke(NOTIFICATION_IPC.setPreferences, preferences) as Promise<void>,
     toggleMaximize: () => ipcRenderer.invoke(IPC.appToggleMaximize) as Promise<void>,

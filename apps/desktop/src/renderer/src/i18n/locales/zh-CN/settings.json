@@ -164,7 +164,7 @@
   "settings.nav.groups.agent": "智能体",
   "settings.nav.groups.system": "系统",
   "settings.reset.section": "危险区域",
-  "settings.reset.sectionDescription": "把语言、外观、通知、快捷键和对话显示恢复为默认。会话、文件、凭据与 provider 数据不受影响。",
+  "settings.reset.sectionDescription": "把语言、外观、通知和快捷键恢复为默认。会话、文件、凭据与 provider 数据不受影响。",
   "settings.reset.button": "重置全部设置…",
   "settings.reset.confirmTitle": "重置全部设置？",
   "settings.reset.confirmDescription": "这会把所有偏好恢复为默认值。会话、文件、凭据与 provider 数据不受影响，且无法撤销。",

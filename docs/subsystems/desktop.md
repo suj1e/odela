@@ -48,7 +48,7 @@
 - Pi extension 的 `select` / `confirm` / `input` / `editor` 在 chat 内用 shadcn 控件渲染；回答以 `ui.response` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。
 - 界面支持中文 / English，默认英文；语言在设置中切换并持久化，主进程和渲染进程同步；文案、空状态、加载、错误、禁用都要有具体文案。
-- 设置页分三类：应用（常规、外观、通知、快捷键）、智能体（Agents）、系统（远程访问、更新）；研究过程分组放在外观，reasoning shortcut 放在快捷键；设置弹窗支持右下角调整大小（默认 820×660、最小 720×520、记忆尺寸、双击重置），导航列 184px；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
+- 设置页分三类：应用（常规、外观、通知、快捷键）、智能体（Agents）、系统（远程访问、更新）；研究过程分组放在外观，reasoning shortcut 放在快捷键；设置弹窗固定 820×660，不再提供右下角 resize grip，导航列 184px；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
 - 设置持久化在 main 进程的 `app.getPath('userData')/settings.json`，原子写、`0o600`、schema 校验；renderer 通过窄 IPC 读写，不使用 localStorage；文件缺失或损坏回默认值。
 - 首次启动 onboarding 是全屏两步：Welcome（真实 Pi 状态）→ 内联官方安装 → Open odela。不创建项目或 session；结束后进入空工作台。海面背景由 Pixi 提供，点击空白水面打水漂，遵守浅/深色主题与 `prefers-reduced-motion`；已有用户可在设置 → 更新（About）重新查看。
 - 智能体页由 main 扫描 PATH 与常见安装目录，显示 Pi 的真实路径和版本；Install 必须展示官方命令和来源，用户确认后执行官方安装脚本，不自动提权。安装后重新扫描；进程 PATH 未刷新时提示重启。

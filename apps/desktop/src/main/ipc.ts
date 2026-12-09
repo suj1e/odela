@@ -20,10 +20,18 @@ import { sessionExportFilename } from './session-export'
 export function registerAppIpc(
   getStatus: () => AppStatus,
   setTheme: (theme: 'light' | 'dark' | 'system') => void,
+  setTitleBarDimmed: (dimmed: boolean) => void,
+  setWindowControlsSide: (side: 'left' | 'right') => void,
   setNotifications: (preferences: NotificationPreferences) => void
 ): void {
   ipcMain.handle(IPC.appGetStatus, () => getStatus())
   ipcMain.handle(IPC.appSetTheme, (_event, theme: 'light' | 'dark' | 'system') => setTheme(theme))
+  ipcMain.handle(IPC.appSetTitleBarDimmed, (_event, dimmed: unknown) =>
+    setTitleBarDimmed(dimmed === true)
+  )
+  ipcMain.handle(IPC.appSetWindowControlsSide, (_event, side: unknown) =>
+    setWindowControlsSide(side === 'left' ? 'left' : 'right')
+  )
   ipcMain.handle(IPC.appSetLanguage, (_event, language: unknown) => {
     setMainLanguage(language)
     refreshApplicationMenu()

@@ -52,6 +52,8 @@ export const IPC = {
   appStatus: 'app:status',
   appSetTheme: 'app:set-theme',
   appSetLanguage: 'app:set-language',
+  appSetTitleBarDimmed: 'app:set-titlebar-dimmed',
+  appSetWindowControlsSide: 'app:set-window-controls-side',
   appOpenSettings: 'app:open-settings',
   appNewSession: 'app:new-session',
   appToggleSidebar: 'app:toggle-sidebar',
@@ -107,6 +109,8 @@ export interface OmpApi {
     getStatus: () => Promise<AppStatus>
     setTheme: (theme: 'light' | 'dark' | 'system') => Promise<void>
     setLanguage: (language: 'zh-CN' | 'en') => Promise<void>
+    setTitleBarDimmed: (dimmed: boolean) => Promise<void>
+    setWindowControlsSide: (side: 'left' | 'right') => Promise<void>
     setNotifications: (preferences: NotificationPreferences) => Promise<void>
     toggleMaximize: () => Promise<void>
     popupMenu: () => Promise<void>
