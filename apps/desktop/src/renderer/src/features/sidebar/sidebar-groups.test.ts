@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { SessionSummary } from '@shared/ipc'
-import { groupSessions, projectName, sessionLabel } from './sidebar-groups'
+import {
+  groupSessions,
+  orderProjects,
+  projectName,
+  reorderUnpinned,
+  sessionLabel
+} from './sidebar-groups'
 
 function session(id: string, cwd: string, title = ''): SessionSummary {
   return { id, cwd, title, status: 'idle' } as SessionSummary
@@ -30,5 +36,32 @@ describe('sidebar folder grouping', () => {
   it('falls back to a stable short id when a session has no title', () => {
     expect(sessionLabel(session('abcdef', '/repo/odela'), 'Root')).toBe('odela · cdef')
     expect(sessionLabel(session('abcdef', '/repo/odela', 'Named task'), 'Root')).toBe('Named task')
+  })
+})
+
+describe('sidebar project order', () => {
+  const groups = groupSessions(
+    [
+      session('1', '/repo/zeta'),
+      session('2', '/repo/alpha'),
+      session('3', '/repo/mid'),
+      session('4', '/repo/new')
+    ],
+    'Root'
+  )
+
+  it('renders pinned projects first, then saved order, then unknown projects', () => {
+    const ordered = orderProjects(
+      groups,
+      ['/repo/mid', '/repo/zeta'],
+      ['/repo/new']
+    )
+    expect(ordered.map((group) => group.label)).toEqual(['new', 'mid', 'zeta', 'alpha'])
+  })
+
+  it('keeps pinned projects at their base positions when reordering unpinned ones', () => {
+    const order = ['/repo/mid', '/repo/new', '/repo/zeta', '/repo/alpha']
+    const next = reorderUnpinned(order, ['/repo/new'], 2, 0, order)
+    expect(next).toEqual(['/repo/alpha', '/repo/new', '/repo/mid', '/repo/zeta'])
   })
 })

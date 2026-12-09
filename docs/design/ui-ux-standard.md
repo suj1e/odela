@@ -91,8 +91,11 @@
 ## 3. 左侧栏
 
 - 宽度由外层 `ResizablePanel` 决定：默认约 20%、最小 220px、最大 360px；顶栏左侧 cap 同步同一宽度。
-- 顶部只有 `New session` 和 `Plugins`；没有 Agents/Projects tab，也没有搜索框。
-- 会话按 workspace 目录分组；文件夹头显示 Folder / FolderOpen 图标、目录名和项目管理菜单；点击目录名折叠或展开，会话数只放在 title 提示里。
+- 顶部是固定动作区：`New session`、`Plugins`，下方用 10px 大写 `PROJECTS / 项目` 标签分隔，不加分割线；项目列表滚动时动作区保持固定。
+- 项目顺序可手动拖动，并持久化到设置；`Pin to top` 把项目放到 Projects 下第一位，`Unpin` 回到原顺序。新项目追加到末尾。
+- 文件夹头显示 Folder / FolderOpen 图标、目录名、置顶 Pin 和项目管理菜单；拖拽柄 hover/focus 才显示，24×24 槽位；点击目录名折叠或展开，会话数只放在 title 提示里。
+- 右侧操作槽统一为 24×24：文件夹 ⋮ / 拖拽柄、会话 ⋮ / spinner 共用同一中心；文件夹行右侧保留两个槽位，会话保留一个。
+- 会话 hover 用 `state-hover`，选中用 `state-active`，两者不再同色。
 - 每个文件夹下的会话保持最近顺序；不按 OSC 状态分组。
 - `Plugins` 打开完整 workspace 插件目录页，不再使用弹窗，也不在侧栏内铺插件列表；顶栏标题切到 Plugins，右侧面板和通知入口隐藏。
 - 插件目录页分 `Installed` / `Built-in`；Installed 按 manifest `category` 分组，每组两列；搜索覆盖名称、id、描述、来源和分类，筛选支持全部 / 已启用 / 已停用。
@@ -111,7 +114,7 @@
 
 ## 4. 右侧 dock
 
-- 采用嵌套 `ResizablePanelGroup`：外层 left sidebar + workspace，内层 chat + right dock；右侧展开/收起/拖拽只重排 chat，不改变 sidebar。左栏默认约 20%、最小 220px、最大 360px；内层 chat 默认 70%、右栏默认 30%，右栏最小 360px、最大 70%（均相对 workspace）。
+- 采用嵌套 `ResizablePanelGroup`：外层 left sidebar + workspace，内层 chat + right dock；右侧展开/收起/拖拽只重排 chat，不改变 sidebar。左栏默认约 20%、最小 220px、最大 360px；内层 chat 默认 60%、右栏默认 40%，右栏最小 360px、最大 70%（均相对 workspace）。
 - `< 960px` 改为 shadcn `Sheet`，不挤压聊天。
 - tab strip：所有标签页（新标签页、Files、Browser、Terminal 等）都在同一条横向滚动行里，没有固定入口；每个 tab 占固定 148×34px 槽位，切换激活态不移动其他 tab；相邻 tab 之间不留 gap，分隔线本身只占 1px。
 - 横向滚动条隐藏；激活 tab 变化时滚动到该 tab，若它是最后一个同时把 `+` 滚入视野。
@@ -583,8 +586,8 @@ core ── workspace events ──> Electron main ── contextBridge ──> 
 
 | 宽度 | 行为 |
 | --- | --- |
-| ≥1180 | sidebar 20%（min 220 / max 360）；right dock 默认关闭，打开时占 workspace 30% 且 min 360 |
-| 960–1180 | sidebar 走 min 220；right dock 仍按 workspace 30% 但会被 min 360 约束 |
+| ≥1180 | sidebar 20%（min 220 / max 360）；right dock 默认关闭，打开时占 workspace 40% 且 min 360 |
+| 960–1180 | sidebar 走 min 220；right dock 仍按 workspace 40% 但会被 min 360 约束 |
 | <960 | 窗口最小宽度 960；不支持更窄的主窗口，避免 chat 过窄 |
 | 800×700 | 不适用主窗口；移动端走 mobile 应用 |
 

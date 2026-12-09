@@ -203,5 +203,9 @@
   "onboarding.agent.selectedMissing": "{{agent}} is not installed. Choose another agent or install it.",
   "shell.empty.newSession": "New session",
   "onboarding.welcome.selectedMissing": "{{agent}} is selected. You can install it in the next step.",
-  "shell.notifications.clear": "Clear all"
+  "shell.notifications.clear": "Clear all",
+  "shell.sidebar.projects": "Projects",
+  "shell.sidebar.reorder": "Reorder {{label}}",
+  "shell.sidebar.pin": "Pin to top",
+  "shell.sidebar.unpin": "Unpin"
 }

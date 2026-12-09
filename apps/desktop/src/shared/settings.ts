@@ -21,6 +21,8 @@ export interface DesktopSettings {
   fontLigatures: boolean
   emptySessionEffect: EmptySessionEffect
   accentColor: string
+  projectOrder: string[]
+  pinnedProjects: string[]
 }
 
 const LANGUAGES: DesktopLanguage[] = ['zh-CN', 'en']
@@ -48,7 +50,9 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   monoFontCustom: '',
   fontLigatures: true,
   emptySessionEffect: 'skip',
-  accentColor: DEFAULT_ACCENT
+  accentColor: DEFAULT_ACCENT,
+  projectOrder: [],
+  pinnedProjects: []
 }
 
 export const SETTINGS_IPC = {
@@ -110,7 +114,9 @@ export function parseSettings(raw: string | null): DesktopSettings {
       emptySessionEffect: isOneOf(record.emptySessionEffect, EMPTY_SESSION_EFFECTS)
         ? record.emptySessionEffect
         : DEFAULT_SETTINGS.emptySessionEffect,
-      accentColor: normalizeAccent(record.accentColor)
+      accentColor: normalizeAccent(record.accentColor),
+      projectOrder: stringList(record.projectOrder),
+      pinnedProjects: stringList(record.pinnedProjects)
     }
   } catch {
     return DEFAULT_SETTINGS
@@ -123,4 +129,17 @@ function isOneOf<T extends string>(value: unknown, values: T[]): value is T {
 
 function booleanSetting(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback
+}
+
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const result: string[] = []
+  for (const item of value) {
+    if (typeof item !== 'string') continue
+    const key = item.trim()
+    if (key.length === 0 || key.length > 1024) continue
+    if (!result.includes(key)) result.push(key)
+    if (result.length >= 500) break
+  }
+  return result
 }

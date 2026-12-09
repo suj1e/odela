@@ -72,7 +72,7 @@ export function SessionRow({
         isActive={active}
         onClick={onSelect}
         aria-current={active ? 'page' : undefined}
-        className="h-9 w-full min-w-0 items-center gap-2 rounded-[10px] px-2 pr-8"
+        className="h-9 w-full min-w-0 items-center gap-2 rounded-[10px] px-2 pr-8 hover:bg-state-hover hover:text-foreground data-active:bg-state-active data-active:text-foreground data-active:hover:bg-state-active"
       >
         <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
           <HarnessMark harness={session.harnessId} className="size-4" />
@@ -94,6 +94,7 @@ export function SessionRow({
               showOnHover={!working}
               aria-label={working ? t('shell.session.runningActions') : t('shell.session.actions')}
               aria-busy={working || undefined}
+              className="top-1/2 right-1 size-6 -translate-y-1/2 peer-data-[size=default]/menu-button:top-1/2 peer-data-[size=default]/menu-button:-translate-y-1/2"
             >
               {working ? (
                 <>

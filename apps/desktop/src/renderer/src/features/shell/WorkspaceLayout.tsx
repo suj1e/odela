@@ -55,7 +55,7 @@ export function WorkspaceLayout({
             <ResizablePanel
               id="chat"
               panelRef={chatPanelRef}
-              defaultSize="70"
+              defaultSize="60"
               minSize={rightMaximized ? 0 : 360}
               collapsible
               collapsedSize={0}
@@ -69,7 +69,7 @@ export function WorkspaceLayout({
                 <ResizablePanel
                   id="right"
                   panelRef={rightPanelRef}
-                  defaultSize="30"
+                  defaultSize="40"
                   minSize={360}
                   maxSize={rightMaximized ? '100' : '70'}
                 >

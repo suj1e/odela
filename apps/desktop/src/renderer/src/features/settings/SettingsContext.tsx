@@ -14,6 +14,7 @@ import { applyAppearance } from './appearance'
 interface SettingsContextValue {
   settings: DesktopSettings
   set: <K extends keyof DesktopSettings>(key: K, value: DesktopSettings[K]) => void
+  setMany: (patch: Partial<DesktopSettings>) => void
   reset: () => Promise<void>
 }
 
@@ -51,7 +52,12 @@ export function SettingsProvider({
     setSettings(next)
   }, [])
 
-  const value = useMemo(() => ({ settings, set, reset }), [settings, set, reset])
+  const setMany = useCallback((patch: Partial<DesktopSettings>): void => {
+    setSettings((current) => ({ ...current, ...patch }))
+    void window.odela.settings.update(patch)
+  }, [])
+
+  const value = useMemo(() => ({ settings, set, setMany, reset }), [settings, set, setMany, reset])
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>
 }
