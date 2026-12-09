@@ -126,6 +126,26 @@ export function App(): React.JSX.Element {
   }, [createNewTab, hideRightPanel, rightOpen, rightTab, rightTabs])
 
   useEffect(() => {
+    const offSidebar = window.odela.app.onToggleSidebar(() => setSidebarOpen((open) => !open))
+    const offRight = window.odela.app.onToggleRightPanel(() => toggleRightPanel())
+    return () => {
+      offSidebar()
+      offRight()
+    }
+  }, [toggleRightPanel])
+
+  useEffect(
+    () =>
+      window.odela.app.onOpenTab((tab) => {
+        if (!RIGHT_TABS.some((entry) => entry.id === tab)) return
+        setRightOpen(true)
+        openRightTab(tab as RightTab)
+      }),
+    [openRightTab]
+  )
+
+
+  useEffect(() => {
     void window.odela.app.getStatus().then(setStatus)
     return window.odela.app.onStatus(setStatus)
   }, [])

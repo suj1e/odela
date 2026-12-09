@@ -35,8 +35,8 @@
 ## 3. 菜单与快捷键
 
 - main 显式设置产品级应用菜单，不依赖 Electron 默认菜单：
-  - macOS：App / File / Edit / View / Window / Help。
-  - Windows/Linux：File / Edit / View / Window / Help。
+  - macOS：系统顶部菜单 App / File / Edit / View / Window / Help。
+  - Windows/Linux：顶栏汉堡按钮弹出 native 应用菜单（File / Edit / View / Window / Help）。
 - 应用菜单至少包含：
   - About / 版本信息
   - Settings（macOS `Cmd+,`，Windows/Linux 对应入口）
@@ -51,7 +51,7 @@
   - 无选区：不弹空菜单。
   - 链接、图片、文件等对象由对应功能提供明确动作，不用浏览器默认菜单。
 - 键盘快捷键优先在应用层定义；不得只在某个 React 组件里监听，导致焦点离开后失效。
-- 不允许在主进程菜单和 renderer 自绘菜单之间重复实现同一动作。
+- 不新增 renderer 自绘菜单或常驻菜单栏；Windows/Linux 的汉堡按钮直接弹出 native 菜单。
 
 ## 4. 选择、光标与焦点
 
@@ -87,7 +87,7 @@
 - macOS Dock / Windows Taskbar / Linux 启动器显示真实的未读/运行状态时，必须有清除和退出策略。
 - 最近文档、跳转列表、Dock 菜单如启用，数据来自真实 session/file，不做静态装饰。
 - 深链（如 `odela://session/...`）必须经过 main 校验，拒绝任意路径和任意命令。
-- 托盘、开机自启、后台常驻都是产品开关，不默认偷偷启用。
+- Windows/Linux 系统托盘随应用启动；关闭窗口隐藏到托盘，托盘 Quit 才退出。开机自启仍是产品开关。
 
 ## 7. 更新与信任
 
@@ -124,7 +124,7 @@
 
 - [ ] Dock/Taskbar badge、下载进度、最近文档
 - [ ] `odela://` 深链及单实例路由
-- [ ] 托盘、开机自启等产品开关
+- [x] Windows/Linux 系统托盘；开机自启仍待做
 - [ ] 崩溃恢复和异常退出提示
 
 ## 9. 反模式

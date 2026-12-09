@@ -4,7 +4,6 @@ import { Bell, CircleAlert, CircleCheck, Trash2, TriangleAlert } from 'lucide-re
 import type { SessionSummary } from '@shared/ipc'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Hint } from '@/features/hints/Hint'
 import { timeAgo } from '@/lib/time'
 import { useInboxNotifications, type InboxItem } from './useInboxNotifications'
@@ -87,8 +86,8 @@ export function NotificationCenter({
             </Hint>
           </div>
         </div>
-        <ScrollArea
-          className="overflow-hidden"
+        <div
+          className="overflow-y-auto overscroll-contain"
           style={{ maxHeight: 'min(320px, calc(100vh - 140px))' }}
         >
           {items.length === 0 ? (
@@ -138,7 +137,7 @@ export function NotificationCenter({
               })}
             </div>
           )}
-        </ScrollArea>
+        </div>
       </PopoverContent>
     </Popover>
   )

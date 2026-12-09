@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeTheme, protocol } from 'electron'
+import { app, BrowserWindow, nativeTheme, protocol, type Tray } from 'electron'
 import { join } from 'node:path'
 import { BROWSER_IPC } from '../shared/browser'
 import type { AppStatus } from '../shared/ipc'
@@ -36,6 +36,7 @@ import { registerPluginProtocol, registerPluginsIpc } from './plugins/ipc'
 import { installContextMenu } from './context-menu'
 import { installWindowLinks } from './links'
 import { installApplicationMenu } from './menu'
+import { destroyTray, installTray, refreshTray } from './tray'
 import { DEFAULT_WINDOW_BOUNDS, loadWindowState, trackWindowState } from './window-state'
 
 app.setName('odela')
@@ -69,6 +70,8 @@ let coreService: CoreService | null = null
 let controlServer: ControlServer | null = null
 let updaterService: UpdaterService | null = null
 let remoteService: RemoteService | null = null
+let tray: Tray | null = null
+let quitting = false
 let appStatus: AppStatus = { core: 'connecting', version: app.getVersion() }
 const filesService = new FilesService()
 const attachmentsService = new AttachmentsService()
@@ -159,6 +162,11 @@ function closePane(pane: PaneTarget): void {
   }
 }
 
+function sendToMainWindow(channel: string): void {
+  focusMainWindow()
+  mainWindow?.webContents.send(channel)
+}
+
 function focusMainWindow(): void {
   if (!mainWindow) {
     if (app.isReady()) createWindow()
@@ -204,6 +212,12 @@ function createWindow(): void {
   installWindowLinks(mainWindow)
   if (saved?.maximized) mainWindow.maximize()
   mainWindow.once('ready-to-show', () => mainWindow?.show())
+  mainWindow.on('close', (event) => {
+    if (tray && !quitting && process.platform !== 'darwin') {
+      event.preventDefault()
+      mainWindow?.hide()
+    }
+  })
   mainWindow.on('closed', () => {
     browserHost?.destroy()
     terminalHost?.destroy()
@@ -258,6 +272,11 @@ app.whenReady().then(async () => {
   remoteService = new RemoteService(broadcastRemoteInfo)
   registerRemoteIpc(() => remoteService)
   createWindow()
+  tray = installTray({
+    show: focusMainWindow,
+    newSession: () => sendToMainWindow(IPC.appNewSession),
+    settings: () => sendToMainWindow(IPC.appOpenSettings)
+  })
   if (app.isPackaged) {
     setTimeout(() => updaterService?.start(), 5000)
   }
@@ -324,6 +343,8 @@ app.whenReady().then(async () => {
 })
 
 app.on('before-quit', () => {
+  quitting = true
+  destroyTray()
   updaterService?.close()
   coreService?.close()
   remoteService?.close()
@@ -336,5 +357,6 @@ app.on('before-quit', () => {
 app.on('second-instance', focusMainWindow)
 
 app.on('window-all-closed', () => {
+  if (tray) return
   if (process.platform !== 'darwin') app.quit()
 })

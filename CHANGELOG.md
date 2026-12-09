@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.43] - 2026-12-09
+
+- feat(desktop): complete native pane and panel actions in the application menu
+- feat(desktop): add Windows/Linux system tray with show, new session, settings, and quit
+- feat(desktop): keep Windows/Linux running in the tray when the window closes
+- feat(desktop): show the native application menu bar on Windows/Linux
+- build(desktop): ship tray icons in packaged resources
+
 ## [0.1.42] - 2026-12-09
 
 - feat(host-ui): persist statuses, widgets, and titles in session snapshots

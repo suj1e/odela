@@ -4,7 +4,7 @@
 
 - Electron 桌面客户端，运行在 macOS 12+、Windows 10/11、Linux（x64/arm64）。
 - 技术栈：Electron 45 + electron-vite 6 + React 19.3 + TypeScript；Tailwind CSS 4；shadcn/ui（radix-vega，Radix）；CSS / WAAPI + PixiJS 效果层；pnpm 11。
-- 负责桌面交互与本地能力：窗口、菜单、托盘（后续）、文件、通知、更新入口。
+- 负责桌面交互与本地能力：窗口、原生菜单（macOS 顶部，Windows/Linux 汉堡弹出）、系统托盘、文件、通知、更新入口。
 - core 持有 session 与 harness 进程；desktop 走本地 IPC，不直接连 harness。
 - 启动时探测并拉起 core，窗口关闭不结束 core；core IPC 见 [ADR-0006](../decisions/0006-core-host-and-ipc.md)。
 - CLI 控制面由 Electron main 提供；CLI 见 [ADR-0005](../decisions/0005-cli-control-plane.md)。
