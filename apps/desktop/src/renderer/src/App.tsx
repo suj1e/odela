@@ -73,6 +73,7 @@ export function App(): React.JSX.Element {
     refreshSessions
   })
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [hostTitle, setHostTitle] = useState<string | null>(null)
   const [rightOpen, setRightOpen] = useState(false)
   const {
     sidebarPanelRef,
@@ -104,6 +105,10 @@ export function App(): React.JSX.Element {
   const allowedTabs = RIGHT_TABS.map((tab) => tab.id)
 
   useNotificationClick(sessions, selectSession, setSessions)
+
+  useEffect(() => {
+    if (!activeSession) setHostTitle(null)
+  }, [activeSession])
 
   const toggleRightPanel = useCallback(() => {
     if (rightOpen) {
@@ -157,12 +162,15 @@ export function App(): React.JSX.Element {
       <div ref={shellRef} className="flex h-full flex-col overflow-hidden bg-background text-foreground">
         <TopBar
           sessionTitle={activeSession?.title || activeSession?.cwd || 'odela'}
+          extensionTitle={hostTitle ?? undefined}
           sidebarOpen={sidebarOpen}
           rightOpen={rightOpen}
           onToggleSidebar={() => setSidebarOpen((open) => !open)}
           onToggleRightPanel={toggleRightPanel}
           onOpenSettings={() => setSettingsOpen(true)}
           onNewSession={() => openNewSession()}
+          sessions={sessions}
+          onSelectSession={selectSession}
         />
         <WorkspaceLayout
           sidebarOpen={sidebarOpen}
@@ -210,6 +218,7 @@ export function App(): React.JSX.Element {
               session={activeSession}
               revision={sessionRevision}
               onOpenFile={openFile}
+              onHostTitleChange={(title) => setHostTitle(title ?? null)}
               onSnapshot={(snapshot) => {
                 const next = snapshot.session
                 setSessions((current) =>

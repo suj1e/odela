@@ -129,6 +129,19 @@ export type UiAnswer =
   | { confirmed: boolean }
   | { cancelled: boolean }
 
+export const HostWidgetSchema = z.object({
+  lines: z.array(z.string()),
+  placement: z.enum(['aboveEditor', 'belowEditor']),
+})
+export type HostWidget = z.infer<typeof HostWidgetSchema>
+
+export const HostUiSchema = z.object({
+  title: z.string().optional(),
+  statuses: z.record(z.string(), z.string()).optional(),
+  widgets: z.record(z.string(), HostWidgetSchema).optional(),
+})
+export type HostUi = z.infer<typeof HostUiSchema>
+
 export const SessionStateSchema = z.object({
   model: z.string().optional(),
   thinkingLevel: z.string().optional(),
@@ -152,6 +165,7 @@ export const SessionSnapshotSchema = z.object({
   uiRequests: z.array(UiRequestSchema).nullish().transform((value) => value ?? []),
   activeTurnId: z.string().optional(),
   state: SessionStateSchema.optional(),
+  hostUi: HostUiSchema.optional(),
 })
 export type SessionSnapshot = z.infer<typeof SessionSnapshotSchema>
 
@@ -309,6 +323,21 @@ export const UiRequestedEventSchema = z.object({
   request: UiRequestSchema,
 })
 
+export const UiHostEventSchema = z.object({
+  ...BaseEvent,
+  type: z.literal('ui.host'),
+  method: z.enum(['notify', 'setStatus', 'setWidget', 'setTitle', 'set_editor_text']),
+  message: z.string().optional(),
+  level: z.enum(['info', 'warning', 'error']).optional(),
+  statusKey: z.string().optional(),
+  statusText: z.string().optional(),
+  widgetKey: z.string().optional(),
+  widgetLines: z.array(z.string()).optional(),
+  widgetPlacement: z.enum(['aboveEditor', 'belowEditor']).optional(),
+  title: z.string().optional(),
+  text: z.string().optional(),
+})
+
 export const UiResolvedEventSchema = z.object({
   ...BaseEvent,
   type: z.literal('ui.resolved'),
@@ -334,6 +363,7 @@ export const WorkspaceEventSchema = z.discriminatedUnion('type', [
   SessionSettledEventSchema,
   ToolEventSchema,
   UiRequestedEventSchema,
+  UiHostEventSchema,
   UiResolvedEventSchema,
   ErrorEventSchema,
 ])

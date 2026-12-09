@@ -4,6 +4,7 @@ import type {
   Message,
   Session,
   SessionSnapshot,
+  HostUi,
   Tool,
   UiRequest,
   WorkspaceEvent,
@@ -26,6 +27,9 @@ interface ChatState {
   messages: Message[]
   tools: Tool[]
   uiRequests: UiRequest[]
+  hostUi: HostUi
+  hostNotice: { id: string; message: string; level: 'info' | 'warning' | 'error' } | null
+  hostEditorText: string | null
   streaming: Record<string, StreamingDraft>
   activeTurnId: string | null
   connection: ConnectionStatus
@@ -40,6 +44,8 @@ interface ChatState {
   setStreamError: (message: string | null) => void
   setSnapshotError: (message: string | null) => void
   setNotice: (message: string | null) => void
+  setHostNotice: (notice: ChatState['hostNotice']) => void
+  clearHostEditorText: () => void
 }
 
 const upsertMessage = (messages: Message[], message: Message): Message[] => {
@@ -74,6 +80,9 @@ const initial = {
   messages: [] as Message[],
   tools: [] as Tool[],
   uiRequests: [] as UiRequest[],
+  hostUi: { statuses: {}, widgets: {} } as HostUi,
+  hostNotice: null as ChatState['hostNotice'],
+  hostEditorText: null as string | null,
   streaming: {} as Record<string, StreamingDraft>,
   activeTurnId: null as string | null,
   connection: 'idle' as ConnectionStatus,
@@ -103,6 +112,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       messages: snapshot.messages,
       tools: snapshot.tools,
       uiRequests: snapshot.uiRequests,
+      hostUi: snapshot.hostUi ?? { statuses: {}, widgets: {} },
       activeTurnId: snapshot.activeTurnId ?? null,
       streaming: {},
       snapshotError: null,
@@ -125,6 +135,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
           messages: snapshot.messages,
           tools: snapshot.tools,
           uiRequests: snapshot.uiRequests,
+          hostUi: snapshot.hostUi ?? { statuses: {}, widgets: {} },
           activeTurnId: snapshot.activeTurnId ?? null,
           streaming: {},
           snapshotError: null,
@@ -147,7 +158,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
           ...(event.status !== undefined && event.status !== 'error' ? { error: undefined } : {}),
           ...(event.error === undefined ? {} : { error: event.error }),
         }
-        set({ session, lastSeq: event.seq })
+        set({
+          session,
+          ...(event.title === undefined ? {} : { hostUi: { ...state.hostUi, title: undefined } }),
+          lastSeq: event.seq,
+        })
         return
       }
       case 'message.delta': {
@@ -206,6 +221,52 @@ export const useChatStore = create<ChatState>((set, get) => ({
           lastSeq: event.seq,
         })
         return
+      case 'ui.host': {
+        const current = state.hostUi ?? { statuses: {}, widgets: {} }
+        const hostUi: HostUi = {
+          ...current,
+          statuses: { ...(current.statuses ?? {}) },
+          widgets: { ...(current.widgets ?? {}) },
+        }
+        if (event.method === 'setStatus' && event.statusKey) {
+          if (event.statusText) {
+            hostUi.statuses = { ...(hostUi.statuses ?? {}), [event.statusKey]: event.statusText }
+          } else {
+            delete hostUi.statuses?.[event.statusKey]
+          }
+        } else if (event.method === 'setWidget' && event.widgetKey) {
+          if (event.widgetLines?.length) {
+            hostUi.widgets = {
+              ...(hostUi.widgets ?? {}),
+              [event.widgetKey]: {
+                lines: event.widgetLines,
+                placement: event.widgetPlacement ?? 'aboveEditor',
+              },
+            }
+          } else {
+            delete hostUi.widgets?.[event.widgetKey]
+          }
+        } else if (event.method === 'setTitle') {
+          hostUi.title = event.title || undefined
+        }
+        set({
+          hostUi,
+          ...(event.method === 'notify' && event.message
+            ? {
+                hostNotice: {
+                  id: String(event.seq),
+                  message: event.message,
+                  level: event.level ?? 'info',
+                },
+              }
+            : {}),
+          ...(event.method === 'set_editor_text' && event.text
+            ? { hostEditorText: event.text }
+            : {}),
+          lastSeq: event.seq,
+        })
+        return
+      }
       case 'error':
         set({ notice: event.error.message, lastSeq: event.seq })
         return
@@ -216,6 +277,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
   setStreamError: (streamError) => set({ streamError }),
   setSnapshotError: (snapshotError) => set({ snapshotError }),
   setNotice: (notice) => set({ notice }),
+  setHostNotice: (hostNotice) => set({ hostNotice }),
+  clearHostEditorText: () => set({ hostEditorText: null }),
 }))
 
 /** Live rows ordered for rendering: settled messages plus in-flight drafts. */

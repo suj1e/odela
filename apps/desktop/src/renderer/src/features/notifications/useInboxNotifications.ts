@@ -35,6 +35,7 @@ export function useInboxNotifications(): {
   markRead: (id: string) => void
   markAllRead: () => void
   markSessionRead: (sessionId: string) => void
+  clearAll: () => void
 } {
   const [items, setItems] = useState<InboxItem[]>(load)
 
@@ -80,6 +81,8 @@ export function useInboxNotifications(): {
     )
   }, [])
 
+  const clearAll = useCallback((): void => setItems([]), [])
+
   const markSessionRead = useCallback((sessionId: string): void => {
     setItems((current) =>
       current.map((item) =>
@@ -93,6 +96,7 @@ export function useInboxNotifications(): {
     unread: items.reduce((count, item) => count + (item.read ? 0 : 1), 0),
     markRead,
     markAllRead,
-    markSessionRead
+    markSessionRead,
+    clearAll
   }
 }

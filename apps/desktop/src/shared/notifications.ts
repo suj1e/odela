@@ -7,11 +7,12 @@ export interface NotificationClick {
   sessionId: string
 }
 
-export type InboxNotificationKind = 'done' | 'approval'
+export type InboxNotificationKind = 'done' | 'approval' | 'notice'
 
 export interface InboxNotification {
   id: string
   kind: InboxNotificationKind
+  level?: 'info' | 'warning' | 'error'
   sessionId: string
   sessionTitle: string
   title: string

@@ -5,7 +5,13 @@
   "description": "Complete resumable session state sent on first attach and after reconnect.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["session", "seq", "messages", "tools", "uiRequests"],
+  "required": [
+    "session",
+    "seq",
+    "messages",
+    "tools",
+    "uiRequests"
+  ],
   "properties": {
     "session": {
       "$ref": "session.json"
@@ -56,6 +62,9 @@
       "items": {
         "$ref": "slash-command.json"
       }
+    },
+    "hostUi": {
+      "$ref": "host-ui.json"
     }
   }
 }

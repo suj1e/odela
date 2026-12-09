@@ -132,22 +132,22 @@
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `bash` RPC shell | ○ API 可用；目标独立 Pi Shell tab；在 Pi 上下文中执行，输出进入模型上下文，不是独立 Terminal pane | Pi Shell |
-| `abort_bash` 停止 shell | ○ API 可用；目标 Pi Shell 的 Stop | Pi Shell |
+| `bash` RPC shell | ✅ 独立 Pi Shell tab；输出进入模型上下文 | Pi Shell |
+| `abort_bash` 停止 shell | ✅ Pi Shell 的 Stop | Pi Shell |
 
 ### 3.9 Session
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `get_session_stats` 统计 | ○ API 可用；目标 Session details | 会话菜单 → Session details |
-| `export_html` 导出 | ○ API 可用；目标 HTML 导出 | 会话菜单 → Export as HTML |
+| `get_session_stats` 统计 | ✅ Session details | 会话菜单 → Session details |
+| `export_html` 导出 | ✅ HTML 导出 | 会话菜单 → Export as HTML |
 | `switch_session` 切会话 | ○ API 可用，桌面无入口 | — |
 | `fork` fork | ✅ Session tree | Session tree |
 | `clone` clone | ✅ Session tree | Session tree |
 | `get_fork_messages` fork 消息 | ✅ `session.query` | —（API） |
 | `get_entries` entries | ✅ Session tree | Session tree |
 | `get_tree` tree | ✅ Session tree | Session tree |
-| `get_last_assistant_text` 最后回复 | ✅ `session.query`；目标 Copy last reply | 会话菜单 |
+| `get_last_assistant_text` 最后回复 | ✅ Copy last reply | 会话菜单 |
 | `set_session_name` 改标题 | ✅ adapter 已接；桌面没有独立重命名入口 | Header / Sidebar（无入口） |
 | `get_commands` 命令目录 | ✅ Composer slash 菜单 | Composer / slash |
 
@@ -202,7 +202,7 @@
 | `summarization_retry_scheduled` | ○ 忽略 | — |
 | `summarization_retry_attempt_start` | ○ 忽略 | — |
 | `summarization_retry_finished` | ○ 忽略 | — |
-| `bash_execution_update` | ○ 忽略，因为没有接 bash 命令 | Terminal pane（未接） |
+| `bash_execution_update` | ✅ Pi Shell 流式输出 | Pi Shell |
 | `extension_error` | ✅ 显示 error | Transcript |
 
 ## 5. Pi UI 请求方法
@@ -214,11 +214,11 @@
 | `input` 输入 | ✅ 原生输入 | Request card |
 | `editor` 编辑器 | ✅ 原生多行编辑 | Request card |
 | `cancel` 取消 | — 取消是 `extension_ui_response.cancelled`，不是请求方法 | Request card（响应） |
-| `notify` 通知 | ○ 忽略 | — |
-| `setStatus` 状态栏 | ○ 忽略 | — |
-| `setWidget` widget | ◐ 只处理 `pi-subagents` | Subagents pane |
-| `setTitle` 标题 | ○ 忽略 | — |
-| `set_editor_text` 编辑器文字 | ○ 忽略 | — |
+| `notify` 通知 | ✅ 桌面通知中心 + 后台系统通知；手机 toast | Notification center |
+| `setStatus` 状态栏 | ✅ composer 状态条 | Composer |
+| `setWidget` widget | ✅ above/below，`pi-subagents` 走专用区 | Composer |
+| `setTitle` 标题 | ✅ TopBar 扩展标题 | TopBar |
+| `set_editor_text` 编辑器文字 | ✅ 空草稿直接填入；非空显示替换建议 | Composer |
 | `ask` / `form` / `open_url` | — Pi 没有 | — |
 
 ### 5.1 Pi UI 回包
@@ -233,8 +233,6 @@
 |---|---|
 | 运行中改写的 steer/follow-up | 只能等当前 turn |
 | 队列 chip 编辑 | Pi 只支持 clear；remove/promote 按 capability 隐藏 |
-| Pi shell 实时输出 | adapter 累积 `bash_execution_update`；目标增加 workspace 流式事件并在 Pi Shell tab 展示 |
-| Pi shell 与 Terminal | 目标拆成独立 Pi Shell tab；Pi shell 输出进入模型上下文，和独立 Terminal pane 不是同一条流 |
 | 消息分页 | 长会话可能内存增长 |
 | 子代理管理 | 只能观察，不能 wait/close/fork |
 | new_session | adapter 方法已接，缺 workspace 命令与 UI 路径 |
@@ -244,9 +242,7 @@
 | 顺序 | 事项 |
 |---|---|
 | 1 | `new_session` 命令接线（还是由 core/Spaces 新会话？先定产品路径） |
-| 2 | host UI 通知（`notify` / `setStatus` / `setTitle` / `set_editor_text`）的 workspace 事件 |
 | 3 | queue 编辑 UI（Pi 仍只支持 clear） |
-| 4 | Pi shell 运行中实时输出面板 |
 
 ## 8. 代码落点
 
@@ -265,4 +261,4 @@
 
 **Pi 是普通 RPC，不是 rpc-ui。odela 把 Pi 的 RPC 事件翻译成 workspace 事件，再用同一套 Composer、聊天记录、审批卡和会话工具呈现。**
 
-core 侧主路径已通，桌面端随 Electron 迁移重建；完整 RPC 客户端还差 new_session 命令接线、host UI 通知和 queue 编辑入口。
+core 与桌面/手机主路径已通；剩余是 Pi 没有的 new_session 界面路径、queue 单条编辑和更完整的自动化覆盖。

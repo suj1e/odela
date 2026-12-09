@@ -1,6 +1,6 @@
 # Pi RPC extension UI 完整清单
 
-状态：批次 1–8 决策已确认（2026-12-08）；extension UI 讨论完成，代码实现仍按状态表为准。
+状态：批次 1–8 决策已确认；0.1.42 已完成 extension UI 收口。批次 8 的自动化覆盖仍以测试矩阵为准。下文逐项表保留当时的决策/实现记录；当前代码状态以批次总表和《Pi RPC UI 用户测试》为准。
 
 本页只讨论 Pi RPC 的 extension UI，不重复 Composer、工具卡、模型选择等普通 RPC 能力。普通 RPC 覆盖见 [`../subsystems/pi-rpc.md`](../subsystems/pi-rpc.md)，core 会话模型见 [`../subsystems/core.md`](../subsystems/core.md)。
 
@@ -8,14 +8,14 @@
 
 | 批次 | 主题 | 讨论 | 实现 |
 |---|---|---|---|
-| 1 | 请求生命周期 | ✅ 已确认 | ◐ |
-| 2 | 字段映射 | ✅ 已确认 | ○ |
-| 3 | 四种双向请求 | ✅ 已确认 | ◐ |
-| 4 | 回包和安全语义 | ✅ 已确认 | ○ |
-| 5 | 单向 host UI / widget | ✅ 已确认（全支持） | ○ |
-| 6 | 桌面 UI | ✅ 已确认 | ◐ |
-| 7 | 移动 UI | ✅ 已确认 | ◐ |
-| 8 | 测试和可观测性 | ✅ 已确认 | ◐ |
+| 1 | 请求生命周期 | ✅ 已确认 | ✅ |
+| 2 | 字段映射 | ✅ 已确认 | ✅ |
+| 3 | 四种双向请求 | ✅ 已确认 | ✅ |
+| 4 | 回包和安全语义 | ✅ 已确认 | ✅ |
+| 5 | 单向 host UI / widget | ✅ 已确认（全支持） | ✅ |
+| 6 | 桌面 UI | ✅ 已确认 | ✅ |
+| 7 | 移动 UI | ✅ 已确认 | ✅ |
+| 8 | 测试和可观测性 | ✅ 已确认 | ◐ 自动化覆盖 |
 
 ## 0. 口径
 
@@ -86,7 +86,7 @@ required / url / questions / fields
 | Pi 没有的 `ask` / `form` / `open_url` | 不生成 UI，删除占位 | — |
 | Pi 没有的 `secret` / `multiple` / `defaultValue` | 不保留占位，不造 UI | — |
 | Pi 没有的 cancel request | 删除；取消只走 host 回包 | — |
-| 单向 host UI | 当前基本忽略，见批次 5 | ○/◐ |
+| 单向 host UI | 已全部接入，见批次 5 | ✅ |
 
 ### 已定决策（2026-12-08）
 
@@ -224,7 +224,7 @@ required / url / questions / fields
 ### 实现原则
 
 - 单向帧只产生 workspace 事件，不产生 `ui.requested` / `ui.resolved`，不阻塞 turn。
-- `notify`：toast 负责即时可见，通知中心负责不丢；两者使用同一事件，不把原始 Pi 帧交给 renderer。相同 id/message 去重，避免扩展刷屏。
+- `notify`：只进通知中心，窗口不在前台时同时发系统通知；不在聊天区弹顶部 toast。不把原始 Pi 帧交给 renderer。相同 seq 去重，避免扩展刷屏。
 - `setStatus`：每个 `statusKey` 独立更新；`statusText` 为空/缺失时删除该 key，不残留旧文字。状态条只在有内容时出现。
 - `setWidget`：按 `widgetKey` 保存 `widgetLines` 与 `widgetPlacement`；空数组/缺失清除该 widget。通用 widget 使用官方字符串行，不引入第二套结构化 widget 协议。`pi-subagents` 不重复渲染原始 JSON。
 - `setTitle`：只覆盖 TopBar 的当前标题；不写 session name，不覆盖 sidebar 的会话标题。切换会话、会话重命名或进程关闭时清除覆盖。

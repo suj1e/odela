@@ -60,7 +60,7 @@ export function ChatDropSurface({
 
   return (
     <div
-      className="chat-column relative flex min-h-0 flex-1 flex-col"
+      className="chat-column relative flex min-h-0 flex-1 flex-col pb-2"
       onDragEnter={(event) => {
         if (!show(event)) return
         depth.current += 1

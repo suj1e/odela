@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
-import { ArrowLeft, MessageSquare, Square, Wifi, WifiOff, X } from 'lucide-react-native'
+import { ArrowLeft, MessageSquare, Sparkles, Square, Wifi, WifiOff, X } from 'lucide-react-native'
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import type { ListRenderItem } from '@shopify/flash-list'
 
@@ -21,9 +21,12 @@ import {
 import { Pressable } from '@/components/ui/pressable'
 import { Spinner } from '@/components/ui/spinner'
 import { Text } from '@/components/ui/text'
+import { Button, ButtonText } from '@/components/ui/button'
 import { LiveToolList, MessageRow } from '@/components/message-row'
 import { StatusPill } from '@/components/status-pill'
 import { UiRequestSheet } from '@/components/ui-request-sheet'
+import { HostUiBlocks } from '@/components/host-ui-blocks'
+import { Toast, ToastTitle, useToast } from '@/components/ui/toast'
 import { useChatTokens } from '@/components/chat-tokens'
 import { useSessionStream } from '@/hooks/use-session-stream'
 import { useWorkspaceClient } from '@/hooks/use-workspace-client'
@@ -61,6 +64,11 @@ export default function SessionScreen() {
   const streaming = useChatStore((state) => state.streaming)
   const activeTurnId = useChatStore((state) => state.activeTurnId)
   const uiRequests = useChatStore((state) => state.uiRequests)
+  const hostUi = useChatStore((state) => state.hostUi)
+  const hostNotice = useChatStore((state) => state.hostNotice)
+  const hostEditorText = useChatStore((state) => state.hostEditorText)
+  const setHostNotice = useChatStore((state) => state.setHostNotice)
+  const clearHostEditorText = useChatStore((state) => state.clearHostEditorText)
   const connection = useChatStore((state) => state.connection)
   const streamError = useChatStore((state) => state.streamError)
   const snapshotError = useChatStore((state) => state.snapshotError)
@@ -70,6 +78,9 @@ export default function SessionScreen() {
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const [aborting, setAborting] = useState(false)
+  const [editorSuggestion, setEditorSuggestion] = useState<string | null>(null)
+  const [editorUndo, setEditorUndo] = useState<string | null>(null)
+  const toast = useToast()
 
   const activeRequest = uiRequests[0] ?? null
   const activeRequestId = activeRequest?.id ?? null
@@ -81,6 +92,8 @@ export default function SessionScreen() {
     useChatStore.getState().reset(sessionId)
     setDraft('')
     setSendError(null)
+    setEditorSuggestion(null)
+    setEditorUndo(null)
   }, [sessionId])
 
   useEffect(() => {
@@ -107,6 +120,33 @@ export default function SessionScreen() {
     if (activeRequestId) Keyboard.dismiss()
   }, [activeRequestId])
 
+  useEffect(() => {
+    if (!hostNotice) return
+    const action =
+      hostNotice.level === 'error' ? 'error' : hostNotice.level === 'warning' ? 'warning' : 'info'
+    toast.show({
+      placement: 'top',
+      duration: 4000,
+      render: ({ id }) => (
+        <Toast nativeID={`host-ui-toast-${id}`} action={action} variant="outline">
+          <ToastTitle>{hostNotice.message}</ToastTitle>
+        </Toast>
+      ),
+    })
+    setHostNotice(null)
+  }, [hostNotice, setHostNotice, toast])
+
+  useEffect(() => {
+    if (!hostEditorText) return
+    if (!draft.trim()) {
+      setDraft(hostEditorText)
+      setEditorSuggestion(null)
+    } else {
+      setEditorSuggestion(hostEditorText)
+    }
+    clearHostEditorText()
+  }, [clearHostEditorText, draft, hostEditorText])
+
   const toolsById = useMemo(() => new Map(tools.map((tool) => [tool.id, tool])), [tools])
 
   const settledRows = useMemo(() => toChatMessages(messages, toolsById), [messages, toolsById])
@@ -129,7 +169,7 @@ export default function SessionScreen() {
   )
 
   const isBusy = activeTurnId !== null || session?.status === 'working'
-  const title = session?.title?.trim() || (session ? 'Session' : 'Loading session…')
+  const title = hostUi.title?.trim() || session?.title?.trim() || (session ? 'Session' : 'Loading session…')
   const loadingSession = !session && !snapshotError
   const showEmpty = Boolean(session) && rows.length === 0 && !snapshotError
 
@@ -240,9 +280,12 @@ export default function SessionScreen() {
         </Pressable>
 
         <View className="flex-1 gap-0.5">
-          <Text numberOfLines={1} className="text-[17px] font-semibold text-foreground">
-            {title}
-          </Text>
+          <View className="flex-row items-center gap-1.5">
+            {hostUi.title ? <Sparkles size={13} color={foreground} /> : null}
+            <Text numberOfLines={1} className="flex-1 text-[17px] font-semibold text-foreground">
+              {title}
+            </Text>
+          </View>
           <View className="flex-row items-center gap-2">
             {session ? <StatusPill status={session.status} /> : null}
             <View className="flex-row items-center gap-1">
@@ -304,6 +347,52 @@ export default function SessionScreen() {
           </View>
         ) : null}
 
+        <HostUiBlocks hostUi={hostUi} placement="aboveEditor" />
+        {editorSuggestion ? (
+          <View className="mx-3 mb-1 rounded-xl border border-primary/25 bg-primary/5 p-3">
+            <Text className="text-[11px] font-medium text-foreground">
+              Extension wants to fill the composer
+            </Text>
+            <Text className="mt-0.5 text-[10px] leading-4 text-muted-foreground">
+              Your current draft will not be replaced until you confirm.
+            </Text>
+            <Text selectable className="mt-2 rounded-md border border-border bg-background p-2 font-mono text-[11px] text-foreground">
+              {editorSuggestion}
+            </Text>
+            <View className="mt-2 flex-row justify-end gap-2">
+              <Button variant="ghost" size="sm" onPress={() => setEditorSuggestion(null)}>
+                <ButtonText>Dismiss</ButtonText>
+              </Button>
+              <Button
+                size="sm"
+                onPress={() => {
+                  const previous = draft
+                  setDraft(editorSuggestion)
+                  setEditorUndo(previous)
+                  setEditorSuggestion(null)
+                }}
+              >
+                <ButtonText>Replace draft</ButtonText>
+              </Button>
+            </View>
+          </View>
+        ) : editorUndo !== null ? (
+          <View className="mx-3 mb-1 flex-row items-center gap-2 rounded-lg border border-border/60 bg-surface/50 px-3 py-1.5">
+            <Text className="flex-1 text-[10px] text-muted-foreground">
+              Composer updated by the extension.
+            </Text>
+            <Button
+              variant="link"
+              size="sm"
+              onPress={() => {
+                setDraft(editorUndo)
+                setEditorUndo(null)
+              }}
+            >
+              <ButtonText>Undo</ButtonText>
+            </Button>
+          </View>
+        ) : null}
         <View
           className="px-3 pt-1"
           style={{ paddingBottom: Math.max(insets.bottom, 8) }}
@@ -321,6 +410,9 @@ export default function SessionScreen() {
               <PromptInputSubmit accessibilityLabel="Send prompt" />
             </PromptInputBody>
           </PromptInput>
+        </View>
+        <View style={{ paddingBottom: Math.max(insets.bottom, 8) }}>
+          <HostUiBlocks hostUi={hostUi} placement="belowEditor" />
         </View>
       </KeyboardAvoidingView>
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.42] - 2026-12-09
+
+- feat(host-ui): persist statuses, widgets, and titles in session snapshots
+- feat(desktop): show extension titles in the TopBar and host notices in the notification center
+- feat(desktop): add safe editor-text replacement suggestions with undo
+- feat(mobile): render host status, widgets, notifications, titles, and editor suggestions
+- fix(pi): strip ANSI from host UI text and cancel unknown dialog methods
+- test(core): cover host snapshot state, ANSI stripping, and unknown UI rejection
+
 ## [0.1.41] - 2026-12-09
 
 - refactor(core): rename the daemon binary from cored to odela-core

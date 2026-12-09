@@ -18,6 +18,7 @@ export class NotificationService {
   #titles = new Map<string, string>()
   #lastCompletion = new Map<string, string>()
   #approvals = new Set<string>()
+  #hostNotices = new Set<string>()
 
   constructor(
     private readonly getWindow: () => BrowserWindow | null,
@@ -37,6 +38,42 @@ export class NotificationService {
   }
 
   handleEvent(event: CoreEventFrame): void {
+    if (event.type === 'ui.host') {
+      if (event.method !== 'notify' || typeof event.message !== 'string' || !event.message.trim()) return
+      const key = `${event.sessionId}:${event.seq}`
+      if (this.#hostNotices.has(key)) return
+      this.#hostNotices.add(key)
+      if (this.#hostNotices.size > 1_000) this.#hostNotices.clear()
+      const level =
+        event.level === 'error' || event.level === 'warning' || event.level === 'info'
+          ? event.level
+          : 'info'
+      const body = this.#sessionTitle(event.sessionId)
+      this.onInbox({
+        id: randomUUID(),
+        kind: 'notice',
+        level,
+        sessionId: event.sessionId,
+        sessionTitle: body,
+        title: event.message,
+        body,
+        createdAt: new Date().toISOString()
+      })
+      const window = this.getWindow()
+      if (window?.isFocused() || !Notification.isSupported()) return
+      const notification = new Notification({ title: event.message, body })
+      notification.on('click', () => {
+        const current = this.getWindow()
+        if (!current) return
+        if (current.isMinimized()) current.restore()
+        current.show()
+        current.focus()
+        this.onClick(event.sessionId)
+      })
+      notification.show()
+      return
+    }
+
     if (event.type === 'ui.resolved') {
       this.#approvals.delete(String(event.requestId))
       return

@@ -104,6 +104,27 @@ describe('NotificationService', () => {
     expect(hoisted.instances[0].options.body).toContain('Allow shell command')
   })
 
+  it('adds host notices to the inbox and dedupes the same event', () => {
+    const inbox: Array<{ kind: string; title: string; level?: string }> = []
+    const service = new NotificationService(
+      () => null,
+      vi.fn(),
+      (item) => inbox.push(item)
+    )
+    const event = {
+      type: 'ui.host',
+      seq: 7,
+      sessionId: 's1',
+      method: 'notify',
+      message: 'Build finished',
+      level: 'info'
+    }
+    service.handleEvent(event)
+    service.handleEvent(event)
+    expect(inbox).toHaveLength(1)
+    expect(inbox[0]).toMatchObject({ kind: 'notice', title: 'Build finished', level: 'info' })
+  })
+
   it('respects disabled preferences', () => {
     const service = new NotificationService(() => null, vi.fn())
     service.setPreferences({ turnAlerts: false, approvalAlerts: false })

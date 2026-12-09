@@ -48,6 +48,8 @@ export interface ChatComposerHandle {
   addFiles: (files: FileList | File[]) => Promise<void>
   focus: () => void
   setDraft: (text: string) => void
+  getDraft: () => string
+  replaceDraft: (text: string) => void
 }
 
 export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
@@ -202,9 +204,17 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
     () => ({
       addFiles: (files) => addFilesRef.current(files),
       focus: () => textareaRef.current?.focus(),
-      setDraft: (text) => setDraft((current) => (current.trim() ? current : text))
+      setDraft: (text) => setDraft((current) => (current.trim() ? current : text)),
+      getDraft: () => draft,
+      replaceDraft: (text) => {
+        setDraft(text)
+        clearPrediction()
+        resetHistory()
+        setSlashIndex(0)
+        setSlashDismissed(false)
+      }
     }),
-    []
+    [draft]
   )
 
   async function send(behavior?: 'steer' | 'followUp'): Promise<void> {
