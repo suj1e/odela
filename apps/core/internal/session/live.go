@@ -47,9 +47,9 @@ type liveSession struct {
 
 func newLive(record protocol.Session, adapter harness.Adapter, persist func(protocol.Session)) *liveSession {
 	return &liveSession{
-		record:      record,
-		adapter:     adapter,
-		seq:         record.LastSeq,
+		record:       record,
+		adapter:      adapter,
+		seq:          record.LastSeq,
 		subscribers:  make(map[uint64]chan protocol.Event),
 		hostStatuses: make(map[string]string),
 		hostWidgets:  make(map[string]protocol.HostWidget),
