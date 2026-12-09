@@ -53,6 +53,9 @@ export const IPC = {
   appSetLanguage: 'app:set-language',
   appOpenSettings: 'app:open-settings',
   appNewSession: 'app:new-session',
+  appToggleSidebar: 'app:toggle-sidebar',
+  appToggleRightPanel: 'app:toggle-right-panel',
+  appOpenTab: 'app:open-tab',
   appToggleMaximize: 'app:toggle-maximize',
   appPopupMenu: 'app:popup-menu',
   coreListSessions: 'core:list-sessions',
@@ -107,6 +110,9 @@ export interface OmpApi {
     popupMenu: () => Promise<void>
     onOpenSettings: (listener: () => void) => () => void
     onNewSession: (listener: () => void) => () => void
+    onToggleSidebar: (listener: () => void) => () => void
+    onToggleRightPanel: (listener: () => void) => () => void
+    onOpenTab: (listener: (tab: string) => void) => () => void
     onStatus: (listener: (status: AppStatus) => void) => () => void
     onNotificationClick: (listener: (event: NotificationClick) => void) => () => void
     onInboxNotification: (listener: (event: InboxNotification) => void) => () => void

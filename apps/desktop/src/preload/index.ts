@@ -57,6 +57,21 @@ const api: OmpApi = {
       ipcRenderer.on(IPC.appNewSession, handler)
       return () => ipcRenderer.off(IPC.appNewSession, handler)
     },
+    onToggleSidebar: (listener) => {
+      const handler = (): void => listener()
+      ipcRenderer.on(IPC.appToggleSidebar, handler)
+      return () => ipcRenderer.off(IPC.appToggleSidebar, handler)
+    },
+    onToggleRightPanel: (listener) => {
+      const handler = (): void => listener()
+      ipcRenderer.on(IPC.appToggleRightPanel, handler)
+      return () => ipcRenderer.off(IPC.appToggleRightPanel, handler)
+    },
+    onOpenTab: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, tab: string): void => listener(tab)
+      ipcRenderer.on(IPC.appOpenTab, handler)
+      return () => ipcRenderer.off(IPC.appOpenTab, handler)
+    },
     onStatus: (listener) => {
       const handler = (_event: Electron.IpcRendererEvent, status: AppStatus): void => listener(status)
       ipcRenderer.on(IPC.appStatus, handler)

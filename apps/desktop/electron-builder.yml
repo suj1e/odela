@@ -21,6 +21,10 @@ extraResources:
     to: bin
   - from: ../../CHANGELOG.md
     to: CHANGELOG.md
+  - from: resources/icon.ico
+    to: icon.ico
+  - from: resources/icon-linux.png
+    to: icon-linux.png
 
 asar: true
 asarUnpack:

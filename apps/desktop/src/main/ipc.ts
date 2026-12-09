@@ -13,6 +13,7 @@ import type { ModelPickerResult } from '../shared/chat'
 import type { CoreService } from './core/service'
 import { setMainLanguage } from './i18n'
 import { refreshApplicationMenu } from './menu'
+import { refreshTray } from './tray'
 import { installAgent, scanAgents } from './agents'
 import { sessionExportFilename } from './session-export'
 
@@ -26,6 +27,7 @@ export function registerAppIpc(
   ipcMain.handle(IPC.appSetLanguage, (_event, language: unknown) => {
     setMainLanguage(language)
     refreshApplicationMenu()
+    refreshTray()
   })
   ipcMain.handle(IPC.appPopupMenu, () => {
     const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]

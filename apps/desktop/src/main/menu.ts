@@ -7,6 +7,7 @@ import {
   type MenuItemConstructorOptions
 } from 'electron'
 import { IPC } from '../shared/ipc'
+import { PANE_IPC, type PaneTarget } from '../shared/pane'
 import { mainT } from './i18n'
 
 function targetWindow(): BrowserWindow | null {
@@ -19,6 +20,28 @@ function send(channel: string): void {
   window.show()
   window.focus()
   window.webContents.send(channel)
+}
+
+function sendPane(pane: PaneTarget): void {
+  const window = targetWindow()
+  if (!window) return
+  window.show()
+  window.focus()
+  window.webContents.send(PANE_IPC.open, { pane })
+}
+
+function sendTab(tab: string): void {
+  const window = targetWindow()
+  if (!window) return
+  window.show()
+  window.focus()
+  window.webContents.send(IPC.appOpenTab, tab)
+}
+
+function closeRightPanel(): void {
+  const window = targetWindow()
+  if (!window) return
+  window.webContents.send(PANE_IPC.close, { pane: 'browser' })
 }
 
 function openExternal(url: string): void {
@@ -68,14 +91,49 @@ function viewMenu(): MenuItemConstructorOptions {
   return {
     label: mainT('menu.view'),
     submenu: [
-      { role: 'reload', label: mainT('menu.reload'), visible: !app.isPackaged },
-      { role: 'forceReload', label: mainT('menu.forceReload'), visible: !app.isPackaged },
       {
-        role: 'toggleDevTools',
-        label: mainT('menu.toggleDevTools'),
-        visible: !app.isPackaged
+        label: mainT('menu.toggleSidebar'),
+        accelerator: 'CmdOrCtrl+B',
+        click: () => send(IPC.appToggleSidebar)
       },
-      { type: 'separator', visible: !app.isPackaged },
+      {
+        label: mainT('menu.toggleRightPanel'),
+        click: () => send(IPC.appToggleRightPanel)
+      },
+      { type: 'separator' },
+      {
+        label: mainT('menu.browser'),
+        accelerator: 'CmdOrCtrl+Shift+B',
+        click: () => sendPane('browser')
+      },
+      {
+        label: mainT('menu.files'),
+        accelerator: 'CmdOrCtrl+Shift+F',
+        click: () => sendPane('files')
+      },
+      {
+        label: mainT('menu.terminal'),
+        accelerator: 'CmdOrCtrl+J',
+        click: () => sendPane('terminal')
+      },
+      {
+        label: mainT('menu.subagents'),
+        accelerator: 'CmdOrCtrl+Shift+A',
+        click: () => sendTab('subagents')
+      },
+      {
+        label: mainT('menu.closeRightPanel'),
+        click: closeRightPanel
+      },
+      ...(!app.isPackaged
+        ? [
+            { type: 'separator' as const },
+            { role: 'reload' as const, label: mainT('menu.reload') },
+            { role: 'forceReload' as const, label: mainT('menu.forceReload') },
+            { role: 'toggleDevTools' as const, label: mainT('menu.toggleDevTools') },
+            { type: 'separator' as const }
+          ]
+        : [{ type: 'separator' as const }]),
       { role: 'resetZoom', label: mainT('menu.resetZoom') },
       { role: 'zoomIn', label: mainT('menu.zoomIn') },
       { role: 'zoomOut', label: mainT('menu.zoomOut') },
@@ -117,6 +175,7 @@ function helpMenu(): MenuItemConstructorOptions {
 
 function template(): MenuItemConstructorOptions[] {
   const file: MenuItemConstructorOptions = {
+    id: 'file',
     label: mainT('menu.file'),
     submenu: [
       ...(process.platform === 'darwin'
@@ -148,6 +207,7 @@ function template(): MenuItemConstructorOptions[] {
   }
 
   const appMenu: MenuItemConstructorOptions = {
+    id: 'app',
     label: app.name,
     submenu: [
       { label: mainT('menu.about'), click: showAbout },
@@ -172,10 +232,10 @@ function template(): MenuItemConstructorOptions[] {
   return [
     ...(process.platform === 'darwin' ? [appMenu] : []),
     file,
-    editMenu(),
-    viewMenu(),
-    windowMenu(),
-    helpMenu()
+    { ...editMenu(), id: 'edit' },
+    { ...viewMenu(), id: 'view' },
+    { ...windowMenu(), id: 'window' },
+    { ...helpMenu(), id: 'help' }
   ]
 }
 

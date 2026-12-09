@@ -27,6 +27,9 @@ export function installPreviewMock(): void {
       popupMenu: noop,
       onOpenSettings: noopOff,
       onNewSession: noopOff,
+      onToggleSidebar: noopOff,
+      onToggleRightPanel: noopOff,
+      onOpenTab: noopOff,
       onStatus: noopOff,
       onNotificationClick: noopOff,
       onInboxNotification: noopOff
