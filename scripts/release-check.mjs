@@ -270,7 +270,7 @@ async function checkArtifacts(version) {
       const resources = entry.rel.endsWith(".app")
         ? path.join(entry.full, "Contents", "Resources")
         : path.join(entry.full, "resources");
-      for (const name of [`cored${suffix}`, `odela${suffix}`]) {
+      for (const name of [`odela-core${suffix}`, `odela${suffix}`]) {
         try {
           const info = await stat(path.join(resources, "bin", name));
           if (!info.isFile() || info.size === 0) error(`${entry.rel}: resources/bin/${name} 为空`);

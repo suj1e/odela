@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.41] - 2026-12-09
+
+- refactor(core): rename the daemon binary from cored to odela-core
+- fix(core): stop a stale odela-core from another install or dev path during upgrade
+
 ## [0.1.40] - 2026-12-09
 
 - feat(core): adopt Pi RPC-first extension UI and stream shell output

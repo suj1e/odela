@@ -53,7 +53,7 @@ async function stopCore(paths: CorePaths, expectedVersion: string): Promise<void
   const pids = await findCoreProcessIds(executable)
   if (pids.length === 0) {
     throw new Error(
-      `core version does not match odela ${expectedVersion}, but the running cored process could not be found`
+      `core version does not match odela ${expectedVersion}, but the running odela-core process could not be found`
     )
   }
 
@@ -84,7 +84,7 @@ async function stopCore(paths: CorePaths, expectedVersion: string): Promise<void
     if (!(await isCoreRunning(paths, 200))) return
     await delay(STOP_POLL_MS)
   }
-  throw new Error(`old cored did not stop after the ${expectedVersion} upgrade`)
+  throw new Error(`old odela-core did not stop after the ${expectedVersion} upgrade`)
 }
 
 export async function connectCore(expectedVersion?: string): Promise<CoreClient> {

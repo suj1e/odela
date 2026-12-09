@@ -6,9 +6,8 @@ const run = promisify(execFile)
 const OUTPUT_LIMIT = 4 * 1024 * 1024
 
 /**
- * Finds cored processes launched from the bundled binary. Version upgrades use
- * this to stop a daemon left over from the previous install; it stays scoped to
- * the expected executable rather than killing every process named cored.
+ * Finds odela-core processes launched from the bundled binary. Version upgrades
+ * use this to stop a daemon left over from the previous install.
  */
 export async function findCoreProcessIds(executable: string): Promise<number[]> {
   if (process.platform === 'win32') return findWindows(executable)
@@ -19,8 +18,12 @@ async function findWindows(executable: string): Promise<number[]> {
   const escaped = executable.replaceAll("'", "''")
   const script = [
     `$target = '${escaped}'`,
-    "$items = Get-CimInstance Win32_Process -Filter \"Name='cored.exe'\"",
-    '$items | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.Equals($target, [System.StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $_.ProcessId }'
+    "$items = @(Get-CimInstance Win32_Process -Filter \"Name='odela-core.exe'\")",
+    "$exact = @($items | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.Equals($target, [System.StringComparison]::OrdinalIgnoreCase) })",
+    // A dev or pre-upgrade daemon can own the socket from another binary path.
+    // If no exact install match exists, fall back to odela-core by name so the
+    // mismatch cannot leave the new desktop permanently disconnected.
+    "if ($exact.Count -gt 0) { $exact | ForEach-Object { $_.ProcessId } } else { $items | ForEach-Object { $_.ProcessId } }"
   ].join('; ')
   const { stdout } = await run(
     'powershell.exe',

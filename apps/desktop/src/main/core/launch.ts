@@ -40,9 +40,8 @@ function coreBinaryCandidates(): string[] {
   const candidates: string[] = []
   if (process.env.ODELA_CORED) candidates.push(process.env.ODELA_CORED)
 
-  // package.mjs 在 Windows 产出 cored.exe；`just build-core` 的 -o 是字面路径，
-  // 可能叫 cored，所以两个都试。
-  const names = process.platform === 'win32' ? ['cored', 'cored.exe'] : ['cored']
+  const names =
+    process.platform === 'win32' ? ['odela-core', 'odela-core.exe'] : ['odela-core']
   for (const name of names) {
     candidates.push(join(process.resourcesPath, 'bin', name))
     candidates.push(join(app.getAppPath(), '..', '..', 'build', 'core', name))
@@ -55,7 +54,7 @@ export function findCoreBinary(): string {
   for (const candidate of coreBinaryCandidates()) {
     if (existsSync(candidate)) return candidate
   }
-  throw new CoreUnavailableError('cored binary not found')
+  throw new CoreUnavailableError('odela-core binary not found')
 }
 
 function launchCore(paths: CorePaths): void {
@@ -86,7 +85,7 @@ async function waitForCore(paths: CorePaths): Promise<void> {
     if (await probe(paths.connectPath, LAUNCH_POLL_MS)) return
     await delay(LAUNCH_POLL_MS)
   }
-  throw new CoreUnavailableError('cored did not become ready')
+  throw new CoreUnavailableError('odela-core did not become ready')
 }
 
 export async function ensureCoreRunning(paths: CorePaths): Promise<void> {

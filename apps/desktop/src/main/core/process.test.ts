@@ -4,19 +4,19 @@ import { parseUnixProcesses } from './process'
 describe('parseUnixProcesses', () => {
   it('prefers exact executable paths over basename matches', () => {
     const output = [
-      '  100 /Applications/odela.app/Contents/Resources/bin/cored',
-      '  101 /tmp/.mount_odela-old/resources/bin/cored',
-      '  102 /usr/local/bin/cored --dev'
+      '  100 /Applications/odela.app/Contents/Resources/bin/odela-core',
+      '  101 /tmp/.mount_odela-old/resources/bin/odela-core',
+      '  102 /usr/local/bin/odela-core --dev'
     ].join('\n')
-    expect(parseUnixProcesses(output, '/Applications/odela.app/Contents/Resources/bin/cored')).toEqual([100])
+    expect(parseUnixProcesses(output, '/Applications/odela.app/Contents/Resources/bin/odela-core')).toEqual([100])
   })
 
-  it('falls back to the cored basename for AppImage mounts', () => {
-    const output = ['  201 /tmp/.mount_odela-old/resources/bin/cored', '  202 node server.js'].join('\n')
-    expect(parseUnixProcesses(output, '/tmp/.mount_odela-new/resources/bin/cored')).toEqual([201])
+  it('falls back to the odela-core basename for AppImage mounts', () => {
+    const output = ['  201 /tmp/.mount_odela-old/resources/bin/odela-core', '  202 node server.js'].join('\n')
+    expect(parseUnixProcesses(output, '/tmp/.mount_odela-new/resources/bin/odela-core')).toEqual([201])
   })
 
   it('ignores unrelated processes', () => {
-    expect(parseUnixProcesses('  301 /usr/bin/other', '/opt/odela/bin/cored')).toEqual([])
+    expect(parseUnixProcesses('  301 /usr/bin/other', '/opt/odela/bin/odela-core')).toEqual([])
   })
 })

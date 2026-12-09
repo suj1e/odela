@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 快速冒烟：本机编译 cored + odela CLI，检查 CLI 的 --skills / status，并启动
-// 一次临时 cored 确认 IPC 端点落地。E2E_DESKTOP=1 时额外用 Playwright 启动
+// 快速冒烟：本机编译 odela-core + odela CLI，检查 CLI 的 --skills / status，并启动
+// 一次临时 odela-core 确认 IPC 端点落地。E2E_DESKTOP=1 时额外用 Playwright 启动
 // 已构建的 Electron 窗口（需要图形环境，默认关闭以免 CI 抖动）。
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -14,7 +14,7 @@ const desktopDir = path.join(root, "apps", "desktop");
 const coreDir = path.join(root, "apps", "core");
 const cliDir = path.join(root, "apps", "cli");
 const exe = process.platform === "win32" ? ".exe" : "";
-const coreBin = path.join(root, "build", "core", `cored${exe}`);
+const coreBin = path.join(root, "build", "core", `odela-core${exe}`);
 const cliBin = path.join(root, "build", "cli", `odela${exe}`);
 const temp = await mkdtemp(path.join(tmpdir(), "odela-e2e-"));
 
@@ -98,7 +98,7 @@ async function checkCore() {
       });
     });
   }
-  console.log("e2e: cored 启动、写 token 与干净退出通过");
+  console.log("e2e: odela-core 启动、写 token 与干净退出通过");
   if (output.trim()) console.log(output.trim());
 }
 

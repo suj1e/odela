@@ -16,6 +16,12 @@
 
 ## 在册
 
+**升级时必须能停掉任何占用 core socket 的旧 odela-core**
+- 事故: 2026-12-09 本机从 0.1.39 升级到 0.1.40 后，旧的 0.1.39 `cored` 仍占用 core socket；桌面只按新安装路径查找进程，找不到就抛出 version mismatch，界面一直 `core not connected`，无法新建会话。
+- 修复: 复现确认旧 daemon 来自另一可执行路径；0.1.41 起 daemon 改名为 `odela-core`，查找回退到同名进程并停止；不保留 `cored` 兼容，升级前手动结束旧 `cored`。
+- 做对的样子: 版本不匹配的 core 必须按 socket/进程而不是只按安装路径清理；升级验收要覆盖“旧版本 core 仍在运行”。
+- Seen 1× (2026-12-09)
+
 **Harness 内容块形状只能来自官方规范**
 - 事故：2026-12-02 实现图片渲染时，曾按常见 AI SDK 形状给 Pi 的 image block 加了 `source` 嵌套；实际官方 `ImageContent` 只有 `type`、`data`、`mimeType`。用户明确要求 Pi 对接不得猜。
 - 修复：移除猜测字段，按 Pi 官方 `session-format` / RPC 和 `pi-ai` 类型实现；证据写进 `docs/design/rich-output.md`，约束写进 `AGENTS.md`。

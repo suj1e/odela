@@ -64,7 +64,7 @@ test: check-go check-desktop
 
 build-core:
     mkdir -p build/core
-    cd apps/core && go build -o ../../build/core/cored ./cmd/cored
+    cd apps/core && go build -o ../../build/core/odela-core ./cmd/cored
 
 build-cli:
     mkdir -p build/cli

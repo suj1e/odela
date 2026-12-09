@@ -75,7 +75,7 @@ odela files open AGENTS.md
 ## 7. 恢复
 
 - 关窗不退出 core；重开 app，session 与 transcript 恢复。
-- 退出 app，杀掉 `cored`，再启动 app：应自动拉起随包分发的 `cored`，恢复同一 session 与 transcript。
+- 退出 app，杀掉 `odela-core`，再启动 app：应自动拉起随包分发的 `odela-core`，恢复同一 session 与 transcript。
 - 发一条新消息确认 core 仍可用。
 
 ## 8. 支持包
