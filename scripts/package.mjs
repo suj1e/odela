@@ -2,7 +2,7 @@
 // 生成 Electron 安装包：macOS 做 ad-hoc 签名，Windows/Linux 未签名。
 //
 // 1. 为本机目标平台交叉/本机编译 core 与 CLI：
-//      build/core/<goos>-<goarch>/cored
+//      build/core/<goos>-<goarch>/odela-core
 //      build/cli/<goos>-<goarch>/odela[.exe]
 // 2. 把两个可执行文件暂存到 apps/desktop/build/bin，electron-builder 通过
 //    extraResources 放进安装包的 resources/bin。
@@ -229,7 +229,7 @@ async function verifyMacSignatures() {
 // electron-builder 的镜像目录会保留 .app / -unpacked，用来确认两个可执行文件
 // 真的进了 resources/bin。
 async function checkPackagedBinaries() {
-  const binaries = [`cored${exeSuffix}`, `odela${exeSuffix}`, `relay${exeSuffix}`];
+  const binaries = [`odela-core${exeSuffix}`, `odela${exeSuffix}`, `relay${exeSuffix}`];
   const { dirs } = await walk(outDir);
   const roots = dirs.filter((entry) => {
     if (entry.rel.includes("/Contents/Frameworks/")) return false;
@@ -275,14 +275,14 @@ try {
   await rm(stageDir, { recursive: true, force: true });
   await mkdir(stageDir, { recursive: true });
 
-  const coreTarget = path.join(buildDir, "core", `cored${exeSuffix}`);
+  const coreTarget = path.join(buildDir, "core", `odela-core${exeSuffix}`);
   const cliTarget = path.join(buildDir, "cli", `odela${exeSuffix}`);
   const relayTarget = path.join(buildDir, "relay", `relay${exeSuffix}`);
   await buildGo(coreDir, coreTarget, `-s -w -X main.version=${version}`);
   await buildGo(cliDir, cliTarget, `-s -w -X main.version=${version}`);
   await buildGo(relayDir, relayTarget, "-s -w");
 
-  const stagedCore = path.join(stageDir, `cored${exeSuffix}`);
+  const stagedCore = path.join(stageDir, `odela-core${exeSuffix}`);
   const stagedCli = path.join(stageDir, `odela${exeSuffix}`);
   const stagedRelay = path.join(stageDir, `relay${exeSuffix}`);
   await cp(coreTarget, stagedCore);

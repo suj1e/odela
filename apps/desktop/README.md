@@ -6,7 +6,7 @@ Electron desktop client for odela.
 - Build: electron-vite 6 + Vite 8
 - UI: React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui (Radix) + Motion
 - Package manager: pnpm 11
-- Core: main process connects to the local `cored` daemon; renderer never sees the token
+- Core: main process connects to the local `odela-core` daemon; renderer never sees the token
 - Browser pane: native `WebContentsView`
 - Terminal: utility process + `node-pty`
 

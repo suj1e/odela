@@ -25,7 +25,7 @@ var version = "dev"
 // belongs in the internal packages, not here.
 func main() {
 	if err := run(); err != nil {
-		slog.Error("cored exited", "error", err)
+		slog.Error("odela-core exited", "error", err)
 		os.Exit(1)
 	}
 }
@@ -89,14 +89,14 @@ func run() error {
 	if remoteServer != nil {
 		go func() {
 			if err := remoteServer.Serve(serveCtx); err != nil {
-				slog.Error("cored remote stopped", "error", err)
+				slog.Error("odela-core remote stopped", "error", err)
 				cancelServe()
 			}
 		}()
-		slog.Info("cored remote listening", "addr", remoteServer.Addr(), "info", remoteServer.InfoPath())
+		slog.Info("odela-core remote listening", "addr", remoteServer.Addr(), "info", remoteServer.InfoPath())
 	}
 
-	slog.Info("cored listening", "socket", server.SocketPath(), "token", server.TokenPath())
+	slog.Info("odela-core listening", "socket", server.SocketPath(), "token", server.TokenPath())
 	return server.Serve(serveCtx)
 }
 
