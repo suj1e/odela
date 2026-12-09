@@ -71,6 +71,10 @@ const IMAGE_MIMES: Record<string, true> = {
   'image/avif': true
 }
 
+export function isSupportedImageMime(mimeType: string): boolean {
+  return IMAGE_MIMES[mimeType.toLowerCase()] === true
+}
+
 const TEXT_EXTENSIONS: Record<string, true> = {
   '.astro': true,
   '.bash': true,
@@ -178,7 +182,7 @@ export function promptAttachmentKind(name: string, mimeType: string): PromptAtta
   const dot = lower.lastIndexOf('.')
   const extension = dot === -1 ? '' : lower.slice(dot)
 
-  if (mime.startsWith('image/')) return IMAGE_MIMES[mime] ? 'image' : 'unsupported'
+  if (mime.startsWith('image/')) return isSupportedImageMime(mime) ? 'image' : 'unsupported'
   if (IMAGE_MIME_TYPES[extension]) return 'image'
   if (mime === 'application/pdf' || extension === '.pdf') return 'pdf'
   if (

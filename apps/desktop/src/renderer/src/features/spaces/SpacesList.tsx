@@ -39,7 +39,7 @@ import { cn } from 'cn'
 import { AddSpaceDialog } from './AddSpaceDialog'
 
 const STATUS_COLORS: Record<WorkspaceSession['status'], string> = {
-  working: 'bg-chart-3 animate-pulse',
+  working: 'bg-chart-3',
   blocked: 'bg-status-blocked',
   done: 'bg-chart-2',
   idle: 'bg-muted-foreground/40',

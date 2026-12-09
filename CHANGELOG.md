@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.44] - 2026-12-09
+
+- fix(desktop): use the shared dialog primitive for the full-screen image viewer
+- refactor(desktop): use shared byte formatting and image MIME checks
+- refactor(desktop): parse user math with KaTeX auto-render
+- refactor(desktop): remove dead Inter fonts and decorative gradients
+- style(desktop): tighten notification and onboarding surfaces
+
 ## [0.1.43] - 2026-12-09
 
 - feat(desktop): complete native pane and panel actions in the application menu

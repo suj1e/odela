@@ -136,7 +136,6 @@
   "onboarding.back": "Back",
   "onboarding.continue": "Continue",
   "onboarding.open": "Open odela",
-  "onboarding.welcome.eyebrow": "Welcome",
   "onboarding.welcome.title": "A workspace that stays yours.",
   "onboarding.welcome.description": "Run Pi on your machine. odela keeps sessions, files, browser and terminal in one local workspace; model requests go only to the provider you choose.",
   "onboarding.welcome.local": "Local-first",

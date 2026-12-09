@@ -2,6 +2,7 @@ import { FileCode2, FileImage, FileText, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { PromptImage } from '@shared/protocol'
 import { InputGroupAddon } from '@/components/ui/input-group'
+import { formatBytes } from '@/lib/format'
 import {
   Attachment,
   AttachmentAction,
@@ -14,7 +15,6 @@ import {
 import {
   attachmentErrorKey,
   attachmentKindLabel,
-  formatAttachmentSize,
   type ComposerAttachment
 } from './prompt-attachments'
 
@@ -69,7 +69,7 @@ export function ComposerAttachmentTray({
               <AttachmentDescription>
                 {attachment.error
                   ? t(attachmentErrorKey(attachment.error))
-                  : `${attachmentKindLabel(attachment.name)} · ${formatAttachmentSize(attachment.size)}`}
+                  : `${attachmentKindLabel(attachment.name)} · ${formatBytes(attachment.size)}`}
               </AttachmentDescription>
             </AttachmentContent>
             <AttachmentActions>

@@ -45,12 +45,6 @@ export function attachmentErrorKey(code: PromptAttachmentErrorCode): string {
   return `chat.attachments.errors.${code}`
 }
 
-export function formatAttachmentSize(size: number): string {
-  if (size < 1024) return `${size} B`
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`
-}
-
 export function attachmentKindLabel(name: string): string {
   const dot = name.lastIndexOf('.')
   if (dot === -1 || dot === name.length - 1) return 'FILE'

@@ -17,9 +17,6 @@ export function OnboardingWelcome({
   return (
     <>
       <div data-onboarding-content className="max-w-[620px]">
-        <p className="mb-5 text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-          {t('onboarding.welcome.eyebrow')}
-        </p>
         <h1 className="max-w-[600px] text-[clamp(2.4rem,5vw,4.4rem)] leading-[0.98] font-semibold tracking-[-0.055em] text-balance">
           {t('onboarding.welcome.title')}
         </h1>

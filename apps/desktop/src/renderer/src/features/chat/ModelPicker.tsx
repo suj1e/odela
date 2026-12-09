@@ -296,7 +296,7 @@ export function ModelPicker({
           side="top"
           align="end"
           sideOffset={8}
-          className="model-compact-popover w-[332px] border-border p-0 shadow-xl"
+          className="model-compact-popover w-[332px] border-border p-0 shadow-lg"
           onOpenAutoFocus={(event) => {
             event.preventDefault()
             const target =

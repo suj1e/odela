@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { attachmentSizeError, promptAttachmentKind } from '../../../../shared/attachments'
 import {
-  formatAttachmentSize,
-  splitPromptAttachments,
-  attachmentErrorKey
-} from './prompt-attachments'
+  attachmentSizeError,
+  isSupportedImageMime,
+  promptAttachmentKind
+} from '../../../../shared/attachments'
+import { splitPromptAttachments, attachmentErrorKey } from './prompt-attachments'
 
 describe('splitPromptAttachments', () => {
   it('separates text and file blocks while preserving order', () => {
@@ -53,6 +53,12 @@ describe('attachment classification', () => {
     expect(promptAttachmentKind('unknown', 'image/svg+xml')).toBe('unsupported')
   })
 
+  it('keeps the image MIME allowlist in one place', () => {
+    expect(isSupportedImageMime('image/png')).toBe(true)
+    expect(isSupportedImageMime('IMAGE/JPEG')).toBe(true)
+    expect(isSupportedImageMime('image/svg+xml')).toBe(false)
+  })
+
   it('returns the shared limit error codes', () => {
     expect(attachmentSizeError('text', 1024)).toBeUndefined()
     expect(attachmentSizeError('text', 600 * 1024)).toBe('text-too-large')
@@ -61,10 +67,7 @@ describe('attachment classification', () => {
     expect(attachmentSizeError('unsupported', 1)).toBe('unsupported')
   })
 
-  it('formats sizes and error keys for the UI', () => {
-    expect(formatAttachmentSize(512)).toBe('512 B')
-    expect(formatAttachmentSize(1536)).toBe('1.5 KB')
-    expect(formatAttachmentSize(2 * 1024 * 1024)).toBe('2.0 MB')
+  it('builds attachment error keys for the UI', () => {
     expect(attachmentErrorKey('missing-path')).toBe('chat.attachments.errors.missing-path')
   })
 })

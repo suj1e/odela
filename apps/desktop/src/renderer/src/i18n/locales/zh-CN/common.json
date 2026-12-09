@@ -133,7 +133,6 @@
   "onboarding.back": "上一步",
   "onboarding.continue": "继续",
   "onboarding.open": "打开 odela",
-  "onboarding.welcome.eyebrow": "欢迎",
   "onboarding.welcome.title": "一个属于你的工作台。",
   "onboarding.welcome.description": "在本机运行 Pi。odela 把会话、文件、浏览器和终端放在同一个本地工作台里；模型请求只会发送给你选择的 provider。",
   "onboarding.welcome.local": "本地优先",

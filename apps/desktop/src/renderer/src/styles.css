@@ -381,67 +381,7 @@ button {
 
 /* Agent work is represented at the composer edge, not as a chat status row. */
 .thinking-neon {
-  border-color: transparent;
-  animation: odela-thinking-glow 2.2s ease-in-out infinite;
-}
-
-.thinking-neon::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    115deg,
-    color-mix(in oklab, var(--chart-1) 28%, transparent),
-    var(--chart-1) 24%,
-    color-mix(in oklab, var(--chart-4) 80%, white) 48%,
-    var(--chart-1) 72%,
-    color-mix(in oklab, var(--chart-1) 28%, transparent)
-  );
-  background-size: 220% 100%;
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-  opacity: .7;
-  animation: odela-thinking-border 2.8s ease-in-out infinite;
-}
-
-@keyframes odela-thinking-glow {
-  0%, 100% {
-    box-shadow:
-      0 0 0 1px color-mix(in oklab, var(--chart-1) 14%, transparent),
-      0 0 14px color-mix(in oklab, var(--chart-1) 10%, transparent);
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px color-mix(in oklab, var(--chart-4) 30%, transparent),
-      0 0 24px color-mix(in oklab, var(--chart-1) 20%, transparent),
-      0 0 42px color-mix(in oklab, var(--chart-4) 16%, transparent);
-  }
-}
-
-@keyframes odela-thinking-border {
-  0%, 100% { background-position: 0% 50%; opacity: .55; }
-  50% { background-position: 100% 50%; opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .thinking-neon {
-    animation: none;
-    box-shadow: 0 0 0 1px color-mix(in oklab, var(--chart-1) 20%, transparent);
-  }
-
-  .thinking-neon::before {
-    animation: none;
-    opacity: 1;
-  }
+  border-color: color-mix(in oklab, var(--chart-1) 45%, var(--border));
 }
 
 /* Composer focus: a thin brand-accent hairline instead of the 3px ring, so
@@ -495,74 +435,22 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   margin-inline: auto;
 }
 
-/* Session loading: a small pulse orb for the snapshot-loading phase. */
+/* Session loading: one restrained ring for the snapshot-loading phase. */
 .session-loader-orb {
   position: relative;
   display: grid;
   place-items: center;
-  width: 120px;
-  height: 120px;
-}
-
-.session-loader-ring {
-  position: absolute;
   width: 52px;
   height: 52px;
-  border-radius: 9999px;
-  border: 1px solid color-mix(in oklab, var(--chart-1) 65%, transparent);
-  animation: session-loader-ripple 2.8s cubic-bezier(.2, .6, .3, 1) infinite;
-}
-
-.session-loader-ring.is-secondary {
-  border-color: color-mix(in oklab, var(--chart-2) 60%, transparent);
-  animation-delay: 1.4s;
 }
 
 .session-loader-core {
-  position: relative;
   width: 52px;
   height: 52px;
+  border: 2px solid color-mix(in oklab, var(--chart-1) 22%, transparent);
+  border-top-color: var(--chart-1);
   border-radius: 9999px;
-  background:
-    radial-gradient(
-      circle at 32% 24%,
-      color-mix(in oklab, var(--chart-1) 38%, white),
-      var(--chart-1) 48%,
-      color-mix(in oklab, var(--chart-1) 58%, black) 100%
-    );
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, white 28%, transparent),
-    inset 0 -8px 18px color-mix(in oklab, black 40%, transparent),
-    0 10px 26px -6px color-mix(in oklab, var(--chart-1) 48%, transparent),
-    0 0 46px -4px color-mix(in oklab, var(--chart-1) 40%, transparent);
-  animation: session-loader-breath 2.8s cubic-bezier(.45, 0, .55, 1) infinite;
-}
-
-.session-loader-core::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: 9999px;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0 52%,
-    color-mix(in oklab, white 75%, transparent) 74%,
-    transparent 88%
-  );
-  -webkit-mask: radial-gradient(circle, transparent 56%, #000 58%);
-  mask: radial-gradient(circle, transparent 56%, #000 58%);
-  animation: session-loader-spin 3.2s linear infinite;
-}
-
-@keyframes session-loader-ripple {
-  0% { transform: scale(1); opacity: .65; }
-  70% { opacity: .06; }
-  100% { transform: scale(2.25); opacity: 0; }
-}
-
-@keyframes session-loader-breath {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(.92); }
+  animation: session-loader-spin 1s linear infinite;
 }
 
 @keyframes session-loader-spin {
@@ -699,9 +587,7 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .session-loader-ring,
   .session-loader-core,
-  .session-loader-core::before,
   .session-typing-wave i,
   .session-stream-caret,
   [data-streaming-caret] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
@@ -713,7 +599,7 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
 /* Model picker: 18x7 periodic table with a DOM surface and a Pixi effects layer. */
 .model-picker-dialog,
 .model-compact-panel {
-  --model-spring: cubic-bezier(.22, 1.25, .36, 1);
+  --model-spring: cubic-bezier(.22, 1, .36, 1);
   --model-ease-out: cubic-bezier(.22, 1, .36, 1);
   --model-ease-in: cubic-bezier(.4, 0, .2, 1);
 }
@@ -1692,10 +1578,6 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at 50% 43%, color-mix(in oklab, var(--chart-1) 12%, transparent), transparent 58%),
-    linear-gradient(180deg, color-mix(in oklab, var(--background) 82%, transparent), var(--background));
-  mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 100%);
 }
 
 .session-empty-backdrop canvas {
@@ -1736,8 +1618,6 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   align-items: center;
   padding: 10px 6px 10px;
   border-right: 1px solid color-mix(in oklab, var(--border) 72%, transparent);
-  background:
-    radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--chart-1) 10%, transparent), transparent 72%);
 }
 
 .ctx-detail-kicker {
@@ -2217,14 +2097,16 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
 .onboarding-panel {
   border: 1px solid color-mix(in oklab, var(--border) 62%, transparent);
   border-radius: 16px;
-  background: color-mix(in oklab, var(--surface) 72%, transparent);
-  box-shadow: 0 22px 70px rgb(0 0 0 / 8%);
-  backdrop-filter: blur(24px);
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 6%),
+    0 8px 24px -18px rgb(0 0 0 / 18%);
 }
 
 .dark .onboarding-panel {
-  background: color-mix(in oklab, var(--surface) 78%, transparent);
-  box-shadow: 0 22px 70px rgb(0 0 0 / 28%);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 30%),
+    0 10px 30px -20px rgb(0 0 0 / 50%);
 }
 
 .onboarding-agent-card {
