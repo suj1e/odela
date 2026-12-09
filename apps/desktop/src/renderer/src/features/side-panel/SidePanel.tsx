@@ -401,7 +401,7 @@ export function SidePanel({
         <SheetContent
           side="right"
           showCloseButton={false}
-          className="gap-0 overflow-hidden rounded-2xl border border-border bg-surface p-0 shadow-2xl data-open:animate-none data-closed:animate-none data-[side=right]:inset-y-auto data-[side=right]:top-11 data-[side=right]:right-2 data-[side=right]:bottom-2 data-[side=right]:h-auto data-[side=right]:w-[min(520px,calc(100vw-1rem))] data-[side=right]:sm:max-w-[520px]"
+          className="gap-0 overflow-hidden rounded-2xl border border-border bg-surface p-0 shadow-lg data-open:animate-none data-closed:animate-none data-[side=right]:inset-y-auto data-[side=right]:top-11 data-[side=right]:right-2 data-[side=right]:bottom-2 data-[side=right]:h-auto data-[side=right]:w-[min(520px,calc(100vw-1rem))] data-[side=right]:sm:max-w-[520px]"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>{t('panes.tabs.sidePanel')}</SheetTitle>

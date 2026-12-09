@@ -4,6 +4,7 @@ import {
   ATTACHMENT_LIMITS,
   attachmentMimeType,
   attachmentSizeError,
+  isSupportedImageMime,
   promptAttachmentKind,
   type PreparedPromptAttachments,
   type PromptAttachmentError,
@@ -12,14 +13,6 @@ import {
 } from '../../shared/attachments'
 import type { PromptImage } from '../../shared/protocol'
 import { extractPdfText } from './pdf'
-
-const IMAGE_MIMES: Record<string, true> = {
-  'image/png': true,
-  'image/jpeg': true,
-  'image/gif': true,
-  'image/webp': true,
-  'image/avif': true
-}
 
 /** Reads dropped files once and turns them into prompt text plus inline images. */
 export class AttachmentsService {
@@ -51,7 +44,7 @@ export class AttachmentsService {
 
         if (kind === 'image') {
           const mimeType = attachmentMimeType(name, input.mimeType)
-          if (!IMAGE_MIMES[mimeType]) throw new AttachmentError('unsupported')
+          if (!isSupportedImageMime(mimeType)) throw new AttachmentError('unsupported')
           const data = await readFile(path)
           images.push({
             type: 'image',

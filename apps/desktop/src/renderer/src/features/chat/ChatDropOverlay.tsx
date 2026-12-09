@@ -32,24 +32,7 @@ export function ChatDropOverlay({
       role="region"
       aria-label={t('chat.drop.title')}
     >
-      <div
-        className="pointer-events-none absolute inset-0 opacity-50"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, var(--border) 1px, transparent 1px), linear-gradient(to bottom, var(--border) 1px, transparent 1px)',
-          backgroundSize: '34px 34px',
-          maskImage: 'radial-gradient(620px 430px at 50% 44%, black 26%, transparent 78%)',
-          WebkitMaskImage: 'radial-gradient(620px 430px at 50% 44%, black 26%, transparent 78%)'
-        }}
-      />
-      <div
-        className="pointer-events-none absolute left-1/2 top-[43%] size-[760px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-75"
-        style={{
-          background: 'radial-gradient(circle, var(--brand-soft) 0%, transparent 66%)'
-        }}
-      />
-
-      <div className="animate-in fade-in-0 slide-in-from-bottom-2 relative z-10 flex w-full max-w-[620px] flex-col items-center rounded-3xl border border-dashed border-[var(--border-strong)] bg-surface px-10 py-9 text-center shadow-[var(--shadow-raised)] ring-1 ring-border backdrop-blur-sm duration-200">
+      <div className="animate-in fade-in-0 slide-in-from-bottom-2 relative z-10 flex w-full max-w-[620px] flex-col items-center rounded-3xl border border-dashed border-[var(--border-strong)] bg-surface px-10 py-9 text-center duration-200">
         <div className="relative mb-6 h-28 w-40" aria-hidden="true">
           <div className="absolute top-1/2 flex h-[108px] w-[88px] -translate-y-1/2 -rotate-[10deg] flex-col gap-1.5 rounded-xl border border-border bg-surface p-2 shadow-sm" style={{ left: 'calc(50% - 78px)' }}>
             <Badge variant="secondary" className="h-4 px-1 font-mono text-[8px]">
@@ -60,7 +43,7 @@ export function ChatDropOverlay({
             <FileText className="mt-auto size-3.5 text-muted-foreground" />
           </div>
           <div className="absolute left-1/2 top-1/2 z-10 flex h-[108px] w-[88px] -translate-x-1/2 -translate-y-1/2 flex-col gap-1.5 rounded-xl border border-border bg-surface p-2 shadow-md">
-            <div className="h-12 rounded-md bg-[linear-gradient(145deg,var(--brand-soft),var(--surface))]" />
+            <div className="h-12 rounded-md bg-[var(--brand-soft)]" />
             <FileImage className="size-3.5 text-muted-foreground" />
           </div>
           <div className="absolute top-1/2 flex h-[108px] w-[88px] -translate-y-1/2 rotate-[9deg] flex-col gap-1.5 rounded-xl border border-border bg-surface p-2 shadow-sm" style={{ left: 'calc(50% + 6px)' }}>

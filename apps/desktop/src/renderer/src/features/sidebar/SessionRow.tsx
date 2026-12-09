@@ -28,7 +28,7 @@ import { sessionLabel } from './sidebar-groups'
 type StatusGroup = 'working' | 'blocked' | 'done' | 'idle' | 'error'
 
 const STATUS: Record<SessionSummary['status'], { group: StatusGroup; dot: string }> = {
-  working: { group: 'working', dot: 'bg-chart-3 animate-pulse' },
+  working: { group: 'working', dot: 'bg-chart-3' },
   blocked: { group: 'blocked', dot: 'bg-status-blocked' },
   done: { group: 'done', dot: 'bg-chart-2' },
   idle: { group: 'idle', dot: 'bg-muted-foreground/40' },

@@ -28,7 +28,8 @@ import { RichImage } from './RichImage'
 import { mathPlugin } from '@/lib/streamdown-math'
 import { useSettings } from '@/features/settings/SettingsContext'
 import { FileInlineCode } from './FileInlineCode'
-import { formatAttachmentSize, splitPromptAttachments, type DisplayAttachment } from './prompt-attachments'
+import { formatBytes } from '@/lib/format'
+import { splitPromptAttachments, type DisplayAttachment } from './prompt-attachments'
 
 type MessagePart = NonNullable<WorkspaceMessage['parts']>[number]
 
@@ -211,7 +212,7 @@ function DisplayAttachmentChip({ attachment }: { attachment: DisplayAttachment }
         <AttachmentTitle>{attachment.name}</AttachmentTitle>
         <AttachmentDescription>
           {pdf ? 'PDF' : 'Text'}
-          {attachment.size ? ` · ${formatAttachmentSize(attachment.size)}` : ''}
+          {attachment.size ? ` · ${formatBytes(attachment.size)}` : ''}
         </AttachmentDescription>
       </AttachmentContent>
     </Attachment>
