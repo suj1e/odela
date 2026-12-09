@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.48] - 2026-12-09
+
+- fix(desktop): harden updates and polish status surfaces (#180)
+
 ## [0.1.47] - 2026-12-09
 
 - fix(desktop): show the app icon and collapse host statuses (#178)
