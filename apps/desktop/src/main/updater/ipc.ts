@@ -15,5 +15,5 @@ export function registerUpdaterIpc(getService: () => UpdaterService | null): voi
   ipcMain.handle(UPDATER_IPC.changelog, (): ChangelogEntry[] => loadChangelog())
   ipcMain.handle(UPDATER_IPC.check, (): Promise<void> => service().check())
   ipcMain.handle(UPDATER_IPC.download, (): Promise<void> => service().download())
-  ipcMain.handle(UPDATER_IPC.install, (): void => service().install())
+  ipcMain.handle(UPDATER_IPC.install, (): Promise<void> => service().install())
 }

@@ -59,6 +59,11 @@ export function UpdateDialog({
                     ? (state.error ?? t('updater.description.errorFallback'))
                     : t('updater.description.checking')}
           </DialogDescription>
+          {available && !state.manual ? (
+            <p className="text-xs leading-5 text-muted-foreground">
+              {t('updater.description.restartNote')}
+            </p>
+          ) : null}
         </DialogHeader>
 
         {downloading ? (

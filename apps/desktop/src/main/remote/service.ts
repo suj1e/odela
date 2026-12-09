@@ -193,6 +193,39 @@ export class RemoteService {
     if (child && child.exitCode === null) child.kill()
   }
 
+  /** Stops relay and waits for the binary lock to clear before an update installs. */
+  async shutdown(): Promise<void> {
+    const child = this.#child
+    this.#child = null
+    this.#token = ''
+    this.#set({
+      status: 'idle',
+      protocolVersion: PROTOCOL_VERSION
+    })
+    if (!child || child.exitCode !== null) return
+
+    const { promise, resolve } = Promise.withResolvers<void>()
+    const timer = setTimeout(() => {
+      try {
+        child.kill('SIGKILL')
+      } catch {
+        // already gone
+      }
+      resolve()
+    }, 3_000)
+    child.once('exit', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+    try {
+      child.kill()
+    } catch {
+      clearTimeout(timer)
+      resolve()
+    }
+    await promise
+  }
+
   async #startInternal(): Promise<RemoteAccessInfo> {
     this.#set({
       status: 'starting',

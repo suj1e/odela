@@ -47,6 +47,7 @@
   "settings.updater.note": "Update packages must be signed with a Developer ID; the current macOS build is ad-hoc signed and not notarized.",
   "settings.releaseHistory.title": "Release history",
   "settings.releaseHistory.description": "What shipped in recent desktop builds.",
+  "settings.releaseHistory.open": "View history",
   "settings.releaseHistory.loading": "Loading release history…",
   "settings.releaseHistory.empty": "No release history is bundled with this build.",
   "settings.releaseHistory.current": "Current",

@@ -49,15 +49,27 @@ async function openClient(paths: CorePaths): Promise<CoreClient> {
 async function stopCore(paths: CorePaths, expectedVersion: string): Promise<void> {
   if (!(await isCoreRunning(paths))) return
 
+  try {
+    await stopRunningCore(paths)
+  } catch {
+    throw new Error(`old odela-core did not stop after the ${expectedVersion} upgrade`)
+  }
+}
+
+/**
+ * Stops the running core daemon so an installer can replace its binary.
+ * Resolves once the socket is free and the process has exited.
+ */
+export async function stopRunningCore(paths: CorePaths = resolveCorePaths()): Promise<void> {
+  if (!(await isCoreRunning(paths))) return
+
   const executable = findCoreBinary()
   const pids = await findCoreProcessIds(executable)
   if (pids.length === 0) {
-    throw new Error(
-      `core version does not match odela ${expectedVersion}, but the running odela-core process could not be found`
-    )
+    throw new Error('running odela-core process could not be found')
   }
 
-  console.warn(`[core] restarting stale core processes ${pids.join(', ')}`)
+  console.warn(`[core] stopping core processes ${pids.join(', ')}`)
   for (const pid of pids) {
     try {
       process.kill(pid, 'SIGTERM')
@@ -84,7 +96,7 @@ async function stopCore(paths: CorePaths, expectedVersion: string): Promise<void
     if (!(await isCoreRunning(paths, 200))) return
     await delay(STOP_POLL_MS)
   }
-  throw new Error(`old odela-core did not stop after the ${expectedVersion} upgrade`)
+  throw new Error('old odela-core did not stop')
 }
 
 export async function connectCore(expectedVersion?: string): Promise<CoreClient> {

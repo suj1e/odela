@@ -95,3 +95,21 @@
 - 修复：`147fe9bc`，Hint 从约 50 处收敛到 26 处；只保留 icon-only chrome、工具栏、图表 hover 等没有可见文字的目标；可见内容改用 `title` / `aria-label`，自动聚焦输入不再包 Hint。
 - 做对的样子：新增 Hint 前先问是否有可见文字；有则不包。需要暴露完整值用 `title`；需要可访问名称用 `aria-label`。modal 内自动聚焦控件禁止挂 tooltip。
 - Seen 1× (2026-12-08)
+
+**更新前必须停掉 core/relay，否则安装器覆盖不了运行中的 exe**
+- 事故：2026-12-09 更新 0.1.47 后桌面是 0.1.47，`resources/bin/odela-core.exe` 仍是 0.1.46；core 按设计在桌面退出后继续运行，NSIS 无法覆盖运行中的二进制，新桌面版本校验失败。
+- 修复：安装前 `stopRunningCore()` + relay `shutdown()` 并等待退出；updater 日志写到 `%APPDATA%/odela/logs/updater.log`；更新后按 core 版本重新启动。
+- 做对的样子：更新验收不只查 `app.getVersion()`，还要查 `resources/bin/odela-core.exe --version` 与正在运行的 core 版本。
+- Seen 1× (2026-12-09)
+
+**dev 与安装版必须使用不同 AUMID**
+- 事故：2026-12-09 dev Electron 窗口沿用生产 AUMID `org.flooc.odela` 并被固定到开始菜单，Windows 任务栏把安装版显示成 “Electron” 和 Electron 图标；窗口图标、exe 图标和快捷方式图标其实都是 odela。
+- 修复：dev 使用 `org.flooc.odela.dev`；删除本机残留的 `Electron.lnk` 并重启 Explorer。
+- 做对的样子：任务栏身份按 AUMID 解析；不要用窗口标题或 WM_GETICON 证明图标正确，要看 `Appid: ...` 和同名快捷方式。
+- Seen 1× (2026-12-09)
+
+**差分下载的进度不能直接当最终下载进度**
+- 事故：2026-12-09 更新进度到接近 100% 后又从 0 开始；electron-updater 在 Windows 先尝试差分下载，失败后回退完整下载，两段进度共用同一个进度条。
+- 修复：关闭差分下载，单次完整下载；同时把 updater 日志落盘，后续再评估是否恢复差分。
+- 做对的样子：用户看到的进度必须单调；如果保留差分，差分阶段显示“准备中”，只有完整下载阶段显示百分比。
+- Seen 1× (2026-12-09)

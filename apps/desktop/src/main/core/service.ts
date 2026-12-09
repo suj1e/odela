@@ -12,7 +12,7 @@ import type {
   WorkspaceUiAnswer
 } from '../../shared/protocol'
 import { type CoreClient, type CoreEventFrame } from './client'
-import { connectCore } from './connect'
+import { connectCore, stopRunningCore } from './connect'
 
 export type CoreServiceStatus = 'connecting' | 'connected' | 'unavailable'
 
@@ -449,6 +449,15 @@ export class CoreService {
     this.#client?.close()
     this.#client = null
     this.#setStatus('unavailable')
+  }
+
+  /**
+   * Closes the client and stops the daemon so an installer can replace
+   * `odela-core.exe`. Only updates use this; normal window close keeps core.
+   */
+  async shutdown(): Promise<void> {
+    this.close()
+    await stopRunningCore()
   }
 
   #handleClose(error: Error): void {
