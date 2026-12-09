@@ -12,6 +12,7 @@ import { TERMINAL_IPC } from '../shared/terminal'
 import { UPDATER_IPC, type UpdaterState } from '../shared/updater'
 import { AttachmentsService } from './attachments/service'
 import { registerAttachmentsIpc } from './attachments/ipc'
+import { loadAppIcon } from './app-icon'
 import { BrowserHost } from './browser/host'
 import { registerBrowserIpc } from './browser/ipc'
 import type { CoreEventFrame } from './core/client'
@@ -220,10 +221,15 @@ function focusMainWindow(): void {
 function createWindow(): void {
   const initialDark = nativeTheme.shouldUseDarkColors
   const saved = loadWindowState()
+  // Windows/Linux only: without an explicit window icon the taskbar can fall
+  // back to the Electron logo (WM_GETICON stays empty and the shell resolves
+  // the process icon itself).
+  const icon = process.platform === 'darwin' ? null : loadAppIcon()
   mainWindow = new BrowserWindow({
     width: saved?.width ?? DEFAULT_WINDOW_BOUNDS.width,
     height: saved?.height ?? DEFAULT_WINDOW_BOUNDS.height,
     ...(saved ? { x: saved.x, y: saved.y } : {}),
+    ...(icon ? { icon } : {}),
     minWidth: 960,
     minHeight: 640,
     show: false,

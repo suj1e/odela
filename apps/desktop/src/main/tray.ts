@@ -1,5 +1,5 @@
-import { app, Menu, nativeImage, Tray } from 'electron'
-import { join } from 'node:path'
+import { app, Menu, Tray } from 'electron'
+import { loadAppIcon } from './app-icon'
 import { mainT } from './i18n'
 
 export interface TrayHandlers {
@@ -10,20 +10,6 @@ export interface TrayHandlers {
 
 let tray: Tray | null = null
 let currentHandlers: TrayHandlers | null = null
-
-function iconPath(): string {
-  const name = process.platform === 'win32' ? 'icon.ico' : 'icon-linux.png'
-  const candidates = [
-    join(process.resourcesPath, name),
-    join(app.getAppPath(), 'resources', name),
-    join(app.getAppPath(), 'resources', 'icon.png')
-  ]
-  for (const candidate of candidates) {
-    const image = nativeImage.createFromPath(candidate)
-    if (!image.isEmpty()) return candidate
-  }
-  return candidates[candidates.length - 1]
-}
 
 function buildMenu(handlers: TrayHandlers): Menu {
   return Menu.buildFromTemplate([
@@ -38,8 +24,8 @@ function buildMenu(handlers: TrayHandlers): Menu {
 export function installTray(handlers: TrayHandlers): Tray | null {
   if (process.platform === 'darwin') return null
   currentHandlers = handlers
-  const image = nativeImage.createFromPath(iconPath())
-  if (image.isEmpty()) return null
+  const image = loadAppIcon()
+  if (!image) return null
   tray = new Tray(image)
   tray.setToolTip(mainT('tray.tooltip'))
   tray.setContextMenu(buildMenu(handlers))
