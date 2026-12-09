@@ -84,6 +84,9 @@ export function Sidebar({
             <span className="truncate">{t('shell.newSession')}</span>
           </Button>
           <PluginLauncher active={pluginsActive} onOpen={onOpenPlugins} />
+          <div className="mt-1 flex h-6 items-center px-2 text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+            {t('shell.sidebar.projects')}
+          </div>
         </SidebarHeader>
 
         <SidebarContent className="min-h-0 w-full min-w-0 max-w-full overflow-hidden px-2 pb-2">

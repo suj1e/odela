@@ -39,8 +39,24 @@ describe('parseSettings', () => {
       monoFontCustom: 'JetBrains Mono',
       fontLigatures: true,
       emptySessionEffect: 'none',
-      accentColor: '#14b8a6'
+      accentColor: '#14b8a6',
+      projectOrder: [],
+      pinnedProjects: []
     })
+  })
+
+  it('sanitizes project order arrays', () => {
+    const parsed = parseSettings(
+      JSON.stringify({
+        projectOrder: ['/repo/a', '/repo/a', '', 3, '/repo/b'],
+        pinnedProjects: ['/repo/b', null, '/repo/b']
+      })
+    )
+
+    expect(parsed.projectOrder).toEqual(['/repo/a', '/repo/b'])
+    expect(parsed.pinnedProjects).toEqual(['/repo/b'])
+    expect(parseSettings('{}').projectOrder).toEqual([])
+    expect(parseSettings('{}').pinnedProjects).toEqual([])
   })
 
   it('falls back for malformed and wrongly typed values', () => {
