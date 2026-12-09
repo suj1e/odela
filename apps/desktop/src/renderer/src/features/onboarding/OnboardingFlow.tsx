@@ -12,6 +12,7 @@ import odelaIcon from '@/assets/odela-icon.png'
 import { Button } from '@/components/ui/button'
 import { cn } from 'cn'
 import { useSettings } from '@/features/settings/SettingsContext'
+import { useFullscreen } from '@/features/shell/useFullscreen'
 import { OnboardingOcean } from './OnboardingOcean'
 import { OnboardingWelcome as Welcome } from './OnboardingWelcome'
 import { OnboardingChooseAgent as ChooseAgent } from './OnboardingChooseAgent'
@@ -99,6 +100,7 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }): React.JSX.El
   const stepNumber = String(step + 1).padStart(2, '0')
   const isMac = window.odela.platform === 'darwin'
   const isWindows = window.odela.platform === 'win32'
+  const fullscreen = useFullscreen()
 
   return (
     <div className="onboarding-shell relative flex h-full min-h-0 flex-col overflow-hidden">
@@ -106,15 +108,21 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }): React.JSX.El
       <div className="onboarding-veil" />
       <header
         className={cn(
-          'relative z-10 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border/40 [-webkit-app-region:drag]',
+          'relative z-10 flex h-11 shrink-0 items-center justify-between gap-4 border-b border-border/40 [-webkit-app-region:drag]',
           isMac
-            ? 'pl-[88px] pr-6 md:pr-10'
+            ? fullscreen
+              ? 'pl-6 pr-6 md:pr-10'
+              : 'pl-[88px] pr-6 md:pr-10'
             : isWindows
-              ? 'pl-6 pr-[150px] md:pl-10'
+              ? fullscreen
+                ? 'pl-6 pr-6 md:pl-10'
+                : 'pl-6 pr-[150px] md:pl-10'
               : 'pl-6 pr-6 md:pl-10 md:pr-10'
         )}
         data-onboarding-content
-        onDoubleClick={() => void window.odela.app.toggleMaximize()}
+        onDoubleClick={() => {
+          if (!fullscreen) void window.odela.app.toggleMaximize()
+        }}
       >
         <div className="flex items-center gap-2.5">
           <img src={odelaIcon} alt="" className="size-7 rounded-lg" draggable={false} />

@@ -61,6 +61,8 @@ export const IPC = {
   appOpenTab: 'app:open-tab',
   appToggleMaximize: 'app:toggle-maximize',
   appPopupMenu: 'app:popup-menu',
+  appIsFullscreen: 'app:is-fullscreen',
+  appFullscreen: 'app:fullscreen',
   coreListSessions: 'core:list-sessions',
   coreOpenSession: 'core:open-session',
   coreSessionDelete: 'core:delete-session',
@@ -114,6 +116,8 @@ export interface OmpApi {
     setNotifications: (preferences: NotificationPreferences) => Promise<void>
     toggleMaximize: () => Promise<void>
     popupMenu: () => Promise<void>
+    isFullscreen: () => Promise<boolean>
+    onFullscreenChange: (listener: (fullscreen: boolean) => void) => () => void
     onOpenSettings: (listener: () => void) => () => void
     onNewSession: (listener: () => void) => () => void
     onToggleSidebar: (listener: () => void) => () => void

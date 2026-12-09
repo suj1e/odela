@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process'
 import { constants as fsConstants } from 'node:fs'
 import { access, stat } from 'node:fs/promises'
-import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import {
   AGENT_LABELS,
@@ -10,6 +9,7 @@ import {
   type AgentInstallResult,
   type AgentState
 } from '../shared/agents'
+import { prepareLaunchPath } from './launch-path'
 
 const MAX_OUTPUT = 64 * 1024
 const VERSION_TIMEOUT_MS = 4_000
@@ -37,21 +37,6 @@ const BINARY_NAMES: Record<AgentId, string[]> = {
   pi: process.platform === 'win32' ? ['pi.exe', 'pi.cmd', 'pi.bat', 'pi'] : ['pi']
 }
 
-function executableDirs(): string[] {
-  const home = homedir()
-  return [
-    ...(process.env.PATH ?? '').split(delimiter),
-    join(home, '.local', 'bin'),
-    join(home, 'bin'),
-    join(home, '.bin'),
-    join(home, 'local', 'bin'),
-    join(home, '.bun', 'bin'),
-    join(home, '.pi', 'agent', 'install', 'bin'),
-    '/opt/homebrew/bin',
-    '/usr/local/bin'
-  ].filter((entry, index, all) => Boolean(entry) && all.indexOf(entry) === index)
-}
-
 async function isExecutable(file: string): Promise<boolean> {
   try {
     const info = await stat(file)
@@ -65,7 +50,8 @@ async function isExecutable(file: string): Promise<boolean> {
 }
 
 async function findExecutable(agent: AgentId): Promise<string | null> {
-  for (const dir of executableDirs()) {
+  await prepareLaunchPath()
+  for (const dir of (process.env.PATH ?? '').split(delimiter)) {
     for (const name of BINARY_NAMES[agent]) {
       const file = join(dir, name)
       if (await isExecutable(file)) return file
