@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.47] - 2026-12-09
+
+- fix(desktop): show the app icon and collapse host statuses (#178)
+
 ## [0.1.46] - 2026-12-09
 
 - fix(desktop): keep the titlebar divider full width and match native controls to the active chrome side
