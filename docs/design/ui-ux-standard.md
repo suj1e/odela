@@ -63,7 +63,7 @@
 - 主界面只有两个区域：sidebar（`surface`）和 workspace（`canvas`）。chat 与 right dock 共用 workspace 背景，中间只有 1px 分隔线；没有 island、圆角、阴影、gutter。
 - 顶栏左侧、sidebar、右侧 workspace 之间都用 1px 边框；顶栏底部 1px。没有 1.2px 外沿，也没有透明 handle。
 - 原生窗口控制由 Electron 负责：Windows/Linux 右侧留 caption buttons 安全区，macOS 左侧留 traffic lights 安全区；不在 React 里重画最小化/最大化/关闭。
-- 设置等大型 modal 仍使用 modal surface；主 shell 不再有 island 设置。
+- 设置等大型 modal 使用单一 modal surface；Header、导航、内容、Footer 只用 1px 分隔线，不拆 island，不叠加内层圆角/边框。
 - 设置弹窗可从右下角拖拽调整大小，默认 820×660、最小 720×520，尺寸记忆，双击 grip 恢复默认；导航列 184px，`Remote access` 不得截断。
 - browser pane 的 `WebContentsView` 跟随内容区 native bounds；CSS 不能裁切原生视图的角。
 - 窄屏或专注时先收起 right dock，再收起 sidebar，让 chat 保持主宽度；不做四向 docking。
@@ -94,13 +94,13 @@
 - 顶部只有 `New session` 和 `Plugins`；没有 Agents/Projects tab，也没有搜索框。
 - 会话按 workspace 目录分组；文件夹头显示 Folder / FolderOpen 图标、目录名和项目管理菜单；点击目录名折叠或展开，会话数只放在 title 提示里。
 - 每个文件夹下的会话保持最近顺序；不按 OSC 状态分组。
-- `Plugins` 打开 Plugin Center；不在侧栏内铺插件列表。
-- Plugin Center 分 `内置` / `外部`；外部插件支持 GitHub/npm/URL 安装、启用/禁用、卸载；本地目录只用于开发。
-- 安装前先预览 manifest、来源与 SHA-256，确认后才安装；取消要丢弃暂存包。
-- 外部插件提供 `更新`；有上一版本时提供 `回滚到 vX`；本地插件不显示更新，重新加载目录即可刷新，替换过托管版本时仍可回滚。
+- `Plugins` 打开完整 workspace 插件目录页，不再使用弹窗，也不在侧栏内铺插件列表；顶栏标题切到 Plugins，右侧面板和通知入口隐藏。
+- 插件目录页分 `Installed` / `Built-in`；Installed 按 manifest `category` 分组，每组两列；搜索覆盖名称、id、描述、来源和分类，筛选支持全部 / 已启用 / 已停用。
+- 插件行使用 manifest `icon`；缺省时用名称首字母 monogram。名称、`description`、source、version、`minAppVersion` 和 blocked 原因都在行内；加载/激活错误必须显示在对应行。
+- 行内只保留启用开关和 `MoreHorizontal` 菜单；更新、回滚、卸载进菜单。卸载必须确认，确认前不能删除。
+- Add plugin 使用独立 focused dialog：来源输入、本地目录、manifest/来源/SHA-256 预览、确认安装；取消要丢弃暂存包。
+- 安装 dialog 必须常驻信任警告：插件与应用同权限，可读写文件、运行终端、控制浏览器；只安装可信插件。
 - `minAppVersion` 不满足时，已安装插件显示为禁用并给出原因；启用开关不可用。
-- 安装区必须常驻信任警告：插件与应用同权限，可读写文件、运行终端、控制浏览器；只安装可信插件。
-- 插件的加载/激活错误必须显示在对应插件行；不能只写 console。
 - 每个 session 行：
   - 官方 Pi 品牌 mark（彩色几何）
   - 标题；不显示状态点、时间、model 或 status 文案
@@ -199,7 +199,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - 回复完成后若该条 assistant 消息起点不可见，滚到消息起点；目标包含 thinking/tool 卡片，不只定位正文。
 - composer 用 `InputGroup`；`+` 直接触发隐藏 image file input，不伪造 Deep Research / Web Search 能力。
 - Enter 发送，Shift+Enter 换行；slash command 菜单打开时 Enter 优先选择命令；Cmd/Ctrl+Enter 仍可发送。
-- Composer textarea 聚焦时，默认 `Shift+Tab` 循环当前模型的推理等级；快捷键可在设置 → 对话显示中从预设下拉选择或关闭，不支持 `cycle-thinking` 的模型不拦截按键。
+- Composer textarea 聚焦时，默认 `Shift+Tab` 循环当前模型的推理等级；快捷键在设置 → 快捷键中配置或关闭，不支持 `cycle-thinking` 的模型不拦截按键。
 - 所有数据来自 `WorkspaceSession` / `WorkspaceMessage` 和 core IPC，不引入客户端聊天 SDK 或 scripted transport。
 
 ### Session Approval

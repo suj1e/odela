@@ -4,6 +4,8 @@ import { Kbd } from '@/components/ui/kbd'
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item'
 import { RIGHT_TABS } from '@/features/side-panel/tabs'
 import { displayShortcut } from './shortcuts'
+import { ShortcutSetting } from './ShortcutSetting'
+import { Separator } from '@/components/ui/separator'
 
 function paneShortcut(value: string): string {
   if (window.odela.platform === 'darwin') return value
@@ -24,6 +26,8 @@ export function ShortcutsSettings(): React.JSX.Element {
 
   return (
     <div className="flex flex-col gap-4">
+      <ShortcutSetting />
+      <Separator />
       <p className="text-xs text-muted-foreground">{t('settings.shortcuts.page.description')}</p>
       <ItemGroup className="gap-2">
         {GLOBAL_SHORTCUTS.map((item) => (

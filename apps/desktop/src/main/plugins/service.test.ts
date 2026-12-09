@@ -62,6 +62,34 @@ describe('plugin installer', () => {
     await expect(service.installPreview(preview.token)).rejects.toThrow(/expired/)
   })
 
+  it('keeps catalog metadata and serves the icon while disabled', async () => {
+    await writeFile(join(source, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>\n')
+    await writeFile(
+      join(source, 'plugin.json'),
+      JSON.stringify({
+        id: 'demo.tab',
+        name: 'Demo Tab',
+        version: '1.0.0',
+        apiVersion: 1,
+        main: 'main.js',
+        description: 'A tiny tab viewer',
+        category: 'Developer tools',
+        icon: 'icon.svg'
+      })
+    )
+    const service = new PluginService(join(root, 'installed'), () => undefined, '1.0.0')
+    const plugin = await service.installLocal(source)
+    expect(plugin.manifest).toMatchObject({
+      description: 'A tiny tab viewer',
+      category: 'Developer tools',
+      icon: 'icon.svg'
+    })
+    expect(plugin.iconUrl).toBe('odela-plugin://demo.tab/icon.svg')
+    await service.setEnabled('demo.tab', false)
+    await expect(service.filePath('demo.tab', 'icon.svg')).resolves.toContain('icon.svg')
+    await expect(service.filePath('demo.tab', 'main.js')).rejects.toThrow(/not enabled/)
+  })
+
   it('loads local development folders and can disable them', async () => {
     const service = new PluginService(join(root, 'installed'), () => undefined, '1.0.0')
     const plugin = await service.installLocal(source)

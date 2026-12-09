@@ -8,6 +8,9 @@ export interface PluginManifest {
   main: string
   styles?: string[]
   minAppVersion?: string
+  description?: string
+  category?: string
+  icon?: string
 }
 
 export type PluginSource =
@@ -36,6 +39,7 @@ export interface InstalledPlugin {
   directory: string
   mainUrl: string
   styleUrls: string[]
+  iconUrl: string | null
   archiveSha256: string | null
   blockedReason: string | null
   rollback: PluginRollback | null

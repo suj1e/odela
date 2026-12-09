@@ -14,7 +14,7 @@
 - 原生窗口控制继续由 Electron 负责：Windows/Linux 右侧、macOS 左侧保留平台安全区。
 - chat 不再有 58px header；会话标题进入顶栏。right dock 保留自己的 tab strip。
 - 左侧栏只保留 New session、Plugins、按 cwd 分组的 folder/session 列表；删除 Agents/Projects tab、搜索和状态分组。
-- 删除 `sidebarIsland` / `islandSpacing` 设置；主 shell 不再有 island 配置。设置 modal 仍使用 modal surface 和固定 `--modal-gap`。
+- 删除 `sidebarIsland` / `islandSpacing` 设置；主 shell 不再有 island 配置。设置 modal 仍使用 modal surface；后续设置页改为单一表面 + 1px 分隔线，不再使用 `--modal-gap`。
 - 删除桌面端 HistoryDialog / HistoryPane / Header History 入口；`session.tree` 仍保留给 checkpoint 和 compaction。
 
 ## 替代方案

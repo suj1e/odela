@@ -1,5 +1,5 @@
 import { readFile, readdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
 import type { PluginManifest } from '../../shared/plugins'
 import { resolveInside } from './paths'
 import { versionParts } from './version'
@@ -7,6 +7,8 @@ import { versionParts } from './version'
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]*$/
 const RESERVED_PREFIX = 'odela.builtin.'
 const MAX_MANIFEST_BYTES = 64 * 1024
+const MAX_ICON_BYTES = 1024 * 1024
+const ICON_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.svg', '.webp', '.avif'])
 const FIELDS: Record<string, true> = {
   id: true,
   name: true,
@@ -14,7 +16,10 @@ const FIELDS: Record<string, true> = {
   apiVersion: true,
   main: true,
   styles: true,
-  minAppVersion: true
+  minAppVersion: true,
+  description: true,
+  category: true,
+  icon: true
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -33,6 +38,13 @@ function stringField(value: Record<string, unknown>, key: string): string {
 async function requireFile(root: string, value: string, label: string): Promise<void> {
   const info = await stat(resolveInside(root, value))
   if (!info.isFile()) throw new Error(`plugin ${label} is not a file`)
+}
+
+function optionalText(value: Record<string, unknown>, key: string, max: number): string | undefined {
+  if (value[key] === undefined) return undefined
+  const field = stringField(value, key)
+  if (field.length > max) throw new Error(`plugin ${key} is too long`)
+  return field
 }
 
 export async function findPluginRoot(root: string): Promise<string> {
@@ -70,6 +82,21 @@ export async function readPluginManifest(root: string): Promise<PluginManifest> 
   const main = stringField(value, 'main')
   await requireFile(root, main, 'main')
 
+  const description = optionalText(value, 'description', 160)
+  const category = optionalText(value, 'category', 40)
+  let icon: string | undefined
+  if (value.icon !== undefined) {
+    icon = stringField(value, 'icon')
+    if (icon.length > 256) throw new Error('plugin icon path is too long')
+    if (!ICON_EXTENSIONS.has(extname(icon).toLowerCase())) {
+      throw new Error('plugin icon must be png, jpg, jpeg, svg, webp, or avif')
+    }
+    const iconPath = resolveInside(root, icon)
+    const iconInfo = await stat(iconPath)
+    if (!iconInfo.isFile()) throw new Error('plugin icon is not a file')
+    if (iconInfo.size > MAX_ICON_BYTES) throw new Error('plugin icon is too large')
+  }
+
   let minAppVersion: string | undefined
   if (value.minAppVersion !== undefined) {
     const candidate = stringField(value, 'minAppVersion')
@@ -94,7 +121,10 @@ export async function readPluginManifest(root: string): Promise<PluginManifest> 
     apiVersion: 1,
     main,
     ...(styles ? { styles } : {}),
-    ...(minAppVersion ? { minAppVersion } : {})
+    ...(minAppVersion ? { minAppVersion } : {}),
+    ...(description ? { description } : {}),
+    ...(category ? { category } : {}),
+    ...(icon ? { icon } : {})
   }
 }
 

@@ -39,7 +39,10 @@ assets/
   "apiVersion": 1,
   "main": "main.js",
   "styles": ["style.css"],
-  "minAppVersion": "0.1.33"
+  "minAppVersion": "0.1.33",
+  "description": "Read .hello files in a tab",
+  "category": "Developer tools",
+  "icon": "icon.svg"
 }
 ```
 
@@ -48,6 +51,10 @@ assets/
 - `minAppVersion` is optional; a plugin that requires a newer odela is not
   installed or previewed, and an already-installed one loads disabled until the
   app is updated.
+- `description` (160 chars), `category` (40 chars), and `icon` are optional
+  catalog metadata. `icon` must point at a png, jpg, jpeg, svg, webp, or avif
+  file inside the package and is served through `odela-plugin://`. Plugin Center
+  falls back to a monogram and the plugin id when they are absent.
 - `main` and every `styles` entry must be files inside the package.
 - Unknown fields are rejected. The full contract is
   [`contracts/plugin/v1.schema.json`](../contracts/plugin/v1.schema.json).

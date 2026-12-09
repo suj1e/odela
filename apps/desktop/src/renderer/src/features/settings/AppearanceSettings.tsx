@@ -5,6 +5,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { FontSettings } from './FontSettings'
+import { Switch } from '@/components/ui/switch'
 import { PaletteSetting } from './PaletteSetting'
 import { useSettings } from './SettingsContext'
 import { SettingsRow } from './SettingsRow'
@@ -91,6 +92,16 @@ export function AppearanceSettings(): React.JSX.Element {
             {t('settings.appearance.emptySession.none')}
           </ToggleGroupItem>
         </ToggleGroup>
+      </SettingsRow>
+      <Separator />
+      <SettingsRow
+        title={t('settings.conversation.groupResearch.title')}
+        description={t('settings.conversation.groupResearch.description')}
+      >
+        <Switch
+          checked={settings.groupResearch}
+          onCheckedChange={(value) => set('groupResearch', value)}
+        />
       </SettingsRow>
       <Separator />
       <FontSettings settings={settings} set={set} />

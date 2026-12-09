@@ -7,28 +7,41 @@ export interface SettingsNavItem {
   label: string
   description: string
   icon: LucideIcon
+  group: string
 }
 
 export function SettingsNav({ sections }: { sections: SettingsNavItem[] }): React.JSX.Element {
   const { t } = useTranslation()
+  let lastGroup = ''
+
   return (
     <TabsList
       aria-label={t('settings.nav.ariaLabel')}
       className="flex w-full flex-col items-stretch gap-0.5 bg-transparent p-0"
     >
-      {sections.map((section) => {
+      {sections.map((section, index) => {
         const Icon = section.icon
+        const showGroup = section.group !== lastGroup
+        lastGroup = section.group
         return (
-          <TabsTrigger
-            key={section.value}
-            value={section.value}
-            style={{ borderWidth: 0 }}
-            title={section.label}
-            className="h-9 min-w-0 flex-none justify-start gap-1.5 overflow-hidden rounded-md border-0 ps-2.5 pe-2 text-[13px] font-normal text-muted-foreground data-[state=active]:border-transparent data-[state=active]:bg-state-active data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-transparent focus-visible:ring-1 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <Icon className="size-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate">{section.label}</span>
-          </TabsTrigger>
+          <div key={section.value} className="contents">
+            {showGroup ? (
+              <div
+                role="presentation"
+                className={`w-full px-0 pb-1 text-left text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase ${index === 0 ? 'pt-1' : 'pt-3'}`}
+              >
+                {t(`settings.nav.groups.${section.group}`)}
+              </div>
+            ) : null}
+            <TabsTrigger
+              value={section.value}
+              title={section.label}
+              className="relative flex h-9 w-full min-w-0 flex-none items-center justify-start! gap-2 overflow-hidden rounded-lg border-0 bg-transparent ps-3 pe-2 text-[13px] font-normal text-muted-foreground transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-ring before:opacity-0 before:transition-opacity hover:bg-state-hover hover:text-foreground data-[state=active]:bg-state-active data-[state=active]:text-foreground data-[state=active]:before:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring/70 focus-visible:outline-none"
+            >
+              <Icon className="size-4 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">{section.label}</span>
+            </TabsTrigger>
+          </div>
         )
       })}
     </TabsList>

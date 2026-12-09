@@ -38,7 +38,6 @@ export function AppDialogs({
   onDetailsCopyLastReply,
   settingsOpen,
   version,
-  sessionId,
   onSettingsOpenChange,
   onReplayOnboarding,
   updaterOpen,
@@ -74,7 +73,6 @@ export function AppDialogs({
   onDetailsCopyLastReply: () => void
   settingsOpen: boolean
   version: string
-  sessionId: string | undefined
   onSettingsOpenChange: (open: boolean) => void
   onReplayOnboarding: () => void
   updaterOpen: boolean
@@ -126,7 +124,6 @@ export function AppDialogs({
         open={settingsOpen}
         onOpenChange={onSettingsOpenChange}
         version={version}
-        sessionId={sessionId}
         onReplayOnboarding={onReplayOnboarding}
       />
       <UpdateDialog

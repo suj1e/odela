@@ -2,6 +2,7 @@ import { previewAttachments, previewPathForFile } from './attachments'
 import { snapshotFor } from './snapshot'
 import type { OmpApi } from '@shared/ipc'
 import type { FileEntry } from '@shared/files'
+import { DEFAULT_SETTINGS, type DesktopSettings } from '@shared/settings'
 import { filesFor, previewImage, searchFiles } from './files'
 import { sessionQueryMock } from './sessionQueryMock'
 import { previewModelPicker } from './models'
@@ -16,8 +17,20 @@ export function installPreviewMock(): void {
   if (!import.meta.env.DEV || window.odela) return
   localStorage.setItem('odela.onboarded', '1')
 
+  let previewSettings: DesktopSettings = { ...DEFAULT_SETTINGS }
   const api: OmpApi = {
     platform: 'darwin',
+    settings: {
+      get: async () => previewSettings,
+      update: async (patch) => {
+        previewSettings = { ...previewSettings, ...patch }
+        return previewSettings
+      },
+      reset: async () => {
+        previewSettings = { ...DEFAULT_SETTINGS }
+        return previewSettings
+      }
+    },
     app: {
       getStatus: async () => ({ core: 'connected', version: '0.1.0' }),
       setTheme: async () => {},

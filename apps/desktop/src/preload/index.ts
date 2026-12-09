@@ -31,12 +31,14 @@ import { filesApi } from './files'
 import { pluginsApi } from './plugins'
 import { paneApi } from './pane'
 import { remoteApi } from './remote'
+import { settingsApi } from './settings'
 import { spacesApi } from './spaces'
 import { terminalApi } from './terminal'
 import { updaterApi } from './updater'
 
 const api: OmpApi = {
   platform: process.platform,
+  settings: settingsApi,
   app: {
     getStatus: () => ipcRenderer.invoke(IPC.appGetStatus) as Promise<AppStatus>,
     setTheme: (theme: 'light' | 'dark' | 'system') =>

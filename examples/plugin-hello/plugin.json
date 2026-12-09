@@ -3,5 +3,8 @@
   "name": "Hello Tab",
   "version": "0.1.0",
   "apiVersion": 1,
-  "main": "main.js"
+  "main": "main.js",
+  "description": "A minimal tab viewer for .hello files",
+  "category": "Examples",
+  "icon": "icon.svg"
 }

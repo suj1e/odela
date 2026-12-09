@@ -32,6 +32,7 @@
 - 文件树图标使用官方 `vscode-icons`：`vscode-icons-js` 只做文件/目录到图标名的映射，`@iconify-json/vscode-icons` 提供图标数据，`@iconify/react` 渲染；lucide 只做通用动作图标，不维护手写扩展名映射。
 - 语言识别、字节/相对时间格式化和下载文件名清洗分别使用 CodeMirror language-data、pretty-bytes/Intl、filenamify；文件树图标数据和右侧 pane 按需加载；见 ADR-0010。
 - 左侧栏：只有 `New session`、`Plugins`、按 workspace 目录分组的 folder/session 列表；没有 Agents/Projects tab 和搜索。folder 用 `Collapsible`，会话行只显示状态点、harness 图标和标题；working 时右侧操作槽显示转圈，hover/focus 切回会话菜单。
+- `Plugins` 打开完整插件目录页；页面按 manifest 的 `category` 分组，显示 `description` 与 `icon`（缺省用 monogram），提供搜索、状态筛选、启用开关、更新/回滚/卸载菜单和独立安装 dialog。右侧面板与通知入口在该页隐藏。
 - 会话按 cwd 分组；文件名用目录名，完整路径放 tooltip；项目管理菜单保留 Add session / Remove folder。
 - 会话行菜单：Rename / Archive / Remove，以及 Session details、Export as HTML、Copy last reply；Session details 用 Dialog，导出走系统保存对话框。
 - 从空白 tab 打开工具时，已打开则跳转，未打开则原地替换当前空白 tab，不额外新增；Files 重新激活时自动刷新（含 Changes 视图）；插件通过 Tab contribution 注册多实例 tab，文件链接/文件树按路径匹配 contribution，同路径聚焦已有 tab；关闭最后一个 tab 关闭右侧 dock；Browser / Terminal 保持页面或终端状态不重载。
@@ -47,11 +48,12 @@
 - Pi extension 的 `select` / `confirm` / `input` / `editor` 在 chat 内用 shadcn 控件渲染；回答以 `ui.response` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。
 - 界面支持中文 / English，默认英文；语言在设置中切换并持久化，主进程和渲染进程同步；文案、空状态、加载、错误、禁用都要有具体文案。
-- 设置页分组：常规、智能体、外观、通知、对话显示、快捷键、技能、远程访问、更新；设置弹窗支持右下角调整大小（默认 820×660、最小 720×520、记忆尺寸、双击重置），导航列 184px；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
-- 首次启动 onboarding 是全屏两步：Welcome（真实 Pi 状态）→ 内联官方安装 → Open odela。不创建项目或 session；结束后进入空工作台。海面背景由 Pixi 提供，点击空白水面打水漂，遵守浅/深色主题与 `prefers-reduced-motion`；已有用户可从设置 → 常规重新查看。
+- 设置页分三类：应用（常规、外观、通知、快捷键）、智能体（Agents）、系统（远程访问、更新）；研究过程分组放在外观，reasoning shortcut 放在快捷键；设置弹窗支持右下角调整大小（默认 820×660、最小 720×520、记忆尺寸、双击重置），导航列 184px；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
+- 设置持久化在 main 进程的 `app.getPath('userData')/settings.json`，原子写、`0o600`、schema 校验；renderer 通过窄 IPC 读写，不使用 localStorage；文件缺失或损坏回默认值。
+- 首次启动 onboarding 是全屏两步：Welcome（真实 Pi 状态）→ 内联官方安装 → Open odela。不创建项目或 session；结束后进入空工作台。海面背景由 Pixi 提供，点击空白水面打水漂，遵守浅/深色主题与 `prefers-reduced-motion`；已有用户可在设置 → 更新（About）重新查看。
 - 智能体页由 main 扫描 PATH 与常见安装目录，显示 Pi 的真实路径和版本；Install 必须展示官方命令和来源，用户确认后执行官方安装脚本，不自动提权。安装后重新扫描；进程 PATH 未刷新时提示重启。
 - 通知由 main 监听 core 事件：`session.updated(status=done)` 和审批类 `ui.requested`。仅在窗口未聚焦时发系统通知；点击通知聚焦窗口并打开对应会话。设置里的开关通过 IPC 同步给 main。
-- 对话显示页控制研究过程分组：默认关闭，工具/检索步骤按顺序内联；开启后收进 Researched 分组。Todo、Subagent、Thinking 不受影响。
+- 研究过程分组在外观页控制：默认关闭，工具/检索步骤按顺序内联；开启后收进 Researched 分组。Todo、Subagent、Thinking 不受影响。
 - Chat Markdown 表格的展开操作使用居中 Dialog，不使用 Streamdown 的全屏表格浮层。
 - Chat 行内数学启用 `singleDollarTextMath`；用户消息用 KaTeX 只渲染公式片段，其余文本保持原样。
 - 用户消息底部保留复制；assistant 每轮只在最后一段正文底部显示一个复制（常显，运行中不出现，复制该段正文）；不提供消息编辑按钮。

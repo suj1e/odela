@@ -32,6 +32,8 @@ export function Sidebar({
   onSessionDetails,
   onExportSession,
   onCopyLastReply,
+  pluginsActive,
+  onOpenPlugins,
   updateState,
   onUpdateClick,
   onSettings
@@ -47,6 +49,8 @@ export function Sidebar({
   onSessionDetails: (session: SessionSummary) => void
   onExportSession: (session: SessionSummary) => void
   onCopyLastReply: (session: SessionSummary) => void
+  pluginsActive: boolean
+  onOpenPlugins: () => void
   updateState: UpdaterState
   onUpdateClick: () => void
   onSettings: () => void
@@ -79,7 +83,7 @@ export function Sidebar({
             </span>
             <span className="truncate">{t('shell.newSession')}</span>
           </Button>
-          <PluginLauncher />
+          <PluginLauncher active={pluginsActive} onOpen={onOpenPlugins} />
         </SidebarHeader>
 
         <SidebarContent className="min-h-0 w-full min-w-0 max-w-full overflow-hidden px-2 pb-2">

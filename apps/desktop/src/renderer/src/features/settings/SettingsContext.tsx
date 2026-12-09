@@ -8,27 +8,27 @@ import {
   type ReactNode
 } from 'react'
 import { setLanguage } from '@/i18n'
-import {
-  DEFAULT_SETTINGS,
-  SETTINGS_STORAGE_KEY,
-  loadSettings,
-  type DesktopSettings
-} from './settings'
+import { DEFAULT_SETTINGS, type DesktopSettings } from '../../../../shared/settings'
 import { applyAppearance } from './appearance'
 
 interface SettingsContextValue {
   settings: DesktopSettings
   set: <K extends keyof DesktopSettings>(key: K, value: DesktopSettings[K]) => void
-  reset: () => void
+  reset: () => Promise<void>
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null)
 
-export function SettingsProvider({ children }: { children: ReactNode }): React.JSX.Element {
-  const [settings, setSettings] = useState<DesktopSettings>(loadSettings)
+export function SettingsProvider({
+  initial = DEFAULT_SETTINGS,
+  children
+}: {
+  initial?: DesktopSettings
+  children: ReactNode
+}): React.JSX.Element {
+  const [settings, setSettings] = useState<DesktopSettings>(initial)
 
   useEffect(() => {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
     applyAppearance(settings)
     setLanguage(settings.language)
     void window.odela.app.setLanguage(settings.language)
@@ -41,11 +41,15 @@ export function SettingsProvider({ children }: { children: ReactNode }): React.J
   const set = useCallback(
     <K extends keyof DesktopSettings>(key: K, value: DesktopSettings[K]): void => {
       setSettings((current) => ({ ...current, [key]: value }))
+      void window.odela.settings.update({ [key]: value })
     },
     []
   )
 
-  const reset = useCallback((): void => setSettings(DEFAULT_SETTINGS), [])
+  const reset = useCallback(async (): Promise<void> => {
+    const next = await window.odela.settings.reset()
+    setSettings(next)
+  }, [])
 
   const value = useMemo(() => ({ settings, set, reset }), [settings, set, reset])
 

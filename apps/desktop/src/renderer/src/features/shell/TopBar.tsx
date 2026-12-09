@@ -13,6 +13,8 @@ export function TopBar({
   extensionTitle,
   sidebarOpen,
   rightOpen,
+  rightPanelEnabled = true,
+  showNotifications = true,
   onToggleSidebar,
   onToggleRightPanel,
   onOpenSettings,
@@ -24,6 +26,8 @@ export function TopBar({
   extensionTitle?: string
   sidebarOpen: boolean
   rightOpen: boolean
+  rightPanelEnabled?: boolean
+  showNotifications?: boolean
   onToggleSidebar: () => void
   onToggleRightPanel: () => void
   onOpenSettings: () => void
@@ -121,20 +125,24 @@ export function TopBar({
           ) : null}
           <span className="truncate">{extensionTitle || sessionTitle}</span>
         </span>
-        <Hint label={t('shell.toggleRightPanel')} side="bottom">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="[-webkit-app-region:no-drag]"
-            aria-label={t('shell.toggleRightPanel')}
-            aria-pressed={rightOpen}
-            onClick={onToggleRightPanel}
-          >
-            <PanelRight data-icon="inline-end" />
-          </Button>
-        </Hint>
-        <NotificationCenter sessions={sessions} onSelectSession={onSelectSession} />
+        {rightPanelEnabled ? (
+          <Hint label={t('shell.toggleRightPanel')} side="bottom">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="[-webkit-app-region:no-drag]"
+              aria-label={t('shell.toggleRightPanel')}
+              aria-pressed={rightOpen}
+              onClick={onToggleRightPanel}
+            >
+              <PanelRight data-icon="inline-end" />
+            </Button>
+          </Hint>
+        ) : null}
+        {showNotifications ? (
+          <NotificationCenter sessions={sessions} onSelectSession={onSelectSession} />
+        ) : null}
       </div>
     </header>
   )

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.45] - 2026-12-09
+
+- feat(desktop): add a metadata-driven plugin catalog page with categories, search, icons, and install flow
+- feat(plugins): add optional description, category, and icon manifest metadata
+- refactor(desktop): move settings persistence to the main process settings.json store
+- refactor(desktop): simplify settings into application, agent, and system groups
+- fix(desktop): align settings navigation and pin reset to the General section
+- fix(desktop): remove the redundant empty-state Add plugin action and hide plugin-page notification/right-panel controls
+- fix(desktop): standardize sidebar geometry and alignment
+
 ## [0.1.44] - 2026-12-09
 
 - fix(desktop): use the shared dialog primitive for the full-screen image viewer
