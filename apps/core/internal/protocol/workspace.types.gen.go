@@ -1367,6 +1367,21 @@ func (e EventSessionUpdatedType) Valid() bool {
 	}
 }
 
+// Defines values for EventShellUpdatedType.
+const (
+	EventTypeShellUpdated EventShellUpdatedType = "shell.updated"
+)
+
+// Valid indicates whether the value is a known member of the EventShellUpdatedType enum.
+func (e EventShellUpdatedType) Valid() bool {
+	switch e {
+	case EventTypeShellUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EventSubagentUpdatedType.
 const (
 	EventTypeSubagentUpdated EventSubagentUpdatedType = "subagent.updated"
@@ -1472,6 +1487,87 @@ const (
 func (e EventTurnStartedType) Valid() bool {
 	switch e {
 	case EventTypeTurnStarted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventUiHostLevel.
+const (
+	UiHostError   EventUiHostLevel = "error"
+	UiHostInfo    EventUiHostLevel = "info"
+	UiHostWarning EventUiHostLevel = "warning"
+)
+
+// Valid indicates whether the value is a known member of the EventUiHostLevel enum.
+func (e EventUiHostLevel) Valid() bool {
+	switch e {
+	case UiHostError:
+		return true
+	case UiHostInfo:
+		return true
+	case UiHostWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventUiHostMethod.
+const (
+	UiHostNotify        EventUiHostMethod = "notify"
+	UiHostSetEditorText EventUiHostMethod = "set_editor_text"
+	UiHostSetStatus     EventUiHostMethod = "setStatus"
+	UiHostSetTitle      EventUiHostMethod = "setTitle"
+	UiHostSetWidget     EventUiHostMethod = "setWidget"
+)
+
+// Valid indicates whether the value is a known member of the EventUiHostMethod enum.
+func (e EventUiHostMethod) Valid() bool {
+	switch e {
+	case UiHostNotify:
+		return true
+	case UiHostSetEditorText:
+		return true
+	case UiHostSetStatus:
+		return true
+	case UiHostSetTitle:
+		return true
+	case UiHostSetWidget:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventUiHostType.
+const (
+	EventTypeUiHost EventUiHostType = "ui.host"
+)
+
+// Valid indicates whether the value is a known member of the EventUiHostType enum.
+func (e EventUiHostType) Valid() bool {
+	switch e {
+	case EventTypeUiHost:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventUiHostWidgetPlacement.
+const (
+	UiHostAboveEditor EventUiHostWidgetPlacement = "aboveEditor"
+	UiHostBelowEditor EventUiHostWidgetPlacement = "belowEditor"
+)
+
+// Valid indicates whether the value is a known member of the EventUiHostWidgetPlacement enum.
+func (e EventUiHostWidgetPlacement) Valid() bool {
+	switch e {
+	case UiHostAboveEditor:
+		return true
+	case UiHostBelowEditor:
 		return true
 	default:
 		return false
@@ -1639,15 +1735,12 @@ func (e HarnessCapabilitiesRuntimeControls) Valid() bool {
 
 // Defines values for HarnessId.
 const (
-	HarnessIdOmp HarnessId = "omp"
-	HarnessIdPi  HarnessId = "pi"
+	HarnessIdPi HarnessId = "pi"
 )
 
 // Valid indicates whether the value is a known member of the HarnessId enum.
 func (e HarnessId) Valid() bool {
 	switch e {
-	case HarnessIdOmp:
-		return true
 	case HarnessIdPi:
 		return true
 	default:
@@ -1934,36 +2027,6 @@ func (e ToolTestResultsStatus) Valid() bool {
 	}
 }
 
-// Defines values for UiFormFieldType.
-const (
-	UiFormFieldTypeCheckbox UiFormFieldType = "checkbox"
-	UiFormFieldTypeHidden   UiFormFieldType = "hidden"
-	UiFormFieldTypeRadio    UiFormFieldType = "radio"
-	UiFormFieldTypeSelect   UiFormFieldType = "select"
-	UiFormFieldTypeText     UiFormFieldType = "text"
-	UiFormFieldTypeTextarea UiFormFieldType = "textarea"
-)
-
-// Valid indicates whether the value is a known member of the UiFormFieldType enum.
-func (e UiFormFieldType) Valid() bool {
-	switch e {
-	case UiFormFieldTypeCheckbox:
-		return true
-	case UiFormFieldTypeHidden:
-		return true
-	case UiFormFieldTypeRadio:
-		return true
-	case UiFormFieldTypeSelect:
-		return true
-	case UiFormFieldTypeText:
-		return true
-	case UiFormFieldTypeTextarea:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for UiRequestKind.
 const (
 	UiKindApproval UiRequestKind = "approval"
@@ -1984,29 +2047,20 @@ func (e UiRequestKind) Valid() bool {
 
 // Defines values for UiRequestMethod.
 const (
-	UiMethodAsk     UiRequestMethod = "ask"
 	UiMethodConfirm UiRequestMethod = "confirm"
 	UiMethodEditor  UiRequestMethod = "editor"
-	UiMethodForm    UiRequestMethod = "form"
 	UiMethodInput   UiRequestMethod = "input"
-	UiMethodOpenUrl UiRequestMethod = "open_url"
 	UiMethodSelect  UiRequestMethod = "select"
 )
 
 // Valid indicates whether the value is a known member of the UiRequestMethod enum.
 func (e UiRequestMethod) Valid() bool {
 	switch e {
-	case UiMethodAsk:
-		return true
 	case UiMethodConfirm:
 		return true
 	case UiMethodEditor:
 		return true
-	case UiMethodForm:
-		return true
 	case UiMethodInput:
-		return true
-	case UiMethodOpenUrl:
 		return true
 	case UiMethodSelect:
 		return true
@@ -2614,9 +2668,12 @@ type CommandSessionSeenType string
 
 // CommandSessionShell Run one command in the harness-owned shell, or abort the current run.
 type CommandSessionShell struct {
-	Command *string               `json:"command,omitempty"`
-	Id      string                `json:"id"`
-	Op      CommandSessionShellOp `json:"op"`
+	Command *string `json:"command,omitempty"`
+
+	// ExcludeFromContext Run without adding the command output to the model context.
+	ExcludeFromContext *bool                 `json:"excludeFromContext,omitempty"`
+	Id                 string                `json:"id"`
+	Op                 CommandSessionShellOp `json:"op"`
 
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 	ProtocolVersion ProtocolVersion         `json:"protocolVersion"`
@@ -2713,7 +2770,7 @@ type CommandThinkingSetType string
 type CommandUiResponse struct {
 	Action CommandUiResponseAction `json:"action"`
 
-	// Answer Method-specific answer to a workspace UI request.
+	// Answer Method-specific answer to a workspace UI request. Pi 1.8 uses value, confirmed or cancelled only.
 	Answer *UiAnswer `json:"answer,omitempty"`
 	Id     string    `json:"id"`
 
@@ -3107,6 +3164,21 @@ type EventSessionUpdated struct {
 // EventSessionUpdatedType defines model for EventSessionUpdated.Type.
 type EventSessionUpdatedType string
 
+// EventShellUpdated One streamed chunk from a harness-owned shell command.
+type EventShellUpdated struct {
+	Delta string `json:"delta"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion       `json:"protocolVersion"`
+	RequestId       string                `json:"requestId"`
+	Seq             int                   `json:"seq"`
+	SessionId       string                `json:"sessionId"`
+	Type            EventShellUpdatedType `json:"type"`
+}
+
+// EventShellUpdatedType defines model for EventShellUpdated.Type.
+type EventShellUpdatedType string
+
 // EventSubagentUpdated A child agent was added or changed.
 type EventSubagentUpdated struct {
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
@@ -3204,12 +3276,44 @@ type EventTurnStarted struct {
 // EventTurnStartedType defines model for EventTurnStarted.Type.
 type EventTurnStartedType string
 
+// EventUiHost A fire-and-forget Pi extension host UI update.
+type EventUiHost struct {
+	Level   *EventUiHostLevel `json:"level,omitempty"`
+	Message *string           `json:"message,omitempty"`
+	Method  EventUiHostMethod `json:"method"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion             `json:"protocolVersion"`
+	Seq             int                         `json:"seq"`
+	SessionId       string                      `json:"sessionId"`
+	StatusKey       *string                     `json:"statusKey,omitempty"`
+	StatusText      *string                     `json:"statusText,omitempty"`
+	Text            *string                     `json:"text,omitempty"`
+	Title           *string                     `json:"title,omitempty"`
+	Type            EventUiHostType             `json:"type"`
+	WidgetKey       *string                     `json:"widgetKey,omitempty"`
+	WidgetLines     *[]string                   `json:"widgetLines,omitempty"`
+	WidgetPlacement *EventUiHostWidgetPlacement `json:"widgetPlacement,omitempty"`
+}
+
+// EventUiHostLevel defines model for EventUiHost.Level.
+type EventUiHostLevel string
+
+// EventUiHostMethod defines model for EventUiHost.Method.
+type EventUiHostMethod string
+
+// EventUiHostType defines model for EventUiHost.Type.
+type EventUiHostType string
+
+// EventUiHostWidgetPlacement defines model for EventUiHost.WidgetPlacement.
+type EventUiHostWidgetPlacement string
+
 // EventUiRequested A harness question is waiting for an authorized client.
 type EventUiRequested struct {
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 	ProtocolVersion ProtocolVersion `json:"protocolVersion"`
 
-	// Request Question routed from the harness to a client with approval rights.
+	// Request Question routed from Pi to a client. Pi 1.8 supports four dialog methods.
 	Request   UiRequest            `json:"request"`
 	Seq       int                  `json:"seq"`
 	SessionId string               `json:"sessionId"`
@@ -3704,7 +3808,7 @@ type Tool struct {
 	// Input Tool arguments as reported by the harness.
 	Input *map[string]interface{} `json:"input,omitempty"`
 
-	// Intent Short harness-authored description of what this call is doing, such as OMP's tool_execution_start.intent. Clients prefer it over tool arguments when naming the running turn.
+	// Intent Short harness-authored description of what this call is doing. Clients prefer it over tool arguments when naming the running turn.
 	Intent *string `json:"intent,omitempty"`
 	Name   string  `json:"name"`
 
@@ -3739,7 +3843,7 @@ type ToolStatus string
 // ToolTestResultsStatus defines model for Tool.TestResults.Status.
 type ToolTestResultsStatus string
 
-// UiAnswer Method-specific answer to a workspace UI request.
+// UiAnswer Method-specific answer to a workspace UI request. Pi 1.8 uses value, confirmed or cancelled only.
 type UiAnswer struct {
 	union json.RawMessage
 }
@@ -3756,63 +3860,7 @@ type UiAnswer1 struct {
 
 // UiAnswer2 defines model for UiAnswer.2.
 type UiAnswer2 struct {
-	Answers []UiAnswerItem `json:"answers"`
-}
-
-// UiAnswer3 defines model for UiAnswer.3.
-type UiAnswer3 struct {
-	Cancelled bool  `json:"cancelled"`
-	TimedOut  *bool `json:"timedOut,omitempty"`
-}
-
-// UiAnswer4 defines model for UiAnswer.4.
-type UiAnswer4 struct {
-	// Data Submitted HTML form values by control name.
-	Data map[string]interface{} `json:"data"`
-}
-
-// UiAnswerItem Answer to one OMP ask question.
-type UiAnswerItem struct {
-	CustomInput     *string  `json:"customInput,omitempty"`
-	Id              string   `json:"id"`
-	SelectedOptions []string `json:"selectedOptions"`
-}
-
-// UiFormField One control of a normalized HTML form routed to a workspace client.
-type UiFormField struct {
-	Disabled *bool `json:"disabled,omitempty"`
-
-	// InputType HTML input type for text fields: text, number, email, url, password, search, tel, date, time, range, and so on.
-	InputType *string  `json:"inputType,omitempty"`
-	Label     string   `json:"label"`
-	Max       *float32 `json:"max,omitempty"`
-	MaxLength *int     `json:"maxLength,omitempty"`
-	Min       *float32 `json:"min,omitempty"`
-	MinLength *int     `json:"minLength,omitempty"`
-
-	// Multiple Select or checkbox accepts more than one value.
-	Multiple    *bool           `json:"multiple,omitempty"`
-	Name        string          `json:"name"`
-	Options     *[]UiFormOption `json:"options,omitempty"`
-	Pattern     *string         `json:"pattern,omitempty"`
-	Placeholder *string         `json:"placeholder,omitempty"`
-	Required    *bool           `json:"required,omitempty"`
-	Rows        *int            `json:"rows,omitempty"`
-	Type        UiFormFieldType `json:"type"`
-
-	// Value Default text, hidden value, or the selected value of a single checkbox/radio.
-	Value *string `json:"value,omitempty"`
-}
-
-// UiFormFieldType defines model for UiFormField.Type.
-type UiFormFieldType string
-
-// UiFormOption One option of a select, radio, or checkbox field.
-type UiFormOption struct {
-	Checked  *bool  `json:"checked,omitempty"`
-	Disabled *bool  `json:"disabled,omitempty"`
-	Label    string `json:"label"`
-	Value    string `json:"value"`
+	Cancelled bool `json:"cancelled"`
 }
 
 // UiOption Selectable option for a workspace UI request.
@@ -3825,49 +3873,26 @@ type UiOption struct {
 	Value   string  `json:"value"`
 }
 
-// UiQuestion One question in an OMP ask dialog.
-type UiQuestion struct {
-	Header      *string    `json:"header,omitempty"`
-	Id          string     `json:"id"`
-	Multiple    *bool      `json:"multiple,omitempty"`
-	Options     []UiOption `json:"options"`
-	Question    string     `json:"question"`
-	Recommended *int       `json:"recommended,omitempty"`
-}
-
-// UiRequest Question routed from the harness to a client with approval rights.
+// UiRequest Question routed from Pi to a client. Pi 1.8 supports four dialog methods.
 type UiRequest struct {
-	CreatedAt    time.Time `json:"createdAt"`
-	DefaultValue *string   `json:"defaultValue,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
 
-	// Fields Controls of a normalized HTML form; present when method is form.
-	Fields *[]UiFormField `json:"fields,omitempty"`
-	Id     string         `json:"id"`
+	// DefaultValue Normalized initial value, including editor prefill.
+	DefaultValue *string `json:"defaultValue,omitempty"`
+	Id           string  `json:"id"`
 
 	// Kind Approval requests fail closed when unanswered; questions may be dismissed.
 	Kind    *UiRequestKind  `json:"kind,omitempty"`
 	Message *string         `json:"message,omitempty"`
 	Method  UiRequestMethod `json:"method"`
+	Options *[]UiOption     `json:"options,omitempty"`
 
-	// Multiple Select or ask accepts more than one value.
-	Multiple *bool       `json:"multiple,omitempty"`
-	Options  *[]UiOption `json:"options,omitempty"`
-
-	// Questions Questions of an OMP extension ask dialog; present when method is ask.
-	Questions *[]UiQuestion `json:"questions,omitempty"`
-
-	// Required An answer is mandatory; an unanswered request must not be treated as consent.
-	Required *bool `json:"required,omitempty"`
-
-	// Secret Input must be masked and never written to logs or events.
-	Secret    *bool   `json:"secret,omitempty"`
-	SessionId string  `json:"sessionId"`
-	TimeoutMs *int    `json:"timeoutMs,omitempty"`
-	Title     string  `json:"title"`
-	TurnId    *string `json:"turnId,omitempty"`
-
-	// Url Target of an open_url request.
-	Url *string `json:"url,omitempty"`
+	// Placeholder Input hint; never a submitted value.
+	Placeholder *string `json:"placeholder,omitempty"`
+	SessionId   string  `json:"sessionId"`
+	TimeoutMs   *int    `json:"timeoutMs,omitempty"`
+	Title       string  `json:"title"`
+	TurnId      *string `json:"turnId,omitempty"`
 }
 
 // UiRequestKind Approval requests fail closed when unanswered; questions may be dismissed.
@@ -5843,6 +5868,74 @@ func (t *Event) MergeEventUiResolved(v EventUiResolved) error {
 	return err
 }
 
+// AsEventUiHost returns the union data inside the Event as a EventUiHost
+func (t Event) AsEventUiHost() (EventUiHost, error) {
+	var body EventUiHost
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventUiHost overwrites any union data inside the Event as the provided EventUiHost
+func (t *Event) FromEventUiHost(v EventUiHost) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"ui.host"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventUiHost performs a merge with any union data inside the Event, using the provided EventUiHost
+func (t *Event) MergeEventUiHost(v EventUiHost) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"ui.host"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEventShellUpdated returns the union data inside the Event as a EventShellUpdated
+func (t Event) AsEventShellUpdated() (EventShellUpdated, error) {
+	var body EventShellUpdated
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventShellUpdated overwrites any union data inside the Event as the provided EventShellUpdated
+func (t *Event) FromEventShellUpdated(v EventShellUpdated) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"shell.updated"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventShellUpdated performs a merge with any union data inside the Event, using the provided EventShellUpdated
+func (t *Event) MergeEventShellUpdated(v EventShellUpdated) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"shell.updated"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsEventSubagentUpdated returns the union data inside the Event as a EventSubagentUpdated
 func (t Event) AsEventSubagentUpdated() (EventSubagentUpdated, error) {
 	var body EventSubagentUpdated
@@ -6473,6 +6566,8 @@ func (t Event) ValueByDiscriminator() (interface{}, error) {
 		return t.AsEventSessionSnapshot()
 	case "session.updated":
 		return t.AsEventSessionUpdated()
+	case "shell.updated":
+		return t.AsEventShellUpdated()
 	case "subagent.updated":
 		return t.AsEventSubagentUpdated()
 	case "tool.completed":
@@ -6485,6 +6580,8 @@ func (t Event) ValueByDiscriminator() (interface{}, error) {
 		return t.AsEventTurnSettled()
 	case "turn.started":
 		return t.AsEventTurnStarted()
+	case "ui.host":
+		return t.AsEventUiHost()
 	case "ui.requested":
 		return t.AsEventUiRequested()
 	case "ui.resolved":
@@ -6572,58 +6669,6 @@ func (t *UiAnswer) FromUiAnswer2(v UiAnswer2) error {
 
 // MergeUiAnswer2 performs a merge with any union data inside the UiAnswer, using the provided UiAnswer2
 func (t *UiAnswer) MergeUiAnswer2(v UiAnswer2) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsUiAnswer3 returns the union data inside the UiAnswer as a UiAnswer3
-func (t UiAnswer) AsUiAnswer3() (UiAnswer3, error) {
-	var body UiAnswer3
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromUiAnswer3 overwrites any union data inside the UiAnswer as the provided UiAnswer3
-func (t *UiAnswer) FromUiAnswer3(v UiAnswer3) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeUiAnswer3 performs a merge with any union data inside the UiAnswer, using the provided UiAnswer3
-func (t *UiAnswer) MergeUiAnswer3(v UiAnswer3) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsUiAnswer4 returns the union data inside the UiAnswer as a UiAnswer4
-func (t UiAnswer) AsUiAnswer4() (UiAnswer4, error) {
-	var body UiAnswer4
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromUiAnswer4 overwrites any union data inside the UiAnswer as the provided UiAnswer4
-func (t *UiAnswer) FromUiAnswer4(v UiAnswer4) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeUiAnswer4 performs a merge with any union data inside the UiAnswer, using the provided UiAnswer4
-func (t *UiAnswer) MergeUiAnswer4(v UiAnswer4) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err

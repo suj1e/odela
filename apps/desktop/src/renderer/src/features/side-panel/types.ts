@@ -3,8 +3,8 @@ export type RightTab =
   | 'files'
   | 'plugin'
   | 'terminal'
+  | 'shell'
   | 'subagents'
-  | 'goal'
 
 export interface SidePanelTab {
   key: string

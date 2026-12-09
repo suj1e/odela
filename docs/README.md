@@ -13,15 +13,16 @@
 | 应用契约 | `subsystems/` |
 | mobile UI / 数据 / 存储 / 实时 | `subsystems/mobile.md` |
 | mobile 全量重构执行 | `plans/mobile-rewrite.md` |
+| Pi-native ADE 设计与 RPC 分批 | `plans/pi-native-ade.md` |
 | 桌面 UI/UX 标准 | `design/ui-ux-standard.md` |
 | 桌面平台行为、窗口、菜单、选择、外链与系统集成 | `design/desktop-standard.md` |
 | 插件协议、Tab contribution、安装 | `plugins.md` |
 | 富输出与图片渲染 | `design/rich-output.md` |
 | 组件来源、冻结与 hash 规则 | `design/component-policy.md` |
 | harness 工具适配清单 | `subsystems/tools.md` |
-| OMP RPC / RPC-UI 覆盖 | `subsystems/omp-rpc.md` |
-| OMP 命令覆盖核对 | `plans/omp-command-audit.md` |
 | Pi RPC 覆盖 | `subsystems/pi-rpc.md` |
+| Pi extension UI 清单 | `plans/pi-extension-ui-checklist.md` |
+| Pi-native ADE 决策 | `decisions/0017-pi-native-ade.md` |
 | 方向性决策 | `decisions/` |
 | 跨端协议 | `../contracts/README.md` |
 | 编码规范与文件边界 | `coding-standard.md` |

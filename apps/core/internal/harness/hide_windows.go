@@ -8,8 +8,7 @@ import (
 )
 
 // HideConsole starts a console-subsystem harness with no console window.
-// `omp --mode rpc-ui` is a headless RPC transport and, per the OMP docs,
-// already disables PTY-backed shell execution; it never needs a console.
+// Pi RPC is a headless transport; it never needs a console window.
 func HideConsole(cmd *exec.Cmd) {
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}

@@ -9,9 +9,9 @@ import (
 	"github.com/suj1e/odela/apps/core/internal/session"
 )
 
-func TestFakeTurnEventOrder(t *testing.T) {
+func TestTestHarnessTurnEventOrder(t *testing.T) {
 	manager := newManager(t, t.TempDir())
-	record := openFake(t, manager, t.TempDir())
+	record := openTestSession(t, manager, t.TempDir())
 
 	events, cancel, err := manager.Subscribe(record.Id, record.LastSeq)
 	if err != nil {
@@ -53,7 +53,7 @@ func TestFakeTurnEventOrder(t *testing.T) {
 
 func TestAbortSettlesTurnAndSession(t *testing.T) {
 	manager := newManager(t, t.TempDir())
-	record := openFake(t, manager, t.TempDir())
+	record := openTestSession(t, manager, t.TempDir())
 
 	events, cancel, err := manager.Subscribe(record.Id, 0)
 	if err != nil {
@@ -117,7 +117,7 @@ func drainUntilSettled(t *testing.T, manager *session.Manager, sessionID string,
 
 func TestDoneBecomesIdleAfterSeen(t *testing.T) {
 	manager := newManager(t, t.TempDir())
-	record := openFake(t, manager, t.TempDir())
+	record := openTestSession(t, manager, t.TempDir())
 
 	events, cancel, err := manager.Subscribe(record.Id, 0)
 	if err != nil {
@@ -155,7 +155,7 @@ func TestDoneBecomesIdleAfterSeen(t *testing.T) {
 
 func TestUiRequestBlocksSessionUntilAnswered(t *testing.T) {
 	manager := newManager(t, t.TempDir())
-	record := openFake(t, manager, t.TempDir())
+	record := openTestSession(t, manager, t.TempDir())
 
 	events, cancel, err := manager.Subscribe(record.Id, 0)
 	if err != nil {

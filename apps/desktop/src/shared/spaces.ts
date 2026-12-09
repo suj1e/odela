@@ -1,4 +1,4 @@
-export const SPACE_HARNESSES = ['omp', 'pi'] as const
+export const SPACE_HARNESSES = ['pi'] as const
 
 export type SpaceHarness = (typeof SPACE_HARNESSES)[number]
 
@@ -59,7 +59,7 @@ export const SPACES_IPC = {
 } as const
 
 export function isSpaceHarness(value: unknown): value is SpaceHarness {
-  return value === 'omp' || value === 'pi'
+  return value === 'pi'
 }
 
 /**

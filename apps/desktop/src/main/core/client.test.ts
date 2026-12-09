@@ -12,7 +12,7 @@ afterEach(async () => {
   await Promise.all(cleanups.splice(0).map((cleanup) => cleanup()))
 })
 
-async function startFakeCore(
+async function startTestCore(
   onFrame: (frame: Record<string, unknown>, socket: Socket) => void,
   version?: string
 ): Promise<{ path: string; close: () => Promise<void> }> {
@@ -64,7 +64,7 @@ async function startFakeCore(
 
 describe('CoreClient', () => {
   it('fetches a snapshot and receives events', async () => {
-    const core = await startFakeCore((frame, socket) => {
+    const core = await startTestCore((frame, socket) => {
       if (frame.type === 'session.get') {
         socket.write(
           `${JSON.stringify({
@@ -95,7 +95,7 @@ describe('CoreClient', () => {
   })
 
   it('exposes the version reported during auth', async () => {
-    const core = await startFakeCore(() => {}, '9.9.9')
+    const core = await startTestCore(() => {}, '9.9.9')
     const client = new CoreClient({ connectPath: core.path, token: 'token' })
     cleanups.push(() => client.close())
     await client.connect()
@@ -103,7 +103,7 @@ describe('CoreClient', () => {
   })
 
   it('rejects uncorrelated errors instead of hanging', async () => {
-    const core = await startFakeCore((frame, socket) => {
+    const core = await startTestCore((frame, socket) => {
       socket.write(
         `${JSON.stringify({
           id: '',

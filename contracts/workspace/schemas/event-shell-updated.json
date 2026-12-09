@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/event-shell-updated.json",
+  "title": "EventShellUpdated",
+  "description": "One streamed chunk from a harness-owned shell command.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "requestId", "delta"],
+  "properties": {
+    "type": { "type": "string", "enum": ["shell.updated"], "x-enum-varnames": ["EventTypeShellUpdated"] },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "requestId": { "type": "string", "minLength": 1 },
+    "delta": { "type": "string" }
+  }
+}

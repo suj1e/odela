@@ -36,7 +36,7 @@ export const previewModelPicker: ModelPickerResult = {
       thinkingLevel: 'high'
     },
     {
-      provider: 'omp',
+      provider: 'pi',
       id: 'gemini-3-pro',
       name: 'Gemini 3 Pro',
       role: 'Long context',

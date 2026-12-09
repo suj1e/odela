@@ -50,7 +50,7 @@
     },
     "intent": {
       "type": "string",
-      "description": "Short harness-authored description of what this call is doing, such as OMP's tool_execution_start.intent. Clients prefer it over tool arguments when naming the running turn."
+      "description": "Short harness-authored description of what this call is doing. Clients prefer it over tool arguments when naming the running turn."
     },
     "result": {
       "type": "object",

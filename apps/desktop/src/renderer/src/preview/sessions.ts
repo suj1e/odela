@@ -5,7 +5,7 @@ const now = Date.now()
 export const sessions: SessionSummary[] = [
   {
     id: 's-payments',
-    harnessId: 'omp',
+    harnessId: 'pi',
     cwd: '/Users/you/Projects/payments-api',
     model: 'opus-4.6',
     title: 'Review the payments API migration',
@@ -19,7 +19,7 @@ export const sessions: SessionSummary[] = [
   },
   {
     id: 's-checkout',
-    harnessId: 'omp',
+    harnessId: 'pi',
     cwd: '/Users/you/Projects/checkout-web',
     model: 'gpt-5.2-codex',
     title: 'Add retry handling to checkout',
@@ -46,7 +46,7 @@ export const sessions: SessionSummary[] = [
   },
   {
     id: 's-docs',
-    harnessId: 'omp',
+    harnessId: 'pi',
     cwd: '/Users/you/Projects/docs',
     model: 'gemini-3-pro',
     title: 'Fix broken documentation links',

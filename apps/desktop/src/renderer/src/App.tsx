@@ -1,28 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PanelLeft, PanelRight } from 'lucide-react'
-import type { AppStatus, SessionSummary } from '@shared/ipc'
-import type { WorkspaceSnapshot } from '@shared/protocol'
+import type { AppStatus } from '@shared/ipc'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { AppToaster } from '@/features/shell/AppToaster'
-import { Hint } from '@/features/hints/Hint'
-import { WindowTitleBar } from '@/features/shell/WindowTitleBar'
+import { TopBar } from '@/features/shell/TopBar'
+import { ChatPane } from '@/features/shell/ChatPane'
+import { AppDialogs } from '@/features/shell/AppDialogs'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { NewSessionDialog } from '@/features/session/NewSessionDialog'
-import { RenameSessionDialog } from '@/features/session/RenameSessionDialog'
-import { RemoveSessionDialog } from '@/features/session/RemoveSessionDialog'
-import { SessionQuickActions } from '@/features/session/SessionQuickActions'
-import { RemoveProjectDialog } from '@/features/sidebar/RemoveProjectDialog'
-import { SessionView } from '@/features/chat/SessionView'
-import { EmptyWorkspace } from '@/features/session/EmptyWorkspace'
+import { WorkspaceLayout } from '@/features/shell/WorkspaceLayout'
 import { isOnboarded, OnboardingFlow } from '@/features/onboarding/OnboardingFlow'
-import { SettingsDialog } from '@/features/settings/SettingsDialog'
-import { HistoryDialog } from '@/features/history/HistoryDialog'
-import { BtwDialog } from '@/features/btw/BtwDialog'
-import { useSettings } from '@/features/settings/SettingsContext'
-import { UpdateDialog } from '@/features/updater/UpdateDialog'
 import { useUpdater } from '@/features/updater/useUpdater'
 import { SidePanel, RIGHT_TABS, type RightTab } from '@/features/side-panel/SidePanel'
 import { useSidePanelTabs } from '@/features/side-panel/useSidePanelTabs'
@@ -30,9 +15,9 @@ import { usePaneEvents } from '@/features/side-panel/usePaneEvents'
 import { useFileOpenRequest } from '@/features/files/useFileOpenRequest'
 import { useRightDockLayout } from '@/features/side-panel/useRightDockLayout'
 import { Sidebar } from '@/features/sidebar/Sidebar'
-import { acknowledgeSeen, useSessionEvents } from '@/features/session/useSessionEvents'
+import { useSessionCollection } from '@/features/session/useSessionCollection'
+import { useSessionActions } from '@/features/session/useSessionActions'
 import { useNotificationClick } from '@/features/session/useNotificationClick'
-import { projectName } from '@/lib/project-name'
 import { usePluginHost } from '@/plugins/PluginProvider'
 import { useOpenFileInTab } from '@/features/tabs/useOpenFileInTab'
 
@@ -40,11 +25,53 @@ const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
 
 export function App(): React.JSX.Element {
   const { t } = useTranslation()
-  const { settings } = useSettings()
-  const sidebarIsland = settings.sidebarIsland
   const [status, setStatus] = useState<AppStatus>(initialStatus)
-  const [sessions, setSessions] = useState<SessionSummary[]>([])
-  const [activeSession, setActiveSession] = useState<SessionSummary | null>(null)
+  const shellRef = useRef<HTMLDivElement>(null)
+  const {
+    sessions,
+    setSessions,
+    activeSession,
+    setActiveSession,
+    sessionRevision,
+    refreshSessions,
+    selectSession
+  } = useSessionCollection(status.core)
+  const {
+    renameOpen,
+    renameValue,
+    removeTarget,
+    removeOpen,
+    removeProjectOpen,
+    newSessionOpen,
+    newSessionCwd,
+    detailsTarget,
+    detailsOpen,
+    exportingSessionId,
+    removeProjectName,
+    removeProjectCount,
+    setRenameOpen,
+    setDetailsOpen,
+    setRenameValue,
+    setRemoveOpen,
+    setRemoveProjectOpen,
+    setNewSessionOpen,
+    openRename,
+    openRemove,
+    openRemoveProject,
+    openNewSession,
+    openDetails,
+    exportSession,
+    copyLastReply,
+    renameSession,
+    removeSession,
+    removeProjectFolder
+  } = useSessionActions({
+    sessions,
+    setSessions,
+    activeSession,
+    setActiveSession,
+    refreshSessions
+  })
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [rightOpen, setRightOpen] = useState(false)
   const {
@@ -70,119 +97,11 @@ export function App(): React.JSX.Element {
   const openResolvedFile = useOpenFileInTab(host, openPluginTab)
   const { openFile } = useFileOpenRequest(activeSession?.cwd, openResolvedFile)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [btwOpen, setBtwOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
-  const [sessionRevision, setSessionRevision] = useState(0)
-  const [renameOpen, setRenameOpen] = useState(false)
-  const [renameValue, setRenameValue] = useState('')
-  const [removeTarget, setRemoveTarget] = useState<SessionSummary | null>(null)
-  const [removeOpen, setRemoveOpen] = useState(false)
-  const [removeProject, setRemoveProject] = useState<string | null>(null)
-  const [removeProjectOpen, setRemoveProjectOpen] = useState(false)
-  const [newSessionOpen, setNewSessionOpen] = useState(false)
-  const [newSessionCwd, setNewSessionCwd] = useState('')
-  const [capabilities, setCapabilities] = useState<WorkspaceSnapshot['capabilities'] | null>(null)
   const updater = useUpdater()
-  const [runtime, setRuntime] = useState<WorkspaceSnapshot['state'] | null>(null)
 
-  useSessionEvents({ sessions, setSessions, setActiveSession })
 
-  async function renameSession(): Promise<void> {
-    if (!activeSession || !renameValue.trim()) return
-    try {
-      await window.odela.core.rename(activeSession.id, renameValue.trim())
-      setRenameOpen(false)
-      await refreshSessions()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('shell.toast.renameFailed'))
-    }
-  }
-
-  async function removeSession(): Promise<void> {
-    if (!removeTarget) return
-    try {
-      const removedId = removeTarget.id
-      const remaining = sessions.filter((session) => session.id !== removedId)
-      await window.odela.core.deleteSession(removedId)
-      setRemoveOpen(false)
-      setRemoveTarget(null)
-      if (activeSession?.id === removedId) setActiveSession(remaining[0] ?? null)
-      setSessions(remaining)
-      await refreshSessions()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('shell.toast.removeFailed'))
-    }
-  }
-
-  async function removeProjectFolder(): Promise<void> {
-    if (!removeProject) return
-    const targets = sessions.filter((session) => session.cwd === removeProject)
-    try {
-      await Promise.all(targets.map((session) => window.odela.core.deleteSession(session.id)))
-      if (activeSession && activeSession.cwd === removeProject) setActiveSession(null)
-      setRemoveProjectOpen(false)
-      setRemoveProject(null)
-      await refreshSessions()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('shell.toast.removeFolderFailed'))
-    }
-  }
-
-  useEffect(() => {
-    if (!activeSession) {
-      setCapabilities(null)
-      return
-    }
-    let active = true
-    void window.odela.core
-      .snapshot(activeSession.id)
-      .then((snapshot) => {
-        if (active) {
-          setCapabilities(snapshot.capabilities ?? null)
-          setRuntime(snapshot.state ?? null)
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setCapabilities(null)
-          setRuntime(null)
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [activeSession?.id])
-
-  const allowedTabs = RIGHT_TABS.filter((tab) => {
-    if (!capabilities) return true
-    if (tab.id === 'goal') return capabilities.goals
-    return true
-  }).map((tab) => tab.id)
-
-  useEffect(() => {
-    if (!capabilities) return
-    const allowed = new Set(allowedTabs)
-    setRightTabs((current) =>
-      current.filter((tab) => tab.kind === 'new' || allowed.has(tab.kind))
-    )
-  }, [capabilities])
-
-  const refreshSessions = useCallback(async (): Promise<void> => {
-    const next = await window.odela.core.listSessions()
-    setSessions(next)
-    setActiveSession((current) =>
-      current ? (next.find((session) => session.id === current.id) ?? current) : current
-    )
-    setSessionRevision((value) => value + 1)
-  }, [])
-
-  // Explicitly selecting a session is the only place that acknowledges its
-  // finished result. Startup auto-select and snapshot loads never send seen.
-  const selectSession = useCallback((session: SessionSummary): void => {
-    setActiveSession(session)
-    acknowledgeSeen(session, setSessions, setActiveSession)
-  }, [])
+  const allowedTabs = RIGHT_TABS.map((tab) => tab.id)
 
   useNotificationClick(sessions, selectSession, setSessions)
 
@@ -205,31 +124,6 @@ export function App(): React.JSX.Element {
     void window.odela.app.getStatus().then(setStatus)
     return window.odela.app.onStatus(setStatus)
   }, [])
-
-  useEffect(() => {
-    if (status.core !== 'connected') return
-    let cancelled = false
-    void window.odela.core
-      .listSessions()
-      .then((next) => {
-        if (cancelled) return
-        setSessions(next)
-        setActiveSession((current) => {
-          if (current) return current
-          let best: SessionSummary | null = null
-          for (const session of next) {
-            if (!best || session.lastSeq > best.lastSeq) best = session
-          }
-          return best ?? next.at(-1) ?? null
-        })
-      })
-      .catch((error: unknown) => {
-        console.error('list sessions failed', error)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [status.core])
 
   usePaneEvents({ focusOrOpenTab, openFile, hideRightPanel })
 
@@ -260,235 +154,149 @@ export function App(): React.JSX.Element {
   if (onboardingOpen) return <OnboardingFlow onDone={() => setOnboardingOpen(false)} />
   return (
     <TooltipProvider>
-      <div className="flex h-full flex-col overflow-hidden bg-background text-foreground">
-        <WindowTitleBar onOpenSettings={() => setSettingsOpen(true)} onNewSession={() => { setNewSessionCwd(''); setNewSessionOpen(true) }} />
-        <main className={`flex min-h-0 flex-1 overflow-hidden bg-canvas ${sidebarOpen && !sidebarIsland ? 'py-[var(--island-size)] pr-[var(--island-size)] pl-0' : 'p-[var(--island-size)]'}`}>
-          <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
-            {sidebarOpen ? (
-              <>
-                <ResizablePanel id="sidebar" panelRef={sidebarPanelRef} defaultSize="20" minSize={220} maxSize={360}>
-                  <div className={`h-full min-h-0 overflow-hidden bg-surface ${sidebarIsland ? 'rounded-xl border-[length:var(--island-size)] border-border shadow-[var(--shadow-raised)]' : ''}`}>
-                    <Sidebar
-                      sessions={sessions}
-                      activeSessionId={activeSession?.id ?? null}
-                      onSelectSession={selectSession}
-                      onRenameSession={(session) => {
-                        setActiveSession(session)
-                        setRenameValue(session.title ?? '')
-                        setRenameOpen(true)
-                      }}
-                      onRemoveSession={(session) => {
-                        setRemoveTarget(session)
-                        setRemoveOpen(true)
-                      }}
-                      onArchiveSession={(session) => {
-                        void window.odela.core
-                          .archiveSession(session.id)
-                          .then(() => {
-                            setSessions((current) => current.filter((item) => item.id !== session.id))
-                            if (activeSession?.id === session.id) setActiveSession(null)
-                            return refreshSessions()
-                          })
-                          .catch((error: unknown) =>
-                            toast.error(error instanceof Error ? error.message : t('shell.toast.archiveFailed'))
-                          )
-                      }}
-                      onRemoveProject={(cwd) => {
-                        setRemoveProject(cwd)
-                        setRemoveProjectOpen(true)
-                      }}
-                      onNewSession={(cwd) => {
-                        setNewSessionCwd(cwd)
-                        setNewSessionOpen(true)
-                      }}
-                      updateState={updater.state}
-                      onUpdateClick={() => updater.setOpen(true)}
-                      onSettings={() => setSettingsOpen(true)}
-                    />
-                  </div>
-                </ResizablePanel>
-                <ResizableHandle className="w-[var(--island-size)] shrink-0 bg-transparent" />
-              </>
-            ) : null}
+      <div ref={shellRef} className="flex h-full flex-col overflow-hidden bg-background text-foreground">
+        <TopBar
+          sessionTitle={activeSession?.title || activeSession?.cwd || 'odela'}
+          sidebarOpen={sidebarOpen}
+          rightOpen={rightOpen}
+          onToggleSidebar={() => setSidebarOpen((open) => !open)}
+          onToggleRightPanel={toggleRightPanel}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onNewSession={() => openNewSession()}
+        />
+        <WorkspaceLayout
+          sidebarOpen={sidebarOpen}
+          rightOpen={rightOpen}
+          rightMaximized={rightMaximized}
+          sidebarPanelRef={sidebarPanelRef}
+          chatPanelRef={chatPanelRef}
+          rightPanelRef={rightPanelRef}
+          onSidebarResize={(size) => {
+            shellRef.current?.style.setProperty('--sidebar-px', `${size.inPixels}px`)
+          }}
+          sidebar={
+            <div className="h-full min-h-0 overflow-hidden border-r border-border bg-surface">
+              <Sidebar
+                sessions={sessions}
+                activeSessionId={activeSession?.id ?? null}
+                onSelectSession={selectSession}
+                onRenameSession={openRename}
+                onRemoveSession={openRemove}
+                onArchiveSession={(session) => {
+                  void window.odela.core
+                    .archiveSession(session.id)
+                    .then(() => {
+                      setSessions((current) => current.filter((item) => item.id !== session.id))
+                      if (activeSession?.id === session.id) setActiveSession(null)
+                      return refreshSessions()
+                    })
+                    .catch((error: unknown) =>
+                      toast.error(error instanceof Error ? error.message : t('shell.toast.archiveFailed'))
+                    )
+                }}
+                onRemoveProject={openRemoveProject}
+                onNewSession={openNewSession}
+                onSessionDetails={openDetails}
+                onExportSession={(session) => void exportSession(session)}
+                onCopyLastReply={(session) => void copyLastReply(session)}
+                updateState={updater.state}
+                onUpdateClick={() => updater.setOpen(true)}
+                onSettings={() => setSettingsOpen(true)}
+              />
+            </div>
+          }
+          chat={
+            <ChatPane
+              session={activeSession}
+              revision={sessionRevision}
+              onOpenFile={openFile}
+              onSnapshot={(snapshot) => {
+                const next = snapshot.session
+                setSessions((current) =>
+                  current.map((session) =>
+                    session.id === next.id ? { ...session, ...next } : session
+                  )
+                )
+                setActiveSession((current) =>
+                  current?.id === next.id ? { ...current, ...next } : current
+                )
+              }}
+              onNewSession={() => openNewSession()}
+            />
+          }
+          right={
+            <div className="h-full min-h-0 overflow-hidden bg-canvas">
+              <SidePanel
+                open={rightOpen}
+                sheet={false}
+                tabs={rightTabs}
+                activeTab={rightTab}
+                maximized={rightMaximized}
+                browserSuspended={settingsOpen || onboardingOpen}
+                cwd={activeSession?.cwd ?? ''}
+                sessionId={activeSession?.id ?? ''}
+                onOpenTab={openRightTab}
+                onNewTab={createNewTab}
+                onSelectTab={setRightTab}
+                onCloseTab={closeRightTab}
+                onHide={hideRightPanel}
+                onToggleMaximize={toggleRightMaximized}
+                onReorderTabs={setRightTabs}
+                onOpenFile={openFile}
+                allowedTabs={allowedTabs}
+              />
+            </div>
+          }
+        />
 
-            <ResizablePanel id="workspace" defaultSize="80" minSize={0}>
-              <ResizablePanelGroup orientation="horizontal" className="h-full min-h-0 min-w-0">
-                <ResizablePanel id="chat" panelRef={chatPanelRef} defaultSize="70" minSize={rightMaximized ? 0 : 360} collapsible collapsedSize={0}>
-              <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border-[length:var(--island-size)] border-border bg-surface shadow-[var(--shadow-raised)]">
-                <header className="relative flex h-[58px] shrink-0 items-center border-b border-border px-3">
-                  <div className="flex min-w-0 items-center">
-                    <Hint
-                      label={sidebarOpen ? t('shell.toggleSidebar.collapse') : t('shell.toggleSidebar.expand')}
-                      side="bottom"
-                    >
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={sidebarOpen ? t('shell.toggleSidebar.collapse') : t('shell.toggleSidebar.expand')}
-                        aria-pressed={sidebarOpen}
-                        onClick={() => setSidebarOpen((open) => !open)}
-                      >
-                        <PanelLeft />
-                      </Button>
-                    </Hint>
-                  </div>
-
-                  <div className="pointer-events-none absolute top-1/2 left-1/2 flex w-[min(60%,34rem)] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center">
-                    <h1 className="max-w-full truncate text-[14px] leading-5 font-semibold tracking-[-0.01em]">
-                      {activeSession?.title || activeSession?.cwd || 'odela'}
-                    </h1>
-                    <p className="max-w-full truncate text-[10px] text-muted-foreground">
-                      {activeSession ? projectName(activeSession.cwd) : t('shell.workspace')}
-                    </p>
-                  </div>
-
-                  <div className="ml-auto flex items-center gap-0.5">
-                    {activeSession ? (
-                      <SessionQuickActions
-                        onHistory={() => setHistoryOpen(true)}
-                        onBtw={() => setBtwOpen(true)}
-                      />
-                    ) : null}
-                    <Hint label={t('shell.toggleRightPanel')} side="bottom">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t('shell.toggleRightPanel')}
-                        aria-pressed={rightOpen}
-                        onClick={toggleRightPanel}
-                      >
-                        <PanelRight />
-                      </Button>
-                    </Hint>
-                  </div>
-                </header>
-
-                {activeSession ? (
-                  <SessionView
-                    key={`${activeSession.id}-${sessionRevision}`}
-                    session={activeSession}
-                    onOpenFile={openFile}
-                    onSnapshot={(snapshot) => {
-                      const next = snapshot.session
-                      setSessions((current) =>
-                        current.map((session) =>
-                          session.id === next.id ? { ...session, ...next } : session
-                        )
-                      )
-                      setActiveSession((current) =>
-                        current?.id === next.id ? { ...current, ...next } : current
-                      )
-                    }}
-                  />
-                ) : (
-                  <EmptyWorkspace
-                    onNewSession={() => {
-                      setNewSessionCwd('')
-                      setNewSessionOpen(true)
-                    }}
-                  />
-                )}
-              </section>
-            </ResizablePanel>
-
-                {rightOpen ? (
-                  <>
-                    <ResizableHandle className="w-[var(--island-size)] shrink-0 bg-transparent" />
-                    <ResizablePanel id="right" panelRef={rightPanelRef} defaultSize="30" minSize={360} maxSize={rightMaximized ? "100" : "70"}>
-                    <div className="h-full min-h-0 overflow-hidden rounded-xl border-[length:var(--island-size)] border-border bg-surface shadow-[var(--shadow-raised)]">
-                      <SidePanel
-                        open={rightOpen}
-                        sheet={false}
-                        tabs={rightTabs}
-                        activeTab={rightTab}
-                        maximized={rightMaximized}
-                        browserSuspended={settingsOpen || onboardingOpen}
-                        cwd={activeSession?.cwd ?? ''}
-                        sessionId={activeSession?.id ?? ''}
-                        onOpenTab={openRightTab}
-                        onNewTab={createNewTab}
-                        onSelectTab={setRightTab}
-                        onCloseTab={closeRightTab}
-                        onHide={hideRightPanel}
-                        onToggleMaximize={toggleRightMaximized}
-                        onReorderTabs={setRightTabs}
-                        onOpenFile={openFile}
-                        allowedTabs={allowedTabs}
-                      />
-                    </div>
-                    </ResizablePanel>
-                  </>
-                ) : null}
-              </ResizablePanelGroup>
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        </main>
-
-      <RemoveSessionDialog
-        open={removeOpen}
-        session={removeTarget}
-        onOpenChange={setRemoveOpen}
+      <AppDialogs
+        removeOpen={removeOpen}
+        removeTarget={removeTarget}
+        onRemoveOpenChange={setRemoveOpen}
         onRemove={() => void removeSession()}
-      />
-      <NewSessionDialog
-        key={newSessionCwd}
-        open={newSessionOpen}
-        onOpenChange={setNewSessionOpen}
-        defaultCwd={newSessionCwd}
-        defaultHarness={settings.harness}
-        onCreated={(session) => {
+        newSessionOpen={newSessionOpen}
+        newSessionCwd={newSessionCwd}
+        onNewSessionOpenChange={setNewSessionOpen}
+        onSessionCreated={(session) => {
           setSessions((current) => [...current, session])
           setActiveSession(session)
           void refreshSessions()
         }}
+        removeProjectOpen={removeProjectOpen}
+        removeProjectName={removeProjectName}
+        removeProjectCount={removeProjectCount}
+        onRemoveProjectOpenChange={setRemoveProjectOpen}
+        onRemoveProject={() => void removeProjectFolder()}
+        renameOpen={renameOpen}
+        renameValue={renameValue}
+        onRenameOpenChange={setRenameOpen}
+        onRenameValueChange={setRenameValue}
+        onRenameSave={() => void renameSession()}
+        detailsOpen={detailsOpen}
+        detailsTarget={detailsTarget}
+        exportingSessionId={exportingSessionId}
+        onDetailsOpenChange={setDetailsOpen}
+        onDetailsExport={() => {
+          if (detailsTarget) void exportSession(detailsTarget)
+        }}
+        onDetailsCopyLastReply={() => {
+          if (detailsTarget) void copyLastReply(detailsTarget)
+        }}
+        settingsOpen={settingsOpen}
+        version={status.version}
+        sessionId={activeSession?.id}
+        onSettingsOpenChange={setSettingsOpen}
+        onReplayOnboarding={() => {
+          setSettingsOpen(false)
+          setOnboardingOpen(true)
+        }}
+        updaterOpen={updater.open}
+        updaterState={updater.state}
+        onUpdaterOpenChange={updater.setOpen}
+        onUpdaterConfirm={() => void updater.confirm()}
+        onUpdaterRetry={() => void updater.retry()}
+        onManualDownload={() => void window.odela.files.openExternal('https://odela.beer/download')}
       />
-      <RemoveProjectDialog
-        open={removeProjectOpen}
-        name={removeProject ? projectName(removeProject) : t('shell.projectFallback')}
-        count={sessions.filter((session) => session.cwd === removeProject).length}
-        onOpenChange={setRemoveProjectOpen}
-        onRemove={() => void removeProjectFolder()}
-      />
-      <RenameSessionDialog
-          open={renameOpen}
-          onOpenChange={setRenameOpen}
-          value={renameValue}
-          onValueChange={setRenameValue}
-          onSave={() => void renameSession()}
-        />
-
-        <AppToaster />
-
-        <SettingsDialog
-          open={settingsOpen}
-          onOpenChange={setSettingsOpen}
-          version={status.version}
-          sessionId={activeSession?.id}
-          authEnabled={capabilities?.auth ?? true}
-          onReplayOnboarding={() => {
-            setSettingsOpen(false)
-            setOnboardingOpen(true)
-          }}
-        />
-        <HistoryDialog
-          open={historyOpen}
-          onOpenChange={setHistoryOpen}
-          sessionId={activeSession?.id}
-          onChanged={() => void refreshSessions()}
-        />
-        <BtwDialog
-          open={btwOpen}
-          onOpenChange={setBtwOpen}
-          sessionId={activeSession?.id}
-        />
-        <UpdateDialog
-          open={updater.open}
-          onOpenChange={updater.setOpen}
-          state={updater.state}
-          onConfirm={() => void updater.confirm()}
-          onRetry={() => void updater.retry()}
-          onManualDownload={() => void window.odela.files.openExternal('https://odela.beer/download')}
-        />
       </div>
     </TooltipProvider>
   )

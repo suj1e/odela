@@ -21,7 +21,7 @@
 | 终端 | main 的 `TerminalHost` + `node-pty`；utility 隔离待做 | renderer 直接开 PTY、手写终端模拟器 |
 | 系统凭据 | Electron `safeStorage` 或系统凭据存储 | 明文令牌、自己加密 |
 | 文件监视 | `fs.watch` / `chokidar`（若已有） | 轮询整个工作区 |
-| OMP / Pi 协议 | 官方 RPC 客户端或生成的 wire 类型 | 手写 JSONL 解析、帧关联、分片重组 |
+| Pi 协议 | 官方 RPC 客户端或生成的 wire 类型 | 手写 JSONL 解析、帧关联、分片重组 |
 | HTTP、JSON、日志（Go） | `net/http`、`encoding/json`、`log/slog` | 自写框架 |
 | 重试、退避、并发限制 | 标准库 + 仓库内已有工具 | 复制一套新实现 |
 
@@ -35,7 +35,7 @@
 
 ## 2. 文件与职责
 
-- 一个文件一个主类型或一个明确关注点。文件名说明它是什么：`session-manager.ts`、`omp-adapter.go`，不要 `index.ts` 里堆全部逻辑，也不要 `misc.ts`。
+- 一个文件一个主类型或一个明确关注点。文件名说明它是什么：`session-manager.ts`、`pi-adapter.go`，不要 `index.ts` 里堆全部逻辑，也不要 `misc.ts`。
 - 一个包一个职责。禁止 `utils/`、`common/`、`helpers/`、`misc/` 垃圾场；`shared` 只放跨进程类型与生成的协议类型，不放逻辑。
 - desktop 分层：`src/main` 只做窗口、IPC、core 客户端、控制 socket、browser 宿主；`src/preload` 只做窄 `contextBridge`；`src/renderer` 只做 React UI；`src/shared` 只放类型与常量。
 - renderer 不 import Node 内置模块、Electron 模块或 main 的源码；main 不写 React 组件；preload 不写业务逻辑。
@@ -43,11 +43,11 @@
 - 禁止 god file。同一文件不能同时做 transport、协议编解码、领域逻辑、持久化、UI。例如：
   - `src/main/index.ts` 里同时放窗口、core 客户端、控制 server、browser 宿主 → 拆成 `window.ts`、`core-client.ts`、`control-server.ts`、`browser-host.ts`。
   - `App.tsx` 里同时放 workspace 状态、IPC 调用和展示 → 拆成 `state/`、`ipc/`、`components/`。
-  - OMP / Pi 各一个 adapter 包；`harness/adapter.go` 只放接口、能力与注册表，不 import `omp` / `pi`；公共帧处理放 `harness/ndjson`，禁止在 adapter 里写 `switch harness == "omp"`。
+  - Pi adapter 包；`harness/adapter.go` 只放接口、能力与注册表，不 import Pi 的具体实现；公共帧处理放 `harness/ndjson`。
 - 依赖方向固定：renderer → shared；preload → shared；main → shared；shared 不 import 任何进程代码。Go 侧 `apps` → `internal`；adapter 不 import UI；transport 不 import UI；UI 不解析协议；`contracts` 不 import 实现。
 - 预算：文件超过 300 行要在 PR 说明为什么不能拆；超过 500 行 `just check` 直接失败。函数超过 60 行评审触发，超过 100 行必须拆。嵌套超过 3 层拆；参数超过 5 个改用 struct / options 对象。
 - 导出 API 写注释说明「为什么」，不写代码已经说清的「是什么」。
-- 测试与代码同包或同目录；fake 放各自目录下的 `fake`；生产代码里不放 test-only 分支。
+- 测试与代码同包或同目录；test harness 只在 `_test.go` 或 test-only 包；生产代码里不放 test-only 分支。
 - 不留注释掉的代码、死代码、无 issue 的 TODO。
 
 ## 3. TypeScript 与 React

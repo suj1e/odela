@@ -88,7 +88,7 @@ function setNativeTheme(theme: 'light' | 'dark' | 'system'): void {
     window.setTitleBarOverlay({
       color: dark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light,
       symbolColor: dark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light,
-      height: 36
+      height: 44
     })
   }
 }
@@ -186,7 +186,7 @@ function createWindow(): void {
           titleBarOverlay: {
             color: initialDark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light,
             symbolColor: initialDark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light,
-            height: 36
+            height: 44
           }
         }),
     backgroundColor: initialDark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light,

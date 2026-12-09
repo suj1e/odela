@@ -6,8 +6,6 @@ describe('parseSettings', () => {
     expect(DEFAULT_SETTINGS.language).toBe('en')
     expect(DEFAULT_SETTINGS.groupResearch).toBe(false)
     expect(DEFAULT_SETTINGS.fontLigatures).toBe(true)
-    expect(DEFAULT_SETTINGS.islandSpacing).toBe(1.2)
-    expect(DEFAULT_SETTINGS.sidebarIsland).toBe(false)
   })
 
   it('accepts valid values', () => {
@@ -41,9 +39,7 @@ describe('parseSettings', () => {
       monoFontCustom: 'JetBrains Mono',
       fontLigatures: true,
       emptySessionEffect: 'none',
-      accentColor: '#14b8a6',
-      islandSpacing: 1.2,
-      sidebarIsland: false
+      accentColor: '#14b8a6'
     })
   })
 
@@ -55,19 +51,6 @@ describe('parseSettings', () => {
         JSON.stringify({ language: 'fr', harness: 'other', groupResearch: 'yes', turnAlerts: 1 })
       )
     ).toEqual(DEFAULT_SETTINGS)
-  })
-
-  it('clamps island spacing to 0.5–4px and rounds to 0.1px', () => {
-    expect(parseSettings(JSON.stringify({ islandSpacing: 0.1 })).islandSpacing).toBe(0.5)
-    expect(parseSettings(JSON.stringify({ islandSpacing: 9 })).islandSpacing).toBe(4)
-    expect(parseSettings(JSON.stringify({ islandSpacing: 1.26 })).islandSpacing).toBe(1.3)
-    expect(parseSettings(JSON.stringify({ islandSpacing: '1.2' })).islandSpacing).toBe(1.2)
-  })
-
-  it('only enables the sidebar island when explicitly set', () => {
-    expect(parseSettings(JSON.stringify({ sidebarIsland: true })).sidebarIsland).toBe(true)
-    expect(parseSettings(JSON.stringify({ sidebarIsland: false })).sidebarIsland).toBe(false)
-    expect(parseSettings(JSON.stringify({ sidebarIsland: 'yes' })).sidebarIsland).toBe(false)
   })
 
   it('sanitizes custom font names and rejects unknown presets', () => {

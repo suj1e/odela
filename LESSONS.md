@@ -17,14 +17,14 @@
 ## 在册
 
 **Harness 内容块形状只能来自官方规范**
-- 事故：2026-12-02 实现图片渲染时，曾按常见 AI SDK 形状给 Pi 的 image block 加了 `source` 嵌套；实际官方 `ImageContent` 只有 `type`、`data`、`mimeType`。用户明确要求 OMP / Pi 对接不得猜。
-- 修复：移除猜测字段，按 OMP `session-format` / RPC 和 Pi `pi-ai` 类型实现；证据写进 `docs/design/rich-output.md`，约束写进 `AGENTS.md`。
+- 事故：2026-12-02 实现图片渲染时，曾按常见 AI SDK 形状给 Pi 的 image block 加了 `source` 嵌套；实际官方 `ImageContent` 只有 `type`、`data`、`mimeType`。用户明确要求 Pi 对接不得猜。
+- 修复：移除猜测字段，按 Pi 官方 `session-format` / RPC 和 `pi-ai` 类型实现；证据写进 `docs/design/rich-output.md`，约束写进 `AGENTS.md`。
 - 做对的样子：先核对官方文档/源码/真实帧，再写 adapter；字段和事件有版本与链接，fixture 用官方形状。
 - Seen 1× (2026-12-02)
 
 **多模块仓库根要显式告诉 LSP 模块在哪**
-- 事故：2026-11-24 本机 `lsp` 对全部 `.go` 返回 `gopls` 不可用，先被误判成“没装 gopls”；实测是两个独立原因叠加：仓库根没有 `go.mod`/`go.work`（`scripts/contracts.mjs` 明确不用 `go.work`），omp 的 gopls 只按 cwd 找 `rootMarkers`，找不到就报 `all language servers failed`；另外 omp 进程的 PATH 里看不到 mise shim，裸 `gopls` 报 `not found on PATH`（bash 里能查到，属环境不一致）。
-- 修复：`.omp/lsp.json` 把 gopls 的 `rootMarkers` 指向 `apps/core/go.mod`、`apps/cli/go.mod`；TS 走 `apps/desktop/tsconfig.json`。用户级 `~/.omp/agent/lsp.json` 用绝对路径（mise shim）指定 `command`，不进仓库。
+- 事故：2026-11-24 本机 `lsp` 对全部 `.go` 返回 `gopls` 不可用，先被误判成“没装 gopls”；实测是两个独立原因叠加：仓库根没有 `go.mod`/`go.work`（`scripts/contracts.mjs` 明确不用 `go.work`），agent 的 gopls 只按 cwd 找 `rootMarkers`，找不到就报 `all language servers failed`；另外 agent 进程的 PATH 里看不到 mise shim，裸 `gopls` 报 `not found on PATH`（bash 里能查到，属环境不一致）。
+- 修复：仓库内的 LSP 配置把 gopls 的 `rootMarkers` 指向 `apps/core/go.mod`、`apps/cli/go.mod`；TS 走 `apps/desktop/tsconfig.json`。用户级 LSP 配置用绝对路径（mise shim）指定 `command`，不进仓库。
 - 做对的样子：改完 `lsp reload`，再跑 `lsp definition` 拿到跨文件命中（`src/main/index.ts` → `src/shared/protocol/...`），而不是只看“无报错”。
 - Seen 1× (2026-11-24)
 
@@ -41,8 +41,8 @@
 - Seen 1× (2026-11-23)
 
 **GUI 验证必须从用户启动环境走**
-- 事故：2026-11-23 setup 安装后从受限 Git Bash PATH 启动，`cored` 找不到 `omp`，OMP 子进程启动失败，模型目录不可用。
-- 修复：从开始菜单 / Explorer 启动，继承用户 PATH；core 返回真实 spawn 错误，模型面板映射为“找不到 OMP”或“会话未运行”。
+- 事故：2026-11-23 setup 安装后从受限 Git Bash PATH 启动，`cored` 找不到 harness 可执行文件，Pi 子进程启动失败，模型目录不可用。
+- 修复：从开始菜单 / Explorer 启动，继承用户 PATH；core 返回真实 spawn 错误，模型面板映射为“找不到 Pi”或“会话未运行”。
 - Seen 1× (2026-11-23)
 
 **本地协议标识不要绑定网站域名**
@@ -78,8 +78,14 @@
 - 做对的样子：在真实 Electron WebGL2 里至少采两帧并触发 hover，核对液面与 25/50/75% 刻度方向；确认 `fallback=false`、canvas 为 2× 超采样，再算视觉验收。
 - Seen 1× (2026-11-30)
 
-**别把 get_state 的上限当成 harness 的能力上限**
-- 事故：2026-12-01 上下文面板只按 `get_state.contextUsage` 做了用量，误判 OMP 没有上下文构成；用户指出 OMP `/context` 已按 System Prompt、Tools、Messages、Tool Output 等分类展示。
-- 修复：增加 `session.query` 的 `context` op，向 OMP 发送 `/context` 并捕获同一次 prompt 的 `command_output`；解析真实分类，Pi 等不提供该命令的 harness 隐藏构成段。
-- 做对的样子：先查 harness 的 slash command / `command_output` 面，再用真实命令输出；不把单一 RPC 快照没字段当成能力不存在，也不在 UI 端推算 token 分类。
-- Seen 1× (2026-12-01)
+**Modal 打开时第一个 Escape 必须关闭 modal，不能被 tooltip 层消耗**
+- 事故：2026-12-08 新增桌面 shell 后 smoke 点开 `NewSessionDialog`，按一次 Escape 没有关闭；实测发现自动聚焦的 cwd 输入外层 `Hint` 恰好触发 tooltip，tooltip 成为最高 dismissable layer，第一次 Escape 只关 tooltip，第二次才关 dialog，导致后续脚本等待侧栏按钮超时。
+- 修复：`90f42137`，去掉 dialog 内自动聚焦输入框的 `Hint` 包装，改用 `title` 暴露完整路径；按一次 Escape 关闭 dialog。
+- 做对的样子：modal 内不要给自动聚焦控件挂会自己开层的 tooltip/popover；Electron smoke 按一次 Escape 断言 dialog 关闭，不只看 Cancel。
+- Seen 1× (2026-12-08)
+
+**Hint 只给没有可见文字的控件，不要包可见标签、路径、badge 或行内容**
+- 事故：2026-12-08 扫描 renderer，发现约 50 处 `Hint`，大量只是包住可见文件名、状态 badge、模型行、下载项、文件夹路径和已有文字按钮；重复 hover 干扰桌面操作，也给 Radix 增加了不必要的 layer；其中 dialog 内自动聚焦输入框的 Hint 直接造成第一次 Escape 被 tooltip 吞掉。
+- 修复：`147fe9bc`，Hint 从约 50 处收敛到 26 处；只保留 icon-only chrome、工具栏、图表 hover 等没有可见文字的目标；可见内容改用 `title` / `aria-label`，自动聚焦输入不再包 Hint。
+- 做对的样子：新增 Hint 前先问是否有可见文字；有则不包。需要暴露完整值用 `title`；需要可访问名称用 `aria-label`。modal 内自动聚焦控件禁止挂 tooltip。
+- Seen 1× (2026-12-08)

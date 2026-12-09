@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/dialog'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Hint } from '@/features/hints/Hint'
 import { LevelRing } from './model-picker/LevelRing'
 import { ModelCompactPanel } from './model-picker/ModelCompactPanel'
 import { ModelGrid } from './model-picker/ModelGrid'
@@ -251,12 +250,6 @@ export function ModelPicker({
     }
   }
 
-  const triggerHint = `${modelName}${
-    canReason
-      ? t('chat.modelPicker.trigger.titleReasoning', { level: t(levelLabelKey(chipLevel)) })
-      : ''
-  }${contextLabel ? t('chat.modelPicker.trigger.titleContext', { context: contextLabel }) : ''}`
-
   const trigger = (
     <InputGroupButton
       id={triggerId}
@@ -268,6 +261,9 @@ export function ModelPicker({
           ? t('chat.modelPicker.trigger.reasoning', { level: t(levelLabelKey(chipLevel)) })
           : ''
       }${contextLabel ? t('chat.modelPicker.trigger.context', { context: contextLabel }) : ''}`}
+      title={`${modelName}${canReason ? ` · ${t(levelLabelKey(chipLevel))}` : ''}${
+        contextLabel ? ` · ${contextLabel}` : ''
+      }`}
       className="max-w-64 gap-1.5 rounded-full px-2.5 text-xs"
     >
       <span className="truncate">{modelName}</span>
@@ -295,11 +291,7 @@ export function ModelPicker({
   return (
     <>
       <Popover open={compactOpen} onOpenChange={compactOpenChange}>
-        <Hint label={triggerHint}>
-          <span className="inline-flex min-w-0">
-            <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-          </span>
-        </Hint>
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
         <PopoverContent
           side="top"
           align="end"

@@ -16,23 +16,10 @@ const VERSION_TIMEOUT_MS = 4_000
 const INSTALL_TIMEOUT_MS = 5 * 60_000
 
 export function agentInstallInvocation(
-  agent: AgentId,
+  _agent: AgentId,
   platform: string
 ): AgentInstallInvocation {
   const powershell = platform === 'win32'
-  if (agent === 'omp') {
-    return powershell
-      ? {
-          command: 'powershell.exe',
-          args: ['-NoProfile', '-NonInteractive', '-Command', 'irm https://omp.sh/install.ps1 | iex'],
-          display: 'irm https://omp.sh/install.ps1 | iex'
-        }
-      : {
-          command: '/bin/sh',
-          args: ['-c', 'curl -fsSL https://omp.sh/install | sh'],
-          display: 'curl -fsSL https://omp.sh/install | sh'
-        }
-  }
   return powershell
     ? {
         command: 'powershell.exe',
@@ -47,7 +34,6 @@ export function agentInstallInvocation(
 }
 
 const BINARY_NAMES: Record<AgentId, string[]> = {
-  omp: process.platform === 'win32' ? ['omp.exe', 'omp.cmd', 'omp.bat', 'omp'] : ['omp'],
   pi: process.platform === 'win32' ? ['pi.exe', 'pi.cmd', 'pi.bat', 'pi'] : ['pi']
 }
 
@@ -162,7 +148,7 @@ async function scanAgent(agent: AgentId): Promise<AgentState> {
 }
 
 export async function scanAgents(): Promise<AgentState[]> {
-  return Promise.all([scanAgent('omp'), scanAgent('pi')])
+  return Promise.all([scanAgent('pi')])
 }
 
 export async function installAgent(agent: AgentId): Promise<AgentInstallResult> {

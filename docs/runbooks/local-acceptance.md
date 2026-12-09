@@ -27,7 +27,7 @@ odela status --json
 
 ## 2. Add space 与切换
 
-- 点 sidebar 的 `+`，选择文件夹与 OMP/Pi，Add。
+- 点 sidebar 的 `+`，选择文件夹与 Pi，Add。
 - 预期：新 space 和 session 出现在 sidebar；chat 切到新 session；files/terminal 根目录切到所选文件夹。
 - 关掉 app 重开，space 列表与 active space 恢复。
 

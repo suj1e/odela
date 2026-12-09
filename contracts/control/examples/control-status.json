@@ -22,7 +22,7 @@
   "sessions": [
     {
       "id": "ses_1",
-      "harnessId": "omp",
+      "harnessId": "pi",
       "title": "Browser check",
       "status": "idle"
     }

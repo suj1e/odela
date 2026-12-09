@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest'
 import type { SpaceSessionRef } from './spaces'
 import { filterSessions, normalizeSpaceFolder } from './spaces'
 
-function session(id: string, cwd: string, harnessId: 'omp' | 'pi'): SpaceSessionRef {
+function session(id: string, cwd: string, harnessId: 'pi' | 'other'): SpaceSessionRef {
   return { id, cwd, harnessId }
 }
 
 const sessions = [
-  session('a', '/repo/app', 'omp'),
-  session('b', '/repo/app/', 'omp'),
-  session('c', '/repo/app', 'pi'),
-  session('d', '/repo/app/sub', 'omp'),
-  session('e', 'C:\\Repo\\App', 'omp'),
-  session('f', '/repo/other', 'pi')
+  session('a', '/repo/app', 'pi'),
+  session('b', '/repo/app/', 'pi'),
+  session('c', '/repo/app', 'other'),
+  session('d', '/repo/app/sub', 'pi'),
+  session('e', 'C:\\Repo\\App', 'pi'),
+  session('f', '/repo/other', 'other')
 ]
 
 describe('normalizeSpaceFolder', () => {
@@ -33,36 +33,36 @@ describe('normalizeSpaceFolder', () => {
 
 describe('filterSessions', () => {
   it('matches exact folder and harness, ignoring separator style', () => {
-    expect(filterSessions({ folder: '/repo/app', harness: 'omp' }, sessions).map((s) => s.id))
+    expect(filterSessions({ folder: '/repo/app', harness: 'pi' }, sessions).map((s) => s.id))
       .toEqual(['a', 'b'])
     expect(
       filterSessions({ folder: '/repo/app/', harness: 'pi' }, sessions).map((s) => s.id)
-    ).toEqual(['c'])
+    ).toEqual(['a', 'b'])
   })
 
   it('does not bind nested folders or other harnesses', () => {
     expect(
-      filterSessions({ folder: '/repo/app', harness: 'omp' }, sessions).some((s) => s.id === 'd')
+      filterSessions({ folder: '/repo/app', harness: 'pi' }, sessions).some((s) => s.id === 'd')
     ).toBe(false)
     expect(
-      filterSessions({ folder: '/repo/app', harness: 'omp' }, sessions).some((s) => s.id === 'f')
+      filterSessions({ folder: '/repo/app', harness: 'pi' }, sessions).some((s) => s.id === 'f')
     ).toBe(false)
   })
 
   it('matches Windows paths case-insensitively', () => {
-    expect(filterSessions({ folder: 'c:/repo/app', harness: 'omp' }, sessions).map((s) => s.id))
+    expect(filterSessions({ folder: 'c:/repo/app', harness: 'pi' }, sessions).map((s) => s.id))
       .toEqual(['e'])
   })
 
   it('returns nothing for an empty space folder or empty cwd', () => {
-    expect(filterSessions({ folder: '', harness: 'omp' }, sessions)).toEqual([])
-    expect(filterSessions({ folder: '/repo/app', harness: 'omp' }, [session('x', '', 'omp')]))
+    expect(filterSessions({ folder: '', harness: 'pi' }, sessions)).toEqual([])
+    expect(filterSessions({ folder: '/repo/app', harness: 'pi' }, [session('x', '', 'pi')]))
       .toEqual([])
   })
 
   it('preserves session order', () => {
     const reversed = [...sessions].reverse()
-    expect(filterSessions({ folder: '/repo/app', harness: 'omp' }, reversed).map((s) => s.id))
+    expect(filterSessions({ folder: '/repo/app', harness: 'pi' }, reversed).map((s) => s.id))
       .toEqual(['b', 'a'])
   })
 })

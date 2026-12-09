@@ -105,49 +105,7 @@ export const UiOptionSchema = z.object({
 })
 export type UiOption = z.infer<typeof UiOptionSchema>
 
-export const UiQuestionSchema = z.object({
-  id: z.string().min(1),
-  question: z.string().min(1),
-  header: z.string().optional(),
-  options: z.array(UiOptionSchema).min(1),
-  multiple: z.boolean().optional(),
-  recommended: z.number().int().nonnegative().optional(),
-})
-export type UiQuestion = z.infer<typeof UiQuestionSchema>
-
-export const UiFormFieldSchema = z.object({
-  name: z.string().min(1),
-  label: z.string().optional(),
-  type: z.enum(['text', 'textarea', 'select', 'radio', 'checkbox', 'hidden']),
-  inputType: z.string().optional(),
-  required: z.boolean().optional(),
-  disabled: z.boolean().optional(),
-  multiple: z.boolean().optional(),
-  placeholder: z.string().optional(),
-  value: z.string().optional(),
-  options: z
-    .array(
-      z.object({
-        value: z.string().min(1),
-        label: z.string().optional(),
-        checked: z.boolean().optional(),
-        disabled: z.boolean().optional(),
-      }),
-    )
-    .optional(),
-  rows: z.number().int().positive().optional(),
-})
-export type UiFormField = z.infer<typeof UiFormFieldSchema>
-
-export const UiMethodSchema = z.enum([
-  'select',
-  'confirm',
-  'input',
-  'editor',
-  'ask',
-  'form',
-  'open_url',
-])
+export const UiMethodSchema = z.enum(['select', 'confirm', 'input', 'editor'])
 export type UiMethod = z.infer<typeof UiMethodSchema>
 
 export const UiRequestSchema = z.object({
@@ -156,15 +114,10 @@ export const UiRequestSchema = z.object({
   turnId: z.string().optional(),
   method: UiMethodSchema,
   kind: z.enum(['approval', 'question']).optional(),
-  required: z.boolean().optional(),
-  secret: z.boolean().optional(),
-  multiple: z.boolean().optional(),
   title: z.string().min(1),
   message: z.string().optional(),
-  url: z.string().optional(),
   options: z.array(UiOptionSchema).optional(),
-  questions: z.array(UiQuestionSchema).optional(),
-  fields: z.array(UiFormFieldSchema).optional(),
+  placeholder: z.string().optional(),
   defaultValue: z.string().optional(),
   timeoutMs: z.number().int().nonnegative().optional(),
   createdAt: z.string().min(1),
@@ -174,11 +127,7 @@ export type UiRequest = z.infer<typeof UiRequestSchema>
 export type UiAnswer =
   | { value: string }
   | { confirmed: boolean }
-  | {
-      answers: Array<{ id: string; selectedOptions: string[]; customInput?: string }>
-    }
-  | { cancelled: boolean; timedOut?: boolean }
-  | { data: Record<string, string | string[] | boolean> }
+  | { cancelled: boolean }
 
 export const SessionStateSchema = z.object({
   model: z.string().optional(),

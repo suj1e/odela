@@ -24,6 +24,7 @@ func TestSendEncodesCommands(t *testing.T) {
 	if err := process.Send(context.Background(), abort); err != nil {
 		t.Fatalf("send abort: %v", err)
 	}
+	pendingUI(process, "ui-1")
 	response := command(t, `{"id":"r1","type":"ui.response","protocolVersion":"1","sessionId":"session-test","requestId":"ui-1","action":"submit","answer":{"value":"Approve"}}`)
 	if err := process.Send(context.Background(), response); err != nil {
 		t.Fatalf("send ui.response: %v", err)
@@ -76,9 +77,6 @@ func TestCapabilitiesAndIdentity(t *testing.T) {
 	capabilities := adapter.Capabilities()
 	if !capabilities.SupportsUI(protocol.UiMethodSelect) || !capabilities.SupportsUI(protocol.UiMethodEditor) {
 		t.Fatalf("ui capabilities = %v", capabilities.UI)
-	}
-	if capabilities.SupportsUI(protocol.UiMethodAsk) {
-		t.Fatalf("ask is not a Pi 1.6.0 dialog: %v", capabilities.UI)
 	}
 	if !capabilities.Commands {
 		t.Fatal("commands capability must be true once get_commands is handled")

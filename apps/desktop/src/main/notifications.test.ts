@@ -12,7 +12,7 @@ const hoisted = vi.hoisted(() => ({
 }))
 
 vi.mock('electron', () => {
-  class FakeNotification {
+  class TestNotification {
     static isSupported(): boolean {
       return true
     }
@@ -27,7 +27,7 @@ vi.mock('electron', () => {
       if (event === 'click') this.click = listener
     }
   }
-  return { Notification: FakeNotification }
+  return { Notification: TestNotification }
 })
 
 function session(id: string, title: string): SessionSummary {

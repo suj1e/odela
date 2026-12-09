@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FolderOpen, FolderPlus, Loader2 } from 'lucide-react'
-import type { Space, SpaceHarness } from '@shared/spaces'
+import type { Space } from '@shared/spaces'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,14 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Hint } from '@/features/hints/Hint'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-
-const HARNESSES: { value: SpaceHarness; label: string }[] = [
-  { value: 'omp', label: 'OMP' },
-  { value: 'pi', label: 'Pi' }
-]
 
 export function AddSpaceDialog({
   open,
@@ -37,7 +30,6 @@ export function AddSpaceDialog({
   const { t } = useTranslation()
   const editing = space !== null
   const [name, setName] = useState('')
-  const [harness, setHarness] = useState<SpaceHarness>('omp')
   const [folder, setFolder] = useState('')
   const [picking, setPicking] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -46,7 +38,6 @@ export function AddSpaceDialog({
   useEffect(() => {
     if (!open) return
     setName(space?.name ?? '')
-    setHarness(space?.harness ?? 'omp')
     setFolder(space?.folder ?? '')
     setError(null)
     setPicking(false)
@@ -84,8 +75,8 @@ export function AddSpaceDialog({
     setError(null)
     try {
       const saved = space
-        ? await window.odela.spaces.update(space.id, { name: trimmed, harness })
-        : await window.odela.spaces.create({ name: trimmed, harness, folder })
+        ? await window.odela.spaces.update(space.id, { name: trimmed, harness: 'pi' })
+        : await window.odela.spaces.create({ name: trimmed, harness: 'pi', folder })
       onSaved?.(saved)
       onOpenChange(false)
     } catch (saveError) {
@@ -116,18 +107,15 @@ export function AddSpaceDialog({
             <Field data-invalid={folderInvalid}>
               <FieldLabel htmlFor="space-folder">{t('spaces.form.folderLabel')}</FieldLabel>
               <InputGroup>
-                <Hint label={folder}>
-                  <span className="flex min-w-0 flex-1">
-                    <InputGroupInput
-                      id="space-folder"
-                      value={folder}
-                      placeholder={t('spaces.form.folderPlaceholder')}
-                      readOnly
-                      aria-invalid={folderInvalid}
-                      className="font-mono text-xs"
-                    />
-                  </span>
-                </Hint>
+                <InputGroupInput
+                  id="space-folder"
+                  value={folder}
+                  title={folder}
+                  placeholder={t('spaces.form.folderPlaceholder')}
+                  readOnly
+                  aria-invalid={folderInvalid}
+                  className="font-mono text-xs"
+                />
                 {editing ? null : (
                   <InputGroupAddon align="inline-end">
                     <InputGroupButton
@@ -165,26 +153,6 @@ export function AddSpaceDialog({
                 onChange={(event) => setName(event.target.value)}
               />
             </Field>
-
-            <FieldSet>
-              <FieldLegend variant="label">{t('spaces.form.harnessLabel')}</FieldLegend>
-              <ToggleGroup
-                type="single"
-                value={harness}
-                onValueChange={(value) => {
-                  if (value === 'omp' || value === 'pi') setHarness(value)
-                }}
-                variant="outline"
-                className="grid w-full grid-cols-2"
-                spacing={2}
-              >
-                {HARNESSES.map((option) => (
-                  <ToggleGroupItem key={option.value} value={option.value} className="justify-center">
-                    {option.label}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </FieldSet>
 
             {error ? (
               <Alert variant="destructive">

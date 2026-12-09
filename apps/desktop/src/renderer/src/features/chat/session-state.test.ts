@@ -6,7 +6,7 @@ const snapshot: WorkspaceSnapshot = {
   seq: 1,
   session: {
     id: 's1',
-    harnessId: 'omp',
+    harnessId: 'pi',
     cwd: '/tmp',
     status: 'idle',
     connected: true,

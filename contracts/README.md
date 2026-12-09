@@ -73,7 +73,7 @@ Wave 0 状态：
 
 - `control` 已补齐 ADR-0005 的 `status`、`browser.find`、`browser.zoom`、`browser.type`、`browser.content`，并生成 `Pane`/`ControlStatus` 等结果类型。
 - `workspace` v1 的 UI 请求含 `select / confirm / input / editor / ask / form`；`form` 在 core 归一成字段并由桌面原生渲染。
-- `workspace` v1 已能 bundle 生成并通过 examples 校验；OMP 19.0.1 fixture 已捕获，`docs/spikes/0001-harness-fixtures.md` 列出的 P0 缺口（message usage、stable id、UI answer、snapshot 分页）在 OMP adapter 前补齐。
+- `workspace` v1 已能 bundle 生成并通过 examples 校验；Pi fixture 已捕获，message usage、stable id、UI answer 和 snapshot 分页由 Pi adapter 覆盖。
 
 OpenAPI 的 path 只描述逻辑请求/响应；实际传输是本地 JSONL。harness 的 stdio 协议是 core 内部实现，不进 `contracts/`。
 

@@ -13,7 +13,7 @@
 | UI | React 19 + TypeScript + Tailwind CSS 4 |
 | 基础组件 | shadcn/ui，preset `radix-vega` |
 | AI 界面 | AI Elements patterns（页面当前 patterns），以 composition 形式落在 `features/` |
-| 图标 | Lucide；OMP/Pi 只用官网品牌 SVG |
+| 图标 | Lucide；Pi 只用官网品牌 SVG |
 | 动效 | CSS/Tailwind + `tw-animate-css`；不手写 rAF 动画 |
 
 `apps/desktop/src/renderer/src/components/ui` 是受保护目录，禁止手改；`just check-components` 对照 `apps/desktop/components.lock.json` 的 sha256。
@@ -31,7 +31,7 @@
 
 ### 表面与主题
 
-- 全局只有三个表面角色：`canvas`（shell 底面）、`surface`（island 与真正抬升面）、`overlay`（模态遮罩）。标题栏使用 `canvas`；sidebar、chat、right dock 使用 `surface` island；Dialog、Sheet、Popover、Dropdown、Composer 使用 `surface`。不再为每个组件新增近黑/近白实色。
+- 全局只有三个表面角色：`canvas`（workspace / chat / right dock / 顶栏右侧）、`surface`（sidebar / 顶栏左侧 / Composer / Dialog）、`overlay`（模态遮罩）。主界面是平面区域，不再使用 island；chat / right dock 共用 `canvas`，只保留 1px 分隔线。
 - light canvas 为 `#f3f0e8`，light surface 为 `#fffdf8`；窗口背景与 browser view 背景必须同步 canvas。
 - 主题变量在 `apps/desktop/src/renderer/src/styles.css` 定义：`--canvas`、`--surface`、`--overlay`、`--state-hover`、`--state-active`、`--border-subtle`、`--border-strong`、`--shadow-raised`、`--terminal-*`。组件只消费 `bg-canvas`、`bg-surface`、`bg-state-*` 和语义 token，不在 `features/**` 写背景 hex。
 - shadcn 角色映射：`--background`、`--card`、`--sidebar`、`--popover`、`--muted`、`--accent`、`--secondary` 由上述角色派生；Dialog / Popover / Sheet 等受保护 primitive 通过宿主 token 统一，不 fork 组件。
@@ -44,40 +44,39 @@
 
 ```txt
 ┌ canvas ──────────────────────────────────────────────────────┐
-│ 36px window drag strip                                      │
-│  ┌ sidebar ───┐  ┌ chat ──────────────┐  ┌ dock ─────────┐  │
-│  │ Agents     │  │ 58px header        │  │ 58px tabs     │  │
-│  │ Projects   │  │ title centered     │  │ + ... max     │  │
-│  │ sessions   │  ├────────────────────┤  ├───────────────┤  │
-│  │            │  │ MessageScroller    │  │ Active surface│  │
-│  │            │  │                    │  │ Tabs/panes    │  │
-│  │            │  │                    │  │               │  │
-│  │            │  ├────────────────────┤  │               │  │
-│  │ Settings   │  │ Composer           │  │               │  │
-│  └────────────┘  └────────────────────┘  └───────────────┘  │
+│ 44px topbar                                                  │
+│ ┌ surface ───┐  ┌ canvas workspace ────────────────────────┐ │
+│ │ menu       │  │ session title       right toggle          │ │
+│ │ sidebar    │  ├──────────────────────┬────────────────────┤ │
+│ │ New session│  │ chat                 │ right dock         │ │
+│ │ Plugins    │  │ no header            │ 58px tabs          │ │
+│ │ folders    │  │ transcript           │ active pane        │ │
+│ │ sessions   │  │ composer             │                    │ │
+│ └────────────┘  └──────────────────────┴────────────────────┘ │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 ### 窗口
 
-- 顶部 36px 是原生窗口拖拽区，`-webkit-app-region: drag`。
-- 主体是 canvas + 三块 surface 区域：外沿与列间默认 1.2px（设置 → 外观可调，0.5–4px），列间用透明 `ResizableHandle`；不画 1px 分隔线。chat / right dock 默认是 island；左侧栏默认 full-bleed，可在外观开启 island。
-- island 统一 12px 圆角、默认 1.2px border（跟随设置）、`--shadow-raised`；chat 的 header、消息流和 composer 仍在同一个 island 内，不把 composer 再套成卡片。
-- 设置等大型 modal 使用 canvas 外壳 + 导航/内容/底部操作 island；设置弹窗可从右下角拖拽调整大小，默认 820×660、最小 720×520，尺寸记忆，双击 grip 恢复默认；导航列 184px，`Remote access` 不得截断。不要保留旧的整块 border-r / border-t 平面分栏。
-- browser pane 的 `WebContentsView` 在 island 内容区内 inset 4px，native bounds 随内容区收窄；CSS 不能裁切原生视图的角。
-- 窄屏或专注时收起 sidebar / right dock，让 chat island 占满剩余宽度；不做四向 docking。
-- 右侧 dock 关闭时，聊天列占满剩余宽度。
-- 右侧 dock 最大化时保留 sidebar、隐藏聊天列，dock 占满剩余宽度；`Restore` 还原。
-- Chat 顶栏 toggle 与右栏 tab strip 的标题、关闭、`+`、最大化、隐藏图标共用同一垂直中心线，不靠 `mb-*` 或 `self-end` 各自偏置。
+- 顶部 44px 是原生窗口拖拽区，`-webkit-app-region: drag`；按钮和输入区必须 `no-drag`。
+- 顶栏分两段：左侧灰色区域与 sidebar 同宽，放菜单和侧栏开关；右侧 workspace 区域放会话标题、右侧面板开关和原生窗口控制安全区。
+- 主界面只有两个区域：sidebar（`surface`）和 workspace（`canvas`）。chat 与 right dock 共用 workspace 背景，中间只有 1px 分隔线；没有 island、圆角、阴影、gutter。
+- 顶栏左侧、sidebar、右侧 workspace 之间都用 1px 边框；顶栏底部 1px。没有 1.2px 外沿，也没有透明 handle。
+- 原生窗口控制由 Electron 负责：Windows/Linux 右侧留 caption buttons 安全区，macOS 左侧留 traffic lights 安全区；不在 React 里重画最小化/最大化/关闭。
+- 设置等大型 modal 仍使用 modal surface；主 shell 不再有 island 设置。
+- 设置弹窗可从右下角拖拽调整大小，默认 820×660、最小 720×520，尺寸记忆，双击 grip 恢复默认；导航列 184px，`Remote access` 不得截断。
+- browser pane 的 `WebContentsView` 跟随内容区 native bounds；CSS 不能裁切原生视图的角。
+- 窄屏或专注时先收起 right dock，再收起 sidebar，让 chat 保持主宽度；不做四向 docking。
+- 右侧 dock 关闭时，聊天列占满 workspace。
+- 右侧 dock 最大化时保留 sidebar、隐藏聊天列，dock 占满剩余 workspace；`Restore` 还原。
 
-### Chat 顶栏
+### 顶层栏
 
-- 左侧：左侧栏 toggle。
-- 中间：会话标题 + 所在文件夹名，绝对居中；不随两侧按钮宽度漂移；不显示 harness 名、model 或状态。
-- 右侧：右侧栏 toggle。
-- 只有这两个图标。状态点、`...`、上下文胶囊都不放在这里。
-- 左侧栏 toggle 固定 `PanelLeft`，右侧固定 `PanelRight`，不切换 close glyph。
-
+- 高度 44px；左侧 cap 宽度使用 sidebar 实际像素（`--sidebar-px`），不写死。
+- 左侧：非 macOS 菜单按钮、侧栏 toggle；macOS 留 traffic lights 安全区。
+- 右侧：会话标题靠左、右侧栏 toggle；不显示项目名、harness、model 或状态。
+- 会话标题必须 truncate；不能挤压右侧窗口控制安全区。
+- chat 没有独立 header，内容直接从顶栏下方开始；右侧 dock 仍保留自己的 58px tab strip。
 ### Composer
 
 - 固定在聊天列底部，独立于右侧 dock 宽度。
@@ -91,16 +90,11 @@
 
 ## 3. 左侧栏
 
-- 宽度 280px；宽窗 300px（`min-[1180px]`）。
-- 可收起/展开；收起状态由 Chat 顶栏的 left toggle 控制。
-- 顶部 `Agents` / `Projects` 使用 shadcn `Tabs` composition（`TabsList` / `TabsTrigger`）。
-- `Agents` 按 OSC 7501 状态分组：`Working` → `Blocked` → `Done` → `Idle` → `Error`。
-  - 状态值直接使用协议值：`working` / `blocked` / `done` / `idle` / `error`。
-  - `done` / `error` 表示结果已完成但用户尚未查看；只有用户点击会话行（含点击当前行）或显式选择时才发 `session.seen`，启动自动选中和 `SessionView` 挂载不发。
-  - `blocked` 只由待处理的审批/问题触发；`connected=false` 的空闲会话仍在 `Idle` 分组，可用 tooltip/aria 提示「未连接」，不进入 `Blocked`。
-  - 分组圆点与行内圆点使用同一个 `STATUS[status].dot`，不维护第二套颜色。
-- `Projects` 按 workspace 目录分组；同名目录用短路径消歧。
-- 左侧栏搜索框上方保留一行 app 级 `插件` 入口；点击打开 Plugin Center，不在侧栏内铺插件列表。
+- 宽度由外层 `ResizablePanel` 决定：默认约 20%、最小 220px、最大 360px；顶栏左侧 cap 同步同一宽度。
+- 顶部只有 `New session` 和 `Plugins`；没有 Agents/Projects tab，也没有搜索框。
+- 会话按 workspace 目录分组；文件夹头显示 Folder 图标、目录名、会话数和项目管理菜单；可独立折叠。
+- 每个文件夹下的会话保持最近顺序；不按 OSC 状态分组。
+- `Plugins` 打开 Plugin Center；不在侧栏内铺插件列表。
 - Plugin Center 分 `内置` / `外部`；外部插件支持 GitHub/npm/URL 安装、启用/禁用、卸载；本地目录只用于开发。
 - 安装前先预览 manifest、来源与 SHA-256，确认后才安装；取消要丢弃暂存包。
 - 外部插件提供 `更新`；有上一版本时提供 `回滚到 vX`；本地插件不显示更新，重新加载目录即可刷新，替换过托管版本时仍可回滚。
@@ -109,7 +103,7 @@
 - 插件的加载/激活错误必须显示在对应插件行；不能只写 console。
 - 每个 session 行：
   - 左侧状态小圆点
-  - 官方 harness mark（OMP 渐变方块；Pi 彩色几何 mark）
+  - 官方 Pi 品牌 mark（彩色几何）
   - 标题；不显示时间、model 或 status 文案
   - working 时右侧操作槽显示转圈；hover/focus 切回 `MoreVertical`，保留会话菜单入口
   - hover 出现 session menu
@@ -144,6 +138,7 @@
 | File | 每个文件由 Tab contribution 打开，多实例；文本实时编辑，PDF/DOCX 等由各自插件渲染；同一路径复用已有 tab，关闭未保存 tab 先确认 |
 | Browser | 每个顶层 tab 一个网页；单行 toolbar：后退/前进/刷新、地址栏、agent 状态、外部打开；无内部 tab strip |
 | Terminal | 每个顶层 tab 一个 xterm + node-pty 终端；无内部 tab strip |
+| Pi Shell | 独立 tab；命令输入、Run/Stop、流式输出、exit/truncated、full output；不是 PTY |
 | Subagents | 子代理状态、任务、当前工具、token/context |
 
 Files 在重新激活时自动刷新数据；Changes 是 Files 内的视图，不再占独立 tab；File/插件 tab 各自保留编辑状态；Browser / Terminal 保持当前页面和会话，不因切 tab 重载。关闭最后一个 tab 直接关闭右侧 dock，不创建空白 tab。
@@ -162,7 +157,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；用户消息提供复制，assistant 每轮只在最后一段正文提供复制 |
 | Prompt Input | `ChatComposer` | `form` + `InputGroup` + `InputGroupTextarea` + `InputGroupAddon`；附件在 block-start |
 | Attachment | `ChatComposer` + `ChatDropSurface` | `InputGroupAddon align="block-start"` + `Attachment`；图片、PDF、文本/代码；外部拖入先显示 Landing 投放页 |
-| Context | `ContextMeter` | `Dialog` + `Progress` + `Button` + 独立 WebGL2 水试管；OMP 上下文构成来自 `session.query` 的 `/context` 输出，Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
+| Context | `ContextMeter` | `Dialog` + `Progress` + `Button` + 独立 WebGL2 水试管；Pi 不提供上下文构成；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
 | Reasoning | `ThinkingBlock` | `Trace` + `TraceCollapsible`；运行时 Thinking，完成后 Thought |
 | Chain of Thought | `ChainOfThought` | 多个工具的 `Trace` + 嵌套 `TraceCollapsible` |
 | Tool | `ChainOfThought` step | `Trace` + 分类图标 + `ToolDetails`；running / error 由 TraceLine 表达 |
@@ -179,13 +174,8 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Inline Citation | `InlineCitation` | `Button secondary xs` + `HoverCard`；嵌在最后一条正文里 |
 | Suggestion | `SuggestionsBar` | 横向滚动 `Button outline sm`；点击填入 composer，不自动发送 |
 | New Session | `NewSessionDialog` | shadcn `Dialog` + `ToggleGroup` + `Input`；core `session.open` 新建 |
-| Session History | `HistoryDialog` / `HistoryPane` | Header 入口；`DropdownMenu` + entry rows；restore / branch / fork / label |
-| Goal | `GoalPane` | Goal create/resume/pause/drop |
-| Side questions | `BtwPane` | BTW ask/cancel/history |
-| Accounts | `SettingsDialog` | OMP auth providers / accounts |
-| Word Prediction | `ChatComposer` | debounce `predict_word`，Tab 接受 |
 | File Tree | `FileTree` | `Collapsible` + `Button` rows；folder trigger `asChild`，Chevron 按 state 旋转，选中文件 `aria-current` |
-| Confirmation | `ApprovalItem` / `UiRequestDialog` | 审批用消息流内 `Item` + `Button`；问题/表单仍用 `Dialog` |
+| Confirmation | `UiRequestCard` | 四种 extension 请求统一消息流内卡片；不用 modal |
 | Compaction | `CompactionNotice` / `CompactionDialog` | 聊天时间线内紧凑分隔行；点击打开压缩详情，不生成 assistant/system 消息 |
 | Model Selector | `ModelPicker` | `InputGroupButton` + 紧凑 `Popover`（短列表 + 滑轨）+ `Dialog` 18×7 周期表 + 详情井 + Radix Slider；PixiJS 只做效果层 |
 
@@ -217,47 +207,15 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 ### Session Approval
 
 - odela 是 GUI 壳子，不提供审批模式切换，也不替 harness 选择审批策略。
-- OMP 不传 `--approval-mode`，使用 OMP 自身配置/默认值；Pi 不注入自定义 permission extension，遵循 Pi 的标准 OS/容器/扩展策略。
-- 若 harness 仍发出 `extension_ui_request`，`confirm` 用消息流内 `ApprovalItem`，`select` 用 `UiRequestDialog`；未回答不自动放行。
+- Pi 不注入自定义 permission extension，遵循 Pi 的标准 OS/容器/扩展策略。
+- 若 harness 仍发出 `extension_ui_request`，`confirm` / `select` / `input` / `editor` 统一用消息流内 `UiRequestCard`；未回答不自动放行。
 
 ### New Session
 
 - Chat 的会话操作菜单打开 `NewSessionDialog`。
-- 使用 shadcn `Dialog` / `ToggleGroup` / `Input`，选择 OMP 或 Pi、工作目录、可选模型。
+- 使用 shadcn `Dialog` / `Input`，选择工作目录和可选模型；产品只创建 Pi 会话。
 - 调用 core `session.open`（不带 `sessionFile`）创建新 native session；创建后刷新 session list 并选中。
 - 不使用旧的 dead `SpacesList` 路径承载新会话。
-
-### Session History
-
-- Header 的 History 按钮打开 `HistoryDialog`；树节点按 parent 深度缩进。
-- 节点操作：Restore → `session.navigate`，Branch → `session.branch`，Fork → `session.fork`，Label → `session.label`。
-- `branch/fork` 按 capabilities 显示；Pi 不显示 branch。
-- 操作后刷新 tree + snapshot，并通过 `onSessionChanged` 重载当前 SessionView。
-
-### Goal
-
-- 右侧 `Goal` tab；订阅 `goal.updated`。
-- 支持 get/create/resume/pause/drop；create 支持 objective 和 token budget。
-- 没有 goal 时显示创建表单；有 goal 时显示状态、tokens 和操作。
-
-### Side questions
-
-- Header 的 Side question 按钮打开 `BtwDialog`；订阅 `btw.record` / `btw.delta`。
-- 支持 ask/cancel/history；记录不写入主 transcript。
-- 运行中显示 streaming answer，可取消。
-
-### Accounts
-
-- Settings → 账号；OMP 通过 `auth.providers` / `auth.accounts` 加载。
-- Login 打开 OMP 的 open_url；完成后刷新。
-- Logout 按 provider + credentialId 移除；Pi 没有 auth，显示空状态。
-
-### Word Prediction
-
-- `ChatComposer` 在 `wordPrediction` capability 为真时 debounce 调用 `predict_word`。
-- 预测文本显示在 composer 下方；Tab 接受并追加。
-- 运行中、空 draft、无 capability 时不请求。
-- OMP RPC 19.3 只暴露 `predict_word`；TUI 的“回复后预测下一句”没有 RPC，见 `subsystems/omp-rpc.md`，桌面不伪造。
 
 ### Tool
 
@@ -281,12 +239,23 @@ Test Results 使用真实 `tool.testResults`：
 - passed / skipped 行使用 Check / CircleDashed，skipped 标题加 `Skipped`。
 - 没有 suite 的旧数据仍按扁平列表渲染，不伪造 suite。
 
+### Pi Shell
+
+Pi Shell 是 Pi-owned shell，不是 Terminal：
+
+- 独立右栏 tab，用 `InputGroup` + `ScrollArea` + `Badge` + `Empty` + `Button` 组成，不使用 xterm。
+- 命令输入显式 Run；运行中只保留 Stop；一次只跑一条。
+- `excludeFromContext` 用 `Checkbox`/`Switch` 明示；运行中不可切换。
+- 输出按纯文本流式追加；ANSI 清理；上滚暂停跟随并显示 Jump to latest。
+- 有 full output path 时打开 Files；不把完整输出一次性塞进 DOM。
+- 不支持 stdin/交互式程序，不把 Pi Shell 伪装成终端。
+
 ### Terminal
 
 Terminal pattern 分两层：
 
 - chat 内的 shell tool 由 `ChainOfThought` step + `ToolDetails` 展示，使用 `CodeBlock` 输出命令结果。
-- 输出优先读 `tool.result`，运行中读 `tool.partialResult`；同时兼容直接 `stdout/stderr/text` 和 OMP 的 `content[]` 结构。
+- 输出优先读 `tool.result`，运行中读 `tool.partialResult`；同时兼容直接 `stdout/stderr/text` 和 Pi 的 `content[]` 结构。
 - 有运行中的 shell tool 时 Chain 自动展开，输出随 `tool.updated` 流式更新；失败 step 默认展开。
 - 命令标题使用 `toolTitle()`，包含 Running / Ran / Failed 和 command summary。
 - 交互式终端仍是右侧 `TerminalPane` 的 xterm，不复用 chat 的只读输出卡。
@@ -366,7 +335,7 @@ Reasoning pattern 保持 trace 语义，不伪造耗时：
 
 ### Queue
 
-Queue 映射到 OMP 的 `todo` 工具，而不是把消息队列混成 todo 队列：
+Queue 只表达 Pi 的 steering / follow-up / clear_queue，不混成 todo 队列：
 
 - `TodoQueue` 从 `WorkspaceTool.result.details.phases` 读取真实任务状态：
   - `pending` / `in_progress` → “N to do”
@@ -474,23 +443,25 @@ Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪�
 - 左侧 rail 显示 `round(percent)%`、独立 WebGL2 水试管和 `used / limit`；右侧显示 `used / limit tok`、上下文进度条、当前模型、思考等级和用量明细。
 - 水试管只表达真实百分比：水位 = `contextUsage.percent`，刻度 = `contextWindow` 的 25/50/75%。水面、波纹、气泡、悬停涟漪和拖动/点击反馈都是装饰动画，不编码未提供的上下文构成。
 - 试管优先 WebGL2（固定步长浅水波 + 玻璃/弯月面/焦散/悬浮微粒）；上下文丢失时降级 2D canvas 和 CSS 试管。`prefers-reduced-motion` 冻结水面、气泡和面板动画。
-- 上下文构成通过 `session.query` 的 `op: "context"` 请求 OMP 内置 `/context` 命令；core 只转发并解析 OMP 的 `command_output`，不在前端重算 token。分类、token、百分比和 Auto-Compact Buffer / Free Space 都按 OMP 返回的原值显示；没有该输出的 harness（如 Pi）隐藏整段，不补零、不猜分类。
-- OMP 的 `/context` 输出可能是汇总分类（System prompt / System tools / System context / Instruction files / Skills / Messages / Auto-compact / Free），也可能是更细的 TUI 行；解析器支持已知标签、缩进的子项和 `<0.1%` 显示。不要根据 token 反推缺失的子分类。
+- Pi 不提供上下文构成树；Context 面板隐藏构成段，不补零、不猜分类，只显示真实的 tokens / contextWindow / percent。
 - Input / Output / Reasoning / Cache Read / Cache Write 行来自最近一条 assistant message 的 `usage`；缺失的字段直接隐藏，不显示 0 或假数据。
-- 会话累计只汇总真实 message usage；缓存字段存在时才显示。当前 OMP/Pi 都不提供 TTFT、TPS、quota window；这些行不显示。
+- 会话累计只汇总真实 message usage；缓存字段存在时才显示。Pi 不提供 TTFT、TPS、quota window；这些行不显示。
 - 没有 message usage 时只显示窗口总量、进度条、模型和思考等级，并显示「暂无本轮用量」。
 - `contextUsage` 仍只负责 tokens / contextWindow / percent；上下文构成是独立的只读查询，打开面板时获取，不写入会话状态。
 
 ### Confirmation
 
-Confirmation 分两种 UI，不能把所有 `ui.request` 都塞进 modal：
+Confirmation 统一为消息流内 `UiRequestCard`，不允许把 extension 请求做成第二个 modal 系统：
 
-- `kind === "approval"`：在消息流末尾渲染 `ApprovalItem`，用 `Item variant="outline" size="sm"` + `ItemActions` + “拒绝/允许”按钮。
-- `kind === "question"` 或其他 select / ask / input / editor / form / open_url：继续用 `UiRequestDialog`。
-- 审批项不是 Trace activity；它需要用户显式回答，不能折叠进 “Thought/Researched” 里。
-- 按钮调用 `core.respondUi(..., { confirmed })`；请求在收到 `ui.resolved` 前仍然存在，core 负责 fail closed，不在 UI 层假装已批准。
+- `confirm` / `select` / `input` / `editor` 都渲染在 transcript 末尾；`confirm` 用 `Item variant="outline" size="sm"` + `ItemActions`，其余用同卡片的选项、输入和编辑区。
+- 一次只显示 `uiRequests[0]`，顶部显示 `1 of N`；resolved 后显示下一个，不堆叠多张卡。
+- 请求不是 Trace activity；它需要用户显式回答，不能折叠进 “Thought/Researched” 里。
+- 按钮调用 `core.respondUi`；请求在收到 `ui.resolved` 前仍然存在，core 负责 fail closed，不在 UI 层假装已批准。
 - 当前数据源是 `WorkspaceUiRequest`，不是外部 tool approval part；不新增客户端 SDK 依赖。
-- 审批项没有关闭按钮；未回答的审批不能通过关闭弹层绕过。
+- 取消必须显式发送 `cancelled`，不能只隐藏卡片；confirm 的 Enter 不批准，只有 Deny / Allow 明确点击才生效。
+- timeout 显示 `Expires in Ns`；最后 5 秒 warning；到 0 禁用所有操作，等待 core 的 `ui.resolved(timeout)`。
+- 请求 pending 时 composer 只禁发送，保留编辑、滚动和 Stop。
+- 删除 `UiRequestDialog`、`AskQuestions`、`FormFields` 以及 ask / form / open_url 分支；Pi 1.8 没有这些请求。
 
 ### Checkpoint
 
@@ -533,19 +504,19 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 ### Feature composition（业务组合，允许）
 
 - `App.tsx`：shell 布局、sidebar 开关、右栏状态、快捷键、最大化。
-- `Sidebar.tsx`：Agents/Projects 分组、状态、harness mark、session 行。
+- `Sidebar.tsx` / `SidebarProjects.tsx` / `SessionRow.tsx`：folder 分组、new session、plugins、harness mark、session 行。
 - `SidePanel.tsx`：右栏 tab strip、宽度拖拽、surface 切换、空状态。
 - `SessionView.tsx`：聊天状态、消息流、drop surface、提交/停止、checkpoint；时间线分组由 `timeline.ts` 生成。
 - `ChatComposer.tsx`：composer 状态、slash command、模型选择、建议、队列菜单。
 - `ChatDropSurface.tsx` / `ChatDropOverlay.tsx`：外部文件拖入的 Landing 欢迎页与整栏投放区。
 - `useComposerAttachments.ts` / `ComposerAttachmentTray.tsx`：附件分类、限制、预览、移除与发送前准备。
-- `ApprovalItem.tsx`：消息流内审批项；只处理 approval，问题/表单仍走 `UiRequestDialog`。
+- `UiRequestCard.tsx`：消息流内请求卡，统一处理 confirm / select / input / editor；替换 `ApprovalItem` 与 `UiRequestDialog`。
 - `InlineCitation.tsx`：正文末尾的来源 chip 与 HoverCard；`SourcesBlock` 只做无正文 fallback。
 - `MessageActions.tsx`：消息 footer 的复制动作；编辑、like/dislike/retry 未接入。
 - `TodoQueue.tsx`：从 `todo` tool details 读取真实任务状态，渲染 pending / completed / abandoned。
 - `TaskCard.tsx`：可复用的 task 标题 + 步骤卡；由 `SubagentCard` 使用。
 - `MessageBody.tsx`：消息 part → Message/Bubble/Tool/Thinking/Sources。
-- `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`QueueBar.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestDialog.tsx`。
+- `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`QueueBar.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestCard.tsx`。
 - `FilesExplorerPane.tsx` / `PluginTabHost.tsx` / 插件 tab 实现 / `FileTree.tsx` / `FileEditor.tsx` / `ChangesPane.tsx` / `DiffView.tsx`。
 - `BrowserPane.tsx`、`TerminalPane.tsx`、`SubagentsPane.tsx`、`SettingsDialog.tsx`、`ReleaseHistory.tsx`、`OnboardingFlow.tsx`、`SpacesList.tsx`。
 
@@ -568,9 +539,9 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 | token | 值 | 用途 |
 | --- | --- | --- |
 | canvas | `#f3f0e8` | shell 底面、窗口背景 |
-| surface | `#fffdf8` | sidebar / chat / dock islands、Dialog、Composer |
+| surface | `#fffdf8` | sidebar、顶栏左侧、Dialog、Composer |
 | overlay | `rgb(37 35 30 / 22%)` | 模态遮罩 |
-| border | `rgb(37 35 30 / 10%)` | island 默认 1.2px（可调）/ card 1px border |
+| border | `rgb(37 35 30 / 10%)` | 区域分隔和控件 1px border |
 | muted-foreground | `#8a867c` | 次要文字 |
 | primary | `#25231e` | 主要文字/按钮 |
 | brand-1 | 派生自调色板，默认 `#0f766e` | 强调边框/图标/渐变起点 |
@@ -578,11 +549,11 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 | brand-soft / brand-strong | 派生自调色板 | 浅色背景/深色强调 |
 
 - 字体沿用系统无衬线；代码/终端用 mono。
-- 调色板在「设置 → 外观」中配置：默认薄荷 `#14b8a6`，支持预设和自定义 hex；`react-colorful` 只负责色域/Hue 选择，外层用 shadcn Popover/InputGroup composition。所有 `brand-*`、图表强调色、Pixi 效果色由同一个 accent 派生；状态色（working/blocked/done/error）和 Context 分类色使用独立变量，不随 accent 混色。OMP 官方品牌渐变固定，不参与调色板。
+- 调色板在「设置 → 外观」中配置：默认薄荷 `#14b8a6`，支持预设和自定义 hex；`react-colorful` 只负责色域/Hue 选择，外层用 shadcn Popover/InputGroup composition。所有 `brand-*`、图表强调色、Pixi 效果色由同一个 accent 派生；状态色（working/blocked/done/error）和 Context 分类色使用独立变量，不随 accent 混色。Pi 官方品牌色固定，不参与调色板。
 - 圆角：控件 6–10px，主要 surface 12–16px；不使用大圆角卡片套卡片。
 - 阴影只用于浮层，不用于静态分栏。
 - preset 使用 `radix-vega`，`styles-vega.css` 提供 `cn-*` 组件样式。
-- 图标来自 Lucide；OMP/Pi 是官方 SVG，不能替换。
+- 图标来自 Lucide；Pi 是官方 SVG，不能替换。
 
 ## 8. 状态与数据流
 
@@ -602,7 +573,7 @@ core ── workspace events ──> Electron main ── contextBridge ──> 
 
 ## 9. 交互与可访问性
 
-- 只有两个 Chat header toggle；图标按钮都有 `aria-label` 和 title。
+- 顶栏只有左侧栏 toggle 和右侧栏 toggle 两个全局 toggle；图标按钮都有 `aria-label`；自定义 `Hint` 只给 icon-only 控件，可见标签/路径/行内容用原生 `title`。
 - 菜单/弹层用 Radix：Esc 关闭、焦点返回触发控件。
 - tab/row 有 active 状态；关闭 tab 后保留 pane 状态。
 - 附件、suggestion、checkpoint restore、test/stack 展开都必须可键盘操作。
@@ -614,10 +585,10 @@ core ── workspace events ──> Electron main ── contextBridge ──> 
 
 | 宽度 | 行为 |
 | --- | --- |
-| ≥1180 | sidebar 300px，右栏默认 460/可拖至 70% |
-| 960–1180 | sidebar 260px，右栏约 55% workspace |
-| <960 | 右栏变 sheet，不压缩聊天 |
-| 800×700 | 验证 sheet、tab 溢出、composer、空状态 |
+| ≥1180 | sidebar 20%（min 220 / max 360）；right dock 默认关闭，打开时占 workspace 30% 且 min 360 |
+| 960–1180 | sidebar 走 min 220；right dock 仍按 workspace 30% 但会被 min 360 约束 |
+| <960 | 窗口最小宽度 960；不支持更窄的主窗口，避免 chat 过窄 |
+| 800×700 | 不适用主窗口；移动端走 mobile 应用 |
 
 ## 11. 验证
 

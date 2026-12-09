@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/event-ui-host.json",
+  "title": "EventUiHost",
+  "description": "A fire-and-forget Pi extension host UI update.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "protocolVersion", "seq", "sessionId", "method"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["ui.host"],
+      "x-enum-varnames": ["EventTypeUiHost"]
+    },
+    "protocolVersion": { "$ref": "protocol-version.json" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "sessionId": { "type": "string", "minLength": 1 },
+    "method": {
+      "type": "string",
+      "enum": ["notify", "setStatus", "setWidget", "setTitle", "set_editor_text"],
+      "x-enum-varnames": ["UiHostNotify", "UiHostSetStatus", "UiHostSetWidget", "UiHostSetTitle", "UiHostSetEditorText"]
+    },
+    "message": { "type": "string" },
+    "level": {
+      "type": "string",
+      "enum": ["info", "warning", "error"],
+      "x-enum-varnames": ["UiHostInfo", "UiHostWarning", "UiHostError"]
+    },
+    "statusKey": { "type": "string" },
+    "statusText": { "type": "string" },
+    "widgetKey": { "type": "string" },
+    "widgetLines": { "type": "array", "items": { "type": "string" } },
+    "widgetPlacement": {
+      "type": "string",
+      "enum": ["aboveEditor", "belowEditor"],
+      "x-enum-varnames": ["UiHostAboveEditor", "UiHostBelowEditor"]
+    },
+    "title": { "type": "string" },
+    "text": { "type": "string" }
+  }
+}

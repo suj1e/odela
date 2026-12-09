@@ -59,17 +59,26 @@ func (s *Server) handle(parent context.Context, conn net.Conn) {
 			sendResponse(ctx, send, badRequest("invalid command frame"))
 			continue
 		}
-		response := s.hub.Handle(ctx, cmd)
-		payload, err := json.Marshal(response)
-		if err != nil {
+		if runsAsync(cmd) {
+			go func(cmd protocol.Command) {
+				sendResponse(ctx, send, s.hub.Handle(ctx, cmd))
+			}(cmd)
 			continue
 		}
-		select {
-		case send <- payload:
-		case <-ctx.Done():
-			return
-		}
+		sendResponse(ctx, send, s.hub.Handle(ctx, cmd))
 	}
+}
+
+// runsAsync keeps a long harness shell run from blocking the connection read
+// loop. Every other command stays ordered; in particular a shell abort can be
+// handled while its matching run is still executing.
+func runsAsync(cmd protocol.Command) bool {
+	disc, err := cmd.Discriminator()
+	if err != nil || disc != string(protocol.CommandTypeSessionShell) {
+		return false
+	}
+	value, err := cmd.AsCommandSessionShell()
+	return err == nil && value.Op == protocol.SessionShellRun
 }
 
 func (s *Server) authenticate(ctx context.Context, conn net.Conn, reader *ndjson.Reader, writer *ndjson.Writer) bool {

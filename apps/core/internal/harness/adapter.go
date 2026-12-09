@@ -235,7 +235,7 @@ type ShellResult struct {
 // ShellRunner runs a command in the harness shell so its context and
 // transcript stay authoritative.
 type ShellRunner interface {
-	RunShell(ctx context.Context, command string) (ShellResult, error)
+	RunShell(ctx context.Context, command string, excludeFromContext bool, onDelta func(string)) (ShellResult, error)
 	AbortShell(ctx context.Context) error
 }
 
@@ -262,7 +262,7 @@ type Process interface {
 }
 
 // NativeSessionReporter is implemented by processes that learn the harness's
-// native session file after startup (for example from OMP's get_state). Core
+// native session file after startup (for example from Pi's get_state). Core
 // records the reported path so a later resume uses the real file.
 type NativeSessionReporter interface {
 	NativeSessionFile() string

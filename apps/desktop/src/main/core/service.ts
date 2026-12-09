@@ -94,7 +94,7 @@ export class CoreService {
   }
 
   async createSession(
-    harnessId: 'omp' | 'pi',
+    harnessId: 'pi',
     cwd: string,
     model?: string,
     approvalMode?: string
@@ -279,14 +279,19 @@ export class CoreService {
   async sessionShell(
     sessionId: string,
     op: 'run' | 'abort',
-    command?: string
+    command?: string,
+    excludeFromContext?: boolean
   ): Promise<Record<string, unknown>> {
-    return this.request<Record<string, unknown>>({
-      type: 'session.shell',
-      sessionId,
-      op,
-      ...(command ? { command } : {})
-    })
+    return this.request<Record<string, unknown>>(
+      {
+        type: 'session.shell',
+        sessionId,
+        op,
+        ...(command ? { command } : {}),
+        ...(excludeFromContext ? { excludeFromContext: true } : {})
+      },
+      op === 'run' ? 0 : undefined
+    )
   }
 
   async sessionQuery(

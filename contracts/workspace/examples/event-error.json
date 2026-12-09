@@ -8,7 +8,7 @@
     "code": "harness_crashed",
     "message": "The harness process exited unexpectedly.",
     "retryable": true,
-    "harnessId": "omp",
+    "harnessId": "pi",
     "sessionId": "ses_1",
     "details": {
       "signal": "SIGKILL"

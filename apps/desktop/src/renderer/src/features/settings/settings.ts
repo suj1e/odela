@@ -8,7 +8,7 @@ export type EmptySessionEffect = 'skip' | 'ripple' | 'none'
 
 export interface DesktopSettings {
   language: DesktopLanguage
-  harness: 'omp' | 'pi'
+  harness: 'pi'
   turnAlerts: boolean
   approvalAlerts: boolean
   groupResearch: boolean
@@ -20,13 +20,11 @@ export interface DesktopSettings {
   fontLigatures: boolean
   emptySessionEffect: EmptySessionEffect
   accentColor: string
-  islandSpacing: number
-  sidebarIsland: boolean
 }
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
   language: 'en',
-  harness: 'omp',
+  harness: 'pi',
   turnAlerts: true,
   approvalAlerts: true,
   groupResearch: false,
@@ -38,8 +36,6 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   fontLigatures: true,
   emptySessionEffect: 'skip',
   accentColor: DEFAULT_ACCENT,
-  islandSpacing: 1.2,
-  sidebarIsland: false
 }
 
 export const SETTINGS_STORAGE_KEY = 'odela.settings'
@@ -68,7 +64,7 @@ export function parseSettings(raw: string | null): DesktopSettings {
 
     return {
       language: isDesktopLanguage(record.language) ? record.language : DEFAULT_SETTINGS.language,
-      harness: record.harness === 'pi' ? 'pi' : DEFAULT_SETTINGS.harness,
+      harness: 'pi',
       turnAlerts: booleanSetting(record.turnAlerts, DEFAULT_SETTINGS.turnAlerts),
       approvalAlerts: booleanSetting(record.approvalAlerts, DEFAULT_SETTINGS.approvalAlerts),
       groupResearch: booleanSetting(record.groupResearch, DEFAULT_SETTINGS.groupResearch),
@@ -89,9 +85,7 @@ export function parseSettings(raw: string | null): DesktopSettings {
         EMPTY_SESSION_EFFECTS.includes(record.emptySessionEffect as EmptySessionEffect)
           ? (record.emptySessionEffect as EmptySessionEffect)
           : DEFAULT_SETTINGS.emptySessionEffect,
-      accentColor: normalizeAccent(record.accentColor),
-      islandSpacing: normalizeIslandSpacing(record.islandSpacing, DEFAULT_SETTINGS.islandSpacing),
-      sidebarIsland: booleanSetting(record.sidebarIsland, DEFAULT_SETTINGS.sidebarIsland)
+      accentColor: normalizeAccent(record.accentColor)
     }
   } catch {
     return DEFAULT_SETTINGS
@@ -104,12 +98,4 @@ export function loadSettings(): DesktopSettings {
 
 function booleanSetting(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback
-}
-
-export const MIN_ISLAND_SPACING = 0.5
-export const MAX_ISLAND_SPACING = 4
-
-export function normalizeIslandSpacing(value: unknown, fallback: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
-  return Math.min(MAX_ISLAND_SPACING, Math.max(MIN_ISLAND_SPACING, Math.round(value * 10) / 10))
 }

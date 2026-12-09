@@ -29,9 +29,8 @@ import {
   ItemTitle
 } from '@/components/ui/item'
 import { HarnessMark } from '@/features/harness/HarnessMark'
-import { Hint } from '@/features/hints/Hint'
 
-const AGENTS: AgentId[] = ['omp', 'pi']
+const AGENTS: AgentId[] = ['pi']
 
 export function AgentsSettings({ open }: { open: boolean }): React.JSX.Element {
   const { t } = useTranslation()
@@ -137,14 +136,15 @@ export function AgentsSettings({ open }: { open: boolean }): React.JSX.Element {
                   ) : null}
                 </ItemTitle>
                 {state?.installed ? (
-                  <Hint label={state.path}>
-                    <ItemDescription className="flex min-w-0 items-center gap-2 font-mono text-xs">
-                      <span className="truncate">{state.path}</span>
-                      {state.version ? (
-                        <span className="shrink-0 text-muted-foreground">{state.version}</span>
-                      ) : null}
-                    </ItemDescription>
-                  </Hint>
+                  <ItemDescription
+                    title={state.path}
+                    className="flex min-w-0 items-center gap-2 font-mono text-xs"
+                  >
+                    <span className="truncate">{state.path}</span>
+                    {state.version ? (
+                      <span className="shrink-0 text-muted-foreground">{state.version}</span>
+                    ) : null}
+                  </ItemDescription>
                 ) : (
                   <ItemDescription>
                     {state ? t('settings.agents.notFound') : t('settings.agents.scanning')}

@@ -9,7 +9,6 @@ import {
   RotateCcw,
   Settings2,
   Sparkles,
-  UserRound,
   Wifi
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -42,13 +41,12 @@ import { useSettingsDialogSize } from './useSettingsDialogSize'
 import { SettingsResizeHandle } from './SettingsResizeHandle'
 import { RemoteAccessSettings } from './RemoteAccessSettings'
 import { ReleaseHistory } from './ReleaseHistory'
-import { AccountsSettings } from './AccountsSettings'
 import { SettingsNav, type SettingsNavItem } from './SettingsNav'
 import { SettingsRow } from './SettingsRow'
 import { ShortcutSetting } from './ShortcutSetting'
 import { ShortcutsSettings } from './ShortcutsSettings'
 import { SkillsSettings } from './SkillsSettings'
-import { HarnessMark } from '@/features/harness/HarnessMark'
+
 import { LANGUAGES } from '@/i18n'
 
 export function SettingsDialog({
@@ -56,14 +54,12 @@ export function SettingsDialog({
   onOpenChange,
   version,
   sessionId,
-  authEnabled = true,
   onReplayOnboarding
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   version: string
   sessionId?: string
-  authEnabled?: boolean
   onReplayOnboarding?: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
@@ -78,8 +74,7 @@ export function SettingsDialog({
   const [changelogLoading, setChangelogLoading] = useState(false)
 
   useEffect(() => {
-    if (!authEnabled && tab === 'accounts') setTab('general')
-  }, [authEnabled, tab])
+  }, [tab])
 
 
   useEffect(() => {
@@ -153,16 +148,6 @@ export function SettingsDialog({
       description: t('settings.nav.skills.description'),
       icon: Sparkles
     },
-    ...(authEnabled
-      ? [
-          {
-            value: 'accounts',
-            label: t('settings.nav.accounts.label'),
-            description: t('settings.nav.accounts.description'),
-            icon: UserRound
-          }
-        ]
-      : []),
     {
       value: 'remote',
       label: t('settings.nav.remote.label'),
@@ -181,7 +166,7 @@ export function SettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex flex-col gap-[var(--island-size)] overflow-hidden border-[length:var(--island-size)] bg-canvas! p-[var(--island-size)]"
+        className="flex flex-col gap-[var(--modal-gap)] overflow-hidden border-[length:var(--modal-gap)] bg-canvas! p-[var(--modal-gap)]"
         style={{
           width: size.width,
           height: size.height,
@@ -207,12 +192,12 @@ export function SettingsDialog({
           value={tab}
           onValueChange={setTab}
           orientation="vertical"
-          className="grid min-h-0 flex-1 grid-cols-[184px_minmax(0,1fr)] gap-[var(--island-size)]"
+          className="grid min-h-0 flex-1 grid-cols-[184px_minmax(0,1fr)] gap-[var(--modal-gap)]"
         >
-          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--island-size)] border-border bg-surface p-2">
+          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--modal-gap)] border-border bg-surface p-2">
             <SettingsNav sections={sections} />
           </div>
-          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--island-size)] border-border bg-surface px-4 py-4">
+          <div className="min-h-0 overflow-y-auto rounded-xl border-[length:var(--modal-gap)] border-border bg-surface px-4 py-4">
             <div className="mx-auto flex w-full max-w-[720px] flex-col">
               <div className="flex flex-col gap-1 pb-5">
                 <h2 className="text-base font-semibold">{activeSection?.label}</h2>
@@ -243,33 +228,6 @@ export function SettingsDialog({
                         {language.label}
                       </SelectItem>
                     ))}
-                  </SelectContent>
-                </Select>
-              </SettingsRow>
-              <Separator />
-              <SettingsRow
-                title={t('settings.general.harness.title')}
-                description={t('settings.general.harness.description')}
-              >
-                <Select
-                  value={settings.harness}
-                  onValueChange={(value) => {
-                    if (value === 'omp' || value === 'pi') set('harness', value)
-                  }}
-                >
-                  <SelectTrigger className="w-[190px]" aria-label={t('settings.general.harness.aria')}>
-                    <HarnessMark harness={settings.harness} className="size-4 shrink-0" />
-                    <span>{settings.harness === 'omp' ? 'OMP' : 'Pi'}</span>
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    <SelectItem value="omp">
-                      <HarnessMark harness="omp" className="size-4 shrink-0" />
-                      OMP
-                    </SelectItem>
-                    <SelectItem value="pi">
-                      <HarnessMark harness="pi" className="size-4 shrink-0" />
-                      Pi
-                    </SelectItem>
                   </SelectContent>
                 </Select>
               </SettingsRow>
@@ -346,7 +304,6 @@ export function SettingsDialog({
           </TabsContent>
 
           <TabsContent value="accounts">
-            <AccountsSettings open={open} sessionId={sessionId} />
           </TabsContent>
 
           <TabsContent value="remote">
@@ -407,7 +364,7 @@ export function SettingsDialog({
           </div>
         </Tabs>
 
-        <div className="flex items-center justify-between gap-2 rounded-xl border-[length:var(--island-size)] border-border bg-surface px-3 pe-7 py-1.5">
+        <div className="flex items-center justify-between gap-2 rounded-xl border-[length:var(--modal-gap)] border-border bg-surface px-3 pe-7 py-1.5">
           <Button
             variant="ghost"
             size="sm"

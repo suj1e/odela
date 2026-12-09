@@ -13,7 +13,7 @@ const commands: WorkspaceSlashCommand[] = [
 describe('buildSlashCommands', () => {
   it('keeps harness commands and groups them by source', () => {
     const built = buildSlashCommands(commands)
-    expect(built.find((command) => command.name === 'model')?.group).toBe('omp')
+    expect(built.find((command) => command.name === 'model')?.group).toBe('builtin')
     expect(built.find((command) => command.name === 'notion:make-page')?.group).toBe('plugins')
   })
 

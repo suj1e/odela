@@ -1,10 +1,10 @@
 # core
 
-网关、会话宿主与 harness 适配：持有 OMP / Pi 子进程、session 和 workspace 事件流。
+网关、会话宿主与 harness 适配：持有 Pi 子进程、session 和 workspace 事件流。
 
 - 技术栈：Go
-- 契约：`docs/subsystems/core.md`（多 harness adapter 方案）
+- 契约：`docs/subsystems/core.md`（Pi-native，保留 adapter 边界）
 - 接入：desktop 走本地 IPC（[ADR-0006](../../docs/decisions/0006-core-host-and-ipc.md)）；mobile 经 relay
-- 状态：M1 core 已实现；OMP/Pi adapter、fake harness、transport、transcript cache
+- 状态：Pi adapter、transport、transcript cache 已实现；测试使用 core 内部 test harness
 
-协议字段只来自 `contracts/`；harness 的原始帧不出 core。
+协议字段只来自 `contracts/`；Pi 的原始帧不出 core。

@@ -12,7 +12,6 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
-import { Hint } from '@/features/hints/Hint'
 
 const ZOOM_PRESETS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as const
 
@@ -34,20 +33,16 @@ export function BrowserZoomMenu({
   const { t } = useTranslation()
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
-      <Hint label={t('panes.browser.zoom')}>
-        <span className="inline-flex">
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="xs"
-              className="min-w-11 tabular-nums text-[11px]"
-              aria-label={t('panes.browser.zoom')}
-            >
-              {Math.round(zoom * 100)}%
-            </Button>
-          </DropdownMenuTrigger>
-        </span>
-      </Hint>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="xs"
+          className="min-w-11 tabular-nums text-[11px]"
+          aria-label={t('panes.browser.zoom')}
+        >
+          {Math.round(zoom * 100)}%
+        </Button>
+      </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuGroup>
           <DropdownMenuItem disabled={disabled} onSelect={() => onApply(zoom * 1.1)}>

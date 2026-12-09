@@ -1,5 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AppStatus, CoreEvent, OmpApi, SessionSummary, SubagentMessagesResult } from '../shared/ipc'
+import type {
+  AppStatus,
+  CoreEvent,
+  OmpApi,
+  SessionExportResult,
+  SessionSummary,
+  SubagentMessagesResult
+} from '../shared/ipc'
 import { AGENTS_IPC } from '../shared/agents'
 import {
   NOTIFICATION_IPC,
@@ -84,7 +91,7 @@ const api: OmpApi = {
     markSeen: (sessionId: string, completionSeq: number) =>
       ipcRenderer.invoke(IPC.coreSessionSeen, sessionId, completionSeq) as Promise<void>,
     createSession: (
-      harnessId: 'omp' | 'pi',
+      harnessId: 'pi',
       cwd: string,
       model?: string,
       approvalMode?: string
@@ -139,10 +146,19 @@ const api: OmpApi = {
       ipcRenderer.invoke(IPC.coreApproval, sessionId, mode) as Promise<void>,
     sessionControl: (sessionId: string, op: string, enabled?: boolean, mode?: string) =>
       ipcRenderer.invoke(IPC.coreSessionControl, sessionId, op, enabled, mode) as Promise<void>,
-    sessionShell: (sessionId: string, op: 'run' | 'abort', command?: string) =>
-      ipcRenderer.invoke(IPC.coreSessionShell, sessionId, op, command) as Promise<Record<string, unknown>>,
+    sessionShell: (
+      sessionId: string,
+      op: 'run' | 'abort',
+      command?: string,
+      excludeFromContext?: boolean
+    ) =>
+      ipcRenderer.invoke(IPC.coreSessionShell, sessionId, op, command, excludeFromContext) as Promise<
+        Record<string, unknown>
+      >,
     sessionQuery: (sessionId: string, op: string, options?: Record<string, unknown>) =>
       ipcRenderer.invoke(IPC.coreSessionQuery, sessionId, op, options) as Promise<Record<string, unknown>>,
+    exportSession: (sessionId: string, defaultName?: string) =>
+      ipcRenderer.invoke(IPC.coreSessionExport, sessionId, defaultName) as Promise<SessionExportResult>,
     compact: (sessionId: string, customInstructions?: string) =>
       ipcRenderer.invoke(IPC.coreCompact, sessionId, customInstructions) as Promise<void>,
     goal: (

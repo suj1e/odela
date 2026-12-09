@@ -1,12 +1,12 @@
 import type { WorkspaceSlashCommand } from '@shared/protocol'
 
-export type SlashCommandGroup = 'omp' | 'skills' | 'plugins'
+export type SlashCommandGroup = 'builtin' | 'skills' | 'plugins'
 
 export interface SlashCommandEntry extends WorkspaceSlashCommand {
   group: SlashCommandGroup
 }
 
-const GROUP_ORDER: SlashCommandGroup[] = ['omp', 'skills', 'plugins']
+const GROUP_ORDER: SlashCommandGroup[] = ['builtin', 'skills', 'plugins']
 const SKILL_PREFIX = 'skill:'
 
 function isSkill(command: WorkspaceSlashCommand): boolean {
@@ -14,18 +14,18 @@ function isSkill(command: WorkspaceSlashCommand): boolean {
 }
 
 function groupForSource(source: string): SlashCommandGroup {
-  if (source === 'builtin' || source === 'omp') return 'omp'
+  if (source === 'builtin') return 'builtin'
   return 'plugins'
 }
 
-export function buildSlashCommands(ompCommands: WorkspaceSlashCommand[]): SlashCommandEntry[] {
-  const ompNames = new Set(ompCommands.map((command) => command.name))
-  const skills = ompCommands.filter(isSkill)
-  const entries: SlashCommandEntry[] = ompCommands
+export function buildSlashCommands(commands: WorkspaceSlashCommand[]): SlashCommandEntry[] {
+  const names = new Set(commands.map((command) => command.name))
+  const skills = commands.filter(isSkill)
+  const entries: SlashCommandEntry[] = commands
     .filter((command) => !isSkill(command))
     .map((command) => ({ ...command, group: groupForSource(command.source) }))
 
-  if (skills.length > 0 && !ompNames.has('skill')) {
+  if (skills.length > 0 && !names.has('skill')) {
     entries.push({
       name: 'skill',
       source: 'skill',

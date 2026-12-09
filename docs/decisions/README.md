@@ -12,13 +12,13 @@
 | 0003 | 多 harness 适配器架构 | 已采纳 |
 | 0005 | CLI 控制面与能力清单 | 已采纳 |
 | 0006 | core 独立 daemon 与本地 IPC | 已采纳 |
-| 0007 | OMP RPC v2 协商接入 | 已采纳 |
 | 0008 | 桌面端采用 Electron | 已采纳 |
-| 0009 | Host tools 与 host URI | 已采纳 |
 | 0010 | 桌面端工具能力优先使用官方/成熟方案 | 已采纳 |
 | 0011 | PixiJS 只做视觉效果层 | 已采纳；0012 扩展 |
 | 0012 | PixiJS 作为可复用效果层（背景 + Dialog） | 已采纳 |
 | 0013 | 会话状态采用 OSC 7501 五态 + 显式 seen | 已采纳 |
 | 0014 | 外部插件按可信代码处理，不做沙箱 | 已采纳 |
 | 0015 | mobile UI 采用 gluestack-ui v5 + UniWind | 已采纳 |
-| 0016 | 桌面 shell 采用 island 布局 | 已采纳 |
+| 0016 | 桌面 shell 采用 island 布局 | 被 0018 取代 |
+| 0017 | Pi-native ADE；保留 adapter 边界 | 已采纳 |
+| 0018 | 桌面 shell 改为两区域平面布局 | 已采纳 |

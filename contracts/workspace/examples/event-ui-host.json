@@ -1,0 +1,9 @@
+{
+  "type": "ui.host",
+  "protocolVersion": "1",
+  "seq": 12,
+  "sessionId": "ses_1",
+  "method": "notify",
+  "level": "info",
+  "message": "Build finished"
+}

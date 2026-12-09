@@ -4,7 +4,6 @@ import type { FileDocument } from '@shared/files'
 import { Code2, Eye } from 'lucide-react'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { Hint } from '@/features/hints/Hint'
 import { FilesEditorArea } from '@/features/files/FilesEditorArea'
 import { documentDraft, setDocumentDraft } from '@/features/files/document-drafts'
 import { previewKind, type FileViewMode, type PreviewKind } from '@/features/files/file-preview'
@@ -90,28 +89,22 @@ function TextDocumentView({
             aria-label={t('panes.files.fileView')}
             className="h-[28px] rounded-full border border-input bg-muted/20 p-0.5"
           >
-            <Hint label={t('panes.files.preview')}>
-              <span className="inline-flex">
-                <ToggleGroupItem
-                  value="preview"
-                  aria-label={t('panes.files.preview')}
-                  className="h-[22px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
-                >
-                  <Eye />
-                </ToggleGroupItem>
-              </span>
-            </Hint>
-            <Hint label={t('panes.files.source')}>
-              <span className="inline-flex">
-                <ToggleGroupItem
-                  value="source"
-                  aria-label={t('panes.files.source')}
-                  className="h-[22px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
-                >
-                  <Code2 />
-                </ToggleGroupItem>
-              </span>
-            </Hint>
+            <ToggleGroupItem
+              value="preview"
+              aria-label={t('panes.files.preview')}
+              title={t('panes.files.preview')}
+              className="h-[22px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
+            >
+              <Eye />
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="source"
+              aria-label={t('panes.files.source')}
+              title={t('panes.files.source')}
+              className="h-[22px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
+            >
+              <Code2 />
+            </ToggleGroupItem>
           </ToggleGroup>
         </header>
       ) : null}

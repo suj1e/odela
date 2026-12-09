@@ -2,7 +2,10 @@ package pi
 
 import (
 	"context"
+	"os"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
@@ -123,8 +126,11 @@ func TestUIInputMapsPlaceholder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if requested.Request.DefaultValue == nil || *requested.Request.DefaultValue != "type something..." {
-		t.Fatalf("defaultValue = %v", requested.Request.DefaultValue)
+	if requested.Request.Placeholder == nil || *requested.Request.Placeholder != "type something..." {
+		t.Fatalf("placeholder = %v", requested.Request.Placeholder)
+	}
+	if requested.Request.DefaultValue != nil {
+		t.Fatalf("placeholder leaked into defaultValue: %v", requested.Request.DefaultValue)
 	}
 	if requested.Request.Kind == nil || *requested.Request.Kind != protocol.UiKindQuestion {
 		t.Fatalf("kind = %v", requested.Request.Kind)
@@ -138,5 +144,160 @@ func TestAskIsNotAPiDialog(t *testing.T) {
 	)
 	if events := drain(process); len(events) != 0 {
 		t.Fatalf("ask produced events: %v", events)
+	}
+}
+
+func TestDuplicateUIResponseWritesOnlyOnce(t *testing.T) {
+	process, collector := newWritableProcess(t)
+	pendingUI(process, "ui-1")
+	response := command(t, `{"id":"r1","type":"ui.response","protocolVersion":"1","sessionId":"session-test","requestId":"ui-1","action":"submit","answer":{"confirmed":true}}`)
+	if err := process.Send(context.Background(), response); err != nil {
+		t.Fatalf("first response: %v", err)
+	}
+	if err := process.Send(context.Background(), response); err != nil {
+		t.Fatalf("duplicate response: %v", err)
+	}
+	if frames := collector.frames(t); len(frames) != 1 {
+		t.Fatalf("outbound frames = %d, want 1", len(frames))
+	}
+	events := drain(process)
+	assertEventTypes(t, events, []string{"ui.resolved"})
+}
+
+func TestUIRequestTimeoutEmitsOnceWithoutResponse(t *testing.T) {
+	process, collector := newWritableProcess(t)
+	feed(t, process,
+		`{"type":"extension_ui_request","id":"ui-timeout","method":"confirm","title":"Approve?","timeout":20}`,
+	)
+	// Consume the initial turn/ui.requested events.
+	_ = drain(process)
+	deadline := time.After(2 * time.Second)
+	for {
+		select {
+		case event := <-process.events:
+			resolved, err := event.AsEventUiResolved()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resolved.RequestId != "ui-timeout" || resolved.Resolution != protocol.UiResolutionTimeout {
+				t.Fatalf("resolved = %+v", resolved)
+			}
+			if resolved.Answer != nil {
+				t.Fatalf("timeout carried answer: %v", resolved.Answer)
+			}
+			if frames := collector.frames(t); len(frames) != 0 {
+				t.Fatalf("timeout wrote outbound frames: %v", frames)
+			}
+			return
+		case <-deadline:
+			t.Fatal("timeout did not emit ui.resolved")
+		}
+	}
+}
+
+func TestInputAndEditorAnswersAreRedactedFromResolvedEvent(t *testing.T) {
+	for _, method := range []protocol.UiRequestMethod{protocol.UiMethodInput, protocol.UiMethodEditor} {
+		process, _ := newWritableProcess(t)
+		process.pending["ui-redact"] = protocol.UiRequest{
+			Id: "ui-redact", SessionId: process.sessionID, Method: method,
+		}
+		response := command(t, `{"id":"r1","type":"ui.response","protocolVersion":"1","sessionId":"session-test","requestId":"ui-redact","action":"submit","answer":{"value":"secret-value"}}`)
+		if err := process.Send(context.Background(), response); err != nil {
+			t.Fatalf("%s response: %v", method, err)
+		}
+		events := drain(process)
+		assertEventTypes(t, events, []string{"ui.resolved"})
+		resolved, err := events[0].AsEventUiResolved()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resolved.Answer != nil {
+			t.Fatalf("%s answer leaked: %v", method, resolved.Answer)
+		}
+	}
+}
+
+func TestOneWayHostEvents(t *testing.T) {
+	process := newProcess("session-test", nopReadCloser{}, nopWriteCloser{}, nil)
+	feed(t, process,
+		`{"type":"extension_ui_request","id":"n1","method":"notify","message":"hi","notifyType":"warning"}`,
+		`{"type":"extension_ui_request","id":"s1","method":"setStatus","statusKey":"build","statusText":"running"}`,
+		`{"type":"extension_ui_request","id":"w1","method":"setWidget","widgetKey":"build","widgetLines":["one"],"widgetPlacement":"belowEditor"}`,
+		`{"type":"extension_ui_request","id":"t1","method":"setTitle","title":"pi - demo"}`,
+		`{"type":"extension_ui_request","id":"e1","method":"set_editor_text","text":"draft"}`,
+	)
+	events := drain(process)
+	if len(events) != 5 {
+		t.Fatalf("events = %d, want 5", len(events))
+	}
+	host, err := events[0].AsEventUiHost()
+	if err != nil || host.Method != protocol.UiHostNotify || host.Message == nil || *host.Message != "hi" {
+		t.Fatalf("notify = %+v err=%v", host, err)
+	}
+	if host.Level == nil || *host.Level != protocol.UiHostWarning {
+		t.Fatalf("level = %v", host.Level)
+	}
+	status, err := events[1].AsEventUiHost()
+	if err != nil || status.Method != protocol.UiHostSetStatus || status.StatusText == nil {
+		t.Fatalf("status = %+v err=%v", status, err)
+	}
+	widget, err := events[2].AsEventUiHost()
+	if err != nil || widget.Method != protocol.UiHostSetWidget || widget.WidgetLines == nil || len(*widget.WidgetLines) != 1 {
+		t.Fatalf("widget = %+v err=%v", widget, err)
+	}
+	title, err := events[3].AsEventUiHost()
+	if err != nil || title.Method != protocol.UiHostSetTitle || title.Title == nil || *title.Title != "pi - demo" {
+		t.Fatalf("title = %+v err=%v", title, err)
+	}
+	editor, err := events[4].AsEventUiHost()
+	if err != nil || editor.Method != protocol.UiHostSetEditorText || editor.Text == nil {
+		t.Fatalf("editor = %+v err=%v", editor, err)
+	}
+}
+
+func TestPi180ExtensionUIFixture(t *testing.T) {
+	raw, err := os.ReadFile("testdata/pi-1.8.0-rpc-ui.jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	process := newProcess("session-test", nopReadCloser{}, nopWriteCloser{}, nil)
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		if strings.TrimSpace(line) != "" {
+			feed(t, process, line)
+		}
+	}
+	events := drain(process)
+	want := []string{
+		"ui.host", "ui.host", "ui.host", "turn.started", "ui.requested",
+		"ui.host", "ui.requested", "ui.host", "ui.host", "ui.host",
+	}
+	var got []string
+	for _, event := range events {
+		typ, _ := event.Discriminator()
+		got = append(got, typ)
+	}
+	t.Logf("events = %v", got)
+	if len(events) != len(want) {
+		t.Fatalf("events = %d, want %d", len(events), len(want))
+	}
+	for index, event := range events {
+		typ, err := event.Discriminator()
+		if err != nil || typ != want[index] {
+			t.Fatalf("event %d = %q err=%v, want %q", index, typ, err, want[index])
+		}
+	}
+	input, err := events[4].AsEventUiRequested()
+	if err != nil || input.Request.Method != protocol.UiMethodInput {
+		t.Fatalf("input request = %+v err=%v", input.Request, err)
+	}
+	if input.Request.Placeholder == nil || *input.Request.Placeholder != "type something..." {
+		t.Fatalf("placeholder = %v", input.Request.Placeholder)
+	}
+	editor, err := events[6].AsEventUiRequested()
+	if err != nil || editor.Request.Method != protocol.UiMethodEditor {
+		t.Fatalf("editor request = %+v err=%v", editor.Request, err)
+	}
+	if editor.Request.DefaultValue == nil || *editor.Request.DefaultValue != "Line 1\nLine 2\nLine 3" {
+		t.Fatalf("prefill = %v", editor.Request.DefaultValue)
 	}
 }

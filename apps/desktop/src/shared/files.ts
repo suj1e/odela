@@ -120,12 +120,14 @@ export interface FilesApi {
   metadata: (root: string, path: string) => Promise<FileMetadata>
   readImage: (root: string, path: string) => Promise<FileImage>
   openExternal: (url: string) => Promise<void>
+  openPath: (path: string) => Promise<void>
   createFile: (root: string, path: string) => Promise<void>
   createDirectory: (root: string, path: string) => Promise<void>
   rename: (root: string, from: string, to: string) => Promise<void>
   remove: (root: string, path: string) => Promise<void>
   search: (root: string, query: string) => Promise<FileEntry[]>
   reveal: (root: string, path: string) => Promise<void>
+  revealPath: (path: string) => Promise<void>
   gitStatus: (root: string) => Promise<GitStatus>
   gitDiff: (root: string, request?: GitDiffRequest) => Promise<GitDiff>
 }
@@ -140,12 +142,14 @@ export const FILES_IPC = {
   metadata: 'files:metadata',
   readImage: 'files:read-image',
   openExternal: 'files:open-external',
+  openPath: 'files:open-path',
   createFile: 'files:create-file',
   createDirectory: 'files:create-directory',
   rename: 'files:rename',
   remove: 'files:remove',
   search: 'files:search',
   reveal: 'files:reveal',
+  revealPath: 'files:reveal-path',
   gitStatus: 'files:git-status',
   gitDiff: 'files:git-diff'
 } as const

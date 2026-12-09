@@ -39,7 +39,7 @@ export function registerSpacesIpc(store: SpacesStore): void {
       throw new Error('space name is required')
     }
     if (!('harness' in raw) || !isSpaceHarness(raw.harness)) {
-      throw new Error('space harness must be omp or pi')
+      throw new Error('space harness must be pi')
     }
 
     const input: CreateSpaceInput = { name: raw.name, harness: raw.harness }
@@ -79,7 +79,7 @@ export function registerSpacesIpc(store: SpacesStore): void {
       patch.name = raw.name
     }
     if ('harness' in raw) {
-      if (!isSpaceHarness(raw.harness)) throw new Error('space harness must be omp or pi')
+      if (!isSpaceHarness(raw.harness)) throw new Error('space harness must be pi')
       patch.harness = raw.harness
     }
     if ('lastSessionId' in raw) {

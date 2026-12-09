@@ -312,7 +312,7 @@ func (m *Manager) Delete(ctx context.Context, sessionID string) error {
 	return nil
 }
 
-// SetApproval changes the approval policy. OMP reads it when its process
+// SetApproval changes the approval policy. The live harness reads it when its process
 // starts, so an already-running process is replaced with a resumed one.
 func (m *Manager) SetApproval(ctx context.Context, cmd protocol.CommandSessionApproval) error {
 	live, err := m.live(cmd.SessionId)

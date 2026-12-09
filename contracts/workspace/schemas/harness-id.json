@@ -4,6 +4,6 @@
   "title": "HarnessId",
   "description": "Harness adapter identifier. New adapters are additive.",
   "type": "string",
-  "enum": ["omp", "pi"],
-  "x-enum-varnames": ["HarnessIdOmp", "HarnessIdPi"]
+  "enum": ["pi"],
+  "x-enum-varnames": ["HarnessIdPi"]
 }

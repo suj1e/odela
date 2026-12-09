@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseContextComposition } from './context-composition'
 
-describe('OMP context composition', () => {
+describe('context composition', () => {
   it('parses the real /context command output', () => {
     const parsed = parseContextComposition(
       [
@@ -25,7 +25,7 @@ describe('OMP context composition', () => {
     ])
   })
 
-  it('accepts the detailed OMP TUI rows and nested tool labels', () => {
+  it('accepts detailed rows and nested tool labels', () => {
     const parsed = parseContextComposition(
       [
         'System Prompt 8.6K · 0.9%',

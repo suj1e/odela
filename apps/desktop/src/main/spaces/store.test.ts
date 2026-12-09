@@ -28,12 +28,12 @@ describe('SpacesStore', () => {
   it('creates and persists the space shape', async () => {
     const folder = await makeFolder('app')
     const store = new SpacesStore(file, { now })
-    const created = await store.create({ name: '  App  ', harness: 'omp', folder })
+    const created = await store.create({ name: '  App  ', harness: 'pi', folder })
 
     expect(created).toMatchObject({
       name: 'App',
       folder,
-      harness: 'omp',
+      harness: 'pi',
       createdAt: '2026-01-02T03:04:05.000Z',
       lastSessionId: null
     })
@@ -53,7 +53,7 @@ describe('SpacesStore', () => {
   it('updates name, harness and lastSessionId', async () => {
     const folder = await makeFolder('app')
     const store = new SpacesStore(file, { now })
-    const created = await store.create({ name: 'App', harness: 'omp', folder })
+    const created = await store.create({ name: 'App', harness: 'pi', folder })
 
     const renamed = await store.update(created.id, {
       name: ' Renamed ',
@@ -71,15 +71,12 @@ describe('SpacesStore', () => {
   it('rejects duplicate folder and harness bindings', async () => {
     const folder = await makeFolder('app')
     const store = new SpacesStore(file, { now })
-    await store.create({ name: 'App', harness: 'omp', folder })
+    await store.create({ name: 'App', harness: 'pi', folder })
 
     await expect(
-      store.create({ name: 'Other', harness: 'omp', folder: `${folder}/` })
+      store.create({ name: 'Other', harness: 'pi', folder: `${folder}/` })
     ).rejects.toThrow(/already exists/)
-    await expect(store.create({ name: 'Pi app', harness: 'pi', folder })).resolves.toMatchObject({
-      harness: 'pi'
-    })
-    await expect(store.update((await store.list())[1]?.id ?? '', { harness: 'omp' })).rejects.toThrow(
+    await expect(store.create({ name: 'Pi app', harness: 'pi', folder })).rejects.toThrow(
       /already exists/
     )
   })
@@ -87,13 +84,13 @@ describe('SpacesStore', () => {
   it('validates folders on create and select', async () => {
     const folder = await makeFolder('app')
     const store = new SpacesStore(file, { now })
-    const created = await store.create({ name: 'App', harness: 'omp', folder })
+    const created = await store.create({ name: 'App', harness: 'pi', folder })
 
     await expect(
-      store.create({ name: 'Missing', harness: 'omp', folder: join(root, 'nope') })
+      store.create({ name: 'Missing', harness: 'pi', folder: join(root, 'nope') })
     ).rejects.toThrow('space folder does not exist')
     await expect(
-      store.create({ name: 'Relative', harness: 'omp', folder: 'relative/path' })
+      store.create({ name: 'Relative', harness: 'pi', folder: 'relative/path' })
     ).rejects.toThrow('absolute path')
     await expect(store.select(created.id)).resolves.toMatchObject({ id: created.id })
 
@@ -107,21 +104,21 @@ describe('SpacesStore', () => {
     const notAFolder = join(root, 'file.txt')
     await writeFile(notAFolder, 'x')
 
-    await expect(store.create({ name: 'App', harness: 'omp', folder: notAFolder })).rejects.toThrow(
+    await expect(store.create({ name: 'App', harness: 'pi', folder: notAFolder })).rejects.toThrow(
       'not a directory'
     )
-    await expect(store.create({ name: '   ', harness: 'omp', folder })).rejects.toThrow(
+    await expect(store.create({ name: '   ', harness: 'pi', folder })).rejects.toThrow(
       'space name is required'
     )
     await expect(
       store.create({ name: 'App', harness: 'claude' as never, folder })
-    ).rejects.toThrow('omp or pi')
+    ).rejects.toThrow('pi')
   })
 
   it('removes spaces and persists the removal', async () => {
     const folder = await makeFolder('app')
     const store = new SpacesStore(file, { now })
-    const created = await store.create({ name: 'App', harness: 'omp', folder })
+    const created = await store.create({ name: 'App', harness: 'pi', folder })
 
     expect(await store.remove(created.id)).toEqual([])
     expect(await new SpacesStore(file).list()).toEqual([])
@@ -168,7 +165,7 @@ describe('SpacesStore', () => {
     const store = new SpacesStore(file, { now })
 
     await Promise.all([
-      store.create({ name: 'First', harness: 'omp', folder: first }),
+      store.create({ name: 'First', harness: 'pi', folder: first }),
       store.create({ name: 'Second', harness: 'pi', folder: second })
     ])
 

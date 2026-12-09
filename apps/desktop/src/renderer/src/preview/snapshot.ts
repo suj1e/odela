@@ -170,9 +170,9 @@ export function snapshotFor(session: SessionSummary): WorkspaceSnapshot {
       ]
     },
     commands: [
-      { name: 'review', source: 'omp', description: 'Review the current diff' },
-      { name: 'test', source: 'omp', description: 'Run the relevant tests' },
-      { name: 'commit', source: 'omp', description: 'Create a commit' }
+      { name: 'review', source: 'builtin', description: 'Review the current diff' },
+      { name: 'test', source: 'builtin', description: 'Run the relevant tests' },
+      { name: 'commit', source: 'builtin', description: 'Create a commit' }
     ]
   }
 }

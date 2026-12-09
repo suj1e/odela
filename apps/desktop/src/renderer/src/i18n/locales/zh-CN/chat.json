@@ -43,7 +43,7 @@
   "chat.composer.subcommandCount_other": "{{count}} 个子命令",
   "chat.composer.skillCount_other": "{{count}} 个技能",
   "chat.composer.slashMenuLabel": "斜杠命令",
-  "chat.composer.groups.omp": "OMP",
+  "chat.composer.groups.builtin": "Built-in",
   "chat.composer.groups.skills": "技能",
   "chat.composer.groups.plugins": "插件与自定义",
   "chat.composer.groups.odela": "odela",
@@ -269,5 +269,12 @@
   "chat.attachments.errors.unsupported": "不支持该文件类型。请拖入图片、PDF、文本或代码文件。",
   "chat.attachments.errors.invalid-utf8": "这个文件不是 UTF-8 文本。",
   "chat.attachments.errors.pdf-empty": "这个 PDF 没有可提取的文本。",
-  "chat.attachments.errors.read-failed": "无法读取这个文件。"
+  "chat.attachments.errors.read-failed": "无法读取这个文件。",
+  "chat.actions.save": "保存",
+  "chat.uiRequest.expiresIn": "{{seconds}} 秒后过期",
+  "chat.uiRequest.expired": "已过期",
+  "chat.uiRequest.expiredHint": "请求已过期，等待 Pi 关闭。",
+  "chat.uiRequest.confirmHint": "Esc 取消",
+  "chat.uiRequest.editorHint": "⌘Enter 保存 · Esc 取消",
+  "chat.uiRequest.inputHint": "Enter 提交 · Esc 取消"
 }

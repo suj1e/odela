@@ -8,18 +8,18 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/suj1e/odela/apps/core/internal/harness/fake"
+	"github.com/suj1e/odela/apps/core/internal/session/testharness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
-func TestManagerRestartResumesFakeNativeFile(t *testing.T) {
+func TestManagerRestartResumesTestNativeFile(t *testing.T) {
 	stateDir := t.TempDir()
 	cwd := t.TempDir()
 
 	first := newManager(t, stateDir)
-	record := openFake(t, first, cwd)
+	record := openTestSession(t, first, cwd)
 	if record.NativeSessionFile == nil {
-		t.Fatal("fake session has no native session file")
+		t.Fatal("test session has no native session file")
 	}
 	events, cancel, err := first.Subscribe(record.Id, 0)
 	if err != nil {
@@ -42,7 +42,7 @@ func TestManagerRestartResumesFakeNativeFile(t *testing.T) {
 	resumed, err := second.Open(context.Background(), protocol.CommandSessionOpen{
 		Id:              "resume-1",
 		ProtocolVersion: protocol.V1,
-		HarnessId:       fake.ID,
+		HarnessId:       testharness.ID,
 		Cwd:             cwd,
 		SessionFile:     &native,
 	})
@@ -82,7 +82,7 @@ func TestManagerRestartResumesFakeNativeFile(t *testing.T) {
 func TestRestartSnapshotFromTranscriptCache(t *testing.T) {
 	stateDir := t.TempDir()
 	first := newManager(t, stateDir)
-	record := openFake(t, first, t.TempDir())
+	record := openTestSession(t, first, t.TempDir())
 
 	events, cancel, err := first.Subscribe(record.Id, 0)
 	if err != nil {
@@ -142,7 +142,7 @@ func TestRestartSnapshotFromTranscriptCache(t *testing.T) {
 func TestRestartDropsPendingApprovals(t *testing.T) {
 	stateDir := t.TempDir()
 	first := newManager(t, stateDir)
-	record := openFake(t, first, t.TempDir())
+	record := openTestSession(t, first, t.TempDir())
 
 	prompt(t, first, record.Id, "prompt-1")
 	waitFor(t, func() bool {
@@ -166,7 +166,7 @@ func TestRestartDropsPendingApprovals(t *testing.T) {
 func TestRestartCancelsRunningTools(t *testing.T) {
 	stateDir := t.TempDir()
 	first := newManager(t, stateDir)
-	record := openFake(t, first, t.TempDir())
+	record := openTestSession(t, first, t.TempDir())
 	if err := first.Close(); err != nil {
 		t.Fatalf("close first manager: %v", err)
 	}

@@ -23,7 +23,6 @@
   "panes.tabs.sidePanelDescription": "Session tools panel",
   "panes.tabs.loading": "Loading…",
   "panes.tabs.emptyDescription": "Choose a tool to get started.",
-
   "panes.browser.history": "History",
   "panes.browser.clear": "Clear",
   "panes.browser.noHistory": "No history yet",
@@ -51,7 +50,6 @@
   "panes.browser.zoomOut": "Zoom out",
   "panes.browser.zoomReset": "Reset to 100%",
   "panes.browser.zoomPresets": "Presets",
-
   "panes.git.modified": "Modified",
   "panes.git.added": "Added",
   "panes.git.deleted": "Deleted",
@@ -60,7 +58,6 @@
   "panes.git.typeChanged": "Type changed",
   "panes.git.untracked": "Untracked",
   "panes.git.conflicted": "Conflicted",
-
   "panes.files.unableToReadDiff": "Unable to read diff",
   "panes.files.previousFile": "Previous file",
   "panes.files.nextFile": "Next file",
@@ -80,7 +77,7 @@
   "panes.files.refreshChanges": "Refresh changes",
   "panes.files.commit": "Commit",
   "panes.files.commitTitle": "Commit agent changes?",
-  "panes.files.commitDescription": "OMP will commit only the changes this agent and its subagents made. Review the Changes list first; this starts an agent turn.",
+  "panes.files.commitDescription": "Pi will commit only the changes this agent and its subagents made. Review the Changes list first; this starts an agent turn.",
   "panes.files.commitCancel": "Cancel",
   "panes.files.commitConfirm": "Commit with agent",
   "panes.files.commitFailed": "Commit request failed",
@@ -128,5 +125,21 @@
   "panes.files.hideTree": "Hide file tree",
   "panes.files.showTree": "Show file tree",
   "panes.files.revealInFileManager": "Reveal in file manager",
-  "panes.files.open": "Open"
+  "panes.files.open": "Open",
+  "panes.tabs.shell": "Pi Shell",
+  "panes.shell.context": "Pi context",
+  "panes.shell.inContext": "In context",
+  "panes.shell.truncated": "Truncated",
+  "panes.shell.exit": "exit {{code}}",
+  "panes.shell.emptyOutput": "Command finished without output.",
+  "panes.shell.title": "Pi Shell",
+  "panes.shell.description": "Run a non-interactive command in Pi context. Output is visible to the model.",
+  "panes.shell.placeholder": "Command",
+  "panes.shell.stop": "Stop",
+  "panes.shell.run": "Run",
+  "panes.shell.openFullOutput": "Open full output",
+  "panes.shell.nonInteractive": "Non-interactive. Commands that need stdin will not work here.",
+  "panes.shell.excluded": "Excluded from context",
+  "panes.shell.exclude": "Exclude output from model context",
+  "panes.shell.running": "Running…"
 }

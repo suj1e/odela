@@ -44,7 +44,6 @@ export function applyAppearance(settings: DesktopSettings): void {
   root.style.setProperty('--font-code', monoStack(settings))
   root.dataset.fontLigatures = settings.fontLigatures ? 'on' : 'off'
   root.dataset.emptySessionEffect = settings.emptySessionEffect
-  root.style.setProperty('--island-size', `${settings.islandSpacing}px`)
   const accent = normalizeAccent(settings.accentColor)
   root.dataset.accentColor = accent
   for (const [key, value] of Object.entries(paletteVariables(accent))) {

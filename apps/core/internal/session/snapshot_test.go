@@ -9,7 +9,7 @@ import (
 
 func TestSnapshotAfterDisconnectHasAllEvents(t *testing.T) {
 	manager := newManager(t, t.TempDir())
-	record := openFake(t, manager, t.TempDir())
+	record := openTestSession(t, manager, t.TempDir())
 
 	events, cancel, err := manager.Subscribe(record.Id, 0)
 	if err != nil {

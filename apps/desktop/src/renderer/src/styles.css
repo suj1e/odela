@@ -16,7 +16,7 @@
 :root {
   color-scheme: light;
   --radius: 0.75rem;
-  --island-size: 1.2px;
+  --modal-gap: 1.2px;
   --font-ui:
     'Geist', 'Noto Sans SC', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
@@ -1704,7 +1704,7 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   height: 100%;
 }
 
-/* Context detail: real OMP/Pi usage + an independent WebGL2 water vial. */
+/* Context detail: real Pi usage + an independent WebGL2 water vial. */
 .ctx-detail-dialog {
   border-radius: 12px;
 }

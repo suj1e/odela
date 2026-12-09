@@ -2,10 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:odela:contracts:workspace/v1/ui-request.json",
   "title": "UiRequest",
-  "description": "Question routed from the harness to a client with approval rights.",
+  "description": "Question routed from Pi to a client. Pi 1.8 supports four dialog methods.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "sessionId", "method", "title", "createdAt"],
+  "required": [
+    "id",
+    "sessionId",
+    "method",
+    "title",
+    "createdAt"
+  ],
   "properties": {
     "id": {
       "type": "string",
@@ -20,34 +26,30 @@
     },
     "method": {
       "type": "string",
-      "enum": ["select", "confirm", "input", "editor", "ask", "form", "open_url"],
+      "enum": [
+        "select",
+        "confirm",
+        "input",
+        "editor"
+      ],
       "x-enum-varnames": [
         "UiMethodSelect",
         "UiMethodConfirm",
         "UiMethodInput",
-        "UiMethodEditor",
-        "UiMethodAsk",
-        "UiMethodForm",
-        "UiMethodOpenUrl"
+        "UiMethodEditor"
       ]
     },
     "kind": {
       "type": "string",
-      "enum": ["approval", "question"],
-      "x-enum-varnames": ["UiKindApproval", "UiKindQuestion"],
+      "enum": [
+        "approval",
+        "question"
+      ],
+      "x-enum-varnames": [
+        "UiKindApproval",
+        "UiKindQuestion"
+      ],
       "description": "Approval requests fail closed when unanswered; questions may be dismissed."
-    },
-    "required": {
-      "type": "boolean",
-      "description": "An answer is mandatory; an unanswered request must not be treated as consent."
-    },
-    "secret": {
-      "type": "boolean",
-      "description": "Input must be masked and never written to logs or events."
-    },
-    "multiple": {
-      "type": "boolean",
-      "description": "Select or ask accepts more than one value."
     },
     "title": {
       "type": "string",
@@ -56,31 +58,19 @@
     "message": {
       "type": "string"
     },
-    "url": {
-      "type": "string",
-      "format": "uri",
-      "description": "Target of an open_url request."
-    },
     "options": {
       "type": "array",
       "items": {
         "$ref": "ui-option.json"
       }
     },
-    "questions": {
-      "type": "array",
-      "description": "Questions of an OMP extension ask dialog; present when method is ask.",
-      "items": { "$ref": "ui-question.json" }
-    },
-    "fields": {
-      "type": "array",
-      "description": "Controls of a normalized HTML form; present when method is form.",
-      "items": {
-        "$ref": "ui-form-field.json"
-      }
+    "placeholder": {
+      "type": "string",
+      "description": "Input hint; never a submitted value."
     },
     "defaultValue": {
-      "type": "string"
+      "type": "string",
+      "description": "Normalized initial value, including editor prefill."
     },
     "timeoutMs": {
       "type": "integer",
