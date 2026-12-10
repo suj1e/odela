@@ -5,7 +5,6 @@ import {
   Keyboard,
   Palette,
   RefreshCw,
-  RotateCcw,
   Settings2,
   Wifi
 } from 'lucide-react'
@@ -18,7 +17,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
@@ -32,7 +30,6 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { toast } from 'sonner'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { AgentsSettings } from './AgentsSettings'
 import { AppearanceSettings } from './AppearanceSettings'
@@ -57,18 +54,13 @@ export function SettingsDialog({
   onReplayOnboarding?: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const { settings, set, reset } = useSettings()
+  const { settings, set } = useSettings()
   const [tab, setTab] = useState('general')
-  const [resetOpen, setResetOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [updater, setUpdater] = useState<UpdaterState>({
     status: 'idle',
     version
   })
-
-  useEffect(() => {
-  }, [tab])
-
 
   useEffect(() => {
     if (!open) return
@@ -201,24 +193,6 @@ export function SettingsDialog({
                       </SelectContent>
                     </Select>
                   </SettingsRow>
-
-                  <section className="mt-auto border-t border-border pt-5">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      {t('settings.reset.section')}
-                    </h3>
-                    <p className="mt-1 max-w-[520px] text-xs leading-5 text-muted-foreground">
-                      {t('settings.reset.sectionDescription')}
-                    </p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="mt-3 gap-1.5 text-destructive"
-                      onClick={() => setResetOpen(true)}
-                    >
-                      <RotateCcw data-icon="inline-start" />
-                      {t('settings.reset.button')}
-                    </Button>
-                  </section>
                 </div>
               </TabsContent>
 
@@ -334,38 +308,7 @@ export function SettingsDialog({
             </div>
           </div>
         </Tabs>
-
-        <div className="flex items-center justify-end border-t border-border px-6 py-3">
-          <Button size="sm" onClick={() => onOpenChange(false)}>
-            {t('settings.footer.done')}
-          </Button>
-        </div>
       </DialogContent>
-      </Dialog>
-
-      <Dialog open={resetOpen} onOpenChange={setResetOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t('settings.reset.confirmTitle')}</DialogTitle>
-            <DialogDescription>{t('settings.reset.confirmDescription')}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setResetOpen(false)}>
-              {t('settings.reset.cancel')}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                void reset().then(() => {
-                  setResetOpen(false)
-                  toast.success(t('settings.reset.success'))
-                })
-              }}
-            >
-              {t('settings.reset.confirmButton')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
       </Dialog>
     </>
   )

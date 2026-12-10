@@ -48,12 +48,12 @@
 - Pi extension 的 `select` / `confirm` / `input` / `editor` 在 chat 内用 shadcn 控件渲染；回答以 `ui.response` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。
 - 界面支持中文 / English，默认英文；语言在设置中切换并持久化，主进程和渲染进程同步；文案、空状态、加载、错误、禁用都要有具体文案。
-- 设置页分三类：应用（常规、外观、通知、快捷键）、智能体（Agents）、系统（远程访问、更新）；研究过程分组放在外观，reasoning shortcut 放在快捷键；设置弹窗固定 820×660，不再提供右下角 resize grip，导航列 184px；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
+- 设置页分三类：应用（常规、外观、通知、快捷键）、智能体（Agents）、系统（远程访问、更新）；工具折叠（`groupResearch`，默认开启）放在外观，reasoning shortcut 放在快捷键；设置弹窗固定 820×660，只通过 X、Esc 或点击遮罩关闭，页脚 Done 按钮与重置区已删除；不再提供右下角 resize grip，导航列 184px；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
 - 设置持久化在 main 进程的 `app.getPath('userData')/settings.json`，原子写、`0o600`、schema 校验；renderer 通过窄 IPC 读写，不使用 localStorage；文件缺失或损坏回默认值。
-- 首次启动 onboarding 是全屏两步：Welcome（真实 Pi 状态）→ 内联官方安装 → Open odela。不创建项目或 session；结束后进入空工作台。海面背景由 Pixi 提供，点击空白水面打水漂，遵守浅/深色主题与 `prefers-reduced-motion`；已有用户可在设置 → 更新（About）重新查看。
+- 首次启动 onboarding 是全屏两步：Welcome（真实 Pi 状态）→ 内联官方安装 → Open odela。不创建项目或 session；结束后进入空工作台。海面背景与空会话共用 `OceanBackdrop`（Pixi），点击空白水面打水漂，遵守浅/深色主题与 `prefers-reduced-motion`；已有用户可在设置 → 更新（About）重新查看。
 - 智能体页由 main 扫描 PATH 与常见安装目录，显示 Pi 的真实路径和版本；Install 必须展示官方命令和来源，用户确认后执行官方安装脚本，不自动提权。安装后重新扫描；进程 PATH 未刷新时提示重启。
 - 通知由 main 监听 core 事件：`session.updated(status=done)` 和审批类 `ui.requested`。仅在窗口未聚焦时发系统通知；点击通知聚焦窗口并打开对应会话。设置里的开关通过 IPC 同步给 main。
-- 研究过程分组在外观页控制：默认关闭，工具/检索步骤按顺序内联；开启后收进 Researched 分组。Todo、Subagent、Thinking 不受影响。
+- 外观页的「工具折叠 / Collapse tool calls」（`groupResearch`）默认开启：工具/检索步骤收进「工具调用 / Tool calls」分组；关闭后按顺序内联。Todo、Subagent、Thinking 不受影响。
 - Chat Markdown 表格的展开操作使用居中 Dialog，不使用 Streamdown 的全屏表格浮层。
 - Chat 行内数学启用 `singleDollarTextMath`；用户消息用 KaTeX 只渲染公式片段，其余文本保持原样。
 - 用户消息底部保留复制；assistant 每轮只在最后一段正文底部显示一个复制（常显，运行中不出现，复制该段正文）；不提供消息编辑按钮。

@@ -435,13 +435,13 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   position: relative;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 28px;
+  height: 28px;
 }
 
 .session-loader-core {
-  width: 52px;
-  height: 52px;
+  width: 28px;
+  height: 28px;
   border: 2px solid color-mix(in oklab, var(--chart-1) 22%, transparent);
   border-top-color: var(--chart-1);
   border-radius: 9999px;
@@ -1565,22 +1565,6 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   }
 }
 
-
-/* Empty-session glyph field: decorative, pointer-transparent canvas behind Empty. */
-.session-empty-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.session-empty-backdrop canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 /* Context detail: real Pi usage + an independent WebGL2 water vial. */
 .ctx-detail-dialog {
   border-radius: 12px;
@@ -2051,26 +2035,32 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   isolation: isolate;
 }
 
-.onboarding-ocean {
+/* Shared ocean backdrop: onboarding and empty sessions. */
+.ocean-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   overflow: hidden;
+  pointer-events: none;
+}
+
+.ocean-backdrop canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ocean-backdrop.onboarding-ocean {
+  z-index: 0;
   background:
     radial-gradient(900px 460px at 72% -12%, rgb(255 255 255 / 92%), transparent 60%),
     linear-gradient(180deg, #eaf7f5 0%, #cceced 37%, #9ed8dc 63%, #6fc3ca 100%);
 }
 
-.dark .onboarding-ocean {
+.dark .ocean-backdrop.onboarding-ocean {
   background:
     radial-gradient(900px 460px at 72% -12%, rgb(80 180 185 / 16%), transparent 60%),
     linear-gradient(180deg, #07141c 0%, #0a202a 37%, #0b303b 63%, #02131b 100%);
-}
-
-.onboarding-ocean canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 
 .onboarding-veil {

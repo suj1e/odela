@@ -32,14 +32,6 @@ export class SettingsStore {
     })
   }
 
-  async reset(): Promise<DesktopSettings> {
-    return this.#serialize(async () => {
-      this.#settings = DEFAULT_SETTINGS
-      await this.#write(DEFAULT_SETTINGS)
-      return { ...DEFAULT_SETTINGS }
-    })
-  }
-
   async flush(): Promise<void> {
     await this.#queue
   }

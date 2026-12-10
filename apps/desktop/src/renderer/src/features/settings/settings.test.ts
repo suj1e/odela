@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS, parseSettings } from './settings'
 
 describe('parseSettings', () => {
-  it('defaults to English with research grouping off', () => {
+  it('defaults to English with tool grouping on', () => {
     expect(DEFAULT_SETTINGS.language).toBe('en')
-    expect(DEFAULT_SETTINGS.groupResearch).toBe(false)
+    expect(DEFAULT_SETTINGS.groupResearch).toBe(true)
     expect(DEFAULT_SETTINGS.fontLigatures).toBe(true)
   })
 
@@ -88,12 +88,21 @@ describe('parseSettings', () => {
 
 describe('empty session effect', () => {
   it('accepts each mode and defaults unknown values to skip', () => {
-    expect(parseSettings(JSON.stringify({ emptySessionEffect: 'ripple' })).emptySessionEffect).toBe('ripple')
+    expect(parseSettings(JSON.stringify({ emptySessionEffect: 'ripple' })).emptySessionEffect).toBe('skip')
     expect(parseSettings(JSON.stringify({ emptySessionEffect: 'none' })).emptySessionEffect).toBe('none')
     expect(parseSettings(JSON.stringify({ emptySessionEffect: 'skip' })).emptySessionEffect).toBe('skip')
     expect(parseSettings(JSON.stringify({ emptySessionEffect: 'splash' })).emptySessionEffect).toBe('skip')
     expect(parseSettings(null).emptySessionEffect).toBe('skip')
     expect(parseSettings(JSON.stringify({ accentColor: '#12ab34' })).accentColor).toBe('#12ab34')
     expect(parseSettings(JSON.stringify({ accentColor: 'mint' })).accentColor).toBe('#14b8a6')
+  })
+})
+
+describe('tool grouping', () => {
+  it('defaults on and keeps a stored false', () => {
+    expect(parseSettings(null).groupResearch).toBe(true)
+    expect(parseSettings('{}').groupResearch).toBe(true)
+    expect(parseSettings(JSON.stringify({ groupResearch: false })).groupResearch).toBe(false)
+    expect(parseSettings(JSON.stringify({ groupResearch: true })).groupResearch).toBe(true)
   })
 })

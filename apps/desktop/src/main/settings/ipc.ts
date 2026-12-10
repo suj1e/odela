@@ -7,5 +7,4 @@ export function registerSettingsIpc(store: SettingsStore): void {
   ipcMain.handle(SETTINGS_IPC.update, (_event, patch: Partial<DesktopSettings>) =>
     store.update(patch)
   )
-  ipcMain.handle(SETTINGS_IPC.reset, () => store.reset())
 }
