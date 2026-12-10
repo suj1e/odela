@@ -45,6 +45,13 @@ type reconcileProcess struct {
 	switches []string
 	since    []string
 	sent     []protocol.Command
+	name     string
+}
+
+func (p *reconcileProcess) SessionName() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.name
 }
 
 func (p *reconcileProcess) Events() <-chan protocol.Event { return p.events }
@@ -78,6 +85,7 @@ func (p *reconcileProcess) SessionEntries(_ context.Context, since string) (prot
 
 func TestPromptReconcilesNativeSessionBeforeSending(t *testing.T) {
 	adapter := &reconcileAdapter{}
+	adapter.process = &reconcileProcess{events: make(chan protocol.Event, 8), name: "Pi title from TUI"}
 	registry := harness.NewRegistry()
 	if err := registry.Register(adapter); err != nil {
 		t.Fatalf("register: %v", err)
@@ -121,6 +129,10 @@ func TestPromptReconcilesNativeSessionBeforeSending(t *testing.T) {
 		Text:            "what did I say?",
 	}); err != nil {
 		t.Fatalf("prompt: %v", err)
+	}
+	after, _ := manager.Snapshot(record.Id)
+	if after.Session.Title == nil || *after.Session.Title != "Pi title from TUI" {
+		t.Fatalf("title = %v, want Pi title from TUI", after.Session.Title)
 	}
 
 	adapter.process.mu.Lock()
