@@ -46,6 +46,9 @@ func (m *Manager) reconcile(ctx context.Context, live *liveSession) error {
 	if err := reconciler.SwitchSession(ctx, path); err != nil {
 		return err
 	}
+	// switch_session refreshes Pi's get_state, so adopt a title renamed by
+	// another Pi process before returning the snapshot.
+	live.syncProcessInfo(process)
 	tree, err := reconciler.SessionEntries(ctx, live.cursor())
 	if err != nil {
 		return err

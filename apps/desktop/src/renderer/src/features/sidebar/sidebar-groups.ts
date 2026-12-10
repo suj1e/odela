@@ -72,10 +72,6 @@ export function reorderUnpinned(
   return base.map((key) => (pinnedSet.has(key) ? key : unpinned[index++]))
 }
 
-export function sessionLabel(session: SessionSummary, rootLabel: string): string {
-  if (session.title) return session.title
-  const project = projectName(session.cwd, rootLabel)
-  return project === rootLabel
-    ? `${rootLabel} · ${session.id.slice(-4)}`
-    : `${project} · ${session.id.slice(-4)}`
+export function sessionLabel(session: SessionSummary, untitledLabel: string): string {
+  return session.title || untitledLabel
 }

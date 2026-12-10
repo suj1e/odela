@@ -83,7 +83,7 @@ export function SessionRow({
             active && 'font-semibold'
           )}
         >
-          {sessionLabel(session, t('shell.root'))}
+          {sessionLabel(session, t('shell.newSession'))}
         </span>
       </SidebarMenuButton>
 
@@ -98,7 +98,7 @@ export function SessionRow({
             >
               {working ? (
                 <>
-                  <LoaderCircle className="animate-spin group-hover/menu-item:hidden group-focus-within/menu-item:hidden motion-reduce:animate-none" />
+                  <LoaderCircle className="animate-spin text-[var(--brand-1)] group-hover/menu-item:hidden group-focus-within/menu-item:hidden motion-reduce:animate-none" />
                   <MoreVertical className="hidden group-hover/menu-item:block group-focus-within/menu-item:block" />
                 </>
               ) : (
