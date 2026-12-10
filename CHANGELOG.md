@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.55] - 2026-12-10
+
+- fix(core): keep Pi sessions in Pi's default directory (#195)
+
 ## [0.1.54] - 2026-12-10
 
 - feat(core): support Pi TUI and GUI session handoff (#193)
