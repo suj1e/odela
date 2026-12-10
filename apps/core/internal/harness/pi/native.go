@@ -22,7 +22,7 @@ const maxNativeLine = 8 << 20
 func readTranscript(ctx context.Context, path, sessionID string) ([]protocol.Message, error) {
 	file, err := os.Open(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return nil, fmt.Errorf("pi: native session file %s does not exist", path)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("pi: open session %s: %w", path, err)

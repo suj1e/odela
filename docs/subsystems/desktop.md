@@ -112,7 +112,7 @@
 
 ## 状态与数据
 
-- 本地数据放应用数据目录；session 索引与 transcript 缓存可重建；native session 文件是事实源。
+- 本地数据放应用数据目录；session 索引只保存元数据，native session 文件是事实源；窗口获焦时请求 `session.refresh` 对账。
 - 令牌进系统凭据存储（Electron `safeStorage` 或系统凭据存储），不落配置文件、不进 renderer。
 - 与服务端的协议只来自 `contracts/`；TS 类型生成到 `src/shared/protocol`。
 - 设置、布局、快捷键、pane 顺序/可见性是普通应用设置。

@@ -73,6 +73,16 @@ func (m *Manager) Handle(ctx context.Context, cmd protocol.Command) protocol.Res
 			return failure(value.Id, code, err.Error(), false)
 		}
 		return success(value.Id, map[string]interface{}{"path": path})
+	case string(protocol.CommandTypeSessionRefresh):
+		value, err := cmd.AsCommandSessionRefresh()
+		if err != nil {
+			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
+		}
+		snapshot, err := m.Refresh(ctx, value.SessionId)
+		if err != nil {
+			return failure(value.Id, errorCode(err), err.Error(), retryable(err))
+		}
+		return success(value.Id, map[string]interface{}{"snapshot": snapshot})
 	case string(protocol.CommandTypeSessionGet):
 		value, err := cmd.AsCommandSessionGet()
 		if err != nil {

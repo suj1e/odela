@@ -14,6 +14,11 @@ func (m *Manager) Prompt(ctx context.Context, cmd protocol.CommandPrompt) error 
 	if err != nil {
 		return err
 	}
+	if !live.turnActive() {
+		if err := m.reconcile(ctx, live); err != nil {
+			return err
+		}
+	}
 	if cmd.Replace != nil && *cmd.Replace {
 		process := live.processInstance()
 		if process == nil {
@@ -146,6 +151,22 @@ func derefInt(value *int) int {
 		return 0
 	}
 	return *value
+}
+
+// Refresh reconciles a live session with its native file when idle and
+// returns a fresh snapshot. During a turn it returns the current snapshot
+// without switching; the next prompt or focus event can refresh again.
+func (m *Manager) Refresh(ctx context.Context, sessionID string) (protocol.SessionSnapshot, error) {
+	live, err := m.live(sessionID)
+	if err != nil {
+		return protocol.SessionSnapshot{}, err
+	}
+	if !live.turnActive() {
+		if err := m.reconcile(ctx, live); err != nil {
+			return protocol.SessionSnapshot{}, err
+		}
+	}
+	return live.snapshot(), nil
 }
 
 // MarkSeen acknowledges a done or error result up to completionSeq.

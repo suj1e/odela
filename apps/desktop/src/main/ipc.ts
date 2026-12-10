@@ -196,6 +196,10 @@ export function registerCoreIpc(
       service().sessionShell(sessionId, op, command, excludeFromContext)
   )
   ipcMain.handle(
+    IPC.coreSessionRefresh,
+    (_event, sessionId: string): Promise<WorkspaceSnapshot> => service().refreshSession(sessionId)
+  )
+  ipcMain.handle(
     IPC.coreSessionQuery,
     (
       _event,

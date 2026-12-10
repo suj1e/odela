@@ -30,6 +30,6 @@ Pi 是当前唯一产品 harness。Pi 有原生 RPC，但协议细节不应扩�
 ## 后果
 
 - Pi adapter 需要 conformance fixture；测试使用 core 内部 test harness，不依赖真实模型。
-- native session 文件是事实源，core 的 transcript 只是可重建缓存。
+- native session 文件是事实源；core 不保存第二份 transcript，展示从原生文件重建。
 - relay 不需要理解 harness 协议，只转发 workspace 流量。
 - 未来新增 harness 的改动范围限定在 `core` 的 adapter 与能力表，不动 desktop / mobile。

@@ -55,7 +55,7 @@ mobile  ── relay 隧道 ─────────────────�
 - **shell + 内置 panes**：shell 管布局/命令/状态；chat、browser、files、terminal 是内置 pane。
 - **CLI 控制面**：agent 通过 `odela --skills` 发现能力，再用语义命令控制 pane；不靠坐标点击，也不给 CLI 开 shell。
 - **Pi adapter + 边界**：产品只接 Pi；core 保留 adapter 边界，向上归一成 workspace 模型，未来新增 harness 不重写客户端。
-- **native session 为事实源**：直接复用 harness 的 resume / fork；core 的 transcript 只是可重建缓存。
+- **native session 为事实源**：直接复用 harness 的 resume / fork；core 不保存第二份 transcript，展示从原生 JSONL 重建。
 - **core 独立 daemon**：desktop 拉起或 attach，窗口关闭不影响 session；代价是进程与 token 生命周期由 core/desktop 自己管，见 ADR-0006。
 
 ## 未定

@@ -101,10 +101,10 @@ func TestSnapshotIncludesHarnessState(t *testing.T) {
 	}
 	t.Cleanup(func() { second.Close() })
 	restored, ok := second.Snapshot(record.Id)
-	if !ok || restored.State == nil {
-		t.Fatalf("restored state = %+v", restored.State)
+	if !ok {
+		t.Fatal("restored session missing")
 	}
-	if restored.State.Model == nil || *restored.State.Model != "example-state-model" {
-		t.Fatalf("restored model = %v", restored.State.Model)
+	if restored.State != nil {
+		t.Fatalf("state should not be cached across restart: %+v", restored.State)
 	}
 }

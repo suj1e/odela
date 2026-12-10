@@ -70,6 +70,7 @@ export const IPC = {
   coreSessionSeen: 'core:session-seen',
   coreCreateSession: 'core:create-session',
   coreSnapshot: 'core:snapshot',
+  coreSessionRefresh: 'core:session-refresh',
   corePrompt: 'core:prompt',
   coreAbort: 'core:abort',
   coreUiResponse: 'core:ui-response',
@@ -140,6 +141,7 @@ export interface OmpApi {
       approvalMode?: string
     ) => Promise<SessionSummary>
     snapshot: (sessionId: string) => Promise<WorkspaceSnapshot>
+    refreshSession: (sessionId: string) => Promise<WorkspaceSnapshot>
     prompt: (
       sessionId: string,
       text: string,

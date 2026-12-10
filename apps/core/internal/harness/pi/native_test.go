@@ -2,6 +2,7 @@ package pi
 
 import (
 	"context"
+	"github.com/suj1e/odela/apps/core/internal/protocol"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,5 +33,17 @@ func TestReadTranscriptUsesStableSynthesizedIDs(t *testing.T) {
 	}
 	if messages[1].Id != "pi-assistant-2000" {
 		t.Fatalf("assistant id = %q, want pi-assistant-2000", messages[1].Id)
+	}
+}
+
+func TestReadTranscriptMissingNativeFileIsExplicit(t *testing.T) {
+	adapter := New(Config{})
+	path := filepath.Join(t.TempDir(), "missing.jsonl")
+	_, err := adapter.ReadTranscript(context.Background(), protocol.Session{
+		Id:                "s-missing",
+		NativeSessionFile: &path,
+	})
+	if err == nil {
+		t.Fatal("missing native session file returned no error")
 	}
 }

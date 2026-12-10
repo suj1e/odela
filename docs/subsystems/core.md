@@ -26,7 +26,6 @@ G --> S[session manager]
 G --> H[harness registry]
 H --> P[pi adapter]
 P <-->|stdio JSONL| PI[pi process]
-G --> T[transcript cache]
 G --> U[UI router]
 ```
 
@@ -36,7 +35,6 @@ G --> U[UI router]
 | harness registry | `harnessId -> adapter`,版本与能力声明 |
 | adapter | 启动进程、编码命令、解码帧、映射 transcript |
 | event normalizer | 把 Pi 事件变成带 `seq` 的 workspace 事件 |
-| transcript cache | 可重建的 snapshot 缓存；Pi native session 是事实源 |
 | UI router | 把 extension UI 请求路由给 desktop/mobile，等待回答 |
 
 ## Harness adapter
@@ -51,7 +49,9 @@ harness/pi/         Pi adapter、fixtures、测试
 - 上层只认 `harness.Capabilities` 和 workspace 事件；不 import Pi 原始类型。
 - 新增 harness 时只加 adapter 与 conformance 测试，不改 renderer 信息架构。
 - 测试使用 core 内部的 test harness，不注册到产品 core。
-- Pi 原生 session 文件是事实源；core 的 transcript 只是可重建缓存。
+- Pi 原生 JSONL 会话文件是事实源；core 不保存第二份对话副本。
+- 每次 prompt 前在空 turn 中 `switch_session` 后读取 `get_entries(since)` 对账；窗口获焦也可通过 `session.refresh` 触发。
+- `.jsonl` 文件名不是身份：Pi session id 来自文件首行，会话索引只保存 id/cwd/title/未读等元数据，native 路径由 id 派生。
 
 ### Pi 进程
 

@@ -2,6 +2,9 @@
 
 ## [0.1.53] - 2026-12-10
 
+- fix(core): use Pi-compatible `.jsonl` native sessions and reconcile external Pi edits before prompts
+- feat(desktop): refresh a session when the window regains focus
+- refactor(core): remove the transcript cache and derive native paths from session ids
 - feat(desktop): add a configurable context decoration with a Three.js glass orb
 - feat(desktop): simplify new session creation to a harness picker and folder card
 - feat(desktop): collapse model selection into one searchable compact popover

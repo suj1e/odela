@@ -50,6 +50,7 @@ export function installPreviewMock(): void {
     core: {
       listSessions: async () => sessions,
       openSession: async (session) => snapshotFor(session),
+      refreshSession: async (sessionId) => snapshotFor(sessions.find((item) => item.id === sessionId) ?? sessions[0]),
       deleteSession: noop,
       archiveSession: noop,
       markSeen: async (sessionId, completionSeq) => {
