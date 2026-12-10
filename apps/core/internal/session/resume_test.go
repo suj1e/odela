@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/suj1e/odela/apps/core/internal/session/testharness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
+	"github.com/suj1e/odela/apps/core/internal/session/testharness"
 )
 
 func TestManagerRestartResumesTestNativeFile(t *testing.T) {
@@ -98,4 +98,3 @@ func TestRestartDropsPendingApprovals(t *testing.T) {
 		t.Fatalf("restored pending UI = %d, want 0", len(after.UiRequests))
 	}
 }
-

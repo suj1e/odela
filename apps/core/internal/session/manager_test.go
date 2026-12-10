@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
-	"github.com/suj1e/odela/apps/core/internal/session/testharness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 	"github.com/suj1e/odela/apps/core/internal/session"
+	"github.com/suj1e/odela/apps/core/internal/session/testharness"
 )
 
 const waitTimeout = 3 * time.Second

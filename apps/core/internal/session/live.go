@@ -42,7 +42,7 @@ type liveSession struct {
 	reconcileMu sync.Mutex
 	entryCursor string
 
-	deleted           bool
+	deleted bool
 }
 
 func newLive(record protocol.Session, adapter harness.Adapter, persist func(protocol.Session)) *liveSession {

@@ -15,8 +15,8 @@ import (
 // sessions. Native harness session files live next to them and remain the
 // source of truth for transcripts.
 type store struct {
-	sessionsDir    string
-	nativeDir      string
+	sessionsDir string
+	nativeDir   string
 }
 
 func newStore(stateDir string) (*store, error) {
@@ -24,8 +24,8 @@ func newStore(stateDir string) (*store, error) {
 		return nil, nil
 	}
 	s := &store{
-		sessionsDir:    filepath.Join(stateDir, "sessions"),
-		nativeDir:      filepath.Join(stateDir, "native"),
+		sessionsDir: filepath.Join(stateDir, "sessions"),
+		nativeDir:   filepath.Join(stateDir, "native"),
 	}
 	for _, dir := range []string{stateDir, s.sessionsDir, s.nativeDir} {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
