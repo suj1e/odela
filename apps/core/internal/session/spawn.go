@@ -42,7 +42,7 @@ func (m *Manager) newRecord(adapter harness.Adapter, cmd protocol.CommandSession
 	if cmd.SessionFile != nil && *cmd.SessionFile != "" {
 		record.NativeSessionFile = cmd.SessionFile
 	} else if adapter.Capabilities().Resume {
-		if path := m.store.nativePath(id); path != "" {
+		if path := m.nativePath(adapter, cmd.Cwd, id); path != "" {
 			record.NativeSessionFile = &path
 		}
 	}

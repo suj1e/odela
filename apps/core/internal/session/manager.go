@@ -66,7 +66,7 @@ func NewManager(registry *harness.Registry, opts Options) (*Manager, error) {
 		adapter, lookupErr := registry.Lookup(record.HarnessId)
 		record.NativeSessionFile = nil
 		if lookupErr == nil && adapter.Capabilities().Resume {
-			if path := store.nativePath(record.Id); path != "" {
+			if path := m.nativePath(adapter, record.Cwd, record.Id); path != "" {
 				record.NativeSessionFile = &path
 			}
 		}
@@ -82,6 +82,21 @@ func NewManager(registry *harness.Registry, opts Options) (*Manager, error) {
 		m.sessions[record.Id] = live
 	}
 	return m, nil
+}
+
+// nativePath resolves an adapter-specific native path. Pi keeps sessions in
+// its default cwd directory so a plain `pi -c` in the same cwd can resume
+// them; other adapters keep the legacy state-dir path.
+func (m *Manager) nativePath(adapter harness.Adapter, cwd, sessionID string) string {
+	if provider, ok := adapter.(harness.NativeSessionPathProvider); ok {
+		if path := provider.NativeSessionPath(cwd, sessionID); path != "" {
+			return path
+		}
+	}
+	if m.store == nil {
+		return ""
+	}
+	return m.store.nativePath(sessionID)
 }
 
 // loadedStatus maps a persisted status onto a restart. finished results stay

@@ -51,11 +51,11 @@ harness/pi/         Pi adapter、fixtures、测试
 - 测试使用 core 内部的 test harness，不注册到产品 core。
 - Pi 原生 JSONL 会话文件是事实源；core 不保存第二份对话副本。
 - 每次 prompt 前在空 turn 中 `switch_session` 后读取 `get_entries(since)` 对账；窗口获焦也可通过 `session.refresh` 触发。
-- `.jsonl` 文件名不是身份：Pi session id 来自文件首行，会话索引只保存 id/cwd/title/未读等元数据，native 路径由 id 派生。
+- `.jsonl` 文件名不是身份：Pi session id 来自文件首行，会话索引只保存 id/cwd/title/未读等元数据，native 路径由 id 与 cwd 派生为 Pi 默认目录 `~/.pi/agent/sessions/<encoded-cwd>/<session-id>.jsonl`（或 `PI_CODING_AGENT_DIR`）。
 
 ### Pi 进程
 
-- 启动：`pi --mode rpc`；保留 `--session` / `--session-dir` 的原生恢复语义。
+- 启动：`pi --mode rpc`；不覆盖 `--session-dir`，保留 Pi 默认会话目录，使会话 cwd 里的 `pi -c` 能直接看到 odela 会话；恢复用 `--session <id>`，无 id 才用路径。
 - 传输：stdin/stdout 上的 JSONL；stderr 只做诊断，不进入 workspace。
 - 握手：Pi 没有 `ready` 帧；Spawn 通过 `get_state` 往返确认进程可用。
 - 关闭：先停止当前 turn，再关闭 stdin；等待 Pi flush session，超时才终止。
