@@ -15,7 +15,6 @@ interface SettingsContextValue {
   settings: DesktopSettings
   set: <K extends keyof DesktopSettings>(key: K, value: DesktopSettings[K]) => void
   setMany: (patch: Partial<DesktopSettings>) => void
-  reset: () => Promise<void>
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null)
@@ -47,17 +46,12 @@ export function SettingsProvider({
     []
   )
 
-  const reset = useCallback(async (): Promise<void> => {
-    const next = await window.odela.settings.reset()
-    setSettings(next)
-  }, [])
-
   const setMany = useCallback((patch: Partial<DesktopSettings>): void => {
     setSettings((current) => ({ ...current, ...patch }))
     void window.odela.settings.update(patch)
   }, [])
 
-  const value = useMemo(() => ({ settings, set, setMany, reset }), [settings, set, setMany, reset])
+  const value = useMemo(() => ({ settings, set, setMany }), [settings, set, setMany])
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>
 }

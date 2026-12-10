@@ -5,7 +5,7 @@ export const DEFAULT_ACCENT = '#14b8a6'
 export type UiFontChoice = 'geist' | 'inter' | 'noto' | 'system' | 'custom'
 export type MonoFontChoice = 'geist' | 'system' | 'custom'
 export type DesktopLanguage = 'zh-CN' | 'en'
-export type EmptySessionEffect = 'skip' | 'ripple' | 'none'
+export type EmptySessionEffect = 'skip' | 'none'
 
 export interface DesktopSettings {
   language: DesktopLanguage
@@ -28,7 +28,7 @@ export interface DesktopSettings {
 const LANGUAGES: DesktopLanguage[] = ['zh-CN', 'en']
 const UI_FONTS: UiFontChoice[] = ['geist', 'inter', 'noto', 'system', 'custom']
 const MONO_FONTS: MonoFontChoice[] = ['geist', 'system', 'custom']
-const EMPTY_SESSION_EFFECTS: EmptySessionEffect[] = ['skip', 'ripple', 'none']
+const EMPTY_SESSION_EFFECTS: EmptySessionEffect[] = ['skip', 'none']
 const REASONING_SHORTCUTS = new Set([
   'Shift+Tab',
   'Mod+Shift+.',
@@ -42,7 +42,7 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   harness: 'pi',
   turnAlerts: true,
   approvalAlerts: true,
-  groupResearch: false,
+  groupResearch: true,
   reasoningShortcut: 'Shift+Tab',
   uiFont: 'geist',
   uiFontCustom: '',
@@ -57,14 +57,12 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
 
 export const SETTINGS_IPC = {
   get: 'settings:get',
-  update: 'settings:update',
-  reset: 'settings:reset'
+  update: 'settings:update'
 } as const
 
 export interface SettingsApi {
   get: () => Promise<DesktopSettings>
   update: (patch: Partial<DesktopSettings>) => Promise<DesktopSettings>
-  reset: () => Promise<DesktopSettings>
 }
 
 export function sanitizeFontName(value: unknown): string {

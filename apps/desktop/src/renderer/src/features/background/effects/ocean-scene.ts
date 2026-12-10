@@ -1,7 +1,7 @@
 import type * as Pixi from 'pixi.js'
-import type { EffectsScene } from '../../chat/effects/pixi-host'
-import { createSkipStoneLayer } from '../../chat/effects/skip-stone'
-import { resolvePalette } from '../../settings/palette'
+import type { EffectsScene } from '@/features/chat/effects/pixi-host'
+import { resolvePalette } from '@/features/settings/palette'
+import { createSkipStoneLayer } from './skip-stone'
 
 export interface OceanScene extends EffectsScene {
   throwStone: (x: number, y: number) => void
