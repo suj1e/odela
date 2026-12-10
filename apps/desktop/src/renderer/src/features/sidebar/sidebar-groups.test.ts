@@ -33,9 +33,9 @@ describe('sidebar folder grouping', () => {
     expect(projectName('/repo/odela', 'Root')).toBe('odela')
   })
 
-  it('falls back to a stable short id when a session has no title', () => {
-    expect(sessionLabel(session('abcdef', '/repo/odela'), 'Root')).toBe('odela · cdef')
-    expect(sessionLabel(session('abcdef', '/repo/odela', 'Named task'), 'Root')).toBe('Named task')
+  it('uses a friendly placeholder until a session has a title', () => {
+    expect(sessionLabel(session('abcdef', '/repo/odela'), 'New session')).toBe('New session')
+    expect(sessionLabel(session('abcdef', '/repo/odela', 'Named task'), 'New session')).toBe('Named task')
   })
 })
 
