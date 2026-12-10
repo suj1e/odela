@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.58] - 2026-12-10
+
+- feat(desktop): add glass backgrounds and custom images (#202)
+
 ## [0.1.57] - 2026-12-10
 
 - fix: adopt Pi title and polish sidebar (#200)
