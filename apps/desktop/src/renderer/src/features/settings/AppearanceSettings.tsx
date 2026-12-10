@@ -77,16 +77,13 @@ export function AppearanceSettings(): React.JSX.Element {
           spacing={1}
           value={settings.emptySessionEffect}
           onValueChange={(value) => {
-            if (value === 'skip' || value === 'ripple' || value === 'none') {
+            if (value === 'skip' || value === 'none') {
               set('emptySessionEffect', value)
             }
           }}
         >
           <ToggleGroupItem value="skip" variant="outline">
             {t('settings.appearance.emptySession.skip')}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="ripple" variant="outline">
-            {t('settings.appearance.emptySession.ripple')}
           </ToggleGroupItem>
           <ToggleGroupItem value="none" variant="outline">
             {t('settings.appearance.emptySession.none')}

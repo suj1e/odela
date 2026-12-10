@@ -63,8 +63,8 @@
 - 主界面只有两个区域：sidebar（`surface`）和 workspace（`canvas`）。chat 与 right dock 共用 workspace 背景，中间只有 1px 分隔线；没有 island、圆角、阴影、gutter。
 - 顶栏左侧、sidebar、右侧 workspace 之间都用 1px 边框；顶栏底部 1px。没有 1.2px 外沿，也没有透明 handle。
 - 原生窗口控制由 Electron 负责：Windows/Linux 右侧留 caption buttons 安全区，macOS 左侧留 traffic lights 安全区；不在 React 里重画最小化/最大化/关闭。
-- 设置等大型 modal 使用单一 modal surface；Header、导航、内容、Footer 只用 1px 分隔线，不拆 island，不叠加内层圆角/边框。
-- 设置弹窗固定 820×660，不再提供右下角 resize grip 或尺寸记忆；导航列 184px，`Remote access` 不得截断。
+- 设置等大型 modal 使用单一 modal surface；Header、导航、内容只用 1px 分隔线，不设页脚，不拆 island，不叠加内层圆角/边框。
+- 设置弹窗固定 820×660，只通过 X、Esc 或点击遮罩关闭，不设完成页脚；不再提供右下角 resize grip 或尺寸记忆；导航列 184px，`Remote access` 不得截断。
 - browser pane 的 `WebContentsView` 跟随内容区 native bounds；CSS 不能裁切原生视图的角。
 - 窄屏或专注时先收起 right dock，再收起 sidebar，让 chat 保持主宽度；不做四向 docking。
 - 右侧 dock 关闭时，聊天列占满 workspace。
@@ -186,8 +186,8 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 
 - 消息流用 `MessageScrollerProvider` + `MessageScroller`；用户消息带 `scrollAnchor`，窗口 resize 后仍能定位到用户输入。
 - 空会话使用 shadcn `Empty`：`EmptyHeader` + `EmptyMedia` + `EmptyTitle` + `EmptyDescription`，不手写裸 `<p>` 空状态。
-- 空会话背景是 `SessionEmptyBackdrop` 的 Pixi 装饰性字符场：独立 background Application 动态加载，字符 Sprite 铺满整个 chat 列（消息区与 composer 背后），中心留 calm zone 保证文案可读；空闲时完全静止，不自动播放，只有点击空白处才触发效果。Canvas `aria-hidden` 且不承载业务交互；`prefers-reduced-motion` 时冻结动画，初始化失败时保留 CSS 光晕。字符场只做视觉，不代表上下文或 token 数据。
-- 新会话背景在「设置 → 外观 → 新会话背景」配置三种模式：`打水漂`（默认）、`波纹`、`无`。打水漂是一次点击生成一颗石子，随机向任意方向跳 3–5 下；每次落点只做字符局部提亮、椭圆水环和卡通水花，不注入波纹模式的径向波源，最后沉入并淡出。波纹是一次点击生成一个缓慢扩散的椭圆水环和局部字符提亮，不移动整个字符场；无则不挂载背景 canvas。切换立即作用于当前空会话。
+- 空会话与 onboarding 共用 `OceanBackdrop` 的 Pixi 海面背景：独立 background Application 动态加载，铺满 chat 列（消息区与 composer 背后）；海面只做视觉，不代表上下文或 token 数据。Canvas `aria-hidden` 且不承载业务交互；`prefers-reduced-motion` 时冻结动画，初始化失败时保留 CSS 光晕。
+- 新会话背景在「设置 → 外观 → 新会话背景」配置两种模式：`打水漂`（默认）、`无`。打水漂复用 onboarding 海面，点击水面生成石子跳跃；无则不挂载背景 canvas。切换立即作用于当前空会话。
 - `MessageScrollerContent` 的 `aria-busy` 跟随当前 turn 的运行状态。
 - 消息内容与 composer 共用 `.chat-rail`：宽度取 `min(max(30vw, 60cqw), 860px, calc(100cqw - 32px))`，以 chat 列为容器连续变化；消息区使用双侧 scrollbar gutter，保证 composer 与消息 rail 同宽同左缘；消息内容不再加水平内边距，用户气泡右缘和输入框外框对齐。窄列保留至少 16px 边距，宽屏不超过 860px。空会话背景铺满整个 chat 列（含 composer 背后），只有内容与输入框落在 rail 内。
 - slash command 列表的最大高度为 `min(300px, 45dvh)`，长列表在面板内用滚轮/触控板滚动，不把整个 composer 顶出窗口。
@@ -456,7 +456,7 @@ Confirmation 统一为消息流内 `UiRequestCard`，不允许把 extension 请�
 
 - `confirm` / `select` / `input` / `editor` 都渲染在 transcript 末尾；`confirm` 用 `Item variant="outline" size="sm"` + `ItemActions`，其余用同卡片的选项、输入和编辑区。
 - 一次只显示 `uiRequests[0]`，顶部显示 `1 of N`；resolved 后显示下一个，不堆叠多张卡。
-- 请求不是 Trace activity；它需要用户显式回答，不能折叠进 “Thought/Researched” 里。
+- 请求不是 Trace activity；它需要用户显式回答，不能折叠进 “Thought/Tool calls” 里。
 - 按钮调用 `core.respondUi`；请求在收到 `ui.resolved` 前仍然存在，core 负责 fail closed，不在 UI 层假装已批准。
 - 当前数据源是 `WorkspaceUiRequest`，不是外部 tool approval part；不新增客户端 SDK 依赖。
 - 取消必须显式发送 `cancelled`，不能只隐藏卡片；confirm 的 Enter 不批准，只有 Deny / Allow 明确点击才生效。
@@ -482,7 +482,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - `MessageBody` 收集当前 assistant message 的 tool parts。
 - 任何 tool 都进入 `ChainOfThought`；单个 tool 显示为 1 step，多个 tool 显示为多步。`Step` 没有可展示详情时只渲染标题行。
 - 顺序是 thinking → ChainOfThought → 最终文本；tool parts 不再重复渲染。
-- 摘要：运行中 `Researching`，完成 `Researched in N steps`，失败时带 `M failed`。
+- 摘要：运行中 `Tool calls`，完成 `Tool calls · N steps`，失败时带 `M failed`。
 - 运行中自动展开；完成后收起；用户手动展开/收起后保持。
 - 每个 step 的标题由 `toolTitle()` 生成；内容由 `ToolDetails` 渲染 command/input、diff、output、test results、stack 和 media。
 - 失败的 step 默认展开；`TraceLine status="error"` 由工具状态映射。

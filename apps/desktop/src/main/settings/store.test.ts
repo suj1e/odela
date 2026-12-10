@@ -37,11 +37,4 @@ describe('SettingsStore', () => {
       turnAlerts: false
     })
   })
-
-  it('resets to defaults', async () => {
-    const store = new SettingsStore(file)
-    await store.update({ language: 'zh-CN' })
-    await expect(store.reset()).resolves.toEqual(DEFAULT_SETTINGS)
-    await expect(new SettingsStore(file).get()).resolves.toEqual(DEFAULT_SETTINGS)
-  })
 })

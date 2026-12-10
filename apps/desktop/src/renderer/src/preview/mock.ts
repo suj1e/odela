@@ -25,10 +25,6 @@ export function installPreviewMock(): void {
       update: async (patch) => {
         previewSettings = { ...previewSettings, ...patch }
         return previewSettings
-      },
-      reset: async () => {
-        previewSettings = { ...DEFAULT_SETTINGS }
-        return previewSettings
       }
     },
     app: {
