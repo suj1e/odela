@@ -272,6 +272,13 @@ type Process interface {
 	Close(ctx context.Context) error
 }
 
+// NativeSessionPathProvider is implemented by adapters whose harness has a
+// canonical native session directory. Returning the path keeps the session
+// visible to the harness's own CLI instead of hiding it behind --session-dir.
+type NativeSessionPathProvider interface {
+	NativeSessionPath(cwd, sessionID string) string
+}
+
 // NativeSessionReporter is implemented by processes that learn the harness's
 // native session file after startup (for example from Pi's get_state). Core
 // records the reported path so a later resume uses the real file.

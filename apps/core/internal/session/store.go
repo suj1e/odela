@@ -115,7 +115,7 @@ func (s *store) load() ([]protocol.Session, error) {
 	return records, nil
 }
 
-// delete removes the session record and a native file owned by this store.
+// delete removes the session record and its native session file.
 func (s *store) delete(sessionID, nativeFile string) error {
 	if s == nil {
 		return nil
@@ -124,10 +124,14 @@ func (s *store) delete(sessionID, nativeFile string) error {
 	if err := os.Remove(filepath.Join(s.sessionsDir, sessionID+".json")); err != nil && !errors.Is(err, os.ErrNotExist) {
 		errs = append(errs, err)
 	}
-	if nativeFile != "" && filepath.Dir(nativeFile) == s.nativeDir {
+	if nativeFile != "" {
 		if err := os.Remove(nativeFile); err != nil && !errors.Is(err, os.ErrNotExist) {
 			errs = append(errs, err)
 		}
+	}
+	legacy := filepath.Join(s.nativeDir, sessionID+".jsonl")
+	if err := os.Remove(legacy); err != nil && !errors.Is(err, os.ErrNotExist) {
+		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
 }

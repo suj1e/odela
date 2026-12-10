@@ -51,8 +51,7 @@ func run() error {
 	}
 
 	registry := harness.NewRegistry()
-	nativeDir := filepath.Join(*stateDir, "native")
-	if err := registry.Register(pi.New(pi.Config{SessionDir: nativeDir})); err != nil {
+	if err := registry.Register(pi.New(pi.Config{})); err != nil {
 		return err
 	}
 	manager, err := session.NewManager(registry, session.Options{StateDir: *stateDir})
