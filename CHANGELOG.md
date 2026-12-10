@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.56] - 2026-12-10
+
+- fix(core): follow Pi-owned session identity (#197)
+
 ## [0.1.55] - 2026-12-10
 
 - fix(core): keep Pi sessions in Pi's default directory (#195)
