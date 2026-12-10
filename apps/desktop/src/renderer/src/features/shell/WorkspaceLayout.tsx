@@ -39,7 +39,7 @@ export function WorkspaceLayout({
             <ResizablePanel
               id="sidebar"
               panelRef={sidebarPanelRef}
-              defaultSize="20"
+              defaultSize="16"
               minSize={220}
               maxSize={360}
               onResize={onSidebarResize}
@@ -50,7 +50,7 @@ export function WorkspaceLayout({
           </>
         ) : null}
 
-        <ResizablePanel id="workspace" defaultSize="80" minSize={0}>
+        <ResizablePanel id="workspace" defaultSize="84" minSize={0}>
           <ResizablePanelGroup orientation="horizontal" className="h-full min-h-0 min-w-0">
             <ResizablePanel
               id="chat"

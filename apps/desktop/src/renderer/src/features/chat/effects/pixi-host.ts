@@ -47,7 +47,7 @@ class PixiEffectsHost {
       context.app.stage.addChild(scene.container)
       this.#scene = scene
     } catch (error) {
-      console.warn('[model-picker] Pixi scene failed', error)
+      console.warn('[pixi] Pixi scene failed', error)
       this.#teardown()
       return null
     }
@@ -88,7 +88,7 @@ class PixiEffectsHost {
         return this.#context
       })
       .catch((error: unknown) => {
-        console.warn('[model-picker] Pixi effects unavailable', error)
+        console.warn('[pixi] Pixi effects unavailable', error)
         this.#failed = true
         return null
       })
@@ -147,13 +147,7 @@ class PixiEffectsHost {
   }
 }
 
-let sharedHost: PixiEffectsHost | null = null
 let backgroundHost: PixiEffectsHost | null = null
-
-export function getPixiEffectsHost(): PixiEffectsHost {
-  sharedHost ??= new PixiEffectsHost()
-  return sharedHost
-}
 
 // Ambient empty-session effects need their own persistent Application: the
 // picker's overlay reuses/moves its canvas and must not tear the background down.

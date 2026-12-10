@@ -38,18 +38,18 @@
 - 从空白 tab 打开工具时，已打开则跳转，未打开则原地替换当前空白 tab，不额外新增；Files 重新激活时自动刷新（含 Changes 视图）；插件通过 Tab contribution 注册多实例 tab，文件链接/文件树按路径匹配 contribution，同路径聚焦已有 tab；关闭最后一个 tab 关闭右侧 dock；Browser / Terminal 保持页面或终端状态不重载。
 - Files 的 Changes 视图：右栏只显示整栏文件清单；点击文件打开居中 shadcn `Dialog`，支持上一个/下一个、自动换行、全部/已暂存切换；窄右栏不做列表 + diff 双栏。
 - 右侧 dock：所有标签页（含多个空白新标签页）在同一条隐藏滚动条的横向滚动行里；每个 tab 占固定 148×34px 槽位，切换不移动其他 tab，相邻 tab 间最多 1px 分隔线；超长标题省略，hover 通过 title 显示完整标题、surface 类型和快捷键；只有 active tab 绘制完整胶囊（边框/背景/右侧关闭按钮），quiet tab 无胶囊、只显示 muted 图标和标题；`+` 紧贴最后一个 tab，每次追加一个新的空白标签页并激活；最后一个普通 tab 关闭时原地替换为新空白 tab，右栏保持打开；关闭最后一个 tab（含普通/文件/插件 tab）直接关闭右侧 dock，不创建空白 tab；File/插件 tab 支持多实例、未保存关闭确认；支持最大化/还原和宽度拖拽。最大化保留 sidebar，只隐藏 chat。当前是右侧 dock，不声称四向 docking 已完成。
-- 布局采用嵌套 `ResizablePanelGroup`：外层 sidebar + workspace，内层 chat + 右侧 dock；右侧展开/收起/拖拽只改变内层 chat 宽度，不重排 sidebar。sidebar 默认约 20%、最小 220px、最大 360px；chat 默认 60%、右栏默认 40%（均相对 workspace）；窄于 960px 改为右侧 sheet。
+- 布局采用嵌套 `ResizablePanelGroup`：外层 sidebar + workspace，内层 chat + 右侧 dock；右侧展开/收起/拖拽只改变内层 chat 宽度，不重排 sidebar。sidebar 默认约 16%、最小 220px、最大 360px；chat 默认 60%、右栏默认 40%（均相对 workspace）；窄于 960px 改为右侧 sheet。
 - 组件来源、AI Elements 完整安装、受保护目录、禁止手改与 hash 校验见 [design/component-policy.md](../design/component-policy.md)；布局和交互见 [design/ui-ux-standard.md](../design/ui-ux-standard.md)。
 - AI 界面：Chat、Message、Prompt Input、Context、Reasoning、Chain of Thought、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Inline Citation、Stack Trace、Test Results、Suggestion 等 patterns 已接入；其余 patterns 使用同一套 shadcn 基础组件 composition。
 - session tree/checkpoint：desktop main/preload 暴露 `session.tree` 与 `session.navigate`；checkpoint 条用 Marker + Restore，数据来自 harness session tree。
 - workspace 契约新增可选 `message.sources`、`tool.stack`、`tool.testResults`、`session-state.suggestions`；客户端在字段存在时渲染 Sources / Inline Citation / Stack Trace / Test Results / Suggestion。
-- composer 是单一 surface；上下文用量使用 AI Elements Context pattern（HoverCard + Progress）放在 composer 工具栏，不在顶栏或 chat 里另做上下文胶囊。
-- composer 不提供审批模式控件；审批/压缩策略由 harness 拥有。模型选择先开紧凑 Popover（短列表 + 推理滑块 +「浏览全部模型」），再进 18×7 周期表 Dialog（搜索 + 详情井），触发器以紧凑刻度环显示思考等级，并显示会话上下文窗口；滑块使用 Prism 的 22 星尘与 energy 渐变；写 `model.set` / `thinking.set`；PixiJS 仅作效果层；不支持模型目录的 harness 回退为手动输入 model id。
+- composer 是单一 surface；上下文用量使用 28px 圆形 Context trigger + 居中 Context Dialog，不显示文字胶囊。左侧装饰由 `features/context-visuals` registry 提供，右侧是标准 usage/Progress/composition。
+- composer 不提供审批模式控件；审批/压缩策略由 harness 拥有。模型选择只有一个紧凑 Popover：搜索、全部过滤模型滚动列表、底部固定推理滑块；触发器 28px，显示模型名与文字等级，不显示上下文窗口。写 `model.set` / `thinking.set`；不支持模型目录的 harness 回退为手动输入 model id。
 - Pi extension 的 `select` / `confirm` / `input` / `editor` 在 chat 内用 shadcn 控件渲染；回答以 `ui.response` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。
 - 界面支持中文 / English，默认英文；语言在设置中切换并持久化，主进程和渲染进程同步；文案、空状态、加载、错误、禁用都要有具体文案。
-- 设置页分三类：应用（常规、外观、通知、快捷键）、智能体（Agents）、系统（远程访问、更新）；工具折叠（`groupResearch`，默认开启）放在外观，reasoning shortcut 放在快捷键；设置弹窗固定 820×660，只通过 X、Esc 或点击遮罩关闭，页脚 Done 按钮与重置区已删除；不再提供右下角 resize grip，导航列 184px；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
-- 设置持久化在 main 进程的 `app.getPath('userData')/settings.json`，原子写、`0o600`、schema 校验；renderer 通过窄 IPC 读写，不使用 localStorage；文件缺失或损坏回默认值。
+- 设置页分三类：应用（常规、外观、通知、快捷键）、智能体（Agents）、系统（远程访问、更新）；外观有 Context decoration（`contextVisual`: glass-orb / none），工具折叠（`groupResearch`，默认开启）仍在外观；设置弹窗固定 820×660，只通过 X、Esc 或点击遮罩关闭，页脚 Done 按钮与重置区已删除；不再提供右下角 resize grip，导航列 184px；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
+- 设置持久化在 main 进程的 `app.getPath('userData')/settings.json`，原子写、`0o600`、schema 校验；renderer 通过窄 IPC 读写，不使用 localStorage；文件缺失或损坏回默认值。`contextVisual` 缺失或未知时回 `glass-orb`。
 - 首次启动 onboarding 是全屏两步：Welcome（真实 Pi 状态）→ 内联官方安装 → Open odela。不创建项目或 session；结束后进入空工作台。海面背景与空会话共用 `OceanBackdrop`（Pixi），点击空白水面打水漂，遵守浅/深色主题与 `prefers-reduced-motion`；已有用户可在设置 → 更新（About）重新查看。
 - 智能体页由 main 扫描 PATH 与常见安装目录，显示 Pi 的真实路径和版本；Install 必须展示官方命令和来源，用户确认后执行官方安装脚本，不自动提权。安装后重新扫描；进程 PATH 未刷新时提示重启。
 - 通知由 main 监听 core 事件：`session.updated(status=done)` 和审批类 `ui.requested`。仅在窗口未聚焦时发系统通知；点击通知聚焦窗口并打开对应会话。设置里的开关通过 IPC 同步给 main。

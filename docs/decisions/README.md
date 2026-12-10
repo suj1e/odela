@@ -22,3 +22,5 @@
 | 0016 | 桌面 shell 采用 island 布局 | 被 0018 取代 |
 | 0017 | Pi-native ADE；保留 adapter 边界 | 已采纳 |
 | 0018 | 桌面 shell 改为两区域平面布局 | 已采纳 |
+| 0019 | 上下文装饰采用可插拔 registry，玻璃球使用 Three.js | 已采纳 |
+| 0020 | 模型选择器收敛为单个紧凑 Popover | 已采纳 |

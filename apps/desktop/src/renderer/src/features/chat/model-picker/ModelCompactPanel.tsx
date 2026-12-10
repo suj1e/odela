@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, LayoutGrid } from 'lucide-react'
+import { Check, Search, X } from 'lucide-react'
 import { cn } from 'cn'
 import type { ModelPickerRow } from '@shared/chat'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
@@ -11,105 +11,133 @@ import {
   CommandItem,
   CommandList
 } from '@/components/ui/command'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput
+} from '@/components/ui/input-group'
 import { EffortSlider } from './EffortSlider'
 import { type LevelSource, levelLabelKey, levelsFor, modelKey } from './levels'
 import { providerColor } from './slots'
+import './model-picker.css'
 
 export function ModelCompactPanel({
   rows,
   codes,
+  query,
   selectedKey,
   selectedLevel,
   selectedSource,
   selectedLevels,
-  contextLabel,
   total,
   loading,
   error,
   busy,
   levelForRow,
+  onQueryChange,
   onSelect,
   onLevelCommit,
-  onBrowse,
   onRetry
 }: {
   rows: ModelPickerRow[]
   codes: Map<string, string>
+  query: string
   selectedKey?: string
   selectedLevel?: string
   selectedSource: LevelSource
   selectedLevels: string[]
-  contextLabel?: string
   total: number
   loading: boolean
   error: string | null
   busy: boolean
   levelForRow: (row: ModelPickerRow) => string | undefined
+  onQueryChange: (query: string) => void
   onSelect: (row: ModelPickerRow) => void
   onLevelCommit: (level: string) => void
-  onBrowse: () => void
   onRetry: () => void
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const panelRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (loading) return
-    const panel = panelRef.current
-    if (!panel) return
+    const list = listRef.current
+    if (!list) return
     const frame = requestAnimationFrame(() => {
-      const target =
-        panel.querySelector<HTMLElement>('[data-compact-selected="true"]') ??
-        panel.querySelector<HTMLElement>('[data-slot="command-item"]')
-      target?.focus()
+      const target = list.querySelector<HTMLElement>('[data-compact-selected="true"]')
+      target?.scrollIntoView({ block: 'nearest' })
     })
     return () => cancelAnimationFrame(frame)
-  }, [loading, selectedKey, rows.length])
+  }, [loading, selectedKey, rows])
+
+  const searching = query.trim().length > 0
 
   return (
-    <div
-      ref={panelRef}
-      tabIndex={-1}
-      className="model-compact-panel"
-      onKeyDown={(event) => {
-        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-        if (!(event.target as HTMLElement).closest('[data-slot="command-item"]')) return
-        requestAnimationFrame(() => {
-          panelRef.current
-            ?.querySelector<HTMLElement>('[data-slot="command-item"][data-selected="true"]')
-            ?.focus()
-        })
-      }}
-    >
-      <div className="model-compact-head">
+    <div className="model-compact-panel flex max-h-[min(560px,70vh)] flex-col overflow-hidden">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-3 pt-2.5 pb-1.5 text-xs font-semibold text-muted-foreground tabular-nums">
         <span>{t('chat.modelPicker.compact.model')}</span>
         <span>
-          {loading
-            ? t('chat.modelPicker.compact.loading')
-            : `${t('chat.modelPicker.compact.available', { count: total })}${
-                contextLabel ? ` · ${contextLabel}` : ''
-              }`}
+          {loading ? t('chat.modelPicker.compact.loading') : t('chat.modelPicker.compact.available', { count: total })}
         </span>
       </div>
-      {error ? (
-        <div className="px-2 pb-1">
-          <Alert variant="destructive" className="py-1.5">
-            <AlertDescription className="text-[10.5px]">{error}</AlertDescription>
-            <AlertAction>
-              <Button type="button" size="xs" variant="outline" onClick={onRetry}>
-                {t('chat.actions.retry')}
-              </Button>
-            </AlertAction>
-          </Alert>
+      <Command
+        shouldFilter={false}
+        aria-label={t('chat.modelPicker.compact.listLabel')}
+        className="h-auto min-h-0 overflow-hidden"
+      >
+        <div className="shrink-0 px-2 pb-1.5">
+          <InputGroup className="h-8">
+            <InputGroupAddon>
+              <Search />
+            </InputGroupAddon>
+            <InputGroupInput
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              placeholder={t('chat.modelPicker.dialog.searchPlaceholder')}
+              aria-label={t('chat.modelPicker.dialog.searchLabel')}
+              autoFocus
+              className="text-xs"
+            />
+            {query ? (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={t('chat.modelPicker.dialog.clearSearch')}
+                  onClick={() => onQueryChange('')}
+                >
+                  <X />
+                </InputGroupButton>
+              </InputGroupAddon>
+            ) : null}
+          </InputGroup>
         </div>
-      ) : null}
-      <Command shouldFilter={false} aria-label={t('chat.modelPicker.compact.listLabel')} className="model-compact-command">
-        <CommandList className="model-compact-list">
+        {error ? (
+          <div className="shrink-0 px-2 pb-1">
+            <Alert variant="destructive" className="py-1.5">
+              <AlertDescription className="text-[10.5px]">{error}</AlertDescription>
+              <AlertAction>
+                <Button type="button" size="xs" variant="outline" onClick={onRetry}>
+                  {t('chat.actions.retry')}
+                </Button>
+              </AlertAction>
+            </Alert>
+          </div>
+        ) : null}
+        <CommandList ref={listRef} className="model-compact-list px-1.5 pb-1.5">
           {loading && rows.length === 0 ? (
-            <div className="model-compact-empty">{t('chat.modelPicker.compact.loadingModels')}</div>
+            <div className="px-2 py-6 text-center text-xs text-muted-foreground">
+              {t('chat.modelPicker.compact.loadingModels')}
+            </div>
           ) : null}
-          {!loading && rows.length === 0 ? (
-            <div className="model-compact-empty">{t('chat.modelPicker.compact.empty')}</div>
+          {!loading && !error && rows.length === 0 ? (
+            <div className="px-2 py-6 text-center text-xs text-muted-foreground">
+              {searching
+                ? t('chat.modelPicker.dialog.noMatch', { query })
+                : t('chat.modelPicker.compact.empty')}
+            </div>
           ) : null}
           {rows.length > 0 ? (
             <CommandGroup>
@@ -121,18 +149,17 @@ export function ModelCompactPanel({
                 const hasLevels = levelsFor(row).length > 0
                 return (
                   <CommandItem
-                      key={key}
-                      value={key}
-                      title={`${row.name} · ${row.provider}/${row.id}${
-                        row.overContext ? ` · ${t('chat.modelPicker.compact.overContextTitle')}` : ''
-                      }`}
-                      disabled={busy}
-                      onSelect={() => onSelect(row)}
-                      aria-current={selected ? 'true' : undefined}
-                      data-compact-selected={selected ? 'true' : undefined}
-                      tabIndex={selected ? 0 : -1}
-                      className={cn('model-compact-row', selected && 'is-selected')}
-                    >
+                    key={key}
+                    value={key}
+                    title={`${row.name} · ${row.provider}/${row.id}${
+                      row.overContext ? ` · ${t('chat.modelPicker.compact.overContextTitle')}` : ''
+                    }`}
+                    disabled={busy}
+                    onSelect={() => onSelect(row)}
+                    aria-current={selected ? 'true' : undefined}
+                    data-compact-selected={selected ? 'true' : undefined}
+                    className={cn('model-compact-row', selected && 'bg-primary/10')}
+                  >
                     <span
                       className="model-compact-code"
                       style={{ '--cell-color': color.css } as React.CSSProperties}
@@ -140,15 +167,21 @@ export function ModelCompactPanel({
                     >
                       {key ? codes.get(key) : '??'}
                     </span>
-                    <span className="model-compact-name">{row.name}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{row.name}</span>
                     {hasLevels ? (
-                      <span className="model-compact-level">{t(levelLabelKey(level))}</span>
+                      <span className="shrink-0 text-[11px] font-semibold text-chart-4 whitespace-nowrap">
+                        {t(levelLabelKey(level))}
+                      </span>
                     ) : null}
-                      {row.overContext ? (
-                        <span className="model-compact-flag">!</span>
-                      ) : null}
-                      {selected ? <Check className="model-compact-check" aria-hidden="true" /> : null}
-                    </CommandItem>
+                    {row.overContext ? (
+                      <span className="model-compact-flag" aria-hidden="true">
+                        !
+                      </span>
+                    ) : null}
+                    {selected ? (
+                      <Check className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    ) : null}
+                  </CommandItem>
                 )
               })}
             </CommandGroup>
@@ -170,17 +203,6 @@ export function ModelCompactPanel({
       ) : (
         <div className="model-compact-effort-note">{t('chat.modelPicker.compact.unsupported')}</div>
       )}
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="model-compact-browse"
-        onClick={onBrowse}
-      >
-        <LayoutGrid data-icon="inline-start" />
-        {t('chat.modelPicker.compact.browseAll')}
-        <span className="model-compact-browse-count">{total}</span>
-      </Button>
     </div>
   )
 }

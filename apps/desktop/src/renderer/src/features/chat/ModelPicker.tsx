@@ -1,48 +1,30 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Search, X } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import type { ModelPickerResult, ModelPickerRow } from '@shared/chat'
-import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle
-} from '@/components/ui/dialog'
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { LevelRing } from './model-picker/LevelRing'
 import { ModelCompactPanel } from './model-picker/ModelCompactPanel'
-import { ModelGrid } from './model-picker/ModelGrid'
-import { ModelPickerOverflowList } from './model-picker/ModelPickerOverflowList'
-import { ModelDetail } from './model-picker/ModelDetail'
-import { ModelPickerEffects, type ModelPickerEffectsHandle } from './model-picker/ModelPickerEffects'
 import {
-  LEVEL_ORDER,
   levelLabelKey,
   levelView,
   levelsFor,
   modelKey,
   preferredLevel
 } from './model-picker/levels'
-import { formatContextWindow } from './model-picker/format'
-import { buildSlotTable, matchesQuery, providerColor, shortCodes } from './model-picker/slots'
+import { matchesQuery, shortCodes } from './model-picker/slots'
 
 export function ModelPicker({
   sessionId,
   model,
-  thinking,
-  contextWindow
+  thinking
 }: {
   sessionId: string
   model?: string
   thinking?: string
-  contextWindow?: number
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const [compactOpen, setCompactOpen] = useState(false)
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<ModelPickerResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -51,12 +33,9 @@ export function ModelPicker({
   const [chosen, setChosen] = useState<string | undefined>()
   const [perModelLevel, setPerModelLevel] = useState<Record<string, string>>({})
   const [userChosenLevels, setUserChosenLevels] = useState<Set<string>>(() => new Set())
-  const [hoveredKey, setHoveredKey] = useState<string | undefined>()
   const [reloadToken, setReloadToken] = useState(0)
-  const effectsRef = useRef<ModelPickerEffectsHandle | null>(null)
   const triggerId = useId()
   const requestSequence = useRef(0)
-  const pickerOpen = compactOpen || dialogOpen
 
   useEffect(() => {
     setResult(null)
@@ -65,11 +44,10 @@ export function ModelPicker({
     setUserChosenLevels(new Set())
     setQuery('')
     setError(null)
-    setHoveredKey(undefined)
   }, [sessionId])
 
   useEffect(() => {
-    if (!pickerOpen) return
+    if (!open) return
     const sequence = ++requestSequence.current
     let active = true
     setLoading(true)
@@ -90,10 +68,9 @@ export function ModelPicker({
     return () => {
       active = false
     }
-  }, [pickerOpen, reloadToken, sessionId])
+  }, [open, reloadToken, sessionId])
 
   const rows = useMemo(() => result?.rows ?? [], [result])
-  const table = useMemo(() => buildSlotTable(rows), [rows])
   const codes = useMemo(() => shortCodes(rows), [rows])
   const matchedRows = useMemo(
     () => rows.filter((row) => matchesQuery(row, query)),
@@ -113,52 +90,17 @@ export function ModelPicker({
     selectedKey ? perModelLevel[selectedKey] : undefined,
     Boolean(selectedKey && userChosenLevels.has(selectedKey))
   )
-  const hoveredRow = hoveredKey ? rows.find((row) => modelKey(row) === hoveredKey) : undefined
-  const detailRow = hoveredRow ?? selectedRow ?? rows[0]
-  const detailKey = modelKey(detailRow)
-  const detailSelected = Boolean(detailKey && detailKey === selectedKey)
-  const detail = levelView(
-    detailRow,
-    detailKey ? perModelLevel[detailKey] : undefined,
-    Boolean(detailKey && userChosenLevels.has(detailKey))
-  )
-  const detailLevels = levelsFor(detailRow)
   const modelName =
     selectedRow?.name ?? (model ? model.split('/').at(-1) : t('chat.modelPicker.trigger.defaultModel'))
+  const levelLabel = selectedLevels.length > 0 ? selected.level : thinking
   const canReason = selectedRow ? selectedLevels.length > 0 : Boolean(thinking)
-  const chipLevel = selectedRow ? selected.level : thinking
-  const contextLabel = formatContextWindow(contextWindow)
-  const ringLevels = selectedLevels.length > 0 ? selectedLevels : thinking ? [...LEVEL_ORDER] : []
-  const overflowMatches = query ? table.overflow.filter((row) => matchesQuery(row, query)) : []
-  const compactRows = useMemo(() => {
-    const shortlist = rows.slice(0, 8)
-    if (!selectedRow) return shortlist
-    if (shortlist.some((row) => modelKey(row) === selectedKey)) return shortlist
-    shortlist[shortlist.length - 1] = selectedRow
-    return shortlist
-  }, [rows, selectedRow, selectedKey])
 
-  function prepareSurface(): void {
-    setQuery('')
-    setError(null)
-    setHoveredKey(undefined)
-  }
-
-  function compactOpenChange(next: boolean): void {
-    setCompactOpen(next)
-    if (next) prepareSurface()
-  }
-
-  function dialogOpenChange(next: boolean): void {
-    setDialogOpen(next)
-    if (next) prepareSurface()
-  }
-
-  function browseAll(): void {
-    setCompactOpen(false)
-    setDialogOpen(true)
-    prepareSurface()
-    if (error || rows.length === 0) setReloadToken((value) => value + 1)
+  function openChange(next: boolean): void {
+    setOpen(next)
+    if (next) {
+      setQuery('')
+      setError(null)
+    }
   }
 
   function levelForRow(row: ModelPickerRow): string | undefined {
@@ -175,7 +117,7 @@ export function ModelPicker({
     const key = modelKey(row)
     if (!key) return
     if (key === selectedKey) {
-      setHoveredKey(undefined)
+      setOpen(false)
       return
     }
     const previousKey = selectedKey
@@ -184,7 +126,6 @@ export function ModelPicker({
     setBusy('model')
     setError(null)
     setChosen(key)
-    setHoveredKey(undefined)
     let modelChanged = false
     let levelAttempted = false
     try {
@@ -250,230 +191,63 @@ export function ModelPicker({
     }
   }
 
-  const trigger = (
-    <InputGroupButton
-      id={triggerId}
-      type="button"
-      size="sm"
-      variant="outline"
-      aria-label={`${t('chat.modelPicker.trigger.ariaModel', { model: modelName })}${
-        canReason
-          ? t('chat.modelPicker.trigger.reasoning', { level: t(levelLabelKey(chipLevel)) })
-          : ''
-      }${contextLabel ? t('chat.modelPicker.trigger.context', { context: contextLabel }) : ''}`}
-      title={`${modelName}${canReason ? ` · ${t(levelLabelKey(chipLevel))}` : ''}${
-        contextLabel ? ` · ${contextLabel}` : ''
-      }`}
-      className="max-w-64 gap-1.5 rounded-full px-2.5 text-xs"
-    >
-      <span className="truncate">{modelName}</span>
-      {canReason || contextLabel ? (
-        <>
-          <span className="text-muted-foreground/60" aria-hidden="true">
-            ·
-          </span>
-          {canReason ? (
-            <span className="model-picker-level-ring-wrap">
-              <LevelRing levels={ringLevels} level={chipLevel} />
-            </span>
-          ) : null}
-          {contextLabel ? (
-            <span className="shrink-0 text-[9.5px] font-medium text-muted-foreground">
-              {contextLabel}
-            </span>
-          ) : null}
-        </>
-      ) : null}
-      <ChevronDown data-icon="inline-end" className="text-muted-foreground" />
-    </InputGroupButton>
-  )
-
   return (
-    <>
-      <Popover open={compactOpen} onOpenChange={compactOpenChange}>
-        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-        <PopoverContent
-          side="top"
-          align="end"
-          sideOffset={8}
-          className="model-compact-popover w-[332px] border-border p-0 shadow-lg"
-          onOpenAutoFocus={(event) => {
-            event.preventDefault()
-            const target =
-              document.querySelector<HTMLElement>('[data-compact-selected="true"]') ??
-              document.querySelector<HTMLElement>('.model-compact-panel')
-            target?.focus()
-          }}
+    <Popover open={open} onOpenChange={openChange}>
+      <PopoverTrigger asChild>
+        <Button
+          id={triggerId}
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-label={`${t('chat.modelPicker.trigger.ariaModel', { model: modelName })}${
+            canReason ? t('chat.modelPicker.trigger.reasoning', { level: t(levelLabelKey(levelLabel)) }) : ''
+          }`}
+          title={`${modelName}${canReason ? ` · ${t(levelLabelKey(levelLabel))}` : ''}`}
+          className="h-7 max-w-64 gap-1.5 rounded-full px-2.5 text-xs"
         >
-          <ModelCompactPanel
-            rows={compactRows}
-            codes={codes}
-            selectedKey={selectedKey}
-            selectedLevel={selected.level}
-            selectedSource={selected.source}
-            selectedLevels={selectedLevels}
-            contextLabel={contextLabel}
-            total={result?.total ?? rows.length}
-            loading={loading}
-            error={error}
-            busy={busy !== null}
-            levelForRow={levelForRow}
-            onSelect={(row) => void chooseModel(row)}
-            onLevelCommit={(level) => void commitLevel(level)}
-            onBrowse={browseAll}
-            onRetry={() => setReloadToken((value) => value + 1)}
-          />
-        </PopoverContent>
-      </Popover>
-      <Dialog open={dialogOpen} onOpenChange={dialogOpenChange}>
-      <DialogContent
-        showCloseButton
+          <span className="truncate">{modelName}</span>
+          {canReason ? (
+            <>
+              <span className="text-muted-foreground/60" aria-hidden="true">
+                ·
+              </span>
+              <span className="shrink-0 text-[10.5px] font-medium text-muted-foreground">
+                {t(levelLabelKey(levelLabel))}
+              </span>
+            </>
+          ) : null}
+          <ChevronDown data-icon="inline-end" className="text-muted-foreground" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="end"
+        sideOffset={8}
+        className="model-compact-popover w-[368px] max-w-[calc(100vw-2rem)] border-border p-0 shadow-lg"
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           document.getElementById(triggerId)?.focus()
         }}
-        className="model-picker-dialog w-[min(1040px,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0 sm:max-w-[1040px]"
       >
-        <ModelPickerEffects apiRef={effectsRef} />
-        <div className="model-picker-content">
-          <header className="model-picker-header">
-            <div className="min-w-0">
-              <DialogTitle className="text-base">{t('chat.modelPicker.dialog.title')}</DialogTitle>
-              <DialogDescription className="mt-0.5 text-[11px]">
-                {t('chat.modelPicker.dialog.description')}
-              </DialogDescription>
-            </div>
-            <div className="model-picker-search">
-              <InputGroup className="h-9">
-                <InputGroupAddon>
-                  <Search />
-                </InputGroupAddon>
-                <InputGroupInput
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={t('chat.modelPicker.dialog.searchPlaceholder')}
-                  aria-label={t('chat.modelPicker.dialog.searchLabel')}
-                  autoFocus
-                  className="text-xs"
-                />
-                {query ? (
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupButton
-                      type="button"
-                      size="icon-xs"
-                      variant="ghost"
-                      aria-label={t('chat.modelPicker.dialog.clearSearch')}
-                      onClick={() => setQuery('')}
-                    >
-                      <X />
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                ) : null}
-              </InputGroup>
-            </div>
-            <div className="model-picker-count">
-              {loading
-                ? t('chat.modelPicker.compact.loading')
-                : `${t(
-                    query
-                      ? 'chat.modelPicker.dialog.countOf'
-                      : 'chat.modelPicker.dialog.count',
-                    query
-                      ? { matched: matchedRows.length, total: rows.length }
-                      : { matched: matchedRows.length }
-                  )}${
-                    (result?.total ?? rows.length) > rows.length
-                      ? t('chat.modelPicker.dialog.countTotal', { total: result?.total })
-                      : ''
-                  }`}
-            </div>
-          </header>
-
-          {error ? (
-            <div className="px-4">
-              <Alert variant="destructive" className="py-2">
-                <AlertDescription className="text-xs">{error}</AlertDescription>
-                <AlertAction>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={() => setReloadToken((value) => value + 1)}
-                  >
-                    {t('chat.actions.retry')}
-                  </Button>
-                </AlertAction>
-              </Alert>
-            </div>
-          ) : null}
-
-          <div className="model-picker-table" data-loading={loading ? 'true' : undefined}>
-            <ModelGrid
-              table={table}
-              rows={rows}
-              selectedKey={selectedKey}
-              hoveredKey={hoveredKey}
-              query={query}
-              busy={busy !== null}
-              effectsRef={effectsRef}
-              onHover={(row) => setHoveredKey(modelKey(row))}
-              onSelect={(row) => void chooseModel(row)}
-              onClose={() => dialogOpenChange(false)}
-            />
-            {loading && rows.length === 0 ? (
-              <div className="model-picker-no-match">{t('chat.modelPicker.dialog.loadingModels')}</div>
-            ) : null}
-            {query && matchedRows.length === 0 && rows.length > 0 ? (
-              <div className="model-picker-no-match">
-                {t('chat.modelPicker.dialog.noMatch', { query })}
-              </div>
-            ) : null}
-            {table.overflow.length > 0 ? (
-              <div className="model-picker-overflow">
-                {t('chat.modelPicker.dialog.overflowAll', {
-                  shown: table.bySlot.filter(Boolean).length
-                })}
-              </div>
-            ) : (result?.total ?? 0) > rows.length ? (
-              <div className="model-picker-overflow">
-                {t('chat.modelPicker.dialog.overflowPartial', { count: rows.length })}
-              </div>
-            ) : null}
-            {overflowMatches.length > 0 ? (
-              <ModelPickerOverflowList
-                rows={overflowMatches}
-                codes={codes}
-                selectedKey={selectedKey}
-                onChoose={(row) => void chooseModel(row)}
-              />
-            ) : null}
-          </div>
-
-          <ModelDetail
-            key={detailKey}
-            row={detailRow}
-            code={detailKey ? codes.get(detailKey) : undefined}
-            color={detailRow ? providerColor(detailRow.provider) : undefined}
-            selected={detailSelected}
-            level={detail.level}
-            source={detail.source}
-            levels={detailLevels}
-            contextLabel={contextLabel}
-            busy={busy !== null}
-            onLevelCommit={(level) => void commitLevel(level)}
-          />
-
-          <footer className="model-picker-footer">
-            <span className="model-picker-hints">{t('chat.modelPicker.dialog.hints')}</span>
-            {table.overflow.length > 0 ? (
-              <span className="model-picker-hints">
-                {t('chat.modelPicker.dialog.total', { count: rows.length })}
-              </span>
-            ) : null}
-          </footer>
-        </div>
-      </DialogContent>
-      </Dialog>
-    </>
+        <ModelCompactPanel
+          rows={matchedRows}
+          codes={codes}
+          query={query}
+          selectedKey={selectedKey}
+          selectedLevel={selected.level}
+          selectedSource={selected.source}
+          selectedLevels={selectedLevels}
+          total={result?.total ?? rows.length}
+          loading={loading}
+          error={error}
+          busy={busy !== null}
+          levelForRow={levelForRow}
+          onQueryChange={setQuery}
+          onSelect={(row) => void chooseModel(row)}
+          onLevelCommit={(level) => void commitLevel(level)}
+          onRetry={() => setReloadToken((value) => value + 1)}
+        />
+      </PopoverContent>
+    </Popover>
   )
 }

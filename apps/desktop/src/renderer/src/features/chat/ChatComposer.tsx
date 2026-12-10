@@ -410,7 +410,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
             type="button"
             size="icon-sm"
             variant="outline"
-            className="rounded-full"
+            className="size-7 rounded-full"
             aria-label={t('chat.composer.addFiles')}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -446,19 +446,14 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
                 onMode={setQueueMode}
               />
             ) : null}
-            <ModelPicker
-              sessionId={sessionId}
-              model={model}
-              thinking={thinking}
-              contextWindow={contextUsage?.contextWindow}
-            />
+            <ModelPicker sessionId={sessionId} model={model} thinking={thinking} />
             {!running || canSend ? (
               <InputGroupButton
                 type={running ? 'button' : 'submit'}
                 size="icon-sm"
                 variant="default"
                 aria-label={running ? t('chat.composer.queueSend') : t('chat.composer.send')}
-                className="rounded-full"
+                className="size-8 rounded-full"
                 disabled={!canSend}
                 {...(running ? { onClick: () => void send() } : {})}
               >

@@ -1,4 +1,5 @@
 export type {
+  ContextVisualId,
   DesktopLanguage,
   DesktopSettings,
   EmptySessionEffect,
@@ -6,6 +7,7 @@ export type {
   UiFontChoice
 } from '../../../../shared/settings'
 export {
+  CONTEXT_VISUAL_IDS,
   DEFAULT_ACCENT,
   DEFAULT_SETTINGS,
   normalizeAccent,

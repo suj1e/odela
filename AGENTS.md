@@ -63,6 +63,7 @@
 - 粒子、体积光、折射、冲击波、拖尾、宠物与精灵动画等 CSS 难以稳定 60fps 的装饰效果，可以考虑 PixiJS（MIT）；引入时说明 CSS 为什么不够。
 - Pixi 只做效果层：canvas 必须 `aria-hidden`、`pointer-events: none`；文字、按钮、焦点、键盘、滚动和可访问性仍由 DOM 提供；不得用 canvas 重做 primitive 或布局。
 - 按需加载 `pixi.js`；一个窗口共享 effects renderer/ticker，不为每个组件各建 WebGL context；关闭或隐藏时停 ticker，销毁纹理与监听。
+- 上下文装饰允许 Three.js，但只能经 `features/context-visuals` registry、按需加载、可回退；不得扩展为通用 3D 栈，见 ADR-0019。
 - 预算：DPR 上限 2，粒子上限按场景定（模型选择器 ≤120），避免全屏滤镜；WebGL/WebGPU 初始化失败或 context lost 时回退静态 CSS，不阻塞功能。
 - `prefers-reduced-motion` 停装饰动画；宠物默认可关，窗口隐藏或长时间 idle 时休眠；效果层不改状态与语义，失败不影响功能。
 
