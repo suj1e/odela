@@ -52,9 +52,9 @@ func (m *Manager) spawn(ctx context.Context, live *liveSession) error {
 		return fmt.Errorf("session: no adapter for %q", live.record.HarnessId)
 	}
 	input := harness.SpawnInput{
-		SessionID:    live.record.Id,
-		Cwd:          live.record.Cwd,
-		HostTools:    hostToolDefinitions(),
+		SessionID: live.record.Id,
+		Cwd:       live.record.Cwd,
+		HostTools: hostToolDefinitions(),
 	}
 	if live.record.NativeSessionFile != nil {
 		input.SessionFile = *live.record.NativeSessionFile

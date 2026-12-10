@@ -16,8 +16,8 @@ func TestLaunchUsesStandardPiWithoutPermissionExtension(t *testing.T) {
 		},
 	})
 	spec, err := adapter.launch(harness.SpawnInput{
-		Cwd:          t.TempDir(),
-		Model:        "claude-sonnet",
+		Cwd:   t.TempDir(),
+		Model: "claude-sonnet",
 	})
 	if err != nil {
 		t.Fatalf("launch: %v", err)
