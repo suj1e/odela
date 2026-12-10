@@ -33,9 +33,6 @@ func (m *Manager) newRecord(adapter harness.Adapter, cmd protocol.CommandSession
 	if cmd.Model != nil {
 		record.Model = cmd.Model
 	}
-	if cmd.ApprovalMode != nil {
-		record.ApprovalMode = cmd.ApprovalMode
-	}
 	if cmd.Title != nil {
 		record.Title = cmd.Title
 	}
@@ -50,14 +47,13 @@ func (m *Manager) newRecord(adapter harness.Adapter, cmd protocol.CommandSession
 }
 
 // spawn starts the harness process for live and pumps its events.
-func (m *Manager) spawn(ctx context.Context, live *liveSession, approvalMode string) error {
+func (m *Manager) spawn(ctx context.Context, live *liveSession) error {
 	if live.adapter == nil {
 		return fmt.Errorf("session: no adapter for %q", live.record.HarnessId)
 	}
 	input := harness.SpawnInput{
 		SessionID:    live.record.Id,
 		Cwd:          live.record.Cwd,
-		ApprovalMode: approvalMode,
 		HostTools:    hostToolDefinitions(),
 	}
 	if live.record.NativeSessionFile != nil {
@@ -65,9 +61,6 @@ func (m *Manager) spawn(ctx context.Context, live *liveSession, approvalMode str
 	}
 	if live.record.Model != nil {
 		input.Model = *live.record.Model
-	}
-	if input.ApprovalMode == "" && live.record.ApprovalMode != nil {
-		input.ApprovalMode = *live.record.ApprovalMode
 	}
 	// A harness process outlives the request that started it; only explicit
 	// Close or idle reclamation may stop it.
@@ -89,6 +82,7 @@ func (m *Manager) spawn(ctx context.Context, live *liveSession, approvalMode str
 	}
 	live.attach(process, history)
 	live.refreshState(process)
+	live.syncProcessInfo(process)
 	if !m.startPump(live, process) {
 		_ = process.Close(context.Background())
 		return ErrClosed

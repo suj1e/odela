@@ -15,39 +15,6 @@ import (
 	"github.com/suj1e/odela/apps/core/internal/harness"
 )
 
-// reservedLaunchArgs are flags the adapter owns. Config.Args may not contain
-// them; otherwise a user could replace the session, model, or protocol mode.
-var reservedLaunchArgs = map[string]struct{}{
-	"--mode":        {},
-	"--session":     {},
-	"--session-dir": {},
-	"--session-id":  {},
-	"--model":       {},
-	"--models":      {},
-	"--provider":    {},
-	"--fork":        {},
-	"--print":       {},
-	"-p":            {},
-	"--no-session":  {},
-	"--continue":    {},
-	"-c":            {},
-	"--resume":      {},
-	"-r":            {},
-}
-
-func validateLaunchArgs(args []string) error {
-	for _, arg := range args {
-		name := arg
-		if index := strings.IndexByte(arg, '='); index > 0 {
-			name = arg[:index]
-		}
-		if _, reserved := reservedLaunchArgs[name]; reserved {
-			return fmt.Errorf("pi: launch argument %q is controlled by the adapter and cannot be overridden", name)
-		}
-	}
-	return nil
-}
-
 // sessionHeaderCwd reads the cwd recorded in Pi's first session JSONL line.
 func sessionHeaderID(path string) string {
 	_, id, _ := readSessionHeader(path)
@@ -168,13 +135,7 @@ type launchSpec struct {
 // launch resolves the session strategy and builds the command environment.
 // Pi owns approval and compaction policy; odela only starts RPC mode.
 func (a *Adapter) launch(input harness.SpawnInput) (launchSpec, error) {
-	if err := validateLaunchArgs(a.config.Args); err != nil {
-		return launchSpec{}, err
-	}
 	args := []string{"--mode", "rpc"}
-	if a.config.SessionDir != "" {
-		args = append(args, "--session-dir", a.config.SessionDir)
-	}
 	if input.Model != "" {
 		args = append(args, "--model", input.Model)
 	}
@@ -183,7 +144,6 @@ func (a *Adapter) launch(input harness.SpawnInput) (launchSpec, error) {
 		return launchSpec{}, err
 	}
 	args = append(args, sessionArgs...)
-	args = append(args, a.config.Args...)
 	return launchSpec{args: args, env: a.environment()}, nil
 }
 

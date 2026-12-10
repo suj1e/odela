@@ -101,19 +101,13 @@ export class CoreService {
     return result.sessions
   }
 
-  async createSession(
-    harnessId: 'pi',
-    cwd: string,
-    model?: string,
-    approvalMode?: string
-  ): Promise<WorkspaceSession> {
+  async createSession(harnessId: 'pi', cwd: string, model?: string): Promise<WorkspaceSession> {
     const result = await this.request<{ session: WorkspaceSession }>(
       {
         type: 'session.open',
         harnessId,
         cwd,
-        ...(model ? { model } : {}),
-        ...(approvalMode ? { approvalMode } : {})
+        ...(model ? { model } : {})
       },
       60_000
     )
@@ -125,15 +119,16 @@ export class CoreService {
     if (current.session.connected) {
       return current
     }
-    if (!session.nativeSessionFile) return current
+    if (!session.nativeSessionFile) {
+      throw new Error('This session has no native Pi session file to resume.')
+    }
 
     const opened = await this.request<{ snapshot: WorkspaceSnapshot }>(
       {
         type: 'session.open',
         harnessId: session.harnessId,
         cwd: session.cwd,
-        sessionFile: session.nativeSessionFile,
-        ...(session.model ? { model: session.model } : {})
+        sessionFile: session.nativeSessionFile
       },
       60_000
     )
@@ -230,9 +225,6 @@ export class CoreService {
     await this.request({ type: 'session.rename', sessionId, title })
   }
 
-  async setApproval(sessionId: string, mode: string): Promise<void> {
-    await this.request({ type: 'session.approval', sessionId, mode })
-  }
 
   async sessionControl(
     sessionId: string,

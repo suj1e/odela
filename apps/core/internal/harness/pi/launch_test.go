@@ -11,7 +11,6 @@ import (
 
 func TestLaunchUsesStandardPiWithoutPermissionExtension(t *testing.T) {
 	adapter := New(Config{
-		SessionDir: filepath.Join(t.TempDir(), "sessions"),
 		Environment: map[string]string{
 			"ODELA_TEST_VALUE": "yes",
 		},
@@ -19,7 +18,6 @@ func TestLaunchUsesStandardPiWithoutPermissionExtension(t *testing.T) {
 	spec, err := adapter.launch(harness.SpawnInput{
 		Cwd:          t.TempDir(),
 		Model:        "claude-sonnet",
-		ApprovalMode: "always-ask",
 	})
 	if err != nil {
 		t.Fatalf("launch: %v", err)
@@ -31,6 +29,9 @@ func TestLaunchUsesStandardPiWithoutPermissionExtension(t *testing.T) {
 		if arg == "--extension" || arg == "-e" {
 			t.Fatalf("standard Pi launch injected an extension: %v", spec.args)
 		}
+		if arg == "--session-dir" {
+			t.Fatalf("standard Pi launch overrode the session directory: %v", spec.args)
+		}
 	}
 	for _, entry := range spec.env {
 		if strings.HasPrefix(entry, "ODELA_PI_RUNTIME_MODE=") {
@@ -41,12 +42,6 @@ func TestLaunchUsesStandardPiWithoutPermissionExtension(t *testing.T) {
 		}
 	}
 	t.Fatal("configured environment was not preserved")
-}
-
-func TestValidateLaunchArgsAllowsUserExtensions(t *testing.T) {
-	if err := validateLaunchArgs([]string{"--extension", "/tmp/custom.ts", "--no-extensions"}); err != nil {
-		t.Fatalf("standard Pi extension args rejected: %v", err)
-	}
 }
 
 func TestLaunchRefusesCwdMismatch(t *testing.T) {
@@ -72,7 +67,7 @@ func TestLaunchPrefersNativeSessionID(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`{"id":"pi-session","cwd":"`+filepath.ToSlash(dir)+`"}`+"\n"), 0o600); err != nil {
 		t.Fatalf("write session: %v", err)
 	}
-	adapter := New(Config{SessionDir: dir})
+	adapter := New(Config{})
 	spec, err := adapter.launch(harness.SpawnInput{Cwd: dir, SessionFile: path})
 	if err != nil {
 		t.Fatalf("launch: %v", err)

@@ -114,6 +114,7 @@ func (m *Manager) Open(ctx context.Context, cmd protocol.CommandSessionOpen) (pr
 		return protocol.Session{}, err
 	}
 
+	created := false
 	var live *liveSession
 	if cmd.SessionFile != nil && *cmd.SessionFile != "" {
 		for _, candidate := range m.sessions {
@@ -133,7 +134,9 @@ func (m *Manager) Open(ctx context.Context, cmd protocol.CommandSessionOpen) (pr
 		live = newLive(record, adapter, m.persist)
 		live.onEvent = m.broadcast
 		m.sessions[record.Id] = live
+		created = true
 		if err := m.store.save(record); err != nil {
+			delete(m.sessions, record.Id)
 			return protocol.Session{}, err
 		}
 		_ = live.emitStatus(record)
@@ -144,15 +147,24 @@ func (m *Manager) Open(ctx context.Context, cmd protocol.CommandSessionOpen) (pr
 	if live.processInstance() != nil {
 		return live.currentRecord(), nil
 	}
-	approvalMode := ""
-	if cmd.ApprovalMode != nil {
-		approvalMode = *cmd.ApprovalMode
-	}
-	if err := m.spawn(ctx, live, approvalMode); err != nil {
+	if err := m.spawn(ctx, live); err != nil {
 		live.markFailed(err)
+		if created {
+			record := live.currentRecord()
+			delete(m.sessions, record.Id)
+			_ = m.store.delete(record.Id, nativePath(record))
+			live.emitDeleted(record)
+		}
 		return protocol.Session{}, err
 	}
 	return live.currentRecord(), nil
+}
+
+func nativePath(record protocol.Session) string {
+	if record.NativeSessionFile == nil {
+		return ""
+	}
+	return *record.NativeSessionFile
 }
 
 func (m *Manager) persist(record protocol.Session) {
@@ -309,31 +321,6 @@ func (m *Manager) Delete(ctx context.Context, sessionID string) error {
 		return err
 	}
 	live.emitDeleted(live.currentRecord())
-	return nil
-}
-
-// SetApproval changes the approval policy. The live harness reads it when its process
-// starts, so an already-running process is replaced with a resumed one.
-func (m *Manager) SetApproval(ctx context.Context, cmd protocol.CommandSessionApproval) error {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return err
-	}
-	live.mu.Lock()
-	mode := cmd.Mode
-	live.record.ApprovalMode = &mode
-	record := live.record
-	old := live.process
-	live.process = nil
-	live.mu.Unlock()
-	live.save(record)
-	if old != nil {
-		_ = old.Close(ctx)
-	}
-	if err := m.spawn(ctx, live, mode); err != nil {
-		live.markFailed(err)
-		return err
-	}
 	return nil
 }
 

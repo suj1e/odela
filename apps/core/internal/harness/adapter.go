@@ -82,7 +82,6 @@ type SpawnInput struct {
 	Cwd            string
 	SessionFile    string
 	Model          string
-	ApprovalMode   string
 	HostTools      []HostToolDefinition
 	HostURISchemes []HostURIScheme
 }
@@ -285,6 +284,12 @@ type NativeSessionNamer interface {
 // records the reported path so a later resume uses the real file.
 type NativeSessionReporter interface {
 	NativeSessionFile() string
+}
+
+// SessionNameReporter is implemented by processes that expose the harness's
+// own session name. Core displays it instead of inventing a title.
+type SessionNameReporter interface {
+	SessionName() string
 }
 
 // StateReporter is implemented by processes that can expose live harness state

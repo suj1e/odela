@@ -40,13 +40,13 @@ func TestGetStateExposesModelThinkingAndSession(t *testing.T) {
 	}
 }
 
-func TestNativeSessionFallsBackToSessionID(t *testing.T) {
+func TestNativeSessionDoesNotFallBackToSessionID(t *testing.T) {
 	process := newProcess("session-test", nopReadCloser{}, nopWriteCloser{}, nil)
 	feed(t, process,
 		`{"id":"s1","type":"response","command":"get_state","success":true,"data":{"sessionId":"sess-only","thinkingLevel":"off"}}`,
 	)
-	if got := process.NativeSessionFile(); got != "sess-only" {
-		t.Fatalf("native session file = %q, want session id fallback", got)
+	if got := process.NativeSessionFile(); got != "" {
+		t.Fatalf("native session file = %q, want empty for an id-only state", got)
 	}
 }
 

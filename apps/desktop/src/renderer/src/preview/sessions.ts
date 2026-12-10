@@ -15,7 +15,6 @@ export const sessions: SessionSummary[] = [
     lastSeq: 884,
     completionSeq: 3,
     seenSeq: 3,
-    approvalMode: 'auto'
   },
   {
     id: 's-checkout',
@@ -29,7 +28,6 @@ export const sessions: SessionSummary[] = [
     lastSeq: 120,
     completionSeq: 2,
     seenSeq: 2,
-    approvalMode: 'ask'
   },
   {
     id: 's-mobile',

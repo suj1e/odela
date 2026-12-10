@@ -56,6 +56,7 @@
 - 范围外的问题另开 issue，不顺手改。
 - **薄封装**：odela 是 GUI 壳子，不是 harness 的重实现；审批、压缩、模型/工具策略由 harness 拥有，odela 只做启动、桥接、展示和官方 API 暴露的显式控制。所有 agent、所有模块都不得复制或模拟 harness 状态机，也不传覆盖 harness 默认策略的参数（产品明确要求时须先记录到 docs）。
 - 新增 harness 能力先查官方 API；UI 只显示真实状态，不伪造 badge/策略/状态；host 侧适配只做最小协议翻译。
+- **harness 拥有会话身份与存储**：native 会话的文件名、目录、布局、fork/resume 语义由 harness 决定。odela 新会话不预分配路径、不自行命名、不传 `--session-dir` 或其他启动参数覆盖 harness 默认；只保存 harness 上报的 native 路径用于恢复和展示。要改存储或命名，先查官方 API 并写 ADR。
 
 ## 视觉效果与 PixiJS
 

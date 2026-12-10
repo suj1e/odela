@@ -261,15 +261,19 @@ func (p *Process) State() *protocol.SessionState {
 	return &state
 }
 
-// NativeSessionFile reports Pi's session file. Pi's --session flag also takes a
-// session id, so an id is a usable fallback when no file is reported.
+// NativeSessionFile reports Pi's session file. A session id is not a file:
+// callers persist and read this value as a path, so never substitute the id.
 func (p *Process) NativeSessionFile() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.nativeFile != "" {
-		return p.nativeFile
-	}
-	return p.nativeID
+	return p.nativeFile
+}
+
+// SessionName reports Pi's own session name from get_state.
+func (p *Process) SessionName() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.sessionName
 }
 
 // refreshState asks Pi for state that changes outside command responses. The

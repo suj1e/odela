@@ -106,8 +106,7 @@ export function registerCoreIpc(
       harnessId: 'pi',
       cwd: string,
       model?: string,
-      approvalMode?: string
-    ): Promise<SessionSummary> => service().createSession(harnessId, cwd, model, approvalMode)
+    ): Promise<SessionSummary> => service().createSession(harnessId, cwd, model)
   )
   ipcMain.handle(IPC.coreSnapshot, (_event, sessionId: string): Promise<WorkspaceSnapshot> =>
     service().snapshot(sessionId)
@@ -153,11 +152,6 @@ export function registerCoreIpc(
   )
   ipcMain.handle(IPC.coreRename, (_event, sessionId: string, title: string): Promise<void> =>
     service().rename(sessionId, title)
-  )
-  ipcMain.handle(
-    IPC.coreApproval,
-    (_event, sessionId: string, mode: string): Promise<void> =>
-      service().setApproval(sessionId, mode)
   )
   ipcMain.handle(
     IPC.coreSessionControl,

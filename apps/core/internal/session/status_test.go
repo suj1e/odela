@@ -381,14 +381,6 @@ func TestAttachPreservesDone(t *testing.T) {
 	cancel()
 	waitStatus(t, manager, record.Id, protocol.SessionStatusDone)
 
-	if err := manager.SetApproval(context.Background(), protocol.CommandSessionApproval{
-		Id:              "approval-1",
-		ProtocolVersion: protocol.V1,
-		SessionId:       record.Id,
-		Mode:            "always-ask",
-	}); err != nil {
-		t.Fatalf("set approval: %v", err)
-	}
 	snapshot, _ := manager.Snapshot(record.Id)
 	if snapshot.Session.Status != protocol.SessionStatusDone || !snapshot.Session.Connected {
 		t.Fatalf("status/connected = %s/%v, want done/true", snapshot.Session.Status, snapshot.Session.Connected)

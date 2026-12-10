@@ -38,7 +38,7 @@ export interface components {
          * Command
          * @description Discriminated workspace command union.
          */
-        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-harness-list"] | components["schemas"]["command-workspace-dirs"] | components["schemas"]["command-workspace-mkdir"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-refresh"] | components["schemas"]["command-session-seen"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-approval"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-session-archive"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-subagent-messages"] | components["schemas"]["command-subagent-control"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"] | components["schemas"]["command-session-control"] | components["schemas"]["command-session-query"] | components["schemas"]["command-session-shell"] | components["schemas"]["command-session-todos"] | components["schemas"]["command-host-tool-result"] | components["schemas"]["command-host-uri-result"];
+        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-harness-list"] | components["schemas"]["command-workspace-dirs"] | components["schemas"]["command-workspace-mkdir"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-refresh"] | components["schemas"]["command-session-seen"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-session-archive"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-subagent-messages"] | components["schemas"]["command-subagent-control"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"] | components["schemas"]["command-session-control"] | components["schemas"]["command-session-query"] | components["schemas"]["command-session-shell"] | components["schemas"]["command-session-todos"] | components["schemas"]["command-host-tool-result"] | components["schemas"]["command-host-uri-result"];
         /**
          * Event
          * @description Discriminated workspace event union, ordered by `seq`.
@@ -74,8 +74,6 @@ export interface components {
             title?: string;
             /** @description Harness-native session file to resume instead of starting fresh. */
             sessionFile?: string;
-            /** @description Harness-specific approval policy requested for this session. */
-            approvalMode?: string;
         };
         /**
          * CommandSessionList
@@ -195,21 +193,6 @@ export interface components {
             protocolVersion: components["schemas"]["protocol-version"];
             sessionId: string;
             title: string;
-        };
-        /**
-         * CommandSessionApproval
-         * @description Change the harness approval policy for a session.
-         */
-        "command-session-approval": {
-            id: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "session.approval";
-            protocolVersion: components["schemas"]["protocol-version"];
-            sessionId: string;
-            mode: string;
         };
         /**
          * CommandSessionDelete
@@ -951,7 +934,6 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             lastSeq: number;
-            approvalMode?: string;
             /** @description Harness-native session file used for resume. Null when the harness keeps no file. */
             nativeSessionFile?: string;
             /** @description Archived sessions stay stored but are hidden from the normal session list. */

@@ -19,13 +19,8 @@ import (
 type Config struct {
 	// Binary is the Pi executable. Defaults to "pi".
 	Binary string
-	// SessionDir maps to Pi's --session-dir. Empty leaves Pi's default.
-	SessionDir string
 	// Environment overlays the host environment for the Pi process.
 	Environment map[string]string
-	// Args are appended for local experiments. Reserved flags that would
-	// replace the adapter's session, model, or protocol mode are rejected.
-	Args []string
 }
 
 // Adapter implements harness.Adapter for Pi.
