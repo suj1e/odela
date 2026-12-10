@@ -111,6 +111,13 @@ jobs:
           go-version: "1.27.x"
           cache-dependency-path: apps/core/go.sum
 
+      - name: Add Git unzip to PATH
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $gitRoot = Split-Path (Split-Path (Get-Command git).Source -Parent) -Parent
+          Add-Content $env:GITHUB_PATH (Join-Path $gitRoot "usr\bin")
+
       - uses: taiki-e/install-action@just
 
       - name: Install Linux packaging tools
