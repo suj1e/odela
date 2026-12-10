@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.57] - 2026-12-10
+
+- fix: adopt Pi title and polish sidebar (#200)
+
 ## [0.1.56] - 2026-12-10
 
 - fix(core): follow Pi-owned session identity (#197)
