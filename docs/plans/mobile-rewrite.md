@@ -6,7 +6,7 @@
 
 把 `apps/mobile` 的 UI、样式、状态、存储与实时连接一次性换成：
 
-- Expo SDK 58 + React Native + TypeScript + Expo Router
+- Expo SDK 59 + React Native + TypeScript + Expo Router
 - gluestack-ui v5 + UniWind（Tailwind CSS 4）
 - gluestack ChatAI；Markdown 用 ChatAI 内置实现
 - FlashList、Reanimated、Gesture Handler
@@ -30,7 +30,7 @@
 
 ## 版本基线
 
-在 Expo SDK 58 允许范围内取最新；原生依赖必须走 `expo install`，不手写 npm latest。
+在 Expo SDK 59 允许范围内取最新；原生依赖必须走 `expo install`，不手写 npm latest。
 
 | 包 | 目标 |
 | --- | --- |
@@ -85,7 +85,7 @@ apps/mobile/
 
 ### Wave 0：Spike（先验证再删旧）
 
-目标：确认 gluestack v5 + UniWind 在 Expo 58 / RN 0.88 / React 19.3 上能跑。
+目标：确认 gluestack v5 + UniWind 在 Expo 59 / RN 0.89 / React 19.3 上能跑。
 
 - 新分支，不改 main 的旧 UI。
 - 用 `npx gluestack-ui@latest init` 选择 **UniWind**。
@@ -165,7 +165,7 @@ apps/mobile/
 
 ## 验证清单
 
-- [ ] gluestack v5 + UniWind 在 Expo 58 两端可构建
+- [ ] gluestack v5 + UniWind 在 Expo 59 两端可构建
 - [ ] `expo-doctor` 无原生版本冲突
 - [ ] `pnpm --dir apps/mobile typecheck` 通过
 - [ ] 配对与断开
@@ -183,7 +183,7 @@ apps/mobile/
 
 | 风险 | 处理 |
 | --- | --- |
-| gluestack v5 + UniWind 与 Expo 58 实际不兼容 | Wave 0 阻断；不删旧 UI，直接停止 |
+| gluestack v5 + UniWind 与 Expo 59 实际不兼容 | Wave 0 阻断；不删旧 UI，直接停止 |
 | ChatAI 内置 Markdown 不满足 | 只替换 `MessageResponse`，不另起 Markdown 栈 |
 | gluestack BottomSheet 依赖 gorhom | 保留该 peer；不自写第二套 sheet |
 | SQLite 缓存与 Query 重复 | SQLite 只做离线缓存/outbox；TanStack Query 管远端状态 |

@@ -11,7 +11,7 @@ mobile 现有 UI 是自建 Pressable / TextInput / Modal 组合，样式系统�
 
 ## 选项
 
-1. **HeroUI Native**：组件完整、版本矩阵贴近 Expo 58；但 AI 组件属于 Pro，且必须引入 Uniwind，和现有 Unistyles 冲突。
+1. **HeroUI Native**：组件完整、版本矩阵贴近 Expo 59；但 AI 组件属于 Pro，且必须引入 Uniwind，和现有 Unistyles 冲突。
 2. **NativeWind v5 + gluestack-ui v5**：className 生态成熟，但 NativeWind v5 当前是 RC，依赖 `react-native-css` RC，性能与稳定性风险高。
 3. **gluestack-ui v5 + UniWind**：Tailwind CSS 4、Metro-only、无需 Babel preset 与 ThemeProvider；gluestack v5 官方支持，ChatAI 免费；代价是放弃 Unistyles 与平台原生控件。
 
@@ -30,7 +30,7 @@ mobile 现有 UI 是自建 Pressable / TextInput / Modal 组合，样式系统�
 
 ## 复审条件
 
-- UniWind 或 gluestack v5 在 Expo 58 / RN 0.88 / React 19.3 上出现阻塞性兼容问题。
+- UniWind 或 gluestack v5 在 Expo 59 / RN 0.89 / React 19.3 上出现阻塞性兼容问题。
 - ChatAI 内置 Markdown 无法满足流式、长代码块或可访问性要求，且局部替换成本过高。
 - 产品需要 web 端复用 mobile UI。
 - gluestack v5 或 UniWind 的主版本升级引入不可接受的重写。
