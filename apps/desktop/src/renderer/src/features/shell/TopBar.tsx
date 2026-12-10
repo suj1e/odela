@@ -71,7 +71,7 @@ export function TopBar({
         }}
         className={cn(
           'flex h-full shrink-0 items-center gap-0.5 border-r px-2',
-          sidebarOpen ? 'border-border bg-surface' : 'border-transparent bg-canvas',
+          sidebarOpen ? 'app-sidebar-surface border-border' : 'app-workspace-surface border-transparent',
           isMac && !fullscreen && 'pl-[88px]'
         )}
       >
@@ -117,7 +117,7 @@ export function TopBar({
 
       <div
         className={cn(
-          'flex min-w-0 flex-1 items-center gap-2 bg-canvas px-2',
+          'app-workspace-surface flex min-w-0 flex-1 items-center gap-2 px-2',
           isMac || fullscreen ? 'pr-2' : 'pr-[150px]'
         )}
       >

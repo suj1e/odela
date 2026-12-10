@@ -4,6 +4,7 @@ import { useTheme } from 'next-themes'
 import { FieldGroup } from '@/components/ui/field'
 import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { BackgroundSettings } from './BackgroundSettings'
 import { FontSettings } from './FontSettings'
 import { Switch } from '@/components/ui/switch'
 import { PaletteSetting } from './PaletteSetting'
@@ -66,6 +67,8 @@ export function AppearanceSettings(): React.JSX.Element {
           onChange={(value) => set('accentColor', value)}
         />
       </SettingsRow>
+      <Separator />
+      <BackgroundSettings />
       <Separator />
       <SettingsRow
         title={t('settings.appearance.emptySession.title')}

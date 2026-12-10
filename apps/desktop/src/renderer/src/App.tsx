@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AppStatus } from '@shared/ipc'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { BackgroundLayer } from '@/features/background/BackgroundLayer'
 import { TopBar } from '@/features/shell/TopBar'
 import { ChatPane } from '@/features/shell/ChatPane'
 import { PluginCatalogPage } from '@/features/plugins/PluginCatalogPage'
@@ -286,7 +287,11 @@ export function App(): React.JSX.Element {
   if (onboardingOpen) return <OnboardingFlow onDone={() => setOnboardingOpen(false)} />
   return (
     <TooltipProvider>
-      <div ref={shellRef} className="flex h-full flex-col overflow-hidden bg-background text-foreground">
+      <BackgroundLayer />
+      <div
+        ref={shellRef}
+        className="relative z-10 flex h-full flex-col overflow-hidden bg-transparent text-foreground"
+      >
         <TopBar
           sessionTitle={
             pluginsOpen ? t('shell.plugins.title') : activeSession?.title || activeSession?.cwd || 'odela'
@@ -314,7 +319,7 @@ export function App(): React.JSX.Element {
             shellRef.current?.style.setProperty('--sidebar-px', `${size.inPixels}px`)
           }}
           sidebar={
-            <div className="h-full min-h-0 overflow-hidden bg-surface">
+            <div className="app-sidebar-surface h-full min-h-0 overflow-hidden">
               <Sidebar
                 sessions={sessions}
                 activeSessionId={pluginsOpen ? null : (activeSession?.id ?? null)}
@@ -371,7 +376,7 @@ export function App(): React.JSX.Element {
             )
           }
           right={
-            <div className="h-full min-h-0 overflow-hidden bg-canvas">
+            <div className="app-panel-surface h-full min-h-0 overflow-hidden">
               <SidePanel
                 open={rightOpen}
                 sheet={false}

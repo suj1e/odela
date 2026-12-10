@@ -20,7 +20,7 @@ export function ChatPane({
   onNewSession: () => void
 }): React.JSX.Element {
   return (
-    <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-canvas">
+    <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-transparent">
       {session ? (
         <SessionView
           key={`${session.id}-${revision}`}

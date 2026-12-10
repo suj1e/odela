@@ -26,6 +26,7 @@ import type {
   WorkspaceUiAnswer
 } from '../shared/protocol'
 import { attachmentsApi } from './attachments'
+import { backgroundApi } from './background'
 import { browserApi } from './browser'
 import { filesApi } from './files'
 import { pluginsApi } from './plugins'
@@ -39,6 +40,7 @@ import { updaterApi } from './updater'
 const api: OmpApi = {
   platform: process.platform,
   settings: settingsApi,
+  background: backgroundApi,
   app: {
     getStatus: () => ipcRenderer.invoke(IPC.appGetStatus) as Promise<AppStatus>,
     setTheme: (theme: 'light' | 'dark' | 'system') =>

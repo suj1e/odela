@@ -32,7 +32,7 @@ export function WorkspaceLayout({
   right: ReactNode
 }): React.JSX.Element {
   return (
-    <main className="flex min-h-0 flex-1 overflow-hidden bg-canvas">
+    <main className="app-workspace-surface flex min-h-0 flex-1 overflow-hidden">
       <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
         {sidebarOpen ? (
           <>
