@@ -42,7 +42,7 @@
 ## 怎么验证
 
 - `pnpm --dir apps/mobile typecheck`
-- `npx expo-doctor`，确认 Expo 58 原生依赖没有被手动升到不兼容版本。
+- `npx expo-doctor`，确认 Expo 59 原生依赖没有被手动升到不兼容版本。
 - iOS 模拟器 + Android APK 实机流程：配对、会话列表刷新、新建目录/会话、prompt 流式、审批表单、取消、重连、暗色/浅色。
 - 视觉门禁：按 `expo-design-system`、`expo-native-ui`、`expo-animation`，并用 `impeccable` Operate 模式检查层级、状态、触控目标、文案与错误恢复；截图验收，不只看 typecheck。
 - 断网、后台恢复、错误令牌、空列表、长 Markdown/代码块各跑一次。

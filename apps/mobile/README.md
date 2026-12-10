@@ -3,7 +3,7 @@
 手机端应用，覆盖 iOS 与 Android：配对、会话、聊天、审批与远程使用。
 
 - 状态：已按 ADR-0015 完成 gluestack v5 + UniWind 重构；旧 Unistyles 已删除。iOS 已验收；Android debug APK 构建与核心界面/流程验收通过；真实 harness 审批与键盘极端场景待补。
-- 目标技术栈：Expo SDK 58 + React Native + TypeScript + Expo Router；UI 用 gluestack-ui v5 + UniWind；聊天用 gluestack ChatAI；列表用 FlashList；动画/手势用 Expo SDK 对齐的 Reanimated / Gesture Handler。
+- 目标技术栈：Expo SDK 59 + React Native + TypeScript + Expo Router；UI 用 gluestack-ui v5 + UniWind；聊天用 gluestack ChatAI；列表用 FlashList；动画/手势用 Expo SDK 对齐的 Reanimated / Gesture Handler。
 - 数据：Zustand（本地 UI）+ TanStack Query（远端状态）+ Expo SQLite（缓存/outbox）+ Expo SecureStore（配对与令牌）；实时事件走 WebSocket。
 - 接入：经 `apps/relay` 连到 core 的 remote gateway；不直接接 harness，不走 desktop control socket。
 - 当前 MVP 功能：扫码/手动配对、session.list、新建会话、session 聊天与流式事件、审批回答、取消、设置/断开、重连。
