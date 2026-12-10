@@ -111,14 +111,19 @@ jobs:
           go-version: "1.27.x"
           cache-dependency-path: apps/core/go.sum
 
-      - name: Add Git unzip to PATH
+      - name: Install just (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $gitRoot = Split-Path (Split-Path (Get-Command git).Source -Parent) -Parent
-          Add-Content $env:GITHUB_PATH (Join-Path $gitRoot "usr\bin")
+          $version = "1.59.0"
+          $zip = Join-Path $env:RUNNER_TEMP "just.zip"
+          $out = Join-Path $env:RUNNER_TEMP "just"
+          Invoke-WebRequest "https://github.com/casey/just/releases/download/$version/just-$version-x86_64-pc-windows-msvc.zip" -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $out -Force
+          Add-Content $env:GITHUB_PATH $out
 
       - uses: taiki-e/install-action@just
+        if: runner.os != 'Windows'
 
       - name: Install Linux packaging tools
         if: runner.os == 'Linux'
