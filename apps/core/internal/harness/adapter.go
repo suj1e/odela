@@ -190,6 +190,13 @@ type Authenticator interface {
 	AuthLogout(ctx context.Context, providerID string, credentialID int) error
 }
 
+// SessionReconciler re-reads a native session file and incremental entries
+// after another client appended to it.
+type SessionReconciler interface {
+	SwitchSession(ctx context.Context, path string) error
+	SessionEntries(ctx context.Context, since string) (protocol.SessionTree, error)
+}
+
 // SessionTreeReader is implemented by harnesses that expose session entries
 // and tree navigation. `SessionEntries` may return a partial tree from `since`.
 type SessionTreeReader interface {

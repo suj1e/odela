@@ -1,6 +1,7 @@
 package pi
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -46,4 +47,40 @@ func TestValidateLaunchArgsAllowsUserExtensions(t *testing.T) {
 	if err := validateLaunchArgs([]string{"--extension", "/tmp/custom.ts", "--no-extensions"}); err != nil {
 		t.Fatalf("standard Pi extension args rejected: %v", err)
 	}
+}
+
+func TestLaunchRefusesCwdMismatch(t *testing.T) {
+	root := t.TempDir()
+	sessionDir := t.TempDir()
+	path := filepath.Join(sessionDir, "session.jsonl")
+	if err := os.WriteFile(path, []byte(`{"id":"pi-session","cwd":"`+filepath.ToSlash(root)+`"}`+"\n"), 0o600); err != nil {
+		t.Fatalf("write session: %v", err)
+	}
+	adapter := New(Config{})
+	_, err := adapter.launch(harness.SpawnInput{
+		Cwd:         t.TempDir(),
+		SessionFile: path,
+	})
+	if err == nil || !strings.Contains(err.Error(), "refusing to fork") {
+		t.Fatalf("launch error = %v, want explicit cwd mismatch", err)
+	}
+}
+
+func TestLaunchPrefersNativeSessionID(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "renamed.jsonl")
+	if err := os.WriteFile(path, []byte(`{"id":"pi-session","cwd":"`+filepath.ToSlash(dir)+`"}`+"\n"), 0o600); err != nil {
+		t.Fatalf("write session: %v", err)
+	}
+	adapter := New(Config{SessionDir: dir})
+	spec, err := adapter.launch(harness.SpawnInput{Cwd: dir, SessionFile: path})
+	if err != nil {
+		t.Fatalf("launch: %v", err)
+	}
+	for i, arg := range spec.args {
+		if arg == "--session" && i+1 < len(spec.args) && spec.args[i+1] == "pi-session" {
+			return
+		}
+	}
+	t.Fatalf("args = %v, want --session pi-session", spec.args)
 }

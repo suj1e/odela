@@ -159,8 +159,8 @@ func (a *Adapter) Spawn(ctx context.Context, input harness.SpawnInput) (harness.
 
 // ReadTranscript rebuilds workspace messages from Pi's native session file.
 func (a *Adapter) ReadTranscript(ctx context.Context, record protocol.Session) ([]protocol.Message, error) {
-	if record.NativeSessionFile == nil {
-		return nil, nil
+	if record.NativeSessionFile == nil || strings.TrimSpace(*record.NativeSessionFile) == "" {
+		return nil, fmt.Errorf("pi: native session file is not available for session %s", record.Id)
 	}
 	return readTranscript(ctx, *record.NativeSessionFile, record.Id)
 }

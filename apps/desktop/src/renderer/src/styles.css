@@ -57,6 +57,10 @@
   --border: var(--border-subtle);
   --input: var(--border-strong);
   --ring: #8a867c;
+  --focus-border: var(--ring);
+  --focus-fill: color-mix(in oklab, var(--ring) 9%, transparent);
+  --focus-fill-strong: color-mix(in oklab, var(--ring) 18%, #fff);
+  --focus-close: color-mix(in oklab, var(--foreground) 8%, transparent);
   --brand-light-1: #0f766e;
   --brand-light-2: #0891b2;
   --brand-light-soft: #ccfbf1;
@@ -125,6 +129,10 @@
   --border: var(--border-subtle);
   --input: var(--border-strong);
   --ring: #8a867c;
+  --focus-border: var(--ring);
+  --focus-fill: color-mix(in oklab, var(--ring) 9%, transparent);
+  --focus-fill-strong: color-mix(in oklab, var(--ring) 18%, #fff);
+  --focus-close: color-mix(in oklab, var(--foreground) 8%, transparent);
   --brand-1: var(--brand-dark-1);
   --brand-2: var(--brand-dark-2);
   --brand-soft: var(--brand-dark-soft);
@@ -819,11 +827,6 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   content: "";
 }
 
-.model-picker-slider-thumb:focus-visible {
-  box-shadow:
-    0 1px 5px rgb(0 0 0 / .34),
-    0 0 0 2px var(--ring);
-}
 
 .model-picker-effort-meta {
   display: flex;
@@ -902,7 +905,92 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
 }
 
 
-/* Context detail: real Pi usage + an optional registered decoration. */
+/*
+ * Focus system.
+ *
+ * All focus shadows/outlines are neutralized once so protected shadcn classes
+ * cannot add a second frame. Each control then gets one local cue: its own
+ * border, a quiet fill, a line color, or an underline.
+ */
+[data-slot="dialog-close"]:focus:not(:focus-visible) {
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+:focus-visible {
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+:where(
+  button,
+  [data-slot="button"],
+  [role="button"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="switch"],
+  [data-slot$="-trigger"],
+  [tabindex],
+  input,
+  textarea,
+  [data-slot="badge"],
+  .cn-badge,
+  [data-slot="item"],
+  .cn-item,
+  [data-slot="field-label"],
+  .onboarding-agent-card
+):focus-visible {
+  border-color: var(--focus-border) !important;
+}
+
+button:not([data-slot="button"]):not([data-slot$="-trigger"]):not([data-slot="dialog-close"]):focus-visible,
+[data-slot="trace-collapsible-trigger"]:focus-visible,
+[data-slot="trace"] *:has(> [data-slot="trace-line"]):focus-visible {
+  background-color: var(--focus-fill) !important;
+}
+
+[role="tab"]:focus-visible {
+  border-color: transparent !important;
+  background-color: var(--focus-fill) !important;
+}
+
+[data-slot="dialog-close"]:focus-visible {
+  border-radius: 999px;
+  background-color: var(--focus-close) !important;
+}
+
+a:focus-visible,
+[data-slot="bubble"] a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cn-input-group:has(> [data-slot="input-group-control"]:focus-visible),
+.cn-combobox-chips:focus-within,
+.cn-calendar-dropdown-root:has(:focus),
+[data-slot="attachment"]:focus-within,
+[data-slot="code-block"]:has([data-slot="code-block-content"]:focus-visible) {
+  border-color: var(--focus-border) !important;
+  box-shadow: none !important;
+}
+
+[data-slot="resizable-handle"]:focus-visible,
+.cn-resizable-handle:focus-visible {
+  background-color: var(--focus-border) !important;
+}
+
+.model-picker-slider-thumb:focus-visible {
+  background: var(--focus-fill-strong) !important;
+  box-shadow: 0 1px 5px rgb(0 0 0 / .34) !important;
+}
+
+.cn-field:has(> input:focus-visible),
+.cn-field-label:has([data-slot="field"]:focus-visible),
+.chat-composer .cn-input-group {
+  box-shadow: none !important;
+}
+
+/* Context detail: real Pi usage. */
 .ctx-detail-dialog {
   border-radius: 12px;
 }
@@ -922,10 +1010,6 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   border-radius: 12px;
 }
 
-.ctx-detail-dialog--visual {
-  height: min(600px, calc(100vh - 2rem));
-}
-
 .ctx-detail-dialog .ctx-detail-main {
   padding-right: 32px;
 }
@@ -935,23 +1019,6 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   grid-template-columns: minmax(0, 1fr);
   min-height: 274px;
   background: var(--popover);
-}
-
-.ctx-detail--visual {
-  height: 100%;
-  min-height: 0;
-  grid-template-columns: var(--ctx-visual-width, 280px) minmax(0, 1fr);
-}
-
-.ctx-detail--visual .context-visual-slot {
-  min-height: 0;
-}
-
-.ctx-detail--visual .ctx-detail-main {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .ctx-detail-main {
@@ -1310,20 +1377,6 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   }
 }
 
-@media (max-width: 780px) {
-  .ctx-detail-dialog--visual {
-    width: min(560px, calc(100vw - 2rem));
-  }
-
-  .ctx-detail--visual {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ctx-detail--visual .context-visual-slot {
-    display: none;
-  }
-}
-
 @media (max-width: 620px) {
   .ctx-detail-dialog {
     width: calc(100vw - 16px);
@@ -1420,10 +1473,6 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   border-color: color-mix(in oklab, var(--foreground) 24%, var(--border));
 }
 
-.onboarding-agent-card:focus-visible {
-  outline: 2px solid color-mix(in oklab, var(--ring) 70%, transparent);
-  outline-offset: 2px;
-}
 
 .onboarding-agent-card-selected {
   border-color: color-mix(in oklab, var(--chart-1) 58%, var(--border));

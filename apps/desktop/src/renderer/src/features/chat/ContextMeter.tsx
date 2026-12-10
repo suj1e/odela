@@ -1,6 +1,4 @@
-import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ContextVisualId } from '@shared/settings'
 import { formatCompactNumber } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,10 +8,7 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/dialog'
-import { getContextVisual } from '@/features/context-visuals/registry'
 import { Hint } from '@/features/hints/Hint'
-import { useSettings } from '@/features/settings/SettingsContext'
-import { cn } from 'cn'
 import { ContextDetailPanel } from './context/ContextDetailPanel'
 import type { TokenUsage } from './context/context-usage'
 
@@ -39,9 +34,6 @@ export function ContextMeter({
   sessionId?: string
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const { settings } = useSettings()
-  const visualId: ContextVisualId = settings.contextVisual
-  const definition = getContextVisual(visualId)
   const value = Math.max(0, Math.min(100, percent))
   const rounded = Math.round(value)
   const hover = t('chat.context.meter.hover', {
@@ -86,15 +78,7 @@ export function ContextMeter({
       </Hint>
       <DialogContent
         showCloseButton
-        className={cn(
-          'ctx-detail-dialog max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden border-border p-0',
-          definition && 'ctx-detail-dialog--visual'
-        )}
-        style={
-          definition
-            ? ({ '--ctx-dialog-width': `${definition.dialogWidth}px` } as CSSProperties)
-            : undefined
-        }
+        className="ctx-detail-dialog max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)] gap-0 overflow-hidden border-border p-0"
       >
         <DialogTitle className="sr-only">{t('chat.context.detail.title')}</DialogTitle>
         <DialogDescription className="sr-only">
@@ -109,7 +93,6 @@ export function ContextMeter({
           totals={totals}
           model={model}
           thinking={thinking}
-          visualId={visualId}
         />
       </DialogContent>
     </Dialog>

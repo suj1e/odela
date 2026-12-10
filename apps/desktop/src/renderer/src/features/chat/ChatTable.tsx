@@ -40,7 +40,7 @@ export function ChatTable({
             <Hint label={t('chat.table.view')}>
               <button
                 type="button"
-                className="cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
                 aria-label={t('chat.table.view')}
                 onClick={() => setOpen(true)}
               >

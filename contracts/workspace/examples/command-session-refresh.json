@@ -1,0 +1,6 @@
+{
+  "id": "cmd_refresh_1",
+  "type": "session.refresh",
+  "protocolVersion": "1",
+  "sessionId": "ses_1"
+}

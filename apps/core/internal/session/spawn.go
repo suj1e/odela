@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
@@ -78,10 +79,13 @@ func (m *Manager) spawn(ctx context.Context, live *liveSession, approvalMode str
 	if reporter, ok := process.(harness.NativeSessionReporter); ok {
 		live.setNativeSessionFile(reporter.NativeSessionFile())
 	}
-	history, err := live.adapter.ReadTranscript(lifetime, live.currentRecord())
-	if err != nil {
-		_ = process.Close(context.Background())
-		return err
+	var history []protocol.Message
+	if record := live.currentRecord(); record.NativeSessionFile != nil && nativeFileExists(*record.NativeSessionFile) {
+		history, err = live.adapter.ReadTranscript(lifetime, record)
+		if err != nil {
+			_ = process.Close(context.Background())
+			return err
+		}
 	}
 	live.attach(process, history)
 	live.refreshState(process)
@@ -131,6 +135,14 @@ func (m *Manager) sessionEnded(live *liveSession, process harness.Process) {
 		return
 	}
 	live.detachProcess(process)
+}
+
+func nativeFileExists(path string) bool {
+	if path == "" {
+		return false
+	}
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 func newID() (string, error) {

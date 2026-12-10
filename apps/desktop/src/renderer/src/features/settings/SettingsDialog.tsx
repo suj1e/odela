@@ -143,7 +143,7 @@ export function SettingsDialog({
         }}
       >
         <DialogHeader className="border-b border-border px-6 py-4 text-left">
-          <DialogTitle data-settings-title tabIndex={-1} className="flex items-center gap-2 outline-none focus:outline-none focus-visible:outline-none">
+          <DialogTitle data-settings-title tabIndex={-1} className="flex items-center gap-2 outline-none">
             <Settings2 className="size-4" />
             {t('settings.dialog.title')}
           </DialogTitle>

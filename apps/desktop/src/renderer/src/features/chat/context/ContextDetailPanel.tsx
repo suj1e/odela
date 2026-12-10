@@ -1,10 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ContextVisualId } from '@shared/settings'
 import { formatCompactNumber } from '@/lib/format'
-import { ContextVisualSlot } from '@/features/context-visuals/ContextVisualSlot'
-import { getContextVisual } from '@/features/context-visuals/registry'
-import type { ContextVisualHandle } from '@/features/context-visuals/types'
 import { Hint } from '@/features/hints/Hint'
 import { ContextUsageSections } from './ContextUsageSections'
 import { parseContextComposition, type ContextComposition } from './context-composition'
@@ -24,8 +20,7 @@ export function ContextDetailPanel({
   latest,
   totals,
   model,
-  thinking,
-  visualId
+  thinking
 }: {
   sessionId?: string
   percent: number
@@ -35,14 +30,11 @@ export function ContextDetailPanel({
   totals?: TokenUsage
   model?: string
   thinking?: string
-  visualId?: ContextVisualId
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const visualRef = useRef<ContextVisualHandle>(null)
   const [hovered, setHovered] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [composition, setComposition] = useState<ContextComposition>()
-  const definition = getContextVisual(visualId)
   const usedPercent = percentOf(used, limit, percent)
   const compositionWindow = composition?.contextWindow ?? limit ?? 0
   const compositionSegments =
@@ -77,24 +69,8 @@ export function ContextDetailPanel({
     }
   }, [sessionId])
 
-  const style = definition
-    ? ({ '--ctx-visual-width': `${definition.slotWidth}px` } as CSSProperties)
-    : undefined
-
   return (
-    <div className={definition ? 'ctx-detail ctx-detail--visual' : 'ctx-detail'} style={style}>
-      {definition ? (
-        <ContextVisualSlot
-          ref={visualRef}
-          id={visualId}
-          percent={usedPercent}
-          used={used}
-          limit={limit}
-          model={model}
-          thinking={thinking}
-        />
-      ) : null}
-
+    <div className="ctx-detail">
       <div className="ctx-detail-main">
         <header className="ctx-detail-head">
           <div>
@@ -115,7 +91,6 @@ export function ContextDetailPanel({
 
         <div
           className="ctx-detail-bar"
-          onPointerEnter={() => visualRef.current?.pulse(0.8)}
           onPointerLeave={() => setHovered(null)}
           aria-label={t('chat.context.detail.barLabel')}
         >
@@ -138,7 +113,6 @@ export function ContextDetailPanel({
                       data-hovered={hovered === category.id || undefined}
                       onPointerEnter={() => {
                         setHovered(category.id)
-                        visualRef.current?.pulse(0.7 + Math.min(0.5, width / 50))
                       }}
                     />
                   </Hint>
@@ -157,7 +131,6 @@ export function ContextDetailPanel({
                     data-hovered={hovered === 'free' || undefined}
                     onPointerEnter={() => {
                       setHovered('free')
-                      visualRef.current?.pulse(0.35)
                     }}
                   />
                 </Hint>
@@ -176,7 +149,6 @@ export function ContextDetailPanel({
                   data-hovered={hovered === 'used' || undefined}
                   onPointerEnter={() => {
                     setHovered('used')
-                    visualRef.current?.pulse(1.2)
                   }}
                 />
               </Hint>
@@ -194,7 +166,6 @@ export function ContextDetailPanel({
                   data-hovered={hovered === 'free' || undefined}
                   onPointerEnter={() => {
                     setHovered('free')
-                    visualRef.current?.pulse(0.5)
                   }}
                 />
               </Hint>

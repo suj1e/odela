@@ -15,9 +15,8 @@ import (
 // sessions. Native harness session files live next to them and remain the
 // source of truth for transcripts.
 type store struct {
-	sessionsDir    string
-	nativeDir      string
-	transcriptsDir string
+	sessionsDir string
+	nativeDir   string
 }
 
 func newStore(stateDir string) (*store, error) {
@@ -25,11 +24,10 @@ func newStore(stateDir string) (*store, error) {
 		return nil, nil
 	}
 	s := &store{
-		sessionsDir:    filepath.Join(stateDir, "sessions"),
-		nativeDir:      filepath.Join(stateDir, "native"),
-		transcriptsDir: filepath.Join(stateDir, "transcripts"),
+		sessionsDir: filepath.Join(stateDir, "sessions"),
+		nativeDir:   filepath.Join(stateDir, "native"),
 	}
-	for _, dir := range []string{stateDir, s.sessionsDir, s.nativeDir, s.transcriptsDir} {
+	for _, dir := range []string{stateDir, s.sessionsDir, s.nativeDir} {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return nil, err
 		}
@@ -43,13 +41,16 @@ func (s *store) nativePath(sessionID string) string {
 	if s == nil {
 		return ""
 	}
-	return filepath.Join(s.nativeDir, sessionID+".json")
+	return filepath.Join(s.nativeDir, sessionID+".jsonl")
 }
 
 func (s *store) save(record protocol.Session) error {
 	if s == nil {
 		return nil
 	}
+	// The native file is derived from the session id; never persist it as
+	// identity. The index keeps only resumable metadata.
+	record.NativeSessionFile = nil
 	payload, err := json.Marshal(record)
 	if err != nil {
 		return err
@@ -114,17 +115,13 @@ func (s *store) load() ([]protocol.Session, error) {
 	return records, nil
 }
 
-// delete removes the session record, cached transcript and a native file
-// owned by this store.
+// delete removes the session record and a native file owned by this store.
 func (s *store) delete(sessionID, nativeFile string) error {
 	if s == nil {
 		return nil
 	}
 	var errs []error
 	if err := os.Remove(filepath.Join(s.sessionsDir, sessionID+".json")); err != nil && !errors.Is(err, os.ErrNotExist) {
-		errs = append(errs, err)
-	}
-	if err := os.Remove(filepath.Join(s.transcriptsDir, sessionID+".json")); err != nil && !errors.Is(err, os.ErrNotExist) {
 		errs = append(errs, err)
 	}
 	if nativeFile != "" && filepath.Dir(nativeFile) == s.nativeDir {

@@ -24,20 +24,20 @@ describe('SettingsStore', () => {
 
   it('persists validated settings updates', async () => {
     const store = new SettingsStore(file)
-    const next = await store.update({ language: 'zh-CN', turnAlerts: false, contextVisual: 'none' })
+    const next = await store.update({ language: 'zh-CN', turnAlerts: false, groupResearch: false })
     expect(next.language).toBe('zh-CN')
     expect(next.turnAlerts).toBe(false)
-    expect(next.contextVisual).toBe('none')
+    expect(next.groupResearch).toBe(false)
     expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({
       version: 1,
       language: 'zh-CN',
       turnAlerts: false,
-      contextVisual: 'none'
+      groupResearch: false
     })
     await expect(new SettingsStore(file).get()).resolves.toMatchObject({
       language: 'zh-CN',
       turnAlerts: false,
-      contextVisual: 'none'
+      groupResearch: false
     })
   })
 })

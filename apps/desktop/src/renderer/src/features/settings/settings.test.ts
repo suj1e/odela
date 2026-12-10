@@ -23,7 +23,6 @@ describe('parseSettings', () => {
           monoFontCustom: 'JetBrains Mono',
           fontLigatures: true,
           emptySessionEffect: 'none',
-          contextVisual: 'glass-orb',
           accentColor: '#14b8a6'
         })
       )
@@ -40,7 +39,6 @@ describe('parseSettings', () => {
       monoFontCustom: 'JetBrains Mono',
       fontLigatures: true,
       emptySessionEffect: 'none',
-      contextVisual: 'glass-orb',
       accentColor: '#14b8a6',
       projectOrder: [],
       pinnedProjects: []
@@ -97,16 +95,6 @@ describe('empty session effect', () => {
     expect(parseSettings(null).emptySessionEffect).toBe('skip')
     expect(parseSettings(JSON.stringify({ accentColor: '#12ab34' })).accentColor).toBe('#12ab34')
     expect(parseSettings(JSON.stringify({ accentColor: 'mint' })).accentColor).toBe('#14b8a6')
-  })
-})
-
-describe('context visual', () => {
-  it('accepts known decorations and falls back for removed or malformed ids', () => {
-    expect(parseSettings(JSON.stringify({ contextVisual: 'glass-orb' })).contextVisual).toBe('glass-orb')
-    expect(parseSettings(JSON.stringify({ contextVisual: 'none' })).contextVisual).toBe('none')
-    expect(parseSettings(JSON.stringify({ contextVisual: 'aurora' })).contextVisual).toBe('glass-orb')
-    expect(parseSettings(JSON.stringify({ contextVisual: 42 })).contextVisual).toBe('glass-orb')
-    expect(parseSettings(null).contextVisual).toBe('glass-orb')
   })
 })
 

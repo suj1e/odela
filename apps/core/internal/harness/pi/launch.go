@@ -5,9 +5,7 @@ package pi
 import (
 	"bufio"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -51,28 +49,61 @@ func validateLaunchArgs(args []string) error {
 }
 
 // sessionHeaderCwd reads the cwd recorded in Pi's first session JSONL line.
+func sessionHeaderID(path string) string {
+	_, id, _ := readSessionHeader(path)
+	return id
+}
+
 func sessionHeaderCwd(path string) string {
+	cwd, _, _ := readSessionHeader(path)
+	return cwd
+}
+
+// readSessionHeader scans the small header prefix Pi writes. Real Pi sessions
+// start with metadata lines (for example a title) before the session record, so
+// only the first line is not enough.
+func readSessionHeader(path string) (cwd, id string, ok bool) {
 	file, err := os.Open(path)
 	if err != nil {
-		return ""
+		return "", "", false
 	}
 	defer file.Close()
-	reader := bufio.NewReaderSize(file, 64*1024)
-	line, err := reader.ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
-		return ""
+	scanner := bufio.NewScanner(file)
+	scanner.Buffer(make([]byte, 64*1024), 256*1024)
+	for line := 0; line < 32 && scanner.Scan(); line++ {
+		text := strings.TrimSpace(strings.TrimPrefix(scanner.Text(), "\ufeff"))
+		if text == "" {
+			continue
+		}
+		var header struct {
+			Type    string `json:"type"`
+			ID      string `json:"id"`
+			Cwd     string `json:"cwd"`
+			Session struct {
+				ID  string `json:"id"`
+				Cwd string `json:"cwd"`
+			} `json:"session"`
+		}
+		if json.Unmarshal([]byte(text), &header) != nil {
+			continue
+		}
+		if header.Type != "" && header.Type != "session" {
+			continue
+		}
+		candidateID := strings.TrimSpace(header.ID)
+		if candidateID == "" {
+			candidateID = strings.TrimSpace(header.Session.ID)
+		}
+		candidateCwd := strings.TrimSpace(header.Cwd)
+		if candidateCwd == "" {
+			candidateCwd = strings.TrimSpace(header.Session.Cwd)
+		}
+		if candidateID == "" && candidateCwd == "" {
+			continue
+		}
+		return candidateCwd, candidateID, true
 	}
-	line = strings.TrimSpace(strings.TrimPrefix(line, "\ufeff"))
-	if line == "" {
-		return ""
-	}
-	var header struct {
-		Cwd string `json:"cwd"`
-	}
-	if err := json.Unmarshal([]byte(line), &header); err != nil {
-		return ""
-	}
-	return strings.TrimSpace(header.Cwd)
+	return "", "", false
 }
 
 // sameCwd compares two working directories after making them absolute and
@@ -110,17 +141,21 @@ func spawnCwd(input harness.SpawnInput) string {
 	return cwd
 }
 
-// sessionArgs resumes Pi with its native session file, except when the session
-// header names a different cwd: Pi's --session would keep the old cwd, while
-// --fork copies the session into the new working directory.
-func (a *Adapter) sessionArgs(input harness.SpawnInput) []string {
+// sessionArgs resumes Pi through --session. Prefer the Pi session id embedded
+// in the JSONL header so a renamed file still resolves through --session-dir;
+// fall back to the path. A cwd mismatch is an explicit error: forking here
+// silently creates a new session that the user did not ask for.
+func (a *Adapter) sessionArgs(input harness.SpawnInput) ([]string, error) {
 	if input.SessionFile == "" {
-		return nil
+		return nil, nil
 	}
 	if recorded := sessionHeaderCwd(input.SessionFile); recorded != "" && !sameCwd(recorded, spawnCwd(input)) {
-		return []string{"--fork", input.SessionFile}
+		return nil, fmt.Errorf("pi: session cwd %q does not match launch cwd %q; refusing to fork", recorded, spawnCwd(input))
 	}
-	return []string{"--session", input.SessionFile}
+	if id := sessionHeaderID(input.SessionFile); id != "" {
+		return []string{"--session", id}, nil
+	}
+	return []string{"--session", input.SessionFile}, nil
 }
 
 // launchSpec is the fully resolved process launch. Keeping it separate from
@@ -143,7 +178,11 @@ func (a *Adapter) launch(input harness.SpawnInput) (launchSpec, error) {
 	if input.Model != "" {
 		args = append(args, "--model", input.Model)
 	}
-	args = append(args, a.sessionArgs(input)...)
+	sessionArgs, err := a.sessionArgs(input)
+	if err != nil {
+		return launchSpec{}, err
+	}
+	args = append(args, sessionArgs...)
 	args = append(args, a.config.Args...)
 	return launchSpec{args: args, env: a.environment()}, nil
 }

@@ -64,6 +64,12 @@ func NewManager(registry *harness.Registry, opts Options) (*Manager, error) {
 	}
 	for _, record := range records {
 		adapter, lookupErr := registry.Lookup(record.HarnessId)
+		record.NativeSessionFile = nil
+		if lookupErr == nil && adapter.Capabilities().Resume {
+			if path := store.nativePath(record.Id); path != "" {
+				record.NativeSessionFile = &path
+			}
+		}
 		record.Connected = false
 		record.Blocked = nil
 		record.Status = loadedStatus(record.Status)
@@ -73,12 +79,6 @@ func NewManager(registry *harness.Registry, opts Options) (*Manager, error) {
 		}
 		live := newLive(record, adapter, m.persist)
 		live.onEvent = m.broadcast
-		live.persistTranscript = m.transcriptPersister(record.Id)
-		if cache, ok, err := store.loadTranscript(record.Id); err != nil {
-			return nil, err
-		} else if ok {
-			live.restore(cache)
-		}
 		m.sessions[record.Id] = live
 	}
 	return m, nil
@@ -123,7 +123,6 @@ func (m *Manager) Open(ctx context.Context, cmd protocol.CommandSessionOpen) (pr
 		}
 		live = newLive(record, adapter, m.persist)
 		live.onEvent = m.broadcast
-		live.persistTranscript = m.transcriptPersister(record.Id)
 		m.sessions[record.Id] = live
 		if err := m.store.save(record); err != nil {
 			return protocol.Session{}, err
@@ -149,13 +148,6 @@ func (m *Manager) Open(ctx context.Context, cmd protocol.CommandSessionOpen) (pr
 
 func (m *Manager) persist(record protocol.Session) {
 	_ = m.store.save(record)
-}
-
-// transcriptPersister writes the derived cache beside the session record.
-func (m *Manager) transcriptPersister(sessionID string) func(transcriptCache) {
-	return func(cache transcriptCache) {
-		_ = m.store.saveTranscript(sessionID, cache)
-	}
 }
 
 func (m *Manager) broadcast(event protocol.Event) {
@@ -254,7 +246,7 @@ func (m *Manager) List(cwd *string) []protocol.Session {
 }
 
 // Archive hides a session from the normal list while keeping its stored record
-// and native transcript.
+// and native session file.
 func (m *Manager) Archive(sessionID string) error {
 	live, err := m.live(sessionID)
 	if err != nil {
@@ -280,7 +272,7 @@ func (m *Manager) Archive(sessionID string) error {
 	return nil
 }
 
-// Delete stops a session and removes its stored record and transcripts.
+// Delete stops a session and removes its stored record and native file.
 func (m *Manager) Delete(ctx context.Context, sessionID string) error {
 	m.mu.Lock()
 	live, ok := m.sessions[sessionID]
@@ -293,7 +285,6 @@ func (m *Manager) Delete(ctx context.Context, sessionID string) error {
 	}
 	live.mu.Lock()
 	live.deleted = true
-	live.persistTranscript = nil
 	live.persist = nil
 	native := ""
 	if live.record.NativeSessionFile != nil {
@@ -348,7 +339,7 @@ func (m *Manager) live(sessionID string) (*liveSession, error) {
 }
 
 // Close stops all harness processes and persists the final records. It waits
-// for event pumps to drain so no transcript write lands after it returns.
+// for event pumps to drain before their processes are closed.
 func (m *Manager) Close() error {
 	m.pumpMu.Lock()
 	m.closing.Store(true)
@@ -373,7 +364,6 @@ func (m *Manager) Close() error {
 		record := live.record
 		live.mu.Unlock()
 		live.save(record)
-		live.persistCache()
 		live.mu.Lock()
 		live.process = nil
 		live.mu.Unlock()

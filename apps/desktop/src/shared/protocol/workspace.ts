@@ -38,7 +38,7 @@ export interface components {
          * Command
          * @description Discriminated workspace command union.
          */
-        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-harness-list"] | components["schemas"]["command-workspace-dirs"] | components["schemas"]["command-workspace-mkdir"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-seen"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-approval"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-session-archive"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-subagent-messages"] | components["schemas"]["command-subagent-control"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"] | components["schemas"]["command-session-control"] | components["schemas"]["command-session-query"] | components["schemas"]["command-session-shell"] | components["schemas"]["command-session-todos"] | components["schemas"]["command-host-tool-result"] | components["schemas"]["command-host-uri-result"];
+        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-harness-list"] | components["schemas"]["command-workspace-dirs"] | components["schemas"]["command-workspace-mkdir"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-refresh"] | components["schemas"]["command-session-seen"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-approval"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-session-archive"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-subagent-messages"] | components["schemas"]["command-subagent-control"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"] | components["schemas"]["command-session-control"] | components["schemas"]["command-session-query"] | components["schemas"]["command-session-shell"] | components["schemas"]["command-session-todos"] | components["schemas"]["command-host-tool-result"] | components["schemas"]["command-host-uri-result"];
         /**
          * Event
          * @description Discriminated workspace event union, ordered by `seq`.
@@ -152,6 +152,20 @@ export interface components {
             sessionId: string;
         };
         /**
+         * CommandSessionRefresh
+         * @description Reconcile a live session with its native session file and return a fresh snapshot.
+         */
+        "command-session-refresh": {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "session.refresh";
+            protocolVersion: components["schemas"]["protocol-version"];
+            sessionId: string;
+        };
+        /**
          * CommandSessionSeen
          * @description Acknowledge a finished result. A done or error session whose seenSeq reaches completionSeq becomes idle; a stale acknowledgement never clears a newer completion.
          */
@@ -199,7 +213,7 @@ export interface components {
         };
         /**
          * CommandSessionDelete
-         * @description Delete a session record, cached transcript and native harness session.
+         * @description Delete a session record and native harness session.
          */
         "command-session-delete": {
             id: string;

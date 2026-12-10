@@ -46,6 +46,7 @@ import { TypingWave } from './TypingWave'
 import { CompactionNotice } from './CompactionNotice'
 import { buildTimelineForMessages } from './timeline'
 import { useCompactionEntries } from './useCompactionEntries'
+import { useSessionRefresh } from './useSessionRefresh'
 import {
   applyEvent,
   displayMessages,
@@ -78,6 +79,7 @@ export function SessionView({
   const hostUi = useHostUi(session.id, composerRef, state.snapshot?.hostUi, state.snapshot?.seq ?? -1, onHostTitleChange)
   const previousRunning = useRef(false)
   const lastEscapeAt = useRef(0)
+  useSessionRefresh(session.id, state.snapshot, onSnapshot, (next) => setState(fromSnapshot(next)))
   useEffect(() => {
     let cancelled = false
     let ready = false
@@ -147,11 +149,10 @@ export function SessionView({
       !hasRunningSubagent
   )
   const promptHistory = promptHistoryFromMessages(userMessages)
+
   const streamKey = Object.values(state.streaming)
     .map((stream) => `${stream.text.length}:${stream.thinking.length}`)
     .join('|')
-
-
   useEffect(() => {
     if (!loading) scrollToLatest()
   }, [loading, messages.length, streamKey])
@@ -472,7 +473,6 @@ export function SessionView({
       ) : null}
 
       <ReasoningShortcut sessionId={session.id} capabilities={capabilities} />
-
       <HostUiComposer controller={hostUi} />
       <ChatComposer
         ref={composerRef}

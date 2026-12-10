@@ -73,6 +73,14 @@ export class CoreService {
     return result.snapshot
   }
 
+  async refreshSession(sessionId: string): Promise<WorkspaceSnapshot> {
+    const result = await this.request<{ snapshot: WorkspaceSnapshot }>({
+      type: 'session.refresh',
+      sessionId
+    })
+    return result.snapshot
+  }
+
   async deleteSession(sessionId: string): Promise<void> {
     await this.request({ type: 'session.delete', sessionId })
   }

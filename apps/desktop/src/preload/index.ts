@@ -133,6 +133,8 @@ const api: OmpApi = {
       ) as Promise<SessionSummary>,
     snapshot: (sessionId: string) =>
       ipcRenderer.invoke(IPC.coreSnapshot, sessionId) as Promise<WorkspaceSnapshot>,
+    refreshSession: (sessionId: string) =>
+      ipcRenderer.invoke(IPC.coreSessionRefresh, sessionId) as Promise<WorkspaceSnapshot>,
     prompt: (
       sessionId: string,
       text: string,

@@ -103,7 +103,7 @@ export function FileInlineCode({
       {...props}
       className={cn(
         className,
-        'cursor-pointer transition-colors hover:underline hover:underline-offset-[3px] focus-visible:underline focus-visible:underline-offset-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
+        'cursor-pointer transition-colors hover:underline hover:underline-offset-[3px] focus-visible:underline focus-visible:underline-offset-[3px] focus-visible:outline-none'
       )}
       role="link"
       tabIndex={0}

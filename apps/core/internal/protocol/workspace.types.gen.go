@@ -698,6 +698,21 @@ func (e CommandSessionQueryType) Valid() bool {
 	}
 }
 
+// Defines values for CommandSessionRefreshType.
+const (
+	CommandTypeSessionRefresh CommandSessionRefreshType = "session.refresh"
+)
+
+// Valid indicates whether the value is a known member of the CommandSessionRefreshType enum.
+func (e CommandSessionRefreshType) Valid() bool {
+	switch e {
+	case CommandTypeSessionRefresh:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandSessionRenameType.
 const (
 	CommandTypeSessionRename CommandSessionRenameType = "session.rename"
@@ -2511,7 +2526,7 @@ type CommandSessionControlOp string
 // CommandSessionControlType defines model for CommandSessionControl.Type.
 type CommandSessionControlType string
 
-// CommandSessionDelete Delete a session record, cached transcript and native harness session.
+// CommandSessionDelete Delete a session record and native harness session.
 type CommandSessionDelete struct {
 	Id string `json:"id"`
 
@@ -2654,6 +2669,19 @@ type CommandSessionQueryOp string
 
 // CommandSessionQueryType defines model for CommandSessionQuery.Type.
 type CommandSessionQueryType string
+
+// CommandSessionRefresh Reconcile a live session with its native session file and return a fresh snapshot.
+type CommandSessionRefresh struct {
+	Id string `json:"id"`
+
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion           `json:"protocolVersion"`
+	SessionId       string                    `json:"sessionId"`
+	Type            CommandSessionRefreshType `json:"type"`
+}
+
+// CommandSessionRefreshType defines model for CommandSessionRefresh.Type.
+type CommandSessionRefreshType string
 
 // CommandSessionRename Set the display title of a session.
 type CommandSessionRename struct {
@@ -4156,6 +4184,40 @@ func (t *Command) MergeCommandSessionGet(v CommandSessionGet) error {
 	return err
 }
 
+// AsCommandSessionRefresh returns the union data inside the Command as a CommandSessionRefresh
+func (t Command) AsCommandSessionRefresh() (CommandSessionRefresh, error) {
+	var body CommandSessionRefresh
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCommandSessionRefresh overwrites any union data inside the Command as the provided CommandSessionRefresh
+func (t *Command) FromCommandSessionRefresh(v CommandSessionRefresh) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.refresh"}`))
+	t.union = b
+	return err
+}
+
+// MergeCommandSessionRefresh performs a merge with any union data inside the Command, using the provided CommandSessionRefresh
+func (t *Command) MergeCommandSessionRefresh(v CommandSessionRefresh) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"session.refresh"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCommandSessionSeen returns the union data inside the Command as a CommandSessionSeen
 func (t Command) AsCommandSessionSeen() (CommandSessionSeen, error) {
 	var body CommandSessionSeen
@@ -5528,6 +5590,8 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandSessionOpen()
 	case "session.query":
 		return t.AsCommandSessionQuery()
+	case "session.refresh":
+		return t.AsCommandSessionRefresh()
 	case "session.rename":
 		return t.AsCommandSessionRename()
 	case "session.seen":

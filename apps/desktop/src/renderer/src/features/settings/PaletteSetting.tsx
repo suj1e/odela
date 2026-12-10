@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import { HexColorPicker } from 'react-colorful'
+import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -74,12 +75,16 @@ export function PaletteSetting({
               title={t(`settings.palette.presets.${preset.id}`)}
               aria-pressed={color.toLowerCase() === preset.color}
               className={cn(
-                "size-6 rounded-full border-2 p-0",
-                color.toLowerCase() === preset.color && "ring-2 ring-ring ring-offset-2"
+                "flex size-6 items-center justify-center rounded-full border-2 p-0",
+                color.toLowerCase() === preset.color && "border-foreground"
               )}
               style={{ background: preset.color }}
               onClick={() => commit(preset.color)}
-            />
+            >
+              {color.toLowerCase() === preset.color ? (
+                <Check className="size-3.5 text-white mix-blend-difference" aria-hidden />
+              ) : null}
+            </Button>
           ))}
         </div>
       </PopoverContent>

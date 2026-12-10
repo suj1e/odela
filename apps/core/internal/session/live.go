@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"sync"
-	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -40,9 +39,10 @@ type liveSession struct {
 	nextSub     uint64
 	onEvent     func(protocol.Event)
 	persist     func(protocol.Session)
+	reconcileMu sync.Mutex
+	entryCursor string
 
-	persistTranscript func(transcriptCache)
-	deleted           bool
+	deleted bool
 }
 
 func newLive(record protocol.Session, adapter harness.Adapter, persist func(protocol.Session)) *liveSession {
@@ -172,50 +172,6 @@ func (s *liveSession) setNativeSessionFile(path string) {
 	s.save(record)
 }
 
-// restore seeds a restarted session from its transcript cache.
-func (s *liveSession) restore(cache transcriptCache) {
-	s.mu.Lock()
-	if cache.Messages != nil {
-		s.messages = append([]protocol.Message(nil), cache.Messages...)
-	}
-	if cache.Tools != nil {
-		s.tools = append([]protocol.Tool(nil), cache.Tools...)
-		now := time.Now().UTC()
-		for i := range s.tools {
-			if s.tools[i].Status != protocol.ToolStatusRunning {
-				continue
-			}
-			s.tools[i].Status = protocol.ToolStatusCancelled
-			s.tools[i].CompletedAt = &now
-		}
-	}
-	if cache.Subagents != nil {
-		s.subagents = append([]protocol.Subagent(nil), cache.Subagents...)
-		now := time.Now().UTC()
-		for i := range s.subagents {
-			if s.subagents[i].Status == protocol.SubagentStatusRunning || s.subagents[i].Status == protocol.SubagentStatusPending {
-				s.subagents[i].Status = protocol.SubagentStatusAborted
-				s.subagents[i].UpdatedAt = now
-			}
-		}
-	}
-	if cache.Commands != nil {
-		s.commands = append([]protocol.SlashCommand(nil), cache.Commands...)
-	}
-	// Pending UI belongs to a live harness process. A restarted core cannot
-	// answer the old process's approvals, so never restore them.
-	if cache.State != nil {
-		s.state = cache.State
-	}
-	if cache.LastSeq > s.seq {
-		s.seq = cache.LastSeq
-	}
-	if s.seq > s.record.LastSeq {
-		s.record.LastSeq = s.seq
-	}
-	s.mu.Unlock()
-}
-
 // refreshState copies live harness state when the process supports it.
 func (s *liveSession) refreshState(process harness.Process) {
 	reporter, ok := process.(harness.StateReporter)
@@ -227,6 +183,24 @@ func (s *liveSession) refreshState(process harness.Process) {
 		s.state = state
 		s.mu.Unlock()
 	}
+}
+
+func (s *liveSession) turnActive() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.activeTurn != ""
+}
+
+func (s *liveSession) cursor() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.entryCursor
+}
+
+func (s *liveSession) setCursor(cursor string) {
+	s.mu.Lock()
+	s.entryCursor = cursor
+	s.mu.Unlock()
 }
 
 func (s *liveSession) processInstance() harness.Process {
@@ -249,13 +223,9 @@ func (s *liveSession) attach(process harness.Process, history []protocol.Message
 	if history != nil {
 		s.messages = append([]protocol.Message(nil), history...)
 	}
-	cache := s.cacheLocked()
 	record := s.record
 	s.mu.Unlock()
 	s.save(record)
-	if s.persistTranscript != nil {
-		s.persistTranscript(cache)
-	}
 }
 
 func (s *liveSession) detach() {
@@ -296,11 +266,7 @@ func (s *liveSession) cancelPendingUI() {
 		return
 	}
 	s.uiRequests = nil
-	cache := s.cacheLocked()
 	s.mu.Unlock()
-	if s.persistTranscript != nil {
-		s.persistTranscript(cache)
-	}
 	for _, req := range requests {
 		var event protocol.Event
 		if err := event.FromEventUiResolved(protocol.EventUiResolved{
@@ -357,11 +323,6 @@ func (s *liveSession) consume(event protocol.Event) {
 	s.record.LastSeq = s.seq
 	settled := !transient && isSettled(stamped)
 	persistRecord := settled || (!transient && isDurableStateEvent(stamped))
-	var cache transcriptCache
-	cacheable := cachesTranscript(stamped)
-	if cacheable {
-		cache = s.cacheLocked()
-	}
 	record := s.record
 	for id, ch := range s.subscribers {
 		select {
@@ -377,23 +338,8 @@ func (s *liveSession) consume(event protocol.Event) {
 	if persistRecord {
 		s.save(record)
 	}
-	if cacheable && s.persistTranscript != nil {
-		s.persistTranscript(cache)
-	}
 	if notify != nil {
 		notify(stamped)
-	}
-}
-
-// cacheLocked copies the restart-safe subset of session state.
-func (s *liveSession) cacheLocked() transcriptCache {
-	return transcriptCache{
-		Messages:   append([]protocol.Message(nil), s.messages...),
-		Tools:      append([]protocol.Tool(nil), s.tools...),
-		Subagents:  append([]protocol.Subagent(nil), s.subagents...),
-		UiRequests: append([]protocol.UiRequest(nil), s.uiRequests...),
-		State:      s.state,
-		LastSeq:    s.seq,
 	}
 }
 
@@ -454,24 +400,6 @@ func (s *liveSession) save(record protocol.Session) {
 		return
 	}
 	s.persist(record)
-}
-
-// persistCache writes the cached transcript without waiting for another event.
-func (s *liveSession) persistCache() {
-	s.mu.Lock()
-	if s.process != nil {
-		if reporter, ok := s.process.(harness.StateReporter); ok {
-			if state := reporter.State(); state != nil {
-				s.state = state
-			}
-		}
-	}
-	cache := s.cacheLocked()
-	deleted := s.deleted
-	s.mu.Unlock()
-	if !deleted && s.persistTranscript != nil {
-		s.persistTranscript(cache)
-	}
 }
 
 func eventSeq(event protocol.Event) int {

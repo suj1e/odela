@@ -39,6 +39,7 @@
 - 原生标题栏 `setTitleBarOverlay` 和窗口 `backgroundColor` 必须与 `--canvas` 同步；终端背景使用 `--terminal-background`，浏览器远程内容不强行套主题。
 - 以后加主题只换 token 包：需要全平面时把 `--surface` 设为 `--canvas`，需要分层时给 `--surface` 一个更高一档的值。组件不应感知主题名称。
 - 交互光标由全局契约统一：可点击控件是 `pointer`，禁用态是 `default`；输入框/终端保持 `text`，分栏与拖拽区保留各自的 resize/grab 光标。不在 feature 中零散写 `cursor-pointer`。
+- 键盘焦点只改控件自身的 1px 边框、淡背景或下划线，不在外层再画 3px ring；指针聚焦不显示 focus ring。输入框用现有边框变色表达焦点，Composer 继续用品牌色 hairline。
 
 ## 2. 整体布局
 
@@ -82,7 +83,7 @@
 - 固定在聊天列底部，独立于右侧 dock 宽度。
 - 外层是单一 `InputGroup` surface；输入区、附件、上下文、模型、推理、发送/停止在同一 surface 内。
 - 附件使用 `AttachmentGroup` / `Attachment` / `AttachmentMedia` / `AttachmentActions`。
-- 上下文使用 `ContextMeter`：28px 圆形 Button trigger（百分比环，不显示文字）+ 居中 `Dialog`；对话框左侧是可选注册装饰，右侧是标准 usage、Progress、composition 和 token 明细。hover 显示百分比与 token，click 打开 Dialog；装饰不承载数据。
+- 上下文使用 `ContextMeter`：28px 圆形 Button trigger（百分比环，不显示文字）+ 居中 `Dialog`；对话框为 560px 单列，内容是标准 usage、Progress、composition 和 token 明细。hover 显示百分比与 token，click 打开 Dialog。
 - 模型与推理只打开一个紧凑 `Popover`：顶部搜索、全部模型滚动列表、底部固定离散推理滑块；不再有完整模型 Dialog。模型写 `model.set`，推理写 `thinking.set`。触发器 28px，显示模型名与文字等级，不显示上下文窗口。
 - 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
 - 运行中输入框边缘显示品牌强调色渐变呼吸描边，不使用纯色常亮边框。
@@ -158,7 +159,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；用户消息提供复制，assistant 每轮只在最后一段正文提供复制 |
 | Prompt Input | `ChatComposer` | `form` + `InputGroup` + `InputGroupTextarea` + `InputGroupAddon`；附件在 block-start |
 | Attachment | `ChatComposer` + `ChatDropSurface` | `InputGroupAddon align="block-start"` + `Attachment`；图片、PDF、文本/代码；外部拖入先显示 Landing 投放页 |
-| Context | `ContextMeter` | `Dialog` + `Progress` + 28px 圆形 Button + 可选注册装饰（当前玻璃球）；Pi 不提供上下文构成；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
+| Context | `ContextMeter` | `Dialog` + `Progress` + 28px 圆形 Button；Pi 不提供上下文构成；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
 | Reasoning | `ThinkingBlock` | `Trace` + `TraceCollapsible`；运行时 Thinking，完成后 Thought |
 | Chain of Thought | `ChainOfThought` | 多个工具的 `Trace` + 嵌套 `TraceCollapsible` |
 | Tool | `ChainOfThought` step | `Trace` + 分类图标 + `ToolDetails`；running / error 由 TraceLine 表达 |
@@ -438,10 +439,7 @@ File Tree 保留真实文件系统的异步展开，同时使用 AI Elements 的
 Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪造：
 
 - trigger 是 28px 圆形百分比环，不显示文字；hover 显示百分比与 token，点击打开居中 `Dialog`，关闭后焦点回到 trigger。
-- Dialog 有装饰时约 720px：左侧 280px 注册装饰（当前玻璃球），右侧标准 usage、Progress、composition 和 token 明细；无装饰时回到 560px 单列，不留空槽。百分比只在右侧显示，不重复。
-- 装饰来自 `features/context-visuals` registry，设置项为 `contextVisual`（`glass-orb` / `none`）。注册表只放元数据，具体模块动态加载；设置页和首屏不加载 Three。
-- 玻璃球只表达真实百分比；无底座、无地面阴影、无背景光环线或焦散线。hover/click 是纯装饰反馈；canvas `aria-hidden`，不承载数据或键盘路径。
-- WebGL2 不可用、context lost 或模块失败时回退 CSS 玻璃球；`prefers-reduced-motion` 冻结环境动画和涟漪。
+- Dialog 为 560px 单列：usage、Progress、composition 和 token 明细；不保留装饰列或空槽。百分比只显示一次。
 - Pi 不提供上下文构成树；Context 面板隐藏构成段，不补零、不猜分类，只显示真实的 tokens / contextWindow / percent。
 - Input / Output / Reasoning / Cache Read / Cache Write 行来自最近一条 assistant message 的 `usage`；缺失的字段直接隐藏，不显示 0 或假数据。
 - 会话累计只汇总真实 message usage；缓存字段存在时才显示。Pi 不提供 TTFT、TPS、quota window；这些行不显示。
