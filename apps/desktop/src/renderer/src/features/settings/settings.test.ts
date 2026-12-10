@@ -40,9 +40,42 @@ describe('parseSettings', () => {
       fontLigatures: true,
       emptySessionEffect: 'none',
       accentColor: '#14b8a6',
+      background: DEFAULT_SETTINGS.background,
       projectOrder: [],
       pinnedProjects: []
     })
+  })
+
+  it('validates and clamps background settings', () => {
+    expect(DEFAULT_SETTINGS.background).toMatchObject({
+      mode: 'native',
+      preset: 'frosted',
+      surfaceOpacity: 66
+    })
+    const parsed = parseSettings(
+      JSON.stringify({
+        background: {
+          mode: 'image',
+          preset: 'cinematic',
+          image: { id: 'bg_test', file: 'image.jpg', fit: 'contain', focal: 'top' },
+          scrim: 999,
+          blur: -5,
+          surfaceOpacity: 42
+        }
+      })
+    )
+    expect(parsed.background).toMatchObject({
+      mode: 'image',
+      preset: 'cinematic',
+      image: { id: 'bg_test', file: 'image.jpg', fit: 'contain', focal: 'top' },
+      scrim: 70,
+      blur: 0,
+      surfaceOpacity: 42
+    })
+    expect(
+      parseSettings(JSON.stringify({ background: { mode: 'image', image: { id: '../x' } } }))
+        .background.mode
+    ).toBe('native')
   })
 
   it('sanitizes project order arrays', () => {

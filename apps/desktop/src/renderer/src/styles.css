@@ -201,7 +201,7 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-transparent text-foreground;
   }
 }
 
@@ -1494,4 +1494,137 @@ a:focus-visible,
   background: color-mix(in oklab, var(--chart-1) 5%, var(--surface));
   padding: 14px;
   backdrop-filter: blur(18px);
+}
+
+/* ---------------------------------------------------------------------------
+   Desktop background materials. The backdrop is CSS/native; glass surfaces
+   consume tokens so feature panes never hardcode a transparency.
+   --------------------------------------------------------------------------- */
+:root {
+  --app-surface-opacity: 66;
+  --app-glass-blur: 28px;
+  --app-scrim-opacity: 0.24;
+  --app-workspace-surface: var(--canvas);
+  --app-sidebar-surface: var(--surface);
+  --app-panel-surface: var(--canvas);
+  --app-glass-border: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+
+[data-background-mode] {
+  --app-workspace-surface: color-mix(
+    in srgb,
+    var(--canvas) calc(var(--app-surface-opacity) * 1%),
+    transparent
+  );
+  --app-sidebar-surface: color-mix(
+    in srgb,
+    var(--surface) calc(var(--app-surface-opacity) * 1%),
+    transparent
+  );
+  --app-panel-surface: color-mix(
+    in srgb,
+    var(--canvas) calc(var(--app-surface-opacity) * 1%),
+    transparent
+  );
+}
+
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--canvas);
+}
+
+.app-backdrop-image,
+.app-backdrop-ambient {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+}
+
+.app-backdrop-image {
+  transform: scale(1.015);
+}
+
+.app-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(
+    in srgb,
+    var(--canvas) calc(var(--app-scrim-opacity) * 100%),
+    transparent
+  );
+}
+
+.app-backdrop-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+[data-background-mode='native'] .app-backdrop {
+  background: transparent;
+}
+
+[data-background-mode='native'] .app-backdrop-scrim {
+  background: color-mix(
+    in srgb,
+    var(--canvas) calc(var(--app-scrim-opacity) * 70%),
+    transparent
+  );
+}
+
+.app-glass-surface {
+  background: var(--app-panel-surface);
+  border-color: var(--app-glass-border);
+  backdrop-filter: blur(var(--app-glass-blur)) saturate(1.28);
+  -webkit-backdrop-filter: blur(var(--app-glass-blur)) saturate(1.28);
+}
+
+.app-workspace-surface,
+.app-sidebar-surface,
+.app-panel-surface {
+  -webkit-backdrop-filter: blur(var(--app-glass-blur)) saturate(1.28);
+  backdrop-filter: blur(var(--app-glass-blur)) saturate(1.28);
+}
+
+.app-workspace-surface {
+  background: var(--app-workspace-surface);
+}
+
+.app-sidebar-surface {
+  background: var(--app-sidebar-surface);
+}
+
+.app-panel-surface {
+  background: var(--app-panel-surface);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-glass-surface,
+  .app-workspace-surface,
+  .app-sidebar-surface,
+  .app-panel-surface {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-background-mode] {
+    --app-workspace-surface: var(--canvas);
+    --app-sidebar-surface: var(--surface);
+    --app-panel-surface: var(--canvas);
+    --app-glass-blur: 0px;
+    --app-scrim-opacity: 1;
+  }
+
+  .app-backdrop-image,
+  .app-backdrop-ambient {
+    opacity: 0;
+  }
 }

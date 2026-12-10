@@ -27,6 +27,11 @@ export function installPreviewMock(): void {
         return previewSettings
       }
     },
+    background: {
+      choose: async () => previewSettings,
+      remove: async () => previewSettings,
+      reset: async () => previewSettings
+    },
     app: {
       getStatus: async () => ({ core: 'connected', version: '0.1.0' }),
       setTheme: async () => {},

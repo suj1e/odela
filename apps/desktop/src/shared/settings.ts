@@ -6,6 +6,27 @@ export type UiFontChoice = 'geist' | 'inter' | 'noto' | 'system' | 'custom'
 export type MonoFontChoice = 'geist' | 'system' | 'custom'
 export type DesktopLanguage = 'zh-CN' | 'en'
 export type EmptySessionEffect = 'skip' | 'none'
+export type BackgroundMode = 'native' | 'ambient' | 'image'
+export type BackgroundPreset = 'frosted' | 'cinematic' | 'airy'
+export type BackgroundFocal = 'center' | 'top' | 'bottom'
+
+export interface BackgroundImage {
+  id: string
+  file: string
+  fit: 'cover' | 'contain'
+  focal: BackgroundFocal
+}
+
+export interface BackgroundSettings {
+  mode: BackgroundMode
+  preset: BackgroundPreset
+  ambientId: string | null
+  image: BackgroundImage | null
+  scrim: number
+  blur: number
+  surfaceOpacity: number
+}
+
 export interface DesktopSettings {
   language: DesktopLanguage
   harness: 'pi'
@@ -20,6 +41,7 @@ export interface DesktopSettings {
   fontLigatures: boolean
   emptySessionEffect: EmptySessionEffect
   accentColor: string
+  background: BackgroundSettings
   projectOrder: string[]
   pinnedProjects: string[]
 }
@@ -28,6 +50,18 @@ const LANGUAGES: DesktopLanguage[] = ['zh-CN', 'en']
 const UI_FONTS: UiFontChoice[] = ['geist', 'inter', 'noto', 'system', 'custom']
 const MONO_FONTS: MonoFontChoice[] = ['geist', 'system', 'custom']
 const EMPTY_SESSION_EFFECTS: EmptySessionEffect[] = ['skip', 'none']
+const BACKGROUND_MODES: BackgroundMode[] = ['native', 'ambient', 'image']
+const BACKGROUND_PRESETS: BackgroundPreset[] = ['frosted', 'cinematic', 'airy']
+const BACKGROUND_FOCALS: BackgroundFocal[] = ['center', 'top', 'bottom']
+const DEFAULT_BACKGROUND: BackgroundSettings = {
+  mode: 'native',
+  preset: 'frosted',
+  ambientId: null,
+  image: null,
+  scrim: 24,
+  blur: 28,
+  surfaceOpacity: 66
+}
 const REASONING_SHORTCUTS = new Set([
   'Shift+Tab',
   'Mod+Shift+.',
@@ -50,6 +84,7 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   fontLigatures: true,
   emptySessionEffect: 'skip',
   accentColor: DEFAULT_ACCENT,
+  background: DEFAULT_BACKGROUND,
   projectOrder: [],
   pinnedProjects: []
 }
@@ -112,12 +147,58 @@ export function parseSettings(raw: string | null): DesktopSettings {
         ? record.emptySessionEffect
         : DEFAULT_SETTINGS.emptySessionEffect,
       accentColor: normalizeAccent(record.accentColor),
+      background: parseBackground(record.background),
       projectOrder: stringList(record.projectOrder),
       pinnedProjects: stringList(record.pinnedProjects)
     }
   } catch {
     return DEFAULT_SETTINGS
   }
+}
+
+function parseBackground(value: unknown): BackgroundSettings {
+  const record =
+    value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+  const image = parseBackgroundImage(record.image)
+  const mode = isOneOf(record.mode, BACKGROUND_MODES) ? record.mode : DEFAULT_BACKGROUND.mode
+  return {
+    mode: mode === 'image' && !image ? 'native' : mode,
+    preset: isOneOf(record.preset, BACKGROUND_PRESETS)
+      ? record.preset
+      : DEFAULT_BACKGROUND.preset,
+    ambientId:
+      typeof record.ambientId === 'string' && /^[a-z0-9-]{1,64}$/i.test(record.ambientId)
+        ? record.ambientId
+        : null,
+    image,
+    scrim: numberSetting(record.scrim, DEFAULT_BACKGROUND.scrim, 0, 70),
+    blur: numberSetting(record.blur, DEFAULT_BACKGROUND.blur, 0, 40),
+    surfaceOpacity: numberSetting(
+      record.surfaceOpacity,
+      DEFAULT_BACKGROUND.surfaceOpacity,
+      0,
+      100
+    )
+  }
+}
+
+function parseBackgroundImage(value: unknown): BackgroundImage | null {
+  if (!value || typeof value !== 'object') return null
+  const record = value as Record<string, unknown>
+  if (typeof record.id !== 'string' || !/^bg_[a-z0-9-]{1,64}$/i.test(record.id)) return null
+  if (typeof record.file !== 'string' || !/^[a-z0-9._-]{1,128}$/i.test(record.file)) return null
+  if (record.file.includes('..')) return null
+  return {
+    id: record.id,
+    file: record.file,
+    fit: record.fit === 'contain' ? 'contain' : 'cover',
+    focal: isOneOf(record.focal, BACKGROUND_FOCALS) ? record.focal : 'center'
+  }
+}
+
+function numberSetting(value: unknown, fallback: number, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.min(max, Math.max(min, Math.round(value)))
 }
 
 function isOneOf<T extends string>(value: unknown, values: T[]): value is T {

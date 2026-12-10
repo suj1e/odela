@@ -1,5 +1,6 @@
 import type { ModelPickerResult } from './chat'
 import type { AttachmentsApi } from './attachments'
+import type { BackgroundApi } from './background'
 import type { AgentsApi } from './agents'
 import type { BrowserApi } from './browser'
 import type { FilesApi } from './files'
@@ -107,6 +108,7 @@ export const IPC = {
 export interface OmpApi {
   platform: string
   settings: SettingsApi
+  background: BackgroundApi
   app: {
     getStatus: () => Promise<AppStatus>
     setTheme: (theme: 'light' | 'dark' | 'system') => Promise<void>

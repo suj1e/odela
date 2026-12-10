@@ -304,7 +304,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
         }}
       >
         <ComposerResizeHandle textareaRef={textareaRef} sessionId={sessionId} />
-      <InputGroup className={cn('chat-composer min-h-0 items-end rounded-2xl border-border bg-surface p-2 shadow-sm', running && 'thinking-neon')}>
+      <InputGroup className={cn('chat-composer min-h-0 items-end rounded-2xl border-border bg-[var(--app-panel-surface)] p-2 shadow-sm backdrop-blur-xl', running && 'thinking-neon')}>
         <ComposerAttachmentTray
           attachments={attachments}
           images={images}

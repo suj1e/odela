@@ -593,3 +593,11 @@ core ── workspace events ──> Electron main ── contextBridge ──> 
 - `just check-components`：42 个受保护文件与 lock 一致。
 - 实际 Electron smoke：窗口、左侧栏、右侧 dock、browser 原生视图、terminal、settings。
 - 入口：`pnpm --dir apps/desktop dev` 或打包后的 `/Applications/odela.app`。
+
+## 背景与玻璃
+
+- 背景只来自 `native`、`ambient` 或受管理的 `image`；不把原始绝对路径交给 renderer。
+- 玻璃效果由系统材质和 Chromium `backdrop-filter` 提供，不用 Canvas/shader 自绘。
+- 侧栏、顶栏、workspace 共用一套玻璃 token；弹窗和浏览器 pane 保持可读的实色。
+- 纯 alpha=0 全透明不是默认；表面不透明度为 0 时必须提示可读性风险。
+- 自定义图片由 main 进程复制到 userData，支持替换、删除和缺失处理；第一版不做每项目背景。

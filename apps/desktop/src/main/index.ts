@@ -12,6 +12,9 @@ import { TERMINAL_IPC } from '../shared/terminal'
 import { UPDATER_IPC, type UpdaterState } from '../shared/updater'
 import { AttachmentsService } from './attachments/service'
 import { registerAttachmentsIpc } from './attachments/ipc'
+import { registerBackgroundIpc } from './backgrounds/ipc'
+import { registerBackgroundProtocol } from './backgrounds/protocol'
+import { BackgroundService } from './backgrounds/service'
 import { loadAppIcon } from './app-icon'
 import { BrowserHost } from './browser/host'
 import { registerBrowserIpc } from './browser/ipc'
@@ -60,6 +63,15 @@ protocol.registerSchemesAsPrivileged([
       corsEnabled: true,
       stream: true
     }
+  },
+  {
+    scheme: 'odela-background',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true
+    }
   }
 ])
 
@@ -68,6 +80,7 @@ if (!singleInstance) app.quit()
 
 // Keep the native window chrome on the renderer's canvas token.
 // Must stay in sync with --canvas in apps/desktop/src/renderer/src/styles.css.
+const WINDOW_TRANSPARENT = process.platform !== 'linux'
 const WINDOW_BACKGROUND = { light: '#f3f0e8', dark: '#161618' } as const
 const WINDOW_SURFACE = { light: '#fffdf8', dark: '#1d1d20' } as const
 const WINDOW_DIMMED = {
@@ -134,9 +147,9 @@ function applyWindowChrome(): void {
   const dark = nativeTheme.shouldUseDarkColors
   const window = BrowserWindow.getAllWindows()[0]
   if (!window) return
-  const background = chromeBackground(dark)
   const overlay = process.platform === 'darwin' ? null : overlayOptions(dark)
   const key = overlay ? overlayKey(overlay) : ''
+  const background = WINDOW_TRANSPARENT ? '#00000000' : chromeBackground(dark)
   if (appliedChrome?.background === background && appliedChrome.overlay === key) return
   if (appliedChrome?.background !== background) window.setBackgroundColor(background)
   if (overlay && appliedChrome?.overlay !== key) window.setTitleBarOverlay(overlay)
@@ -254,8 +267,8 @@ function createWindow(): void {
   // back to the Electron logo (WM_GETICON stays empty and the shell resolves
   // the process icon itself).
   const icon = process.platform === 'darwin' ? null : loadAppIcon()
-  const background = chromeBackground(initialDark)
   const overlay = process.platform === 'darwin' ? null : overlayOptions(initialDark)
+  const background = WINDOW_TRANSPARENT ? '#00000000' : chromeBackground(initialDark)
   mainWindow = new BrowserWindow({
     width: saved?.width ?? DEFAULT_WINDOW_BOUNDS.width,
     height: saved?.height ?? DEFAULT_WINDOW_BOUNDS.height,
@@ -264,10 +277,15 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 640,
     show: false,
+    transparent: WINDOW_TRANSPARENT,
+    backgroundColor: background,
+    ...(process.platform === 'win32' ? { backgroundMaterial: 'mica' as const } : {}),
+    ...(process.platform === 'darwin'
+      ? { vibrancy: 'under-window' as const, visualEffectState: 'active' as const }
+      : {}),
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
     ...(process.platform === 'darwin' ? { trafficLightPosition: TRAFFIC_LIGHT_POSITION } : {}),
     ...(overlay ? { titleBarOverlay: overlay } : {}),
-    backgroundColor: background,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -346,6 +364,12 @@ app.whenReady().then(async () => {
   registerSpacesIpc(createSpacesStore())
   settingsStore = new SettingsStore(join(app.getPath('userData'), 'settings.json'))
   registerSettingsIpc(settingsStore)
+  const backgroundService = new BackgroundService(
+    join(app.getPath('userData'), 'backgrounds'),
+    settingsStore
+  )
+  registerBackgroundIpc(backgroundService)
+  registerBackgroundProtocol(backgroundService)
   registerBrowserIpc(() => browserHost)
   registerTerminalIpc(() => terminalHost)
   updaterService = new UpdaterService(broadcastUpdaterStatus, async () => {
