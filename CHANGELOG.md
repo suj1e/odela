@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.54] - 2026-12-10
+
+- feat(core): support Pi TUI and GUI session handoff (#193)
+
 ## [0.1.53] - 2026-12-10
 
 - fix(core): use Pi-compatible `.jsonl` native sessions and reconcile external Pi edits before prompts
