@@ -82,15 +82,15 @@
 - 固定在聊天列底部，独立于右侧 dock 宽度。
 - 外层是单一 `InputGroup` surface；输入区、附件、上下文、模型、推理、发送/停止在同一 surface 内。
 - 附件使用 `AttachmentGroup` / `Attachment` / `AttachmentMedia` / `AttachmentActions`。
-- 上下文使用 `ContextMeter`：Button trigger + 居中 `Dialog` + WebGL2 水试管 + Progress，显示 `62% context` 和 token/window 明细；试管只做视觉，不承载数据交互。
-- 模型与推理先打开紧凑 `Popover`：当前模型 + 短列表 + 离散推理滑块 +「浏览全部模型」；完整目录再打开 `Dialog` 的 18×7 周期表。模型写 `model.set`，推理写 `thinking.set`。触发器位于发送按钮左侧，显示模型名与文字等级。
+- 上下文使用 `ContextMeter`：28px 圆形 Button trigger（百分比环，不显示文字）+ 居中 `Dialog`；对话框左侧是可选注册装饰，右侧是标准 usage、Progress、composition 和 token 明细。hover 显示百分比与 token，click 打开 Dialog；装饰不承载数据。
+- 模型与推理只打开一个紧凑 `Popover`：顶部搜索、全部模型滚动列表、底部固定离散推理滑块；不再有完整模型 Dialog。模型写 `model.set`，推理写 `thinking.set`。触发器 28px，显示模型名与文字等级，不显示上下文窗口。
 - 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
 - 运行中输入框边缘显示品牌强调色渐变呼吸描边，不使用纯色常亮边框。
 - Composer 顶部有可拖拽高度手柄：默认随内容自动增高，拖拽后进入手动高度，双击或 Enter 恢复自动；高度只在当前 session 内记忆。
 
 ## 3. 左侧栏
 
-- 宽度由外层 `ResizablePanel` 决定：默认约 20%、最小 220px、最大 360px；顶栏左侧 cap 同步同一宽度。
+- 宽度由外层 `ResizablePanel` 决定：默认约 16%、最小 220px、最大 360px；顶栏左侧 cap 同步同一宽度。
 - 顶部是固定动作区：`New session`、`Plugins`，下方用 10px 大写 `PROJECTS / 项目` 标签分隔，不加分割线；项目列表滚动时动作区保持固定。
 - 项目顺序可手动拖动，并持久化到设置；`Pin to top` 把项目放到 Projects 下第一位，`Unpin` 回到原顺序。新项目追加到末尾。
 - 文件夹头显示 Folder / FolderOpen 图标、目录名、置顶 Pin 和项目管理菜单；拖拽柄 hover/focus 才显示，24×24 槽位；点击目录名折叠或展开，会话数只放在 title 提示里。
@@ -114,7 +114,7 @@
 
 ## 4. 右侧 dock
 
-- 采用嵌套 `ResizablePanelGroup`：外层 left sidebar + workspace，内层 chat + right dock；右侧展开/收起/拖拽只重排 chat，不改变 sidebar。左栏默认约 20%、最小 220px、最大 360px；内层 chat 默认 60%、右栏默认 40%，右栏最小 360px、最大 70%（均相对 workspace）。
+- 采用嵌套 `ResizablePanelGroup`：外层 left sidebar + workspace，内层 chat + right dock；右侧展开/收起/拖拽只重排 chat，不改变 sidebar。左栏默认约 16%、最小 220px、最大 360px；内层 chat 默认 60%、右栏默认 40%，右栏最小 360px、最大 70%（均相对 workspace）。
 - `< 960px` 改为 shadcn `Sheet`，不挤压聊天。
 - tab strip：所有标签页（新标签页、Files、Browser、Terminal 等）都在同一条横向滚动行里，没有固定入口；每个 tab 占固定 148×34px 槽位，切换激活态不移动其他 tab；相邻 tab 之间不留 gap，分隔线本身只占 1px。
 - 横向滚动条隐藏；激活 tab 变化时滚动到该 tab，若它是最后一个同时把 `+` 滚入视野。
@@ -158,7 +158,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；用户消息提供复制，assistant 每轮只在最后一段正文提供复制 |
 | Prompt Input | `ChatComposer` | `form` + `InputGroup` + `InputGroupTextarea` + `InputGroupAddon`；附件在 block-start |
 | Attachment | `ChatComposer` + `ChatDropSurface` | `InputGroupAddon align="block-start"` + `Attachment`；图片、PDF、文本/代码；外部拖入先显示 Landing 投放页 |
-| Context | `ContextMeter` | `Dialog` + `Progress` + `Button` + 独立 WebGL2 水试管；Pi 不提供上下文构成；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
+| Context | `ContextMeter` | `Dialog` + `Progress` + 28px 圆形 Button + 可选注册装饰（当前玻璃球）；Pi 不提供上下文构成；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
 | Reasoning | `ThinkingBlock` | `Trace` + `TraceCollapsible`；运行时 Thinking，完成后 Thought |
 | Chain of Thought | `ChainOfThought` | 多个工具的 `Trace` + 嵌套 `TraceCollapsible` |
 | Tool | `ChainOfThought` step | `Trace` + 分类图标 + `ToolDetails`；running / error 由 TraceLine 表达 |
@@ -174,11 +174,11 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Sources | `SourcesBlock` | 所有带 sources 的 assistant 消息；`Trace` + 可折叠 source links |
 | Inline Citation | `InlineCitation` | `Button secondary xs` + `HoverCard`；嵌在最后一条正文里 |
 | Suggestion | `SuggestionsBar` | 横向滚动 `Button outline sm`；点击填入 composer，不自动发送 |
-| New Session | `NewSessionDialog` | shadcn `Dialog` + `ToggleGroup` + `Input`；core `session.open` 新建 |
+| New Session | `NewSessionDialog` | shadcn `Dialog` + 单选项 `Select`（Pi）+ 44px 文件夹选择 Button；无 model 输入；core `session.open` 新建 |
 | File Tree | `FileTree` | `Collapsible` + `Button` rows；folder trigger `asChild`，Chevron 按 state 旋转，选中文件 `aria-current` |
 | Confirmation | `UiRequestCard` | 四种 extension 请求统一消息流内卡片；不用 modal |
 | Compaction | `CompactionNotice` / `CompactionDialog` | 聊天时间线内紧凑分隔行；点击打开压缩详情，不生成 assistant/system 消息 |
-| Model Selector | `ModelPicker` | `InputGroupButton` + 紧凑 `Popover`（短列表 + 滑轨）+ `Dialog` 18×7 周期表 + 详情井 + Radix Slider；PixiJS 只做效果层 |
+| Model Selector | `ModelPicker` | 28px `Button` + 单个紧凑 `Popover`（搜索 + 全部模型滚动列表 + 固定 Radix Slider）；不再有完整模型 Dialog 或 Pixi 效果层 |
 
 ### Chat
 
@@ -214,7 +214,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 ### New Session
 
 - Chat 的会话操作菜单打开 `NewSessionDialog`。
-- 使用 shadcn `Dialog` / `Input`，选择工作目录和可选模型；产品只创建 Pi 会话。
+- 使用 shadcn `Dialog` + 单选项 `Select`（当前只有 Pi）+ 44px 文件夹选择 Button；不显示模型输入，创建后由 harness 默认模型接管。
 - 调用 core `session.open`（不带 `sessionFile`）创建新 native session；创建后刷新 session list 并选中。
 - 不使用旧的 dead `SpacesList` 路径承载新会话。
 
@@ -386,23 +386,20 @@ Plan 的结构照 AI Elements，但状态不伪造：
 
 ### Model Selector
 
-Model Selector 分两层，使用真实 core 数据，不复制 demo 的静态 provider 列表：
+Model Selector 只有一个紧凑 Popover，使用真实 core 数据，不复制 demo 的静态 provider 列表：
 
-- trigger 用 `InputGroupButton size="sm" variant="outline"`：模型名 + 紧凑推理刻度环 + 当前会话上下文窗口，例如 `Opus 4.6 ◔ 200K`；环的 `title`/`aria-label` 给出「推理：中」，不在胶囊里重复等级文字。没有推理档位时省略环，没有 `contextUsage` 时省略窗口。
-- 第一层是紧凑 `Popover`，宽度约 332px：当前模型置顶的 8 行短列表、行内等级、离散推理滑块和「浏览全部模型」。标题栏显示总数与当前会话上下文窗口；短列表顺序稳定，点击模型后不重排；不显示静态假标签。
-- 第二层是 `Dialog`，主体是 18×7 周期表；槽位由 `provider/id` 的 FNV-1a 哈希决定，冲突线性探测，模型集稳定时槽位稳定。
-- 盲格可见但不可聚焦、不可点击；只点亮真实模型。超过 126 个模型时表格只放前 126 个，并提示用搜索查找其余模型；周期表外匹配项在搜索时列出。
-- 搜索在本地过滤已加载 catalog，非匹配格变暗但不移动；匹配数显示在标题栏。打开时请求真实 `model.picker`（空 query），没有静态假模型列表。
-- 点击模型立即切换，面板保持打开；悬停只预览详情，不写状态。切换失败回滚选中态并显示原因。
+- trigger 用 28px `Button variant="outline"`：模型名 + 推理等级**文字** + Chevron；不显示刻度环，也不显示上下文窗口。没有推理档位时省略等级文字。
+- Popover 宽约 368px：顶部固定搜索，列表显示全部过滤后的模型并内部滚动，底部固定离散推理滑块。列表顺序稳定，点击模型后不重排；不显示静态假标签。
+- 搜索在本地过滤已加载 catalog；匹配数显示在标题栏。打开时请求真实 `model.picker`（空 query），没有静态假模型列表；无匹配时显示当前 query 的空状态。
+- 点击模型立即切换，面板保持打开；切换失败回滚选中态并显示原因。
+- 当前模型行高亮并显示 Check；超上下文模型显示警告。打开时滚动到当前行。
 - 滑块轨道 28px、圆钮 28px、命中区 44px；轨道用 Prism 的 22 颗确定性 DOM 星尘、energy 渐变覆盖层和到达档位刻度（3px，已到达亮白）。星尘/渐变由 CSS/DOM 完成，不塞进 Pixi；拖动时关闭圆钮过渡，点击/键盘换档使用弹簧过渡。
 - 快速拖动时轨道填充必须保持 999px 圆角：填充层同时设置 `border-radius` 与 `clip-path: inset(0 round 999px)`，`pointerdown` 同步写 `data-dragging` 禁止宽度 transition；不要只依赖 React 状态，否则首帧会露出方角。
-- 详情井显示名称、provider/id、角色、上下文超限和 badge；选中行额外显示当前会话上下文窗口；右侧是离散推理滑块，左侧「推理等级」，右侧文字值。
 - 每个模型的 `thinking` 独立决定档位数量、吸附点和标签；绝不使用全局 `thinkingLevels`。只有 `thinking` 包含 `auto` 才显示自动档；无档位时显示“不支持调节”。
-- 详情井滑块来源显示「已记住 / 会话当前 / 模型默认」；拖动预览，松手提交；点击轨道、键盘左右键都可提交；失败回滚并内联报错。紧凑面板不显示来源，避免重复占高。
+- 紧凑面板不显示等级来源，避免重复占高；拖动预览，松手提交；点击轨道、键盘左右键都可提交；失败回滚并内联报错。
 - 切换模型后按目标模型重新确定等级并调用 `model.set` / `thinking.set`。
-- 周期表键盘：roving tabindex；方向键移动、Home/End 到行首行尾、Enter/Space 切换、Esc 关闭。从完整表关闭后焦点回到 composer 模型触发器。
-- 动效对齐 Prism：单元格入场 175ms、可用格 24ms 错峰且最多 72ms；hover 120ms、按下 scale(.93)、详情交换 140ms；面板打开 230ms、关闭 200ms。PixiJS 只负责周期表的聚光、选中粒子和冲击波；滑块星尘/渐变是 DOM/CSS，与 Prism 原实现一致。canvas `aria-hidden` 且不接指针，DOM 是唯一交互面。初始化失败或 WebGL 丢失时保留 CSS 动效。
-- `prefers-reduced-motion` 时关闭 Pixi ticker 和装饰动画。
+- 键盘：搜索输入保持焦点，↑/↓ 在列表中移动，Enter 选择，Esc 关闭；关闭后焦点回到 composer 模型触发器。
+- 动效只使用 CSS：Popover 打开 180ms、关闭 150ms；列表滚动条为细 overlay；`prefers-reduced-motion` 时关闭弹出/收起动画。
 
 ### Message
 
@@ -440,10 +437,11 @@ File Tree 保留真实文件系统的异步展开，同时使用 AI Elements 的
 
 Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪造：
 
-- trigger 显示 `round(percent)% context`，点击打开居中 `Dialog`（约 560px），不是 HoverCard/Popover；关闭后焦点回到 trigger。
-- 左侧 rail 显示 `round(percent)%`、独立 WebGL2 水试管和 `used / limit`；右侧显示 `used / limit tok`、上下文进度条、当前模型、思考等级和用量明细。
-- 水试管只表达真实百分比：水位 = `contextUsage.percent`，刻度 = `contextWindow` 的 25/50/75%。水面、波纹、气泡、悬停涟漪和拖动/点击反馈都是装饰动画，不编码未提供的上下文构成。
-- 试管优先 WebGL2（固定步长浅水波 + 玻璃/弯月面/焦散/悬浮微粒）；上下文丢失时降级 2D canvas 和 CSS 试管。`prefers-reduced-motion` 冻结水面、气泡和面板动画。
+- trigger 是 28px 圆形百分比环，不显示文字；hover 显示百分比与 token，点击打开居中 `Dialog`，关闭后焦点回到 trigger。
+- Dialog 有装饰时约 720px：左侧 280px 注册装饰（当前玻璃球），右侧标准 usage、Progress、composition 和 token 明细；无装饰时回到 560px 单列，不留空槽。百分比只在右侧显示，不重复。
+- 装饰来自 `features/context-visuals` registry，设置项为 `contextVisual`（`glass-orb` / `none`）。注册表只放元数据，具体模块动态加载；设置页和首屏不加载 Three。
+- 玻璃球只表达真实百分比；无底座、无地面阴影、无背景光环线或焦散线。hover/click 是纯装饰反馈；canvas `aria-hidden`，不承载数据或键盘路径。
+- WebGL2 不可用、context lost 或模块失败时回退 CSS 玻璃球；`prefers-reduced-motion` 冻结环境动画和涟漪。
 - Pi 不提供上下文构成树；Context 面板隐藏构成段，不补零、不猜分类，只显示真实的 tokens / contextWindow / percent。
 - Input / Output / Reasoning / Cache Read / Cache Write 行来自最近一条 assistant message 的 `usage`；缺失的字段直接隐藏，不显示 0 或假数据。
 - 会话累计只汇总真实 message usage；缓存字段存在时才显示。Pi 不提供 TTFT、TPS、quota window；这些行不显示。
@@ -586,7 +584,7 @@ core ── workspace events ──> Electron main ── contextBridge ──> 
 
 | 宽度 | 行为 |
 | --- | --- |
-| ≥1180 | sidebar 20%（min 220 / max 360）；right dock 默认关闭，打开时占 workspace 40% 且 min 360 |
+| ≥1180 | sidebar 16%（min 220 / max 360）；right dock 默认关闭，打开时占 workspace 40% 且 min 360 |
 | 960–1180 | sidebar 走 min 220；right dock 仍按 workspace 40% 但会被 min 360 约束 |
 | <960 | 窗口最小宽度 960；不支持更窄的主窗口，避免 chat 过窄 |
 | 800×700 | 不适用主窗口；移动端走 mobile 应用 |

@@ -11,8 +11,6 @@ const LEVEL_LABEL_KEYS: Record<string, string> = {
   max: 'chat.modelPicker.levels.max'
 }
 
-export const LEVEL_ORDER = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
-
 export type LevelSource = 'remembered' | 'session' | 'default' | 'none'
 
 export function modelKey(row: ModelPickerRow | undefined): string | undefined {
@@ -74,10 +72,6 @@ export function levelView(
   return levelSource(row, undefined)
 }
 
-export function ringFraction(levels: string[], level: string | undefined): number {
-  if (levels.length <= 1) return 1
-  return levelIndex(levels, level) / (levels.length - 1)
-}
 
 export function levelSourceLabelKey(source: LevelSource): string {
   switch (source) {

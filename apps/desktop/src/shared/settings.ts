@@ -6,6 +6,9 @@ export type UiFontChoice = 'geist' | 'inter' | 'noto' | 'system' | 'custom'
 export type MonoFontChoice = 'geist' | 'system' | 'custom'
 export type DesktopLanguage = 'zh-CN' | 'en'
 export type EmptySessionEffect = 'skip' | 'none'
+export type ContextVisualId = 'glass-orb' | 'none'
+
+export const CONTEXT_VISUAL_IDS = ['glass-orb', 'none'] as const
 
 export interface DesktopSettings {
   language: DesktopLanguage
@@ -20,6 +23,7 @@ export interface DesktopSettings {
   monoFontCustom: string
   fontLigatures: boolean
   emptySessionEffect: EmptySessionEffect
+  contextVisual: ContextVisualId
   accentColor: string
   projectOrder: string[]
   pinnedProjects: string[]
@@ -29,6 +33,7 @@ const LANGUAGES: DesktopLanguage[] = ['zh-CN', 'en']
 const UI_FONTS: UiFontChoice[] = ['geist', 'inter', 'noto', 'system', 'custom']
 const MONO_FONTS: MonoFontChoice[] = ['geist', 'system', 'custom']
 const EMPTY_SESSION_EFFECTS: EmptySessionEffect[] = ['skip', 'none']
+const CONTEXT_VISUALS: ContextVisualId[] = [...CONTEXT_VISUAL_IDS]
 const REASONING_SHORTCUTS = new Set([
   'Shift+Tab',
   'Mod+Shift+.',
@@ -50,6 +55,7 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
   monoFontCustom: '',
   fontLigatures: true,
   emptySessionEffect: 'skip',
+  contextVisual: 'glass-orb',
   accentColor: DEFAULT_ACCENT,
   projectOrder: [],
   pinnedProjects: []
@@ -112,6 +118,9 @@ export function parseSettings(raw: string | null): DesktopSettings {
       emptySessionEffect: isOneOf(record.emptySessionEffect, EMPTY_SESSION_EFFECTS)
         ? record.emptySessionEffect
         : DEFAULT_SETTINGS.emptySessionEffect,
+      contextVisual: isOneOf(record.contextVisual, CONTEXT_VISUALS)
+        ? record.contextVisual
+        : DEFAULT_SETTINGS.contextVisual,
       accentColor: normalizeAccent(record.accentColor),
       projectOrder: stringList(record.projectOrder),
       pinnedProjects: stringList(record.pinnedProjects)

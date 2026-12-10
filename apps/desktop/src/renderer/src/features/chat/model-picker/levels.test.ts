@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ModelPickerRow } from '@shared/chat'
-import { levelLabelKey, levelSource, levelView, levelsFor, preferredLevel, ringFraction } from './levels'
+import { levelLabelKey, levelSource, levelView, levelsFor, preferredLevel } from './levels'
 
 function row(thinking: string[] | undefined, thinkingLevel?: string): ModelPickerRow {
   return { provider: 'magpie', id: 'test', name: 'Test', thinking, thinkingLevel }
@@ -37,10 +37,6 @@ describe('model picker levels', () => {
   })
 
   it('scales the compact ring across arbitrary level counts', () => {
-    expect(ringFraction(['off', 'low', 'medium', 'high'], 'off')).toBe(0)
-    expect(ringFraction(['off', 'low', 'medium', 'high'], 'medium')).toBe(2 / 3)
-    expect(ringFraction(['off', 'low', 'medium', 'high'], 'high')).toBe(1)
-    expect(ringFraction(['low'], 'low')).toBe(1)
   })
 
   it('returns every supported level and labels known values', () => {

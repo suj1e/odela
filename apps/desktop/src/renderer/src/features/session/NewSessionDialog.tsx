@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FolderOpen, Loader2 } from 'lucide-react'
+import { cn } from 'cn'
+import { AGENT_LABELS } from '@shared/agents'
 import type { SessionSummary } from '@shared/ipc'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -13,8 +15,17 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { HarnessMark } from '@/features/harness/HarnessMark'
+
+const HARNESS = 'pi' as const
 
 export function NewSessionDialog({
   open,
@@ -29,7 +40,6 @@ export function NewSessionDialog({
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [cwd, setCwd] = useState(defaultCwd)
-  const [model, setModel] = useState('')
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -57,9 +67,9 @@ export function NewSessionDialog({
     setError(null)
     try {
       const session = await window.odela.core.createSession(
-        'pi',
+        HARNESS,
         cwd.trim(),
-        model.trim() || undefined,
+        undefined,
         'always-ask'
       )
       onCreated(session)
@@ -71,46 +81,62 @@ export function NewSessionDialog({
     }
   }
 
+  const harnessLabel = (
+    <span className="flex items-center gap-2">
+      <HarnessMark harness={HARNESS} className="size-4 shrink-0" />
+      {AGENT_LABELS[HARNESS]}
+    </span>
+  )
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle>{t('session.new.title')}</DialogTitle>
           <DialogDescription>{t('session.new.description')}</DialogDescription>
         </DialogHeader>
         <FieldGroup className="gap-4">
           <Field>
-            <FieldLabel htmlFor="session-cwd">{t('session.new.folder')}</FieldLabel>
-            <InputGroup>
-              <InputGroupInput
-                id="session-cwd"
-                value={cwd}
-                readOnly
-                title={cwd}
-                placeholder={t('session.new.folderPlaceholder')}
-                className="font-mono text-xs"
-              />
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  variant="outline"
-                  size="sm"
-                  disabled={picking || busy}
-                  onClick={() => void chooseFolder()}
-                >
-                  {picking ? <Loader2 className="animate-spin" /> : <FolderOpen data-icon="inline-start" />}
-                  {t('session.new.choose')}
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
+            <FieldLabel htmlFor="session-harness">{t('session.new.harness')}</FieldLabel>
+            <Select defaultValue={HARNESS}>
+              <SelectTrigger id="session-harness" className="w-full">
+                <SelectValue>{harnessLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value={HARNESS}>{harnessLabel}</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           </Field>
           <Field>
-            <FieldLabel htmlFor="session-model">{t('session.new.model')}</FieldLabel>
-            <Input
-              id="session-model"
-              value={model}
-              onChange={(event) => setModel(event.target.value)}
-              placeholder="provider/model"
-            />
+            <FieldLabel htmlFor="session-cwd">{t('session.new.folder')}</FieldLabel>
+            <Button
+              id="session-cwd"
+              type="button"
+              variant="outline"
+              disabled={picking || busy}
+              onClick={() => void chooseFolder()}
+              className="h-11 w-full justify-start gap-2.5"
+            >
+              <FolderOpen data-icon="inline-start" />
+              <span
+                title={cwd || undefined}
+                className={cn(
+                  'min-w-0 flex-1 truncate text-left font-mono text-xs',
+                  !cwd && 'text-muted-foreground'
+                )}
+              >
+                {cwd || t('session.new.folderPlaceholder')}
+              </span>
+              {picking ? (
+                <Loader2 data-icon="inline-end" className="animate-spin" />
+              ) : (
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {t('session.new.choose')}
+                </span>
+              )}
+            </Button>
           </Field>
           {error ? (
             <Alert variant="destructive">
@@ -119,7 +145,9 @@ export function NewSessionDialog({
           ) : null}
         </FieldGroup>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('session.new.cancel')}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t('session.new.cancel')}
+          </Button>
           <Button disabled={busy || picking || !cwd.trim()} onClick={() => void create()}>
             {busy ? t('session.new.creating') : t('session.new.create')}
           </Button>

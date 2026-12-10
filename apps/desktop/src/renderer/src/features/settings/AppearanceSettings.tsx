@@ -3,7 +3,16 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from 'next-themes'
 import { FieldGroup } from '@/components/ui/field'
 import { Separator } from '@/components/ui/separator'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { CONTEXT_VISUALS, isContextVisualId } from '@/features/context-visuals/registry'
 import { FontSettings } from './FontSettings'
 import { Switch } from '@/components/ui/switch'
 import { PaletteSetting } from './PaletteSetting'
@@ -89,6 +98,37 @@ export function AppearanceSettings(): React.JSX.Element {
             {t('settings.appearance.emptySession.none')}
           </ToggleGroupItem>
         </ToggleGroup>
+      </SettingsRow>
+      <Separator />
+      <SettingsRow
+        title={t('settings.appearance.contextVisual.title')}
+        description={t('settings.appearance.contextVisual.description')}
+      >
+        <Select
+          value={settings.contextVisual}
+          onValueChange={(value) => {
+            if (isContextVisualId(value)) set('contextVisual', value)
+          }}
+        >
+          <SelectTrigger
+            className="w-[190px]"
+            aria-label={t('settings.appearance.contextVisual.aria')}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {CONTEXT_VISUALS.map((visual) => (
+                <SelectItem key={visual.id} value={visual.id}>
+                  {t(visual.labelKey)}
+                </SelectItem>
+              ))}
+              <SelectItem value="none">
+                {t('settings.appearance.contextVisual.none')}
+              </SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       </SettingsRow>
       <Separator />
       <SettingsRow

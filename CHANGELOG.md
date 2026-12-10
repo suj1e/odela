@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.53] - 2026-12-10
+
+- feat(desktop): add a configurable context decoration with a Three.js glass orb
+- feat(desktop): simplify new session creation to a harness picker and folder card
+- feat(desktop): collapse model selection into one searchable compact popover
+- feat(desktop): normalize composer control sizes and the default sidebar split
+- docs: add context visual and compact model picker decisions; refresh UI standards
+
 ## [0.1.52] - 2026-12-10
 
 - chore(mobile): upgrade to Expo SDK 59 and React Native 0.89 (#189)
