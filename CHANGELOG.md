@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.52] - 2026-12-10
+
+- chore(mobile): upgrade to Expo SDK 59 and React Native 0.89 (#189)
+- feat(desktop): simplify settings and share the onboarding ocean (#188)
+
 ## [0.1.51] - 2026-12-09
 
 - fix: align macOS window chrome and resolve the login-shell PATH (#186)
