@@ -254,7 +254,7 @@ function ProjectRow({
             <CollapsibleTrigger asChild>
               <button
                 type="button"
-                className="flex h-full w-full min-w-0 items-center gap-2 rounded-[10px] px-2 pr-[60px] text-left hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-sidebar-ring/70"
+                className="flex h-full w-full min-w-0 items-center gap-2 rounded-[10px] px-2 pr-[60px] text-left hover:bg-state-hover"
                 aria-label={
                   collapsed
                     ? t('shell.sidebar.expand', { label: group.label })
