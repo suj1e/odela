@@ -64,10 +64,11 @@ func NewManager(registry *harness.Registry, opts Options) (*Manager, error) {
 	}
 	for _, record := range records {
 		adapter, lookupErr := registry.Lookup(record.HarnessId)
-		record.NativeSessionFile = nil
-		if lookupErr == nil && adapter.Capabilities().Resume {
-			if path := m.nativePath(adapter, record.Cwd, record.Id); path != "" {
-				record.NativeSessionFile = &path
+		if lookupErr == nil && adapter.Capabilities().Resume && !usesNativeSessionNames(adapter) {
+			if record.NativeSessionFile == nil {
+				if path := m.store.nativePath(record.Id); path != "" {
+					record.NativeSessionFile = &path
+				}
 			}
 		}
 		record.Connected = false
@@ -84,19 +85,12 @@ func NewManager(registry *harness.Registry, opts Options) (*Manager, error) {
 	return m, nil
 }
 
-// nativePath resolves an adapter-specific native path. Pi keeps sessions in
-// its default cwd directory so a plain `pi -c` in the same cwd can resume
-// them; other adapters keep the legacy state-dir path.
-func (m *Manager) nativePath(adapter harness.Adapter, cwd, sessionID string) string {
-	if provider, ok := adapter.(harness.NativeSessionPathProvider); ok {
-		if path := provider.NativeSessionPath(cwd, sessionID); path != "" {
-			return path
-		}
-	}
-	if m.store == nil {
-		return ""
-	}
-	return m.store.nativePath(sessionID)
+// usesNativeSessionNames is true for adapters such as Pi that create their own
+// timestamp/id filename. For those, core persists the reported path instead of
+// preassigning one.
+func usesNativeSessionNames(adapter harness.Adapter) bool {
+	namer, ok := adapter.(harness.NativeSessionNamer)
+	return ok && namer.NativeSessionNames()
 }
 
 // loadedStatus maps a persisted status onto a restart. finished results stay

@@ -44,6 +44,10 @@ func New(config Config) *Adapter {
 // ID returns the Pi harness identifier.
 func (a *Adapter) ID() protocol.HarnessId { return protocol.HarnessIdPi }
 
+// NativeSessionNames lets Pi choose the session file name in its default
+// directory instead of having core preassign a file.
+func (a *Adapter) NativeSessionNames() bool { return true }
+
 // Name is the user-facing harness label.
 func (a *Adapter) Name() string { return "Pi" }
 

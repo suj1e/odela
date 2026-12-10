@@ -48,9 +48,6 @@ func (s *store) save(record protocol.Session) error {
 	if s == nil {
 		return nil
 	}
-	// The native file is derived from the session id; never persist it as
-	// identity. The index keeps only resumable metadata.
-	record.NativeSessionFile = nil
 	payload, err := json.Marshal(record)
 	if err != nil {
 		return err

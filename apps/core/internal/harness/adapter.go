@@ -272,11 +272,12 @@ type Process interface {
 	Close(ctx context.Context) error
 }
 
-// NativeSessionPathProvider is implemented by adapters whose harness has a
-// canonical native session directory. Returning the path keeps the session
-// visible to the harness's own CLI instead of hiding it behind --session-dir.
-type NativeSessionPathProvider interface {
-	NativeSessionPath(cwd, sessionID string) string
+// NativeSessionNamer is implemented by adapters that let the harness name and
+// place its own native session file. Core starts a new session without a
+// preassigned path and persists the path the harness reports, so the file has
+// the same timestamp/id name a plain harness CLI would create.
+type NativeSessionNamer interface {
+	NativeSessionNames() bool
 }
 
 // NativeSessionReporter is implemented by processes that learn the harness's

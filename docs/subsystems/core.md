@@ -51,7 +51,7 @@ harness/pi/         Pi adapter、fixtures、测试
 - 测试使用 core 内部的 test harness，不注册到产品 core。
 - Pi 原生 JSONL 会话文件是事实源；core 不保存第二份对话副本。
 - 每次 prompt 前在空 turn 中 `switch_session` 后读取 `get_entries(since)` 对账；窗口获焦也可通过 `session.refresh` 触发。
-- `.jsonl` 文件名不是身份：Pi session id 来自文件首行，会话索引只保存 id/cwd/title/未读等元数据，native 路径由 id 与 cwd 派生为 Pi 默认目录 `~/.pi/agent/sessions/<encoded-cwd>/<session-id>.jsonl`（或 `PI_CODING_AGENT_DIR`）。
+- `.jsonl` 文件名不是身份：Pi session id 来自文件首行。新会话由 Pi 在默认目录 `~/.pi/agent/sessions/<encoded-cwd>/` 按自己的 `timestamp_sessionid.jsonl` 规则命名；会话索引持久化 Pi 上报的 native 路径，仅作为恢复元数据。
 
 ### Pi 进程
 
