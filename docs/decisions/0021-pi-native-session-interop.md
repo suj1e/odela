@@ -7,7 +7,8 @@ Pi TUI 只按 `*.jsonl` 扫描会话目录，并按会话 `session.id` 识别。
 ## 决策
 
 - Pi native session 使用 `.jsonl`，文件名不是身份；会话 id 从文件首行（或紧随其后的 session 记录）读取。
-- native 路径使用 Pi 自己的默认会话目录：`~/.pi/agent/sessions/<encoded-cwd>/<session-id>.jsonl`（或 `PI_CODING_AGENT_DIR`）。启动不再覆盖 `--session-dir`，这样在会话 cwd 直接运行 `pi -c` / `pi --session <id>` 能打开同一份文件。
+- native 路径使用 Pi 自己的默认会话目录：`~/.pi/agent/sessions/<encoded-cwd>/`（或 `PI_CODING_AGENT_DIR`）。启动不再覆盖 `--session-dir`，这样在会话 cwd 直接运行 `pi -c` / `pi --session <id>` 能打开同一份文件。
+- 新会话不预分配文件名；由 Pi 按 `timestamp_sessionid.jsonl` 命名。core 持久化 Pi 上报的 `nativeSessionFile`，它只是恢复用的元数据，不是会话身份。
 - core 不保存 transcript 副本；展示从 Pi native JSONL 重建，`ReadTranscript` 缺文件返回错误。
 - 每次 prompt 前（且不在 turn 中）先 `switch_session`，再用 `get_entries(since=lastEntryID)` 对账；窗口获焦通过 `session.refresh` 触发同一路径。
 - `switch_session` 被扩展取消时返回错误；turn 中不切换。

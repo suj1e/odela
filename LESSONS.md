@@ -113,3 +113,9 @@
 - 修复：关闭差分下载，单次完整下载；同时把 updater 日志落盘，后续再评估是否恢复差分。
 - 做对的样子：用户看到的进度必须单调；如果保留差分，差分阶段显示“准备中”，只有完整下载阶段显示百分比。
 - Seen 1× (2026-12-09)
+
+**Harness 拥有会话命名和位置，odela 不预分配路径**
+- 事故: 2026-12-10 PR #193 / #195，odela 给 Pi 传自定义 `--session-dir` 并用 `s-*.jsonl` 预分配文件名；用户在 GUI 新建会话后运行普通 `pi -c` 看到 “No sessions”，会话文件也不在 Pi 的 `~/.pi/agent/sessions/--D--dev-zzz--`。
+- 修复: PR #197，删除 `SessionDir` / 追加启动参数覆盖；新会话由 Pi 在默认目录按 `timestamp_sessionid.jsonl` 命名，core 只在 spawn 后保存 Pi 上报的 `nativeSessionFile`。旧会话不迁移。
+- 做对的样子: 先确认 harness 自己的默认目录、文件名和 CLI 发现规则；odela 只启动、桥接、展示，不预分配路径、不自行命名、不覆盖 harness 默认策略。
+- Seen 1× (2026-12-10)

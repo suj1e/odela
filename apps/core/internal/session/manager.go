@@ -64,10 +64,11 @@ func NewManager(registry *harness.Registry, opts Options) (*Manager, error) {
 	}
 	for _, record := range records {
 		adapter, lookupErr := registry.Lookup(record.HarnessId)
-		record.NativeSessionFile = nil
-		if lookupErr == nil && adapter.Capabilities().Resume {
-			if path := m.nativePath(adapter, record.Cwd, record.Id); path != "" {
-				record.NativeSessionFile = &path
+		if lookupErr == nil && adapter.Capabilities().Resume && !usesNativeSessionNames(adapter) {
+			if record.NativeSessionFile == nil {
+				if path := m.store.nativePath(record.Id); path != "" {
+					record.NativeSessionFile = &path
+				}
 			}
 		}
 		record.Connected = false
@@ -84,19 +85,12 @@ func NewManager(registry *harness.Registry, opts Options) (*Manager, error) {
 	return m, nil
 }
 
-// nativePath resolves an adapter-specific native path. Pi keeps sessions in
-// its default cwd directory so a plain `pi -c` in the same cwd can resume
-// them; other adapters keep the legacy state-dir path.
-func (m *Manager) nativePath(adapter harness.Adapter, cwd, sessionID string) string {
-	if provider, ok := adapter.(harness.NativeSessionPathProvider); ok {
-		if path := provider.NativeSessionPath(cwd, sessionID); path != "" {
-			return path
-		}
-	}
-	if m.store == nil {
-		return ""
-	}
-	return m.store.nativePath(sessionID)
+// usesNativeSessionNames is true for adapters such as Pi that create their own
+// timestamp/id filename. For those, core persists the reported path instead of
+// preassigning one.
+func usesNativeSessionNames(adapter harness.Adapter) bool {
+	namer, ok := adapter.(harness.NativeSessionNamer)
+	return ok && namer.NativeSessionNames()
 }
 
 // loadedStatus maps a persisted status onto a restart. finished results stay
@@ -120,6 +114,7 @@ func (m *Manager) Open(ctx context.Context, cmd protocol.CommandSessionOpen) (pr
 		return protocol.Session{}, err
 	}
 
+	created := false
 	var live *liveSession
 	if cmd.SessionFile != nil && *cmd.SessionFile != "" {
 		for _, candidate := range m.sessions {
@@ -139,7 +134,9 @@ func (m *Manager) Open(ctx context.Context, cmd protocol.CommandSessionOpen) (pr
 		live = newLive(record, adapter, m.persist)
 		live.onEvent = m.broadcast
 		m.sessions[record.Id] = live
+		created = true
 		if err := m.store.save(record); err != nil {
+			delete(m.sessions, record.Id)
 			return protocol.Session{}, err
 		}
 		_ = live.emitStatus(record)
@@ -150,15 +147,24 @@ func (m *Manager) Open(ctx context.Context, cmd protocol.CommandSessionOpen) (pr
 	if live.processInstance() != nil {
 		return live.currentRecord(), nil
 	}
-	approvalMode := ""
-	if cmd.ApprovalMode != nil {
-		approvalMode = *cmd.ApprovalMode
-	}
-	if err := m.spawn(ctx, live, approvalMode); err != nil {
+	if err := m.spawn(ctx, live); err != nil {
 		live.markFailed(err)
+		if created {
+			record := live.currentRecord()
+			delete(m.sessions, record.Id)
+			_ = m.store.delete(record.Id, nativePath(record))
+			live.emitDeleted(record)
+		}
 		return protocol.Session{}, err
 	}
 	return live.currentRecord(), nil
+}
+
+func nativePath(record protocol.Session) string {
+	if record.NativeSessionFile == nil {
+		return ""
+	}
+	return *record.NativeSessionFile
 }
 
 func (m *Manager) persist(record protocol.Session) {
@@ -315,31 +321,6 @@ func (m *Manager) Delete(ctx context.Context, sessionID string) error {
 		return err
 	}
 	live.emitDeleted(live.currentRecord())
-	return nil
-}
-
-// SetApproval changes the approval policy. The live harness reads it when its process
-// starts, so an already-running process is replaced with a resumed one.
-func (m *Manager) SetApproval(ctx context.Context, cmd protocol.CommandSessionApproval) error {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return err
-	}
-	live.mu.Lock()
-	mode := cmd.Mode
-	live.record.ApprovalMode = &mode
-	record := live.record
-	old := live.process
-	live.process = nil
-	live.mu.Unlock()
-	live.save(record)
-	if old != nil {
-		_ = old.Close(ctx)
-	}
-	if err := m.spawn(ctx, live, mode); err != nil {
-		live.markFailed(err)
-		return err
-	}
 	return nil
 }
 

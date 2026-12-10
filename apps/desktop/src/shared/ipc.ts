@@ -83,7 +83,6 @@ export const IPC = {
   coreFork: 'core:fork',
   coreLabel: 'core:label',
   coreRename: 'core:rename',
-  coreApproval: 'core:approval',
   coreSessionControl: 'core:session-control',
   coreSessionQuery: 'core:session-query',
   coreSessionExport: 'core:session-export',
@@ -138,7 +137,6 @@ export interface OmpApi {
       harnessId: 'pi',
       cwd: string,
       model?: string,
-      approvalMode?: string
     ) => Promise<SessionSummary>
     snapshot: (sessionId: string) => Promise<WorkspaceSnapshot>
     refreshSession: (sessionId: string) => Promise<WorkspaceSnapshot>
@@ -159,7 +157,6 @@ export interface OmpApi {
     fork: (sessionId: string, entryId: string) => Promise<void>
     label: (sessionId: string, entryId: string, label: string) => Promise<void>
     rename: (sessionId: string, title: string) => Promise<void>
-    setApproval: (sessionId: string, mode: string) => Promise<void>
     sessionControl: (
       sessionId: string,
       op: string,

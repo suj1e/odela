@@ -39,7 +39,6 @@ export const SessionSchema = z.object({
   status: SessionStatusSchema,
   createdAt: z.string().min(1),
   lastSeq: z.number().int().nonnegative(),
-  approvalMode: z.string().optional(),
   archived: z.boolean().optional(),
   blocked: SessionBlockedSchema.optional(),
   connected: z.boolean(),

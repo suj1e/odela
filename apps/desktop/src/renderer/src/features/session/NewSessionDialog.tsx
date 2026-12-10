@@ -68,9 +68,7 @@ export function NewSessionDialog({
     try {
       const session = await window.odela.core.createSession(
         HARNESS,
-        cwd.trim(),
-        undefined,
-        'always-ask'
+        cwd.trim()
       )
       onCreated(session)
       onOpenChange(false)

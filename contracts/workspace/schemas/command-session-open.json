@@ -5,7 +5,13 @@
   "description": "Open a new session or resume a harness-native one.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "type", "protocolVersion", "harnessId", "cwd"],
+  "required": [
+    "id",
+    "type",
+    "protocolVersion",
+    "harnessId",
+    "cwd"
+  ],
   "properties": {
     "id": {
       "type": "string",
@@ -13,8 +19,12 @@
     },
     "type": {
       "type": "string",
-      "enum": ["session.open"],
-      "x-enum-varnames": ["CommandTypeSessionOpen"]
+      "enum": [
+        "session.open"
+      ],
+      "x-enum-varnames": [
+        "CommandTypeSessionOpen"
+      ]
     },
     "protocolVersion": {
       "$ref": "protocol-version.json"
@@ -35,10 +45,6 @@
     "sessionFile": {
       "type": "string",
       "description": "Harness-native session file to resume instead of starting fresh."
-    },
-    "approvalMode": {
-      "type": "string",
-      "description": "Harness-specific approval policy requested for this session."
     }
   }
 }

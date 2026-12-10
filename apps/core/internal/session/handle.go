@@ -105,12 +105,6 @@ func (m *Manager) Handle(ctx context.Context, cmd protocol.Command) protocol.Res
 			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
 		}
 		return commandResult(value.Id, m.MarkSeen(value.SessionId, value.CompletionSeq))
-	case string(protocol.CommandTypeSessionApproval):
-		value, err := cmd.AsCommandSessionApproval()
-		if err != nil {
-			return failure("", protocol.ErrorCodeBadRequest, err.Error(), false)
-		}
-		return commandResult(value.Id, m.SetApproval(ctx, value))
 	case string(protocol.CommandTypeSessionArchive):
 		value, err := cmd.AsCommandSessionArchive()
 		if err != nil {

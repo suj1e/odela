@@ -122,14 +122,12 @@ const api: OmpApi = {
       harnessId: 'pi',
       cwd: string,
       model?: string,
-      approvalMode?: string
     ) =>
       ipcRenderer.invoke(
         IPC.coreCreateSession,
         harnessId,
         cwd,
         model,
-        approvalMode
       ) as Promise<SessionSummary>,
     snapshot: (sessionId: string) =>
       ipcRenderer.invoke(IPC.coreSnapshot, sessionId) as Promise<WorkspaceSnapshot>,
@@ -172,8 +170,6 @@ const api: OmpApi = {
       ipcRenderer.invoke(IPC.coreLabel, sessionId, entryId, label) as Promise<void>,
     rename: (sessionId: string, title: string) =>
       ipcRenderer.invoke(IPC.coreRename, sessionId, title) as Promise<void>,
-    setApproval: (sessionId: string, mode: string) =>
-      ipcRenderer.invoke(IPC.coreApproval, sessionId, mode) as Promise<void>,
     sessionControl: (sessionId: string, op: string, enabled?: boolean, mode?: string) =>
       ipcRenderer.invoke(IPC.coreSessionControl, sessionId, op, enabled, mode) as Promise<void>,
     sessionShell: (

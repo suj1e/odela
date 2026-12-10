@@ -77,7 +77,6 @@ export function installPreviewMock(): void {
         lastSeq: 0,
         completionSeq: 0,
         seenSeq: 0,
-        approvalMode: 'always-ask'
       }),
       snapshot: async (sessionId) =>
         snapshotFor(sessions.find((session) => session.id === sessionId) ?? sessions[0]),
@@ -100,7 +99,6 @@ export function installPreviewMock(): void {
       fork: noop,
       label: noop,
       rename: noop,
-      setApproval: noop,
       compact: noop,
       sessionControl: noop,
       sessionShell: async (_sessionId: string, op: string, command?: string) =>

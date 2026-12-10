@@ -2,7 +2,6 @@ package session
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -36,7 +35,8 @@ func (m *Manager) reconcile(ctx context.Context, live *liveSession) error {
 		}
 	}
 	if path == "" {
-		return fmt.Errorf("session: native session file is not available")
+		// A new session has no file until Pi starts its first turn.
+		return nil
 	}
 	if !nativeFileExists(path) {
 		// Pi creates the file on the first prompt. There is nothing external

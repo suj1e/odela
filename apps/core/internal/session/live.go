@@ -165,11 +165,45 @@ func (s *liveSession) setNativeSessionFile(path string) {
 		return
 	}
 	s.mu.Lock()
+	if s.record.NativeSessionFile != nil && *s.record.NativeSessionFile == path {
+		s.mu.Unlock()
+		return
+	}
 	value := path
 	s.record.NativeSessionFile = &value
 	record := s.record
 	s.mu.Unlock()
 	s.save(record)
+}
+
+// syncProcessInfo adopts the harness-owned file path and session name. These
+// are metadata for resume/display; the harness remains their source.
+func (s *liveSession) syncProcessInfo(process harness.Process) {
+	path := ""
+	if reporter, ok := process.(harness.NativeSessionReporter); ok {
+		path = reporter.NativeSessionFile()
+	}
+	name := ""
+	if reporter, ok := process.(harness.SessionNameReporter); ok {
+		name = reporter.SessionName()
+	}
+	s.mu.Lock()
+	changed := false
+	if path != "" && (s.record.NativeSessionFile == nil || *s.record.NativeSessionFile != path) {
+		value := path
+		s.record.NativeSessionFile = &value
+		changed = true
+	}
+	if name != "" && (s.record.Title == nil || *s.record.Title != name) {
+		value := name
+		s.record.Title = &value
+		changed = true
+	}
+	record := s.record
+	s.mu.Unlock()
+	if changed {
+		s.save(record)
+	}
 }
 
 // refreshState copies live harness state when the process supports it.

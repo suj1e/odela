@@ -19,13 +19,8 @@ import (
 type Config struct {
 	// Binary is the Pi executable. Defaults to "pi".
 	Binary string
-	// SessionDir maps to Pi's --session-dir. Empty leaves Pi's default.
-	SessionDir string
 	// Environment overlays the host environment for the Pi process.
 	Environment map[string]string
-	// Args are appended for local experiments. Reserved flags that would
-	// replace the adapter's session, model, or protocol mode are rejected.
-	Args []string
 }
 
 // Adapter implements harness.Adapter for Pi.
@@ -43,6 +38,10 @@ func New(config Config) *Adapter {
 
 // ID returns the Pi harness identifier.
 func (a *Adapter) ID() protocol.HarnessId { return protocol.HarnessIdPi }
+
+// NativeSessionNames lets Pi choose the session file name in its default
+// directory instead of having core preassign a file.
+func (a *Adapter) NativeSessionNames() bool { return true }
 
 // Name is the user-facing harness label.
 func (a *Adapter) Name() string { return "Pi" }
