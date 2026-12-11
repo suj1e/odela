@@ -123,7 +123,7 @@ export function PluginTabHost({
   }, [contributionId, document, host, i18n.language, input, loading, pluginId, ready, resolvedTheme, t])
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+    <div className="surface-sunken flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       {document ? (
         <header className="flex h-[38px] flex-[0_0_38px] items-center border-b border-border px-3">
           <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground" title={document.path}>

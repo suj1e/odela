@@ -8,9 +8,9 @@ function applyBackgroundVariables(background: BackgroundSettings): void {
   const root = document.documentElement
   root.dataset.backgroundMode = background.mode
   root.dataset.backgroundPreset = background.preset
-  root.style.setProperty('--app-surface-opacity', `${background.surfaceOpacity}`)
-  root.style.setProperty('--app-glass-blur', `${background.blur}px`)
-  root.style.setProperty('--app-scrim-opacity', `${background.scrim / 100}`)
+  root.style.setProperty('--surface-alpha', `${background.surfaceOpacity}`)
+  root.style.setProperty('--surface-blur', `${background.blur}px`)
+  root.style.setProperty('--backdrop-scrim', `${background.scrim / 100}`)
 }
 
 export function BackgroundLayer(): React.JSX.Element {

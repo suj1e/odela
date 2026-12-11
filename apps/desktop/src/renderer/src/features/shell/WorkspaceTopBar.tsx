@@ -39,7 +39,7 @@ export function WorkspaceTopBar({
       className={cn(
         'relative w-full min-w-0',
         divider &&
-          'after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-[var(--app-divider)] after:content-[""]',
+          'after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-[var(--divider)] after:content-[""]',
         isMac || fullscreen ? 'pr-2' : 'pr-[150px]'
       )}
     >

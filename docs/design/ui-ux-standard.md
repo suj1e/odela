@@ -31,13 +31,14 @@
 
 ### 表面与主题
 
-- 全局只有三个表面角色：`canvas`（workspace / chat / right dock / 顶栏右侧）、`surface`（sidebar / 顶栏左侧 / Composer / Dialog）、`overlay`（模态遮罩）。主界面是平面区域，不再使用 island；chat / right dock 共用 `canvas`，只保留 1px 分隔线。
-- light canvas 为 `#f3f0e8`，light surface 为 `#fffdf8`；窗口背景与 browser view 背景必须同步 canvas。
-- 主题变量在 `apps/desktop/src/renderer/src/styles.css` 定义：`--canvas`、`--surface`、`--overlay`、`--state-hover`、`--state-active`、`--border-subtle`、`--border-strong`、`--shadow-raised`、`--terminal-*`。组件只消费 `bg-canvas`、`bg-surface`、`bg-state-*` 和语义 token，不在 `features/**` 写背景 hex。
-- shadcn 角色映射：`--background`、`--card`、`--sidebar`、`--popover`、`--muted`、`--accent`、`--secondary` 由上述角色派生；Dialog / Popover / Sheet 等受保护 primitive 通过宿主 token 统一，不 fork 组件。
-- 设置弹窗、菜单和 Popover 必须比 `canvas` 亮一档；输入框和 Composer 属于 `surface`，不额外叠第三种黑。hover/selected 只用透明 `state-*`，不再写固定 `#27272b`。
-- 原生标题栏 `setTitleBarOverlay` 和窗口 `backgroundColor` 必须与 `--canvas` 同步；终端背景使用 `--terminal-background`，浏览器远程内容不强行套主题。
-- 以后加主题只换 token 包：需要全平面时把 `--surface` 设为 `--canvas`，需要分层时给 `--surface` 一个更高一档的值。组件不应感知主题名称。
+- 全局只有六个 surface role：`surface-base`（窗口底）、`surface-sidebar`、`surface-workspace`、`surface-control`、`surface-sunken`、`surface-raised`。页面根节点只能继承 sidebar/workspace，子页面不再自己铺背景。
+- 只有 `surface-sidebar` 与 `surface-workspace` 消费用户背景（图片、氛围、native 材质）；`surface-sunken` 永远不透明，`surface-raised` 是高不透明浮层，`surface-control` 是控件玻璃面。
+- light canvas 为 `#f3f0e8`，light surface 为 `#fffdf8`；窗口背景与 browser view 背景必须同步 shell 底色。
+- 主题变量在 `apps/desktop/src/renderer/src/styles.css` 定义：`--surface-*`、`--surface-alpha`、`--surface-blur`、`--divider`、`--overlay`、`--state-hover`、`--state-active`、`--border-subtle`、`--border-strong`、`--shadow-raised`、`--terminal-*`。`features/**` 不写背景 hex，也不写裸 `bg-canvas` / `bg-surface` / `bg-background`。
+- shadcn 角色映射：`--background`、`--card`、`--sidebar`、`--popover`、`--muted`、`--accent`、`--secondary` 由 surface role 派生；Dialog / Popover / Sheet 等受保护 primitive 通过 `surface-raised` 统一，不 fork 组件。
+- 设置弹窗、菜单和 Popover 使用 `surface-raised`；输入框和 Composer 使用 `surface-control`；Terminal、Editor、Browser、Plugin host 使用 `surface-sunken`，不把壁纸铺到代码和网页下面。hover/selected 只用透明 `state-*`。
+- 原生标题栏 `setTitleBarOverlay` 和窗口 `backgroundColor` 必须与 shell 底色同步；终端背景使用 `--terminal-background`，浏览器远程内容不强行套主题。
+- 以后加主题只换 surface token 包；组件不应感知主题名称，也不应自行决定透明度。
 - 交互光标由全局契约统一：可点击控件是 `pointer`，禁用态是 `default`；输入框/终端保持 `text`，分栏与拖拽区保留各自的 resize/grab 光标。不在 feature 中零散写 `cursor-pointer`。
 - 键盘焦点只改控件自身的 1px 边框、淡背景或下划线，不在外层再画 3px ring；指针聚焦不显示 focus ring。输入框用现有边框变色表达焦点，Composer 继续用品牌色 hairline。
 
@@ -61,10 +62,10 @@
 
 - 顶部 44px 是原生窗口拖拽区，`-webkit-app-region: drag`；按钮和输入区必须 `no-drag`。
 - 顶栏分两段：左侧灰色区域与 sidebar 同宽，放菜单和侧栏开关；右侧 workspace 区域放会话标题、右侧面板开关和原生窗口控制安全区。
-- 主界面只有两个区域：sidebar（`surface`）和 workspace（`canvas`）。chat 与 right dock 共用 workspace 背景，中间只有 1px 分隔线；没有 island、圆角、阴影、gutter。
-- 结构线统一为 1px `--app-divider`：Workspace topbar 底部、Sidebar / Workspace、Chat / RightPanel；Sidebar 展开时 topbar 与 content 之间不画线。没有 1.2px 外沿，也没有透明 handle。
+- 主界面只有两个 column：sidebar（`surface-sidebar`）和 workspace（`surface-workspace`）。chat 与 right dock 共用 workspace surface，中间只有 1px 分隔线；没有 island、圆角、阴影、gutter。
+- 结构线统一为 1px `--divider`：Workspace topbar 底部、Sidebar / Workspace、Chat / RightPanel；Sidebar 展开时 topbar 与 content 之间不画线。没有 1.2px 外沿，也没有透明 handle。
 - 原生窗口控制由 Electron 负责：Windows/Linux 右侧留 caption buttons 安全区，macOS 左侧留 traffic lights 安全区；不在 React 里重画最小化/最大化/关闭。
-- 设置等大型 modal 使用单一 modal surface；Header、导航、内容只用 1px 分隔线，不设页脚，不拆 island，不叠加内层圆角/边框。
+- 设置等大型 modal 使用 `surface-raised`；Header、导航、内容只用 1px `--divider`，不设页脚，不拆 island，不叠加内层圆角/边框。
 - 设置弹窗固定 820×660，只通过 X、Esc 或点击遮罩关闭，不设完成页脚；不再提供右下角 resize grip 或尺寸记忆；导航列 184px，`Remote access` 不得截断。
 - browser pane 的 `WebContentsView` 跟随内容区 native bounds；CSS 不能裁切原生视图的角。
 - 窄屏或专注时先收起 right dock，再收起 sidebar，让 chat 保持主宽度；不做四向 docking。
@@ -187,8 +188,8 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 
 - 消息流用 `MessageScrollerProvider` + `MessageScroller`；用户消息带 `scrollAnchor`，窗口 resize 后仍能定位到用户输入。
 - 空会话使用 shadcn `Empty`：`EmptyHeader` + `EmptyMedia` + `EmptyTitle` + `EmptyDescription`，不手写裸 `<p>` 空状态。
-- 空会话与 onboarding 共用 `OceanBackdrop` 的 Pixi 海面背景：独立 background Application 动态加载，铺满 chat 列（消息区与 composer 背后）；海面只做视觉，不代表上下文或 token 数据。Canvas `aria-hidden` 且不承载业务交互；`prefers-reduced-motion` 时冻结动画，初始化失败时保留 CSS 光晕。
-- 新会话背景在「设置 → 外观 → 新会话背景」配置两种模式：`打水漂`（默认）、`无`。打水漂复用 onboarding 海面，点击水面生成石子跳跃；无则不挂载背景 canvas。切换立即作用于当前空会话。
+- 空会话在 native 背景模式可使用 `OceanBackdrop` 的 Pixi 海面效果；onboarding 不再覆盖全局背景，直接继承 `BackgroundLayer` 和 surface system，并用 onboarding veil 保证可读性。独立 background Application 动态加载，铺满 chat 列（消息区与 composer 背后）；海面只做视觉，不代表上下文或 token 数据。Canvas `aria-hidden` 且不承载业务交互；`prefers-reduced-motion` 时冻结动画，初始化失败时保留 CSS 光晕。
+- 新会话背景在「设置 → 外观 → 新会话背景」配置两种模式：`打水漂`（默认）、`无`。打水漂只在 native 背景模式使用空会话海面，点击水面生成石子跳跃；自定义背景模式由统一 `BackgroundLayer` 负责，无则不挂载背景 canvas。切换立即作用于当前空会话。
 - `MessageScrollerContent` 的 `aria-busy` 跟随当前 turn 的运行状态。
 - 消息内容与 composer 共用 `.chat-rail`：宽度取 `min(max(30vw, 60cqw), 860px, calc(100cqw - 32px))`，以 chat 列为容器连续变化；消息区使用双侧 scrollbar gutter，保证 composer 与消息 rail 同宽同左缘；消息内容不再加水平内边距，用户气泡右缘和输入框外框对齐。窄列保留至少 16px 边距，宽屏不超过 860px。空会话背景铺满整个 chat 列（含 composer 背后），只有内容与输入框落在 rail 内。
 - slash command 列表的最大高度为 `min(300px, 45dvh)`，长列表在面板内用滚轮/触控板滚动，不把整个 composer 顶出窗口。
@@ -535,8 +536,12 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 
 | token | 值 | 用途 |
 | --- | --- | --- |
-| canvas | `#f3f0e8` | shell 底面、窗口背景 |
-| surface | `#fffdf8` | sidebar、顶栏左侧、Dialog、Composer |
+| surface-base | `#f3f0e8` | 窗口底、背景层 |
+| surface-sidebar | `#fffdf8`（glass） | Sidebar topbar/content |
+| surface-workspace | `#f3f0e8`（glass） | Workspace topbar/content/chat/right dock |
+| surface-control | `#fffdf8`（glass） | Composer、搜索、局部控件 |
+| surface-sunken | `#f3f0e8` | Terminal、Editor、Browser、Plugin host |
+| surface-raised | `#fffdf8`（glass） | Dialog、Sheet、Popover、Menu、Toast |
 | overlay | `rgb(37 35 30 / 22%)` | 模态遮罩 |
 | border | `rgb(37 35 30 / 10%)` | 区域分隔和控件 1px border |
 | muted-foreground | `#8a867c` | 次要文字 |

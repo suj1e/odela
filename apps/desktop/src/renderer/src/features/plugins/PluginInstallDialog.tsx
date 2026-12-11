@@ -157,7 +157,7 @@ export function PluginInstallDialog({
         </div>
 
         {preview ? (
-          <section className="space-y-2 rounded-md border border-border bg-surface p-3">
+          <section className="space-y-2 rounded-md border border-border surface-control p-3">
             <div className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-sm font-medium">
                 {preview.manifest.name}

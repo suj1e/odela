@@ -10,7 +10,7 @@ type PanelRef = ComponentProps<typeof ResizablePanel>['panelRef']
 
 const DARWIN = 'darwin'
 const SPLIT_HANDLE =
-  'w-px shrink-0 bg-[var(--app-divider)] hover:bg-[var(--foreground)]/20 active:bg-[var(--foreground)]/25'
+  'w-px shrink-0 bg-[var(--divider)] hover:bg-[var(--foreground)]/20 active:bg-[var(--foreground)]/25'
 
 export function WorkspaceLayout({
   sidebarOpen,
@@ -79,8 +79,8 @@ export function WorkspaceLayout({
 
   if (!sidebarOpen) {
     return (
-      <main className="app-workspace-surface flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="relative flex h-11 w-full shrink-0 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-[var(--app-divider)] after:content-['']">
+      <main className="surface-workspace flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="relative flex h-11 w-full shrink-0 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-[var(--divider)] after:content-['']">
           <div className="flex shrink-0 items-stretch" style={{ width: railWidth }}>
             {sidebarTopBar}
           </div>
@@ -92,7 +92,7 @@ export function WorkspaceLayout({
   }
 
   return (
-    <main className="app-workspace-surface flex min-h-0 flex-1 overflow-hidden">
+    <main className="surface-workspace flex min-h-0 flex-1 overflow-hidden">
       <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
         <ResizablePanel
           id="sidebar"
@@ -101,7 +101,7 @@ export function WorkspaceLayout({
           minSize={220}
           maxSize={360}
         >
-          <div className="app-sidebar-surface flex h-full min-h-0 flex-col overflow-hidden">
+          <div className="surface-sidebar flex h-full min-h-0 flex-col overflow-hidden">
             {sidebarTopBar}
             <div className="min-h-0 flex-1 overflow-hidden">{sidebar}</div>
           </div>

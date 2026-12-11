@@ -139,7 +139,7 @@ export function BrowserPane({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-canvas">
+    <div className="flex h-full min-h-0 flex-col surface-sunken">
       <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2">
         <Button
           variant="ghost"
@@ -213,7 +213,7 @@ export function BrowserPane({
       </div>
 
       {/* Native WebContentsView owns the pane bounds; no CSS clipping radius in the flat shell. */}
-      <div ref={contentRef} className="relative min-h-0 flex-1 overflow-hidden bg-canvas" />
+      <div ref={contentRef} className="relative min-h-0 flex-1 overflow-hidden surface-sunken" />
     </div>
   )
 }

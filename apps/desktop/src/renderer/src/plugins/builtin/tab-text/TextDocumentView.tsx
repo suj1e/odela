@@ -93,7 +93,7 @@ function TextDocumentView({
               value="preview"
               aria-label={t('panes.files.preview')}
               title={t('panes.files.preview')}
-              className="h-[22px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
+              className="h-[22px] w-7 rounded-full p-0 data-[state=on]:bg-[var(--surface-control)]"
             >
               <Eye />
             </ToggleGroupItem>
@@ -101,7 +101,7 @@ function TextDocumentView({
               value="source"
               aria-label={t('panes.files.source')}
               title={t('panes.files.source')}
-              className="h-[22px] w-7 rounded-full p-0 data-[state=on]:bg-surface"
+              className="h-[22px] w-7 rounded-full p-0 data-[state=on]:bg-[var(--surface-control)]"
             >
               <Code2 />
             </ToggleGroupItem>

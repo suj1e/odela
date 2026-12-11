@@ -28,7 +28,7 @@ export function PluginMark({
     return (
       <span
         className={cn(
-          'flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[9px] border border-border bg-surface',
+          'flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[9px] border border-border surface-control',
           className
         )}
       >
@@ -46,7 +46,7 @@ export function PluginMark({
   return (
     <span
       className={cn(
-        'flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-border bg-surface text-[10px] font-semibold tracking-[0.02em] text-muted-foreground',
+        'flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-border surface-control text-[10px] font-semibold tracking-[0.02em] text-muted-foreground',
         className
       )}
       aria-hidden="true"

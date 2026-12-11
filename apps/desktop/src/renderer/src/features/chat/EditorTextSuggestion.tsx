@@ -30,7 +30,7 @@ export function EditorTextSuggestion({
             <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">
               {t('chat.hostUi.editorSuggestion.description')}
             </p>
-            <pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/60 bg-background/70 p-2 font-mono text-[11px] leading-4 text-foreground">
+            <pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border/60 surface-control p-2 font-mono text-[11px] leading-4 text-foreground">
               {suggestion}
             </pre>
             <div className="mt-2 flex items-center justify-end gap-2">
@@ -57,7 +57,7 @@ export function EditorTextSuggestion({
   }
 
   return (
-    <div className="chat-rail mb-1 flex items-center gap-2 rounded-lg border border-border/60 bg-surface/50 px-3 py-1.5">
+    <div className="chat-rail mb-1 flex items-center gap-2 rounded-lg border border-border/60 surface-control px-3 py-1.5">
       <Sparkles className="size-3 shrink-0 text-muted-foreground" aria-hidden />
       <span className="min-w-0 flex-1 truncate text-[10px] text-muted-foreground">
         {t('chat.hostUi.editorSuggestion.applied')}

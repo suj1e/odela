@@ -137,7 +137,7 @@ export function PluginCatalogPage(): React.JSX.Element {
   const countLabel = t('shell.plugins.installedCount', { count: plugins.length })
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-canvas">
+    <div className="flex h-full min-h-0 flex-col ">
       <div className="mx-auto flex min-h-0 w-full max-w-[1060px] flex-1 flex-col px-8 pt-8 pb-6">
         <header className="flex items-start gap-6">
           <div className="min-w-0 flex-1">
@@ -212,14 +212,14 @@ export function PluginCatalogPage(): React.JSX.Element {
           <TabsList className="h-auto w-fit justify-start gap-0.5 bg-transparent p-0">
             <TabsTrigger
               value="installed"
-              className="h-7 flex-none gap-1.5 border border-transparent px-2 text-[12px] data-[state=active]:border-border data-[state=active]:bg-surface data-[state=active]:text-foreground"
+              className="h-7 flex-none gap-1.5 border border-transparent px-2 text-[12px] data-[state=active]:border-border data-[state=active]:bg-[var(--surface-control)] data-[state=active]:text-foreground"
             >
               {t('shell.plugins.installed')}
               <span className="text-[10px] text-muted-foreground">{plugins.length}</span>
             </TabsTrigger>
             <TabsTrigger
               value="builtin"
-              className="h-7 flex-none gap-1.5 border border-transparent px-2 text-[12px] data-[state=active]:border-border data-[state=active]:bg-surface data-[state=active]:text-foreground"
+              className="h-7 flex-none gap-1.5 border border-transparent px-2 text-[12px] data-[state=active]:border-border data-[state=active]:bg-[var(--surface-control)] data-[state=active]:text-foreground"
             >
               {t('shell.plugins.builtin')}
               <span className="text-[10px] text-muted-foreground">{BUILTIN_PLUGIN_SUMMARIES.length}</span>
@@ -238,7 +238,7 @@ export function PluginCatalogPage(): React.JSX.Element {
               </div>
             ) : groups.length === 0 ? (
               <div className="flex min-h-[280px] flex-col items-center justify-center px-6 text-center">
-                <span className="flex size-10 items-center justify-center rounded-[10px] border border-border bg-surface text-muted-foreground">
+                <span className="flex size-10 items-center justify-center rounded-[10px] border border-border surface-control text-muted-foreground">
                   <Blocks className="size-[18px]" />
                 </span>
                 <p className="mt-3 text-[13px] font-medium text-foreground">

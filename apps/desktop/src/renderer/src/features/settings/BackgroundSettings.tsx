@@ -305,7 +305,7 @@ function BackgroundPreview({
   const image = background.mode === 'image' ? background.image : null
   return (
     <div
-      className="relative h-28 overflow-hidden rounded-xl border border-border/70 bg-canvas"
+      className="relative h-28 overflow-hidden rounded-xl border border-border/70 surface-sunken"
       style={
         image
           ? {
@@ -325,10 +325,10 @@ function BackgroundPreview({
         }}
       />
       <div className="absolute inset-x-3 top-3 flex gap-2">
-        <div className="h-4 w-16 rounded-md bg-[var(--app-sidebar-surface)]" />
-        <div className="h-4 w-24 rounded-md bg-[var(--app-workspace-surface)]" />
+        <div className="h-4 w-16 rounded-md surface-sidebar" />
+        <div className="h-4 w-24 rounded-md surface-workspace" />
       </div>
-      <div className="absolute inset-x-3 bottom-3 h-10 rounded-lg bg-[var(--app-workspace-surface)] backdrop-blur-md" />
+      <div className="absolute inset-x-3 bottom-3 h-10 rounded-lg surface-workspace backdrop-blur-md" />
     </div>
   )
 }

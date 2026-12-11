@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button'
 import { cn } from 'cn'
 import { useSettings } from '@/features/settings/SettingsContext'
 import { useFullscreen } from '@/features/shell/useFullscreen'
-import { OnboardingOcean } from './OnboardingOcean'
 import { OnboardingWelcome as Welcome } from './OnboardingWelcome'
 import { OnboardingChooseAgent as ChooseAgent } from './OnboardingChooseAgent'
 
@@ -103,8 +102,7 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }): React.JSX.El
   const fullscreen = useFullscreen()
 
   return (
-    <div className="onboarding-shell relative flex h-full min-h-0 flex-col overflow-hidden">
-      <OnboardingOcean />
+    <div className="onboarding-shell relative z-10 flex h-full min-h-0 flex-col overflow-hidden">
       <div className="onboarding-veil" />
       <header
         className={cn(

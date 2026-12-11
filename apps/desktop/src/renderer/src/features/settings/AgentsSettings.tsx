@@ -120,7 +120,7 @@ export function AgentsSettings({ open }: { open: boolean }): React.JSX.Element {
         {AGENTS.map((id) => {
           const state = states.find((item) => item.id === id)
           return (
-            <Item key={id} variant="outline" className="bg-surface/40">
+            <Item key={id} variant="outline" className="surface-control">
               <ItemMedia className="size-9">
                 <HarnessMark harness={id} className="size-full" />
               </ItemMedia>
