@@ -24,8 +24,8 @@
 - Sidebar 展开时，SidebarTopBar 与 SidebarContent 共用 `surface-sidebar`，两者之间不画线。
 - Sidebar 收起时只保留 SidebarTopBar（无 content、无残余列），它与 WorkspaceTopBar 共用 `surface-workspace`；topbar 下方的 1px 横线完整贯通整行，WorkspaceContent 使用整行宽度。
 - WorkspaceTopBar 与 WorkspaceContent 之间固定 1px 横线；Sidebar / Workspace、Chat / RightPanel 之间固定 1px 竖线。所有结构线统一使用 `--divider`，粗细、颜色和交点对齐一致。
-- 背景只有 Sidebar / Workspace 两个 column 消费用户背景。WorkspaceTopBar、WorkspaceContent、右侧 dock 透明；Terminal、Editor、Browser、Plugin host 使用 `surface-sunken`；Dialog、Sheet、Popover 使用 `surface-raised`。
-- Onboarding 继承同一个背景层与 surface system；其 veil 和卡片使用 `surface-raised`，不再罩一层 opaque ocean。
+- 背景只有 Sidebar / Workspace 两个 column。WorkspaceTopBar 透明；所有右侧 dock tab、Settings、Dialog、Sheet、Popover、Composer 和 onboarding 面板统一复用 Workspace material（`surface-control` 是别名，不是第三种颜色）；Browser 原生网页是唯一无法控制的内容例外。
+- Onboarding 继承同一个背景层与 surface system；其 veil 和卡片复用 Workspace material，不再罩一层 opaque ocean。
 - 标题栏、onboarding 顶栏和任何全宽 header 必须按平台留出安全区：
   - macOS 左侧避开 traffic lights，且原生红黄绿按钮与顶栏内容同一条中心线：显式设置 `trafficLightPosition`，不依赖 Electron 默认位置。
   - onboarding 顶栏同样使用 44px 行高，与主顶栏共享同一条中心线。

@@ -73,10 +73,10 @@
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | `prompt` 发送输入 | ✅ Composer 输入、附件、图片 | Composer |
-| `steer` 运行中注入 | ✅ Composer 队列模式 | Composer |
-| `follow_up` 运行后排队 | ✅ Composer 队列模式 | Composer |
+| `steer` 运行中注入 | ✅ 队列行箭头 / 直接 steer | Composer |
+| `follow_up` 运行后排队 | ✅ core 持有，turn 结束后发送 | Composer |
 | `abort` 停止 | ✅ Stop 按钮、双击 Esc | Composer Stop |
-| `clear_queue` 清空队列 | ✅ QueueBar（按 capability） | Queue strip |
+| `clear_queue` 清空队列 | ✅ core 本地队列 + Pi 队列 | ComposerQueueShelf |
 | `new_session` 新会话 | ◐ adapter 方法已接；新会话仍由 core/Spaces 负责，缺 workspace 命令 | — |
 
 ### 3.2 State
@@ -161,7 +161,7 @@
 | Host tools / Host URI | — 不显示入口 | — |
 | Word prediction | — 不显示 ghost text | — |
 | ask / form / open_url | — 不显示对应卡片 | — |
-| 单条 queue remove/promote | — Pi 1.8 没有该 RPC | Queue strip（无入口） |
+| 单条 queue remove/promote | ✅ core 本地 follow-up 队列 | ComposerQueueShelf |
 
 ## 4. Pi 官方事件
 
@@ -232,7 +232,7 @@
 | 缺口 | 影响 |
 |---|---|
 | 运行中改写的 steer/follow-up | 只能等当前 turn |
-| 队列 chip 编辑 | Pi 只支持 clear；remove/promote 按 capability 隐藏 |
+| 队列 chip 编辑 | odela 持有的 follow-up 可编辑；Pi 外部队列只读，仅 clear |
 | 消息分页 | 长会话可能内存增长 |
 | 子代理管理 | 只能观察，不能 wait/close/fork |
 | new_session | adapter 方法已接，缺 workspace 命令与 UI 路径 |
@@ -242,7 +242,7 @@
 | 顺序 | 事项 |
 |---|---|
 | 1 | `new_session` 命令接线（还是由 core/Spaces 新会话？先定产品路径） |
-| 3 | queue 编辑 UI（Pi 仍只支持 clear） |
+| 3 | queue 编辑 UI（odela 本地队列；Pi 外部队列只读） |
 
 ## 8. 代码落点
 
@@ -261,4 +261,4 @@
 
 **Pi 是普通 RPC，不是 rpc-ui。odela 把 Pi 的 RPC 事件翻译成 workspace 事件，再用同一套 Composer、聊天记录、审批卡和会话工具呈现。**
 
-core 与桌面/手机主路径已通；剩余是 Pi 没有的 new_session 界面路径、queue 单条编辑和更完整的自动化覆盖。
+core 与桌面/手机主路径已通；queue 单条编辑已由 core 本地队列提供；剩余是 Pi 没有的 new_session 界面路径和更完整的自动化覆盖。

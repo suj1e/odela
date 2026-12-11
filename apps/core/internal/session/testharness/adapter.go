@@ -34,10 +34,13 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 			protocol.UiMethodInput,
 			protocol.UiMethodEditor,
 		},
-		HostTools: false,
-		Subagents: true,
-		Fork:      false,
-		Resume:    true,
+		HostTools:  false,
+		Subagents:  true,
+		Fork:       false,
+		Resume:     true,
+		Steer:      true,
+		FollowUp:   true,
+		QueueClear: true,
 	}
 }
 

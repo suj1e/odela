@@ -94,7 +94,8 @@ export function App(): React.JSX.Element {
     openPluginTab,
     focusOrOpenTab,
     newTab: createNewTab,
-    closeTab: closeRightTab
+    closeTab: closeRightTab,
+    togglePinTab: toggleRightTabPin
   } = useSidePanelTabs({ rightOpen, setRightOpen, hideRightPanel })
   const { host } = usePluginHost()
   const openResolvedFile = useOpenFileInTab(host, openPluginTab)
@@ -375,6 +376,7 @@ export function App(): React.JSX.Element {
                 onNewTab={createNewTab}
                 onSelectTab={setRightTab}
                 onCloseTab={closeRightTab}
+                onTogglePin={toggleRightTabPin}
                 onHide={hideRightPanel}
                 onToggleMaximize={toggleRightMaximized}
                 onReorderTabs={setRightTabs}

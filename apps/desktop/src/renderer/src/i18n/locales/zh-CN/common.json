@@ -88,6 +88,7 @@
   "shell.removeProject.confirm": "移除",
   "shell.notifications.label": "通知",
   "shell.notifications.title": "通知",
+  "shell.notifications.unread": "{{count}} 条未读",
   "shell.notifications.aria": "通知，{{count}} 条未读",
   "shell.notifications.markAllRead": "全部已读",
   "shell.notifications.empty": "没有待处理通知",

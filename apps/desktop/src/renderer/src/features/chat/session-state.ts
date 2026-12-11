@@ -67,6 +67,18 @@ export const emptyChatState: ChatState = {
 
 export const TURN_FAILED_ERROR_KEY = 'chat.errors.turnFailed'
 
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
+}
+
+function snapshotQueue(snapshot: WorkspaceSnapshot): { steering: string[]; followUp: string[] } {
+  const queued = snapshot.state?.queuedMessages
+  return {
+    steering: stringList(queued?.steering),
+    followUp: stringList(queued?.followUp)
+  }
+}
+
 export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
   const tools: Record<string, WorkspaceTool> = {}
   for (const tool of snapshot.tools ?? []) tools[tool.id] = tool
@@ -82,7 +94,7 @@ export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
     thinkingDurations: {},
     uiRequests: snapshot.uiRequests ?? [],
     commands: snapshot.commands ?? [],
-    queue: { steering: [], followUp: [] },
+    queue: snapshotQueue(snapshot),
     running: Boolean(snapshot.activeTurnId),
     activeTurnId: snapshot.activeTurnId,
     error: undefined,
@@ -255,7 +267,13 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
       return { ...state, commands: event.commands }
 
     case 'queue.updated':
-      return { ...state, queue: { steering: event.steering, followUp: event.followUp } }
+      return {
+        ...state,
+        queue: {
+          steering: stringList(event.steering),
+          followUp: stringList(event.followUp)
+        }
+      }
 
     case 'session.updated':
       if (!state.snapshot) return state

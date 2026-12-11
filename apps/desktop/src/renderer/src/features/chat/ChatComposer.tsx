@@ -9,8 +9,6 @@ import { Kbd } from '@/components/ui/kbd'
 import { ContextMeter, type ContextBreakdown } from './ContextMeter'
 import type { TokenUsage } from './context/context-usage'
 import { ModelPicker } from './ModelPicker'
-import { ComposerOverflowMenu } from './ComposerOverflowMenu'
-import { ComposerQueueMenu } from './ComposerQueueMenu'
 import { ComposerResizeHandle } from './ComposerResizeHandle'
 import { buildSlashCommands } from './command-registry'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
@@ -36,6 +34,7 @@ interface ChatComposerProps {
   canSteer?: boolean
   canFollowUp?: boolean
   canPredict?: boolean
+  queueShelf?: React.ReactNode
   onSend: (
     text: string,
     images: PromptImage[],
@@ -69,6 +68,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
       canSteer = true,
       canFollowUp = true,
       canPredict = false,
+      queueShelf,
       onSend,
       onStop
     },
@@ -88,8 +88,6 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
   } = useComposerAttachments()
   const [slashIndex, setSlashIndex] = useState(0)
   const [slashDismissed, setSlashDismissed] = useState(false)
-  const [queueMode, setQueueMode] = useState<'steer' | 'followUp'>('followUp')
-  const [compact, setCompact] = useState(false)
   const composerRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -117,16 +115,6 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
     setDraft,
     textareaRef
   })
-
-  useEffect(() => {
-    const element = composerRef.current
-    if (!element) return
-    const update = (): void => setCompact(element.clientWidth < 640)
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
 
   const allCommands = buildSlashCommands(commands)
   const groupLabel = (group: string): string => t(`chat.composer.groups.${group}`)
@@ -170,11 +158,6 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
     : 0
   const contextPercent = contextUsage?.percent ?? 0
   const canQueue = running && (canSteer || canFollowUp)
-  const effectiveQueueMode: 'steer' | 'followUp' = !canSteer
-    ? 'followUp'
-    : !canFollowUp
-      ? 'steer'
-      : queueMode
   const attachmentBlocked = attachments.some((attachment) => attachment.error)
   const hasContent = draft.trim().length > 0 || images.length > 0 || attachments.length > 0
   const canSend = hasContent && !attachmentBlocked && !blocked && !sending && !loading && (!running || canQueue)
@@ -217,7 +200,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
     [draft]
   )
 
-  async function send(behavior?: 'steer' | 'followUp'): Promise<void> {
+  async function send(): Promise<void> {
     const text = draft.trim()
     if (!hasContent || attachmentBlocked || blocked || (running && !canQueue)) return
 
@@ -259,7 +242,11 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
     setSlashDismissed(false)
     clearAttachments()
     try {
-      await onSend(outgoingText, outgoingImages, running ? effectiveQueueMode : behavior)
+      await onSend(
+        outgoingText,
+        outgoingImages,
+        canFollowUp ? 'followUp' : canSteer ? 'steer' : undefined
+      )
     } catch {
       toast.error(t('chat.errors.promptFailed'))
     } finally {
@@ -304,7 +291,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
         }}
       >
         <ComposerResizeHandle textareaRef={textareaRef} sessionId={sessionId} />
-      <InputGroup className={cn('chat-composer min-h-0 items-end rounded-2xl border-border surface-control p-2 shadow-sm', running && 'thinking-neon')}>
+      <InputGroup className={cn('chat-composer min-h-0 items-end rounded-[var(--radius-composer)] border-border !bg-transparent p-2 shadow-sm', running && 'thinking-neon')}>
+        {queueShelf}
         <ComposerAttachmentTray
           attachments={attachments}
           images={images}
@@ -405,18 +393,17 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
             {t('chat.composer.acceptPrediction', { prediction })}
           </div>
         ) : null}
-        <InputGroupAddon align="block-end" className="flex-nowrap gap-1.5 overflow-hidden">
+        <InputGroupAddon align="block-end" className="flex-nowrap gap-1.5 px-px">
           <InputGroupButton
             type="button"
             size="icon-sm"
-            variant="outline"
-            className="size-7 rounded-full"
+            className="size-8 rounded-[var(--radius-control)] text-muted-foreground hover:bg-state-hover hover:text-foreground"
             aria-label={t('chat.composer.addFiles')}
             onClick={() => fileInputRef.current?.click()}
           >
             <Plus />
           </InputGroupButton>
-          {!compact && contextUsage ? (
+          {contextUsage ? (
             <ContextMeter
               percent={contextPercent}
               used={contextUsage.tokens}
@@ -428,24 +415,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
               sessionId={sessionId}
             />
           ) : null}
-          {compact ? (
-            <ComposerOverflowMenu
-              running={running}
-              canQueue={canQueue}
-              canSteer={canSteer}
-              canFollowUp={canFollowUp}
-              onQueueMode={setQueueMode}
-            />
-          ) : null}
-          <div className="ml-auto flex items-center gap-1">
-            {!compact && running && canQueue ? (
-              <ComposerQueueMenu
-                mode={effectiveQueueMode}
-                canSteer={canSteer}
-                canFollowUp={canFollowUp}
-                onMode={setQueueMode}
-              />
-            ) : null}
+          <div className="ml-auto flex min-w-0 items-center gap-1">
             <ModelPicker sessionId={sessionId} model={model} thinking={thinking} />
             {!running || canSend ? (
               <InputGroupButton
@@ -453,7 +423,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
                 size="icon-sm"
                 variant="default"
                 aria-label={running ? t('chat.composer.queueSend') : t('chat.composer.send')}
-                className="size-8 rounded-full"
+                className="size-8 shrink-0 rounded-[var(--radius-control)] disabled:bg-transparent disabled:text-muted-foreground/70"
                 disabled={!canSend}
                 {...(running ? { onClick: () => void send() } : {})}
               >
@@ -465,7 +435,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
                 type="button"
                 size="icon-sm"
                 aria-label={t('chat.composer.stop')}
-                className="rounded-full"
+                className="size-8 shrink-0 rounded-[var(--radius-control)]"
                 onClick={() => void onStop()}
               >
                 <Square className="fill-current" />

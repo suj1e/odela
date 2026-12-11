@@ -15,7 +15,7 @@ func (s *liveSession) snapshotLocked() protocol.SessionSnapshot {
 	if s.process != nil {
 		if reporter, ok := s.process.(harness.StateReporter); ok {
 			if state := reporter.State(); state != nil {
-				s.state = state
+				s.adoptStateLocked(state)
 			}
 		}
 	}
@@ -72,9 +72,9 @@ func workspaceCapabilities(c harness.Capabilities) protocol.HarnessCapabilities 
 		Queue:           c.Queue,
 		Steer:           boolPointer(c.Steer),
 		FollowUp:        boolPointer(c.FollowUp),
-		QueueRemove:     boolPointer(c.QueueRemove),
-		QueuePromote:    boolPointer(c.QueuePromote),
-		QueueClear:      boolPointer(c.QueueClear),
+		QueueRemove:     boolPointer(c.QueueRemove || c.FollowUp),
+		QueuePromote:    boolPointer(c.QueuePromote || c.FollowUp),
+		QueueClear:      boolPointer(c.QueueClear || c.FollowUp),
 		SessionTree:     c.SessionTree,
 		Branch:          c.Branch,
 		Fork:            c.Fork,

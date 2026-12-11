@@ -125,6 +125,29 @@ describe('NotificationService', () => {
     expect(inbox[0]).toMatchObject({ kind: 'notice', title: 'Build finished', level: 'info' })
   })
 
+  it('adds session errors to the inbox and dedupes them', () => {
+    const inbox: Array<{ kind: string; title: string; level?: string }> = []
+    const service = new NotificationService(
+      () => null,
+      vi.fn(),
+      (item) => inbox.push(item)
+    )
+    const event = {
+      type: 'error',
+      seq: 9,
+      sessionId: 's1',
+      error: { code: 'internal', message: 'Agent is already processing' }
+    }
+    service.handleEvent(event)
+    service.handleEvent(event)
+    expect(inbox).toHaveLength(1)
+    expect(inbox[0]).toMatchObject({
+      kind: 'notice',
+      level: 'error',
+      title: 'Agent is already processing'
+    })
+  })
+
   it('respects disabled preferences', () => {
     const service = new NotificationService(() => null, vi.fn())
     service.setPreferences({ turnAlerts: false, approvalAlerts: false })

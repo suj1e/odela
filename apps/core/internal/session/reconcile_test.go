@@ -165,6 +165,11 @@ reconciled:
 		t.Fatalf("snapshot messages = %+v", snapshot.Messages)
 	}
 
+	// Let the first prompt's turn settle before sending the next prompt; core
+	// now owns prompts that arrive while a turn is active.
+	adapter.process.events <- sessionSettled(t, record.Id, protocol.SettleReasonIdle)
+	assertStatus(t, manager, record.Id, protocol.SessionStatusIdle)
+
 	// The next reconcile must use the last entry id as its cursor.
 	if err := manager.Prompt(context.Background(), protocol.CommandPrompt{
 		Id:              "prompt-reconcile-2",

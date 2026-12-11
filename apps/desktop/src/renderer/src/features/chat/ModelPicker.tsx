@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown } from 'lucide-react'
+import { Hint } from '@/features/hints/Hint'
 import type { ModelPickerResult, ModelPickerRow } from '@shared/chat'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -12,7 +13,7 @@ import {
   modelKey,
   preferredLevel
 } from './model-picker/levels'
-import { matchesQuery, shortCodes } from './model-picker/slots'
+import { matchesQuery } from './model-picker/slots'
 
 export function ModelPicker({
   sessionId,
@@ -71,7 +72,6 @@ export function ModelPicker({
   }, [open, reloadToken, sessionId])
 
   const rows = useMemo(() => result?.rows ?? [], [result])
-  const codes = useMemo(() => shortCodes(rows), [rows])
   const matchedRows = useMemo(
     () => rows.filter((row) => matchesQuery(row, query)),
     [rows, query]
@@ -101,15 +101,6 @@ export function ModelPicker({
       setQuery('')
       setError(null)
     }
-  }
-
-  function levelForRow(row: ModelPickerRow): string | undefined {
-    const key = modelKey(row)
-    return levelView(
-      row,
-      key ? perModelLevel[key] : undefined,
-      Boolean(key && userChosenLevels.has(key))
-    ).level
   }
 
   async function chooseModel(row: ModelPickerRow): Promise<void> {
@@ -203,15 +194,21 @@ export function ModelPicker({
             canReason ? t('chat.modelPicker.trigger.reasoning', { level: t(levelLabelKey(levelLabel)) }) : ''
           }`}
           title={`${modelName}${canReason ? ` · ${t(levelLabelKey(levelLabel))}` : ''}`}
-          className="h-7 max-w-64 gap-1.5 rounded-full px-2.5 text-xs"
+          className="h-8 min-w-0 max-w-64 shrink gap-1.5 rounded-[var(--radius-control)] !bg-transparent px-2.5 text-xs"
         >
-          <span className="truncate">{modelName}</span>
+          <Hint
+            label={`${modelName}${canReason ? ` · ${t(levelLabelKey(levelLabel))}` : ''}`}
+            side="top"
+            align="start"
+          >
+            <span className="min-w-0 flex-1 truncate">{modelName}</span>
+          </Hint>
           {canReason ? (
             <>
               <span className="text-muted-foreground/60" aria-hidden="true">
                 ·
               </span>
-              <span className="shrink-0 text-[10.5px] font-medium text-muted-foreground">
+              <span className="shrink-0 text-[10.5px] font-semibold text-chart-1">
                 {t(levelLabelKey(levelLabel))}
               </span>
             </>
@@ -231,7 +228,6 @@ export function ModelPicker({
       >
         <ModelCompactPanel
           rows={matchedRows}
-          codes={codes}
           query={query}
           selectedKey={selectedKey}
           selectedLevel={selected.level}
@@ -241,7 +237,6 @@ export function ModelPicker({
           loading={loading}
           error={error}
           busy={busy !== null}
-          levelForRow={levelForRow}
           onQueryChange={setQuery}
           onSelect={(row) => void chooseModel(row)}
           onLevelCommit={(level) => void commitLevel(level)}

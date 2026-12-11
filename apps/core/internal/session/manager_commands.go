@@ -14,7 +14,7 @@ func (m *Manager) Prompt(ctx context.Context, cmd protocol.CommandPrompt) error 
 	if err != nil {
 		return err
 	}
-	if !live.turnActive() {
+	if !live.shouldQueuePrompt() {
 		if err := m.reconcile(ctx, live); err != nil {
 			return err
 		}
@@ -31,6 +31,19 @@ func (m *Manager) Prompt(ctx context.Context, cmd protocol.CommandPrompt) error 
 		return replacer.AbortAndPrompt(ctx, cmd)
 	}
 	cmd.Type = protocol.CommandTypePrompt
+	if live.processInstance() == nil {
+		return ErrProcessGone
+	}
+	if live.shouldQueuePrompt() {
+		if cmd.StreamingBehavior != nil && *cmd.StreamingBehavior == protocol.PromptStreamingBehaviorSteer {
+			return live.send(ctx, commandOf(cmd))
+		}
+		live.enqueuePrompt(cmd)
+		if !live.promptActive() {
+			m.flushLocalQueue(live)
+		}
+		return nil
+	}
 	return live.send(ctx, commandOf(cmd))
 }
 
@@ -218,33 +231,69 @@ func (m *Manager) SetModel(ctx context.Context, cmd protocol.CommandModelSet) er
 	return nil
 }
 
-// RemoveQueuedMessage removes one pending steering/follow-up message.
+// RemoveQueuedMessage removes one pending message. Core owns follow-ups that
+// have not reached Pi yet; steering and external Pi queue entries still go to
+// the harness.
 func (m *Manager) RemoveQueuedMessage(ctx context.Context, cmd protocol.CommandQueueRemove) error {
 	live, err := m.live(cmd.SessionId)
 	if err != nil {
 		return err
 	}
+	if cmd.Queue == protocol.QueueNameFollowUp {
+		if _, ok := live.takeLocalFollowUp(cmd.Message); ok {
+			live.emitQueueUpdated()
+			return nil
+		}
+	}
 	cmd.Type = protocol.CommandTypeQueueRemove
 	return live.send(ctx, commandOf(cmd))
 }
 
-// PromoteQueuedMessage moves one follow-up to the steering queue.
+// PromoteQueuedMessage inserts one owned follow-up into the active turn. This
+// is the GUI's real per-message "send now" action; Pi only handles the final
+// steer prompt.
 func (m *Manager) PromoteQueuedMessage(ctx context.Context, cmd protocol.CommandQueuePromote) error {
 	live, err := m.live(cmd.SessionId)
 	if err != nil {
 		return err
 	}
-	cmd.Type = protocol.CommandTypeQueuePromote
-	return live.send(ctx, commandOf(cmd))
+	pending, ok := live.takeLocalFollowUp(cmd.Message)
+	if !ok {
+		cmd.Type = protocol.CommandTypeQueuePromote
+		return live.send(ctx, commandOf(cmd))
+	}
+	live.emitQueueUpdated()
+	behavior := protocol.PromptStreamingBehaviorFollowUp
+	if live.promptActive() {
+		behavior = protocol.PromptStreamingBehaviorSteer
+	}
+	if err := live.sendQueuedPrompt(ctx, pending, &behavior); err != nil {
+		live.restoreLocalPrompt(pending)
+		return err
+	}
+	return nil
 }
 
-// ClearQueuedMessages clears both pending queues.
+// ClearQueuedMessages clears core-owned pending prompts and asks the harness
+// to clear any queue entries it still owns.
 func (m *Manager) ClearQueuedMessages(ctx context.Context, cmd protocol.CommandQueueClear) error {
 	live, err := m.live(cmd.SessionId)
 	if err != nil {
 		return err
 	}
+	live.mu.Lock()
+	changed := len(live.localQueue) > 0 || len(live.piSteering) > 0 || len(live.piFollowUp) > 0
+	live.localQueue = nil
+	live.piSteering = nil
+	live.piFollowUp = nil
+	live.mu.Unlock()
+	if changed {
+		live.emitQueueUpdated()
+	}
 	cmd.Type = protocol.CommandTypeQueueClear
+	if live.processInstance() == nil {
+		return nil
+	}
 	return live.send(ctx, commandOf(cmd))
 }
 

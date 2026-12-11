@@ -77,6 +77,10 @@ const MESSAGES = {
     zh: '启动中继失败。',
     en: 'Failed to start the relay.'
   },
+  'notification.error.title': {
+    zh: '会话出错',
+    en: 'Session error'
+  },
   'notification.done.title': {
     zh: '会话已完成',
     en: 'Session complete'

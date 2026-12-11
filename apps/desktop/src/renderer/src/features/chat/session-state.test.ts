@@ -30,6 +30,31 @@ function event(value: { type: string; [key: string]: unknown }): WorkspaceEvent 
 }
 
 describe('session state', () => {
+  it('hydrates the message queue from a snapshot', () => {
+    const state = fromSnapshot({
+      ...snapshot,
+      state: {
+        queuedMessages: {
+          steering: ['focus on errors'],
+          followUp: ['run the tests', 'then commit']
+        }
+      }
+    })
+    expect(state.queue).toEqual({
+      steering: ['focus on errors'],
+      followUp: ['run the tests', 'then commit']
+    })
+  })
+
+  it('normalizes a queue event with empty legacy arrays', () => {
+    const state = applyEvent(fromSnapshot(snapshot), event({
+      type: 'queue.updated',
+      steering: null,
+      followUp: null
+    }))
+    expect(state.queue).toEqual({ steering: [], followUp: [] })
+  })
+
   it('accumulates deltas and replaces them with the completed message', () => {
     const started = applyEvent(fromSnapshot(snapshot), event({
       type: 'message.delta',

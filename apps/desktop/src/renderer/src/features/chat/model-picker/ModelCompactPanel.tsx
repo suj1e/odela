@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Search, X } from 'lucide-react'
+import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { cn } from 'cn'
 import type { ModelPickerRow } from '@shared/chat'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
@@ -18,13 +18,11 @@ import {
   InputGroupInput
 } from '@/components/ui/input-group'
 import { EffortSlider } from './EffortSlider'
-import { type LevelSource, levelLabelKey, levelsFor, modelKey } from './levels'
-import { providerColor } from './slots'
+import { highestLevel, type LevelSource, levelLabelKey, modelKey } from './levels'
 import './model-picker.css'
 
 export function ModelCompactPanel({
   rows,
-  codes,
   query,
   selectedKey,
   selectedLevel,
@@ -34,14 +32,12 @@ export function ModelCompactPanel({
   loading,
   error,
   busy,
-  levelForRow,
   onQueryChange,
   onSelect,
   onLevelCommit,
   onRetry
 }: {
   rows: ModelPickerRow[]
-  codes: Map<string, string>
   query: string
   selectedKey?: string
   selectedLevel?: string
@@ -51,7 +47,6 @@ export function ModelCompactPanel({
   loading: boolean
   error: string | null
   busy: boolean
-  levelForRow: (row: ModelPickerRow) => string | undefined
   onQueryChange: (query: string) => void
   onSelect: (row: ModelPickerRow) => void
   onLevelCommit: (level: string) => void
@@ -59,6 +54,7 @@ export function ModelCompactPanel({
 }): React.JSX.Element {
   const { t } = useTranslation()
   const listRef = useRef<HTMLDivElement>(null)
+  const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     if (loading) return
@@ -72,6 +68,14 @@ export function ModelCompactPanel({
   }, [loading, selectedKey, rows])
 
   const searching = query.trim().length > 0
+  let visibleRows = searching || expanded ? rows : rows.slice(0, 8)
+  if (!searching && !expanded && selectedKey) {
+    const selected = rows.find((row) => modelKey(row) === selectedKey)
+    if (selected && !visibleRows.some((row) => modelKey(row) === selectedKey)) {
+      visibleRows = [selected, ...visibleRows.slice(0, 7)]
+    }
+  }
+  const moreCount = rows.length - visibleRows.length
 
   return (
     <div className="model-compact-panel flex max-h-[min(560px,70vh)] flex-col overflow-hidden">
@@ -87,7 +91,7 @@ export function ModelCompactPanel({
         className="h-auto min-h-0 overflow-hidden"
       >
         <div className="shrink-0 px-2 pb-1.5">
-          <InputGroup className="h-8">
+          <InputGroup className="h-8 rounded-[var(--radius-control)] !bg-transparent">
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
@@ -141,12 +145,11 @@ export function ModelCompactPanel({
           ) : null}
           {rows.length > 0 ? (
             <CommandGroup>
-              {rows.map((row) => {
+              {visibleRows.map((row) => {
                 const key = modelKey(row)
                 const selected = key === selectedKey
-                const color = providerColor(row.provider)
-                const level = levelForRow(row)
-                const hasLevels = levelsFor(row).length > 0
+                const level = highestLevel(row)
+                const hasLevels = Boolean(level)
                 return (
                   <CommandItem
                     key={key}
@@ -160,16 +163,9 @@ export function ModelCompactPanel({
                     data-compact-selected={selected ? 'true' : undefined}
                     className={cn('model-compact-row', selected && 'bg-primary/10')}
                   >
-                    <span
-                      className="model-compact-code"
-                      style={{ '--cell-color': color.css } as React.CSSProperties}
-                      aria-hidden="true"
-                    >
-                      {key ? codes.get(key) : '??'}
-                    </span>
                     <span className="min-w-0 flex-1 truncate font-medium">{row.name}</span>
                     {hasLevels ? (
-                      <span className="shrink-0 text-[11px] font-semibold text-chart-4 whitespace-nowrap">
+                      <span className="shrink-0 text-[11px] font-semibold text-chart-1 whitespace-nowrap">
                         {t(levelLabelKey(level))}
                       </span>
                     ) : null}
@@ -184,6 +180,16 @@ export function ModelCompactPanel({
                   </CommandItem>
                 )
               })}
+              {!searching && !expanded && moreCount > 0 ? (
+                <CommandItem
+                  value="__more_models__"
+                  onSelect={() => setExpanded(true)}
+                  className="model-compact-more"
+                >
+                  <span>{t('chat.modelPicker.compact.more', { count: moreCount })}</span>
+                  <ChevronDown aria-hidden="true" />
+                </CommandItem>
+              ) : null}
             </CommandGroup>
           ) : null}
         </CommandList>

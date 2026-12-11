@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Slider as SliderPrimitive } from 'radix-ui'
 import { cn } from 'cn'
+import { EffortSliderFx } from './EffortSliderFx'
 import { STARS, starfieldFor, starTiming } from './effort-slider'
 import { type LevelSource, levelIndex, levelLabelKey, levelSourceLabelKey } from './levels'
 
@@ -26,6 +27,7 @@ export function EffortSlider({
   const selectedIndex = levelIndex(levels, value)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [pulse, setPulse] = useState(0)
 
   useEffect(() => {
     setDragIndex(null)
@@ -67,6 +69,11 @@ export function EffortSlider({
         </span>
       </div>
       <div className="relative">
+        <EffortSliderFx
+          fraction={fraction}
+          dragging={dragging}
+          atMax={shownIndex === max}
+        />
         <SliderPrimitive.Root
           value={[shownIndex]}
           min={0}
@@ -76,6 +83,7 @@ export function EffortSlider({
           aria-disabled={busy || undefined}
           onValueChange={([next]) => {
             if (busy) return
+            if (next !== shownIndex) setPulse((value) => value + 1)
             setDragIndex(next)
           }}
           onValueCommit={([next]) => {
@@ -177,8 +185,16 @@ export function EffortSlider({
             data-at-start={shownIndex === 0 ? 'true' : undefined}
             data-at-end={shownIndex === max ? 'true' : undefined}
             className="model-picker-slider-thumb"
-          />
+          >
+            {pulse > 0 ? (
+              <span key={pulse} className="model-picker-slider-pulse" aria-hidden="true" />
+            ) : null}
+          </SliderPrimitive.Thumb>
         </SliderPrimitive.Root>
+      </div>
+      <div className="model-picker-effort-axis" aria-hidden="true">
+        <span>{t('chat.modelPicker.effort.lighter')}</span>
+        <span>{t('chat.modelPicker.effort.smarter')}</span>
       </div>
       <div className="model-picker-effort-meta">
         <span>

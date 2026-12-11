@@ -46,6 +46,7 @@
 - **mobile UI 栈固定**：gluestack-ui v5 + UniWind；聊天用 gluestack ChatAI，Markdown 用其内置实现。不得引入 HeroUI、NativeWind、`@expo/ui`、Unistyles 或第二套组件/样式系统；换栈先写 ADR。旧 Unistyles UI 不保留、不做兼容 shim。
 - browser pane 是唯一远程内容面：`WebContentsView` 按 untrusted 处理，独立会话分区，不暴露 preload 能力；DOM 无法覆盖原生视图，全局弹层必须隐藏或挂起它。
 - UX/UI 是功能门禁：任何功能先定义用户路径、状态、错误和恢复；界面不暴露 key、签名机制或内部实现。
+- **禁止 focus ring 双层壳**：焦点只改控件自身的 1px 边框、下划线或淡背景，不得在控件外再套 `focus ring`、3px ring、双层轮廓或“壳子”。shadcn primitive 的默认 ring 由宿主样式中和；新增 InputGroup、搜索框、Popover 时必须检查 `focus-visible` 不会产生第二层轮廓。
 - 不直接推 `main`；PR 必须过 CI。
 - 改接口、事件、错误码，必须同 PR 改 `contracts/` 与对应 `docs/subsystems/` 页。
 - 新增依赖必须说明为什么标准库或现有依赖不够。
@@ -54,7 +55,7 @@
 - 发布、删除数据、改权限、动密钥：先问人。
 - 不把密钥、令牌、用户数据写进仓库或日志。
 - 范围外的问题另开 issue，不顺手改。
-- **薄封装**：odela 是 GUI 壳子，不是 harness 的重实现；审批、压缩、模型/工具策略由 harness 拥有，odela 只做启动、桥接、展示和官方 API 暴露的显式控制。所有 agent、所有模块都不得复制或模拟 harness 状态机，也不传覆盖 harness 默认策略的参数（产品明确要求时须先记录到 docs）。
+- **薄封装**：odela 是 GUI 壳子，不是 harness 的重实现；审批、压缩、模型/工具策略由 harness 拥有，odela 只做启动、桥接、展示和官方 API 暴露的显式控制。所有 agent、所有模块都不得复制或模拟 harness 状态机，也不传覆盖 harness 默认策略的参数（产品明确要求时须先记录到 docs）。core 可以持有尚未交给 harness 的 follow-up 队列以支持 GUI 单条编辑（见 ADR-0023），当前 turn 仍由 harness 执行。
 - 新增 harness 能力先查官方 API；UI 只显示真实状态，不伪造 badge/策略/状态；host 侧适配只做最小协议翻译。
 - **harness 拥有会话身份与存储**：native 会话的文件名、目录、布局、fork/resume 语义由 harness 决定。odela 新会话不预分配路径、不自行命名、不传 `--session-dir` 或其他启动参数覆盖 harness 默认；只保存 harness 上报的 native 路径用于恢复和展示。要改存储或命名，先查官方 API 并写 ADR。
 

@@ -29,7 +29,7 @@
 - 4 个 layout slot、2 个 column：SidebarTopBar、SidebarContent、WorkspaceTopBar、WorkspaceContent。没有 island、圆角、阴影或 gutter；WorkspaceTopBar 下方、Sidebar / Workspace、Chat / RightPanel 之间都是 1px，统一使用 `--divider`。
 - Sidebar 展开时 topbar 与 content 共用 `surface-sidebar`，内部不画线；收起时只保留 topbar，背景与 WorkspaceTopBar 一致，横线贯通整行，WorkspaceContent 使用整行宽度。
 - 顶栏 44px：两个 topbar 共用 `ChromeBar` 的高度、中心线、padding 和拖拽规则；SidebarTopBar 放菜单和侧栏 toggle，WorkspaceTopBar 放会话标题（靠左）、右侧栏 toggle，并按平台留出原生窗口控制安全区。macOS 原生 traffic lights 与该行垂直居中；全屏时收起这些安全区。chat 没有独立 header。
-- 背景只有 Sidebar / Workspace 两个 column 消费用户背景；WorkspaceTopBar、WorkspaceContent、右侧 dock 透明。Terminal、Editor、Browser、Plugin host 使用 `surface-sunken`；Dialog、Sheet、Popover 使用 `surface-raised`；页面不再写裸背景 token。
+- 背景只有 Sidebar / Workspace 两个 column。WorkspaceTopBar 透明；所有右侧 dock tab、Settings、Dialog、Sheet、Popover、Composer 和 onboarding 面板复用 Workspace material（`surface-control` 是别名）；Browser 原生网页是唯一无法控制的内容例外。页面不再写裸背景 token。
 - composer 在 chat 内，不另套卡片；browser 的 `WebContentsView` 跟随 workspace 内容区，native bounds 随内容区收窄。设置等大型 modal 仍使用 modal surface。
 - 文件树图标使用官方 `vscode-icons`：`vscode-icons-js` 只做文件/目录到图标名的映射，`@iconify-json/vscode-icons` 提供图标数据，`@iconify/react` 渲染；lucide 只做通用动作图标，不维护手写扩展名映射。
 - 语言识别、字节/相对时间格式化和下载文件名清洗分别使用 CodeMirror language-data、pretty-bytes/Intl、filenamify；文件树图标数据和右侧 pane 按需加载；见 ADR-0010。
@@ -39,13 +39,13 @@
 - 会话行菜单：Rename / Archive / Remove，以及 Session details、Export as HTML、Copy last reply；Session details 用 Dialog，导出走系统保存对话框。
 - 从空白 tab 打开工具时，已打开则跳转，未打开则原地替换当前空白 tab，不额外新增；Files 重新激活时自动刷新（含 Changes 视图）；插件通过 Tab contribution 注册多实例 tab，文件链接/文件树按路径匹配 contribution，同路径聚焦已有 tab；关闭最后一个 tab 关闭右侧 dock；Browser / Terminal 保持页面或终端状态不重载。
 - Files 的 Changes 视图：右栏只显示整栏文件清单；点击文件打开居中 shadcn `Dialog`，支持上一个/下一个、自动换行、全部/已暂存切换；窄右栏不做列表 + diff 双栏。
-- 右侧 dock：所有标签页（含多个空白新标签页）在同一条隐藏滚动条的横向滚动行里；每个 tab 占固定 148×34px 槽位，切换不移动其他 tab，相邻 tab 间最多 1px 分隔线；超长标题省略，hover 通过 title 显示完整标题、surface 类型和快捷键；只有 active tab 绘制完整胶囊（边框/背景/右侧关闭按钮），quiet tab 无胶囊、只显示 muted 图标和标题；`+` 紧贴最后一个 tab，每次追加一个新的空白标签页并激活；最后一个普通 tab 关闭时原地替换为新空白 tab，右栏保持打开；关闭最后一个 tab（含普通/文件/插件 tab）直接关闭右侧 dock，不创建空白 tab；File/插件 tab 支持多实例、未保存关闭确认；支持最大化/还原和宽度拖拽。最大化保留 sidebar，只隐藏 chat。当前是右侧 dock，不声称四向 docking 已完成。
+- 右侧 dock：所有标签页（含多个空白新标签页）在同一条隐藏滚动条的横向滚动行里；每个 tab 占固定 148×34px 槽位，切换不移动其他 tab，相邻 tab 间最多 1px 分隔线；超长标题省略，hover 通过 title 显示完整标题、surface 类型和快捷键；active tab 使用 4px 圆角矩形（边框/背景/右侧 pin 和关闭），quiet tab 无背景、只显示 muted 图标和标题，hover 时显示 pin/关闭；pin 后把 tab 移到已 pin 组末尾；`+` 紧贴最后一个 tab，每次追加一个新的空白标签页并激活；最后一个普通 tab 关闭时原地替换为新空白 tab，右栏保持打开；关闭最后一个 tab（含普通/文件/插件 tab）直接关闭右侧 dock，不创建空白 tab；File/插件 tab 支持多实例、未保存关闭确认；支持最大化/还原和宽度拖拽。最大化保留 sidebar，只隐藏 chat。当前是右侧 dock，不声称四向 docking 已完成。
 - 展开时布局采用嵌套 `ResizablePanelGroup`：外层 sidebar + workspace，内层 chat + 右侧 dock；收起时用顶栏行 + 全宽 content 的两个 slot，不再保留 sidebar 列。右侧展开/收起/拖拽只改变内层 chat 宽度，不重排 sidebar。sidebar 默认约 16%、最小 220px、最大 360px；chat 默认 60%、右栏默认 40%（均相对 workspace）；窄于 960px 改为右侧 sheet。
 - 组件来源、AI Elements 完整安装、受保护目录、禁止手改与 hash 校验见 [design/component-policy.md](../design/component-policy.md)；布局和交互见 [design/ui-ux-standard.md](../design/ui-ux-standard.md)。
 - AI 界面：Chat、Message、Prompt Input、Context、Reasoning、Chain of Thought、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Inline Citation、Stack Trace、Test Results、Suggestion 等 patterns 已接入；其余 patterns 使用同一套 shadcn 基础组件 composition。
 - session tree/checkpoint：desktop main/preload 暴露 `session.tree` 与 `session.navigate`；checkpoint 条用 Marker + Restore，数据来自 harness session tree。
 - workspace 契约新增可选 `message.sources`、`tool.stack`、`tool.testResults`、`session-state.suggestions`；客户端在字段存在时渲染 Sources / Inline Citation / Stack Trace / Test Results / Suggestion。
-- composer 使用 `surface-control`；上下文用量使用 28px 圆形 Context trigger + 居中 Context Dialog，不显示文字胶囊。内容是标准 usage/Progress/composition，不保留装饰列。
+- composer 使用 `surface-control`；上下文用量使用 10 段 Context 分段条 trigger + 居中 Context Dialog，不显示文字胶囊。内容是标准 usage/Progress/composition，不保留装饰列。
 - composer 不提供审批模式控件；审批/压缩策略由 harness 拥有。模型选择只有一个紧凑 Popover：搜索、全部过滤模型滚动列表、底部固定推理滑块；触发器 28px，显示模型名与文字等级，不显示上下文窗口。写 `model.set` / `thinking.set`；不支持模型目录的 harness 回退为手动输入 model id。
 - Pi extension 的 `select` / `confirm` / `input` / `editor` 在 chat 内用 shadcn 控件渲染；回答以 `ui.response` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。

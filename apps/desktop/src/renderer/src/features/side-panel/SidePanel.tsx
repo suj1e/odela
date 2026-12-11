@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { CircleDot, Maximize2, Minimize2, Plus, X } from 'lucide-react'
+import { Maximize2, Minimize2, Pin, Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
@@ -47,8 +47,8 @@ import { SidePanelEmpty } from './SidePanelEmpty'
 import { RIGHT_TABS } from './tabs'
 import type { RightTab, SidePanelTab } from './types'
 
-const TAB_CAPSULE = 'flex h-[34px] w-full min-w-0 items-center gap-2 rounded-[12px] px-3 text-[13px] transition-colors'
-const TAB_SLOT = 'group relative flex h-[34px] w-[148px] shrink-0 items-center'
+const TAB_CAPSULE = 'flex h-[34px] w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] pl-2 pr-1 text-[13px] transition-colors'
+const TAB_SLOT = 'group/tab relative flex h-[34px] w-[148px] shrink-0 items-center'
 const TAB_ACTIVE = 'border border-foreground/30 bg-state-active text-foreground'
 const TAB_QUIET = 'text-foreground/70 hover:text-foreground'
 
@@ -70,6 +70,7 @@ interface SidePanelProps {
   onNewTab: () => void
   onSelectTab: (key: string) => void
   onCloseTab: (key: string) => void
+  onTogglePin: (key: string) => void
   onHide: () => void
   onToggleMaximize: () => void
   onReorderTabs: (tabs: SidePanelTab[]) => void
@@ -104,6 +105,7 @@ export function SidePanel({
   onNewTab,
   onSelectTab,
   onCloseTab,
+  onTogglePin,
   onHide,
   onToggleMaximize,
   onReorderTabs
@@ -187,7 +189,13 @@ export function SidePanel({
         <div className="flex h-[58px] shrink-0 items-center border-b border-[var(--divider)] bg-transparent pr-2 pl-2.5">
           <div
             ref={tabsRef}
-            className="no-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto overflow-y-hidden"
+            className="no-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto overflow-y-hidden overscroll-x-contain"
+            onWheel={(event) => {
+              const strip = event.currentTarget
+              if (strip.scrollWidth <= strip.clientWidth) return
+              if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+              strip.scrollLeft += event.deltaY
+            }}
           >
             <TabsList variant="line" className="h-auto w-max shrink-0 items-center justify-start gap-0 rounded-none bg-transparent p-0">
               {tabs.map((tab, index) => {
@@ -201,7 +209,7 @@ export function SidePanel({
                 const title = isNew
                   ? t('panes.tabs.new')
                   : titles[tab.key] || tab.title || fallbackTitle
-                const Icon = isNew ? CircleDot : meta!.icon
+                const Icon = isNew ? null : meta!.icon
                 const tooltip = isNew ? title : `${title} · ${metaLabel} (${meta!.shortcut})`
                 return (
                   <Fragment key={tab.key}>
@@ -241,23 +249,41 @@ export function SidePanel({
                           title={tooltip}
                           className="h-full min-w-0 flex-1 justify-start gap-2 rounded-none border-0 bg-transparent px-0 py-0 text-inherit shadow-none outline-none after:hidden data-[state=active]:border-0 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent"
                         >
-                          <Icon className="shrink-0" />
+                          {Icon ? <Icon className="shrink-0" /> : null}
                           <span className={cn('truncate text-[13px]', active ? 'font-semibold' : 'font-medium')}>
                             {title}
                           </span>
                         </TabsTrigger>
-                        {active ? (
+                        <div
+                          className={cn(
+                            'ml-auto flex shrink-0 items-center gap-0.5 transition-opacity',
+                            active
+                              ? 'opacity-100'
+                              : 'opacity-0 group-hover/tab:opacity-100 group-focus-within/tab:opacity-100'
+                          )}
+                        >
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            title={t(tab.pinned ? 'panes.tabs.unpin' : 'panes.tabs.pin', { name: title })}
+                            aria-label={t(tab.pinned ? 'panes.tabs.unpin' : 'panes.tabs.pin', { name: title })}
+                            className="size-5 shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
+                            onClick={() => onTogglePin(tab.key)}
+                          >
+                            <Pin className={cn('size-3', tab.pinned && 'fill-current')} />
+                          </Button>
                           <Button
                             type="button"
                             variant="ghost"
                             size="icon-xs"
                             aria-label={t('panes.tabs.close', { name: title })}
-                            className="ml-auto size-4 shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
+                            className="size-5 shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
                             onClick={() => requestClose(tab.key, title, tab.path)}
                           >
-                            <X />
+                            <X className="size-3.5" />
                           </Button>
-                        ) : null}
+                        </div>
                       </div>
                     </div>
                   </Fragment>

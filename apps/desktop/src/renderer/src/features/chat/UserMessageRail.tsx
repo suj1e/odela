@@ -103,7 +103,7 @@ export function UserMessageRail({ messages }: { messages: DisplayMessage[] }): R
   return (
     <nav
       aria-label={t('chat.rail.label')}
-      className="absolute top-1/2 right-3 flex max-h-[70%] w-5 -translate-y-1/2 flex-col"
+      className="absolute top-1/2 right-5 flex max-h-[70%] w-5 -translate-y-1/2 flex-col"
       onPointerLeave={() => setHovered(null)}
     >
       <div

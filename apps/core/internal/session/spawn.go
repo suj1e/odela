@@ -120,6 +120,9 @@ func (m *Manager) pump(live *liveSession, process harness.Process) {
 			}
 			live.refreshState(process)
 			live.consume(event)
+			if shouldFlushQueue(event) {
+				m.flushLocalQueue(live)
+			}
 		}
 	}
 }

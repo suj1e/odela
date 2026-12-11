@@ -305,7 +305,7 @@ function BackgroundPreview({
   const image = background.mode === 'image' ? background.image : null
   return (
     <div
-      className="relative h-28 overflow-hidden rounded-xl border border-border/70 surface-sunken"
+      className="relative h-28 overflow-hidden rounded-xl border border-border/70 surface-control"
       style={
         image
           ? {

@@ -28,7 +28,7 @@ export function ChatTable({
     <>
       <div
         data-streamdown="table-wrapper"
-        className="my-4 flex flex-col gap-2 rounded-lg border border-border bg-state-hover p-2"
+        className="my-4 flex flex-col gap-2 rounded-lg border border-border p-2"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="truncate pl-1 text-xs font-medium text-muted-foreground">

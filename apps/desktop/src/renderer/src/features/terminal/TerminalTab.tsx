@@ -20,6 +20,7 @@ export function TerminalTab({
     if (!container) return
 
     const term = new XTerm({
+      allowTransparency: true,
       cursorBlink: true,
       fontSize: 12,
       fontFamily:
@@ -102,7 +103,7 @@ export function TerminalTab({
   }, [active])
 
   return (
-    <div className="h-full min-h-0 bg-terminal p-2">
+    <div className="h-full min-h-0 p-2">
       <div ref={containerRef} className="h-full w-full" />
     </div>
   )
@@ -117,7 +118,7 @@ function readTerminalTheme(): {
   const styles = getComputedStyle(document.documentElement)
   const read = (name: string): string => styles.getPropertyValue(name).trim()
   return {
-    background: read('--terminal-background') || 'transparent',
+    background: 'rgba(0, 0, 0, 0)',
     foreground: read('--terminal-foreground') || 'currentColor',
     cursor: read('--terminal-cursor') || 'currentColor',
     selectionBackground: read('--terminal-selection') || 'transparent'

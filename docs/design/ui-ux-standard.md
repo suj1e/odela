@@ -31,12 +31,12 @@
 
 ### 表面与主题
 
-- 全局只有六个 surface role：`surface-base`（窗口底）、`surface-sidebar`、`surface-workspace`、`surface-control`、`surface-sunken`、`surface-raised`。页面根节点只能继承 sidebar/workspace，子页面不再自己铺背景。
-- 只有 `surface-sidebar` 与 `surface-workspace` 消费用户背景（图片、氛围、native 材质）；`surface-sunken` 永远不透明，`surface-raised` 是高不透明浮层，`surface-control` 是控件玻璃面。
+- 视觉上只有两个背景：`surface-sidebar` 和 `surface-workspace`。`surface-base` 是窗口底，`surface-control` 只是 workspace surface 的语义别名，不是第三种颜色。
+- 除左侧 Sidebar 外，所有内容页、tab、设置、Dialog、Sheet、Popover、通知、模型选择、Context Dialog、输入框和 onboarding 面板都使用 `surface-workspace` / `surface-control` 的同一背景；需要浮起的层只增加 shadow/blur，不换颜色。
 - light canvas 为 `#f3f0e8`，light surface 为 `#fffdf8`；窗口背景与 browser view 背景必须同步 shell 底色。
 - 主题变量在 `apps/desktop/src/renderer/src/styles.css` 定义：`--surface-*`、`--surface-alpha`、`--surface-blur`、`--divider`、`--overlay`、`--state-hover`、`--state-active`、`--border-subtle`、`--border-strong`、`--shadow-raised`、`--terminal-*`。`features/**` 不写背景 hex，也不写裸 `bg-canvas` / `bg-surface` / `bg-background`。
-- shadcn 角色映射：`--background`、`--card`、`--sidebar`、`--popover`、`--muted`、`--accent`、`--secondary` 由 surface role 派生；Dialog / Popover / Sheet 等受保护 primitive 通过 `surface-raised` 统一，不 fork 组件。
-- 设置弹窗、菜单和 Popover 使用 `surface-raised`；输入框和 Composer 使用 `surface-control`；Terminal、Editor、Browser、Plugin host 使用 `surface-sunken`，不把壁纸铺到代码和网页下面。hover/selected 只用透明 `state-*`。
+- shadcn 角色映射：`--background`、`--card`、`--sidebar`、`--popover`、`--muted`、`--accent`、`--secondary` 由 surface role 派生；Dialog / Popover / Sheet 等受保护 primitive 通过 `surface-control` 统一映射，不 fork 组件。
+- 设置、通知中心、模型选择、Context Dialog、输入框、右栏 tab 和 onboarding 卡片都使用 Workspace material；Composer 不额外铺底色，只保留 border/shadow；不需要再叠一层 sidebar 色。Chat、表格、代码块和 Composer 都透出 Workspace；Browser 原生网页是唯一无法由 CSS 控制的内容例外。代码块不使用 Shiki 自带的黑色背景；无语言 fence 显示 `Plain text`。hover/selected 只用透明 `state-*`。
 - 原生标题栏 `setTitleBarOverlay` 和窗口 `backgroundColor` 必须与 shell 底色同步；终端背景使用 `--terminal-background`，浏览器远程内容不强行套主题。
 - 以后加主题只换 surface token 包；组件不应感知主题名称，也不应自行决定透明度。
 - 交互光标由全局契约统一：可点击控件是 `pointer`，禁用态是 `default`；输入框/终端保持 `text`，分栏与拖拽区保留各自的 resize/grab 光标。不在 feature 中零散写 `cursor-pointer`。
@@ -65,7 +65,7 @@
 - 主界面只有两个 column：sidebar（`surface-sidebar`）和 workspace（`surface-workspace`）。chat 与 right dock 共用 workspace surface，中间只有 1px 分隔线；没有 island、圆角、阴影、gutter。
 - 结构线统一为 1px `--divider`：Workspace topbar 底部、Sidebar / Workspace、Chat / RightPanel；Sidebar 展开时 topbar 与 content 之间不画线。没有 1.2px 外沿，也没有透明 handle。
 - 原生窗口控制由 Electron 负责：Windows/Linux 右侧留 caption buttons 安全区，macOS 左侧留 traffic lights 安全区；不在 React 里重画最小化/最大化/关闭。
-- 设置等大型 modal 使用 `surface-raised`；Header、导航、内容只用 1px `--divider`，不设页脚，不拆 island，不叠加内层圆角/边框。
+- 设置等大型 modal 使用 `surface-control`；Header、导航、内容只用 1px `--divider`，不设页脚，不拆 island，不叠加内层圆角/边框。
 - 设置弹窗固定 820×660，只通过 X、Esc 或点击遮罩关闭，不设完成页脚；不再提供右下角 resize grip 或尺寸记忆；导航列 184px，`Remote access` 不得截断。
 - browser pane 的 `WebContentsView` 跟随内容区 native bounds；CSS 不能裁切原生视图的角。
 - 窄屏或专注时先收起 right dock，再收起 sidebar，让 chat 保持主宽度；不做四向 docking。
@@ -84,7 +84,7 @@
 - 固定在聊天列底部，独立于右侧 dock 宽度。
 - 外层是单一 `InputGroup` surface；输入区、附件、上下文、模型、推理、发送/停止在同一 surface 内。
 - 附件使用 `AttachmentGroup` / `Attachment` / `AttachmentMedia` / `AttachmentActions`。
-- 上下文使用 `ContextMeter`：28px 圆形 Button trigger（百分比环，不显示文字）+ 居中 `Dialog`；对话框为 560px 单列，内容是标准 usage、Progress、composition 和 token 明细。hover 显示百分比与 token，click 打开 Dialog。
+- 上下文使用 `ContextMeter`：10 段 Button trigger（分段进度条，不显示文字）+ 居中 `Dialog`；对话框为 560px 单列，内容是标准 usage、Progress、composition 和 token 明细。hover 显示百分比与 token，click 打开 Dialog。
 - 模型与推理只打开一个紧凑 `Popover`：顶部搜索、全部模型滚动列表、底部固定离散推理滑块；不再有完整模型 Dialog。模型写 `model.set`，推理写 `thinking.set`。触发器 28px，显示模型名与文字等级，不显示上下文窗口。
 - 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
 - 运行中输入框边缘显示品牌强调色渐变呼吸描边，不使用纯色常亮边框。
@@ -121,13 +121,15 @@
 - tab strip：所有标签页（新标签页、Files、Browser、Terminal 等）都在同一条横向滚动行里，没有固定入口；每个 tab 占固定 148×34px 槽位，切换激活态不移动其他 tab；相邻 tab 之间不留 gap，分隔线本身只占 1px。
 - 横向滚动条隐藏；激活 tab 变化时滚动到该 tab，若它是最后一个同时把 `+` 滚入视野。
 - tab 标题超长时用 `truncate` 显示省略号；`title` 提供完整标题、surface 类型和快捷键，hover 可查看。
-- active tab 在槽位内绘制完整胶囊：12px 圆角、12px 横向内边距、关闭按钮固定右侧；quiet tab 不套胶囊，只显示 muted 图标和标题。
 
-- active tab 全圆角，不再与内容区连成浏览器式页签；相邻 quiet tab 之间用一条细竖线分组，激活 tab 两侧不画线。
+- 圆角 token：控件/标签页/模型选择/菜单项统一 `--radius-control`（4px），输入 composer 使用 `--radius-composer`（6px）；不要在组件里写死 px。
+- tab 不采用胶囊或浏览器式页签；相邻 quiet tab 之间用一条细竖线分组，激活 tab 两侧不画线。
 - 视觉边框和背景只能由外层 tab 容器绘制一次；`TabsTrigger` 不得再叠背景、边框、阴影、focus ring 或下划线，避免双层轮廓。
 - 新标签页是普通可关闭标签页，空白 surface 列出所有可打开工具；可以同时存在多个新标签页。
 - 从空白标签页打开工具时：普通工具已打开则跳到已有 tab，未打开则原地替换当前空白 tab；Browser / Terminal 例外，每次都创建新的顶层实例。
-- 只有 active tab 显示关闭按钮，关闭按钮固定在胶囊右侧内边距处；quiet tab 先点击激活再关闭。
+- active tab 一直显示 pin 和关闭；hover 到 quiet tab 时同样显示 pin 和关闭，可直接点击，不需要先激活。
+- pin 切换后把该 tab 移到已 pin tabs 的末尾（最前一组）；pin 图标使用 12px，关闭图标使用 14px。
+- 右侧操作槽距 tab 右边缘 4px，避免和边框隔太远。
 - `+` 紧贴最后一个 tab 的右侧，每次点击追加一个新的空白标签页并激活；它随 tab 行一起横向滚动。
 - 关闭 tab 只移除该 tab；最后一个普通 tab 关闭时原地替换为新空白 tab，右栏保持打开；只有关闭最后的新空白 tab 才关闭右侧 dock。
 - 空状态直接列出全部可用工具。
@@ -160,7 +162,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；用户消息提供复制，assistant 每轮只在最后一段正文提供复制 |
 | Prompt Input | `ChatComposer` | `form` + `InputGroup` + `InputGroupTextarea` + `InputGroupAddon`；附件在 block-start |
 | Attachment | `ChatComposer` + `ChatDropSurface` | `InputGroupAddon align="block-start"` + `Attachment`；图片、PDF、文本/代码；外部拖入先显示 Landing 投放页 |
-| Context | `ContextMeter` | `Dialog` + `Progress` + 28px 圆形 Button；Pi 不提供上下文构成；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
+| Context | `ContextMeter` | `Dialog` + `Progress` + 10 段 Button；Pi 不提供上下文构成；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
 | Reasoning | `ThinkingBlock` | `Trace` + `TraceCollapsible`；运行时 Thinking，完成后 Thought |
 | Chain of Thought | `ChainOfThought` | 多个工具的 `Trace` + 嵌套 `TraceCollapsible` |
 | Tool | `ChainOfThought` step | `Trace` + 分类图标 + `ToolDetails`；running / error 由 TraceLine 表达 |
@@ -170,7 +172,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Plan | `TodoCard` | `Trace` + `TraceCollapsible`；当前协议只有 phase 字符串，全部显示 pending |
 | Task | `TaskCard` | `Trace` + title + nested step rows；由 `SubagentCard` 的 child steps 使用 |
 | Queue | `TodoQueue` | 从 `todo` tool result 的 `details.phases` 渲染 pending / completed / abandoned 组 |
-| Message Queue | `QueueBar` | `Trace` + steering / follow-up actions |
+| Message Queue | `ComposerQueueShelf` | Composer block-start shelf + per-item next/remove |
 | Subagent | `SubagentCard` / `SubagentsPane` | `TaskCard` + child transcript；消息内联绑定 `parentToolId`，side panel 保留全局列表 |
 | Checkpoint | `CheckpointBar` | `Marker` separator + `Button`；数据源是 `session.tree`，Restore 走 `session.navigate` |
 | Sources | `SourcesBlock` | 所有带 sources 的 assistant 消息；`Trace` + 可折叠 source links |
@@ -338,7 +340,7 @@ Reasoning pattern 保持 trace 语义，不伪造耗时：
 
 ### Queue
 
-Queue 只表达 Pi 的 steering / follow-up / clear_queue，不混成 todo 队列：
+Queue 只表达消息队列（core 持有的 followUp + Pi 的 steering / clear_queue），不混成 todo 队列：
 
 - `TodoQueue` 从 `WorkspaceTool.result.details.phases` 读取真实任务状态：
   - `pending` / `in_progress` → “N to do”
@@ -347,7 +349,7 @@ Queue 只表达 Pi 的 steering / follow-up / clear_queue，不混成 todo 队�
 - 每组用 `TraceCollapsible`，内部 `Trace` + `TraceLine`；图标按状态切 Circle / CircleDot / CircleCheck / CircleSlash。
 - 只处理 `todo`（兼容 `writeTodos`）工具，且必须有 `details.phases`；否则仍走普通 tool card。
 - 有真实 todo queue 时，底部 `TodoCard` 的 phase fallback 不重复显示。
-- `QueueBar` 继续负责真正的消息队列：steering / follow-up，不伪装成 completed todo。
+- `ComposerQueueShelf` 继续负责真正的消息队列，挂在 composer 内部上方；不伪装成 completed todo，也不占用 transcript。
 
 ### Attachment
 
@@ -359,17 +361,21 @@ Queue 只表达 Pi 的 steering / follow-up / clear_queue，不混成 todo 队�
 
 ### Message Queue
 
-- `QueueBar` 只处理真实消息队列：`steering` / `followUp`。
-- 操作走 `queue.remove` / `queue.promote` / `queue.clear`；不把 TodoQueue 当消息队列。
+- `ComposerQueueShelf` 只处理真实消息队列：`steering` / `followUp`。
+- 位置在 composer 的 `InputGroupAddon align="block-start"`，不进入 transcript；最多显示 3 行，超出滚动。
+- 默认新提交在运行中进入 core 持有的 `followUp`（Next）；每条 `Next` 行提供小图标立即 `queue.promote`，并提供单条删除。
+- Pi 自己的 steering / 外部队列只读，不伪造单条编辑；`clear` 同时清理 core 本地队列和 Pi 队列。
+- 不再有全局 Next 模式下拉；操作走 `queue.remove` / `queue.promote` / `queue.clear`；不把 TodoQueue 当消息队列。
+- Header 使用 `Queued · N` 和 `Clear all`；不做橙色外框、嵌套 Trace 或大卡片。
 - 和 `TodoQueue` 的 pending/completed/abandoned 分开命名。
 
 ### Prompt Input
 
-Prompt Input 按 pattern 使用 form 语义。运行中额外显示队列模式：
+Prompt Input 按 pattern 使用 form 语义。运行中使用 composer 上方的队列 shelf：
 
 - `form onSubmit` 负责发送，Enter / Shift+Enter 由 textarea 处理；slash command 菜单打开时 Enter 优先选命令。
-- 运行时 composer 显示“插入当前 / 下一轮”队列模式，分别发送 `streamingBehavior=steer/followUp`；Stop 单独保留。
-- QueueBar 的 remove/promote/clear 由 `capabilities.queueRemove/queuePromote/queueClear` 控制；Pi 只显示 clear。
+- 运行时 composer 默认把新输入排入下一轮（`streamingBehavior=followUp`）；不再显示全局队列入队模式。Stop 单独保留。
+- ComposerQueueShelf 的 remove/promote/clear 由 core 聚合后的 `capabilities.queueRemove/queuePromote/queueClear` 控制；Pi 外部队列只读，core 本地 Next 行可编辑。
 - 附件放在 `InputGroupAddon align="block-start"` 内，不再挂在 InputGroup 外面。
 - 图片走 core 的 `PromptImage`；文本/PDF 在 main 转成 `<file name=...>` 文本块，因为 harness RPC 只接受图片附件。不支持的文件在 chip 上显示错误，不静默丢弃。
 - `+` 直接打开文件选择器；不复制 demo 的静态 model/effort 数据，模型和推理选择仍走 `ModelPicker` 的真实 core 数据。
@@ -391,11 +397,11 @@ Plan 的结构照 AI Elements，但状态不伪造：
 Model Selector 只有一个紧凑 Popover，使用真实 core 数据，不复制 demo 的静态 provider 列表：
 
 - trigger 用 28px `Button variant="outline"`：模型名 + 推理等级**文字** + Chevron；不显示刻度环，也不显示上下文窗口。没有推理档位时省略等级文字。
-- Popover 宽约 368px：顶部固定搜索，列表显示全部过滤后的模型并内部滚动，底部固定离散推理滑块。列表顺序稳定，点击模型后不重排；不显示静态假标签。
+- Popover 宽约 368px：顶部固定搜索，初始显示 8 个模型，底部 `More models` 展开全部；搜索时直接列出全部匹配项。列表按 Pi 返回顺序稳定展示，点击模型后不重排；模型行不显示头像/代码块。
 - 搜索在本地过滤已加载 catalog；匹配数显示在标题栏。打开时请求真实 `model.picker`（空 query），没有静态假模型列表；无匹配时显示当前 query 的空状态。
 - 点击模型立即切换，面板保持打开；切换失败回滚选中态并显示原因。
 - 当前模型行高亮并显示 Check；超上下文模型显示警告。打开时滚动到当前行。
-- 滑块轨道 28px、圆钮 28px、命中区 44px；轨道用 Prism 的 22 颗确定性 DOM 星尘、energy 渐变覆盖层和到达档位刻度（3px，已到达亮白）。星尘/渐变由 CSS/DOM 完成，不塞进 Pixi；拖动时关闭圆钮过渡，点击/键盘换档使用弹簧过渡。
+- 滑块轨道 28px、圆钮 28px、命中区 44px；轨道用 CSS 星尘和 energy 渐变，圆钮为发光球，拖动时叠加透明 Canvas 粒子拖尾/高挡位爆发；基础布局与状态仍由 DOM/Radix 控制。粒子层 `aria-hidden`、`pointer-events: none`，并遵守 `prefers-reduced-motion`。
 - 快速拖动时轨道填充必须保持 999px 圆角：填充层同时设置 `border-radius` 与 `clip-path: inset(0 round 999px)`，`pointerdown` 同步写 `data-dragging` 禁止宽度 transition；不要只依赖 React 状态，否则首帧会露出方角。
 - 每个模型的 `thinking` 独立决定档位数量、吸附点和标签；绝不使用全局 `thinkingLevels`。只有 `thinking` 包含 `auto` 才显示自动档；无档位时显示“不支持调节”。
 - 紧凑面板不显示等级来源，避免重复占高；拖动预览，松手提交；点击轨道、键盘左右键都可提交；失败回滚并内联报错。
@@ -439,7 +445,7 @@ File Tree 保留真实文件系统的异步展开，同时使用 AI Elements 的
 
 Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪造：
 
-- trigger 是 28px 圆形百分比环，不显示文字；hover 显示百分比与 token，点击打开居中 `Dialog`，关闭后焦点回到 trigger。
+- trigger 是 10 段蓝/灰分段条，不显示文字；hover 显示百分比与 token，点击打开居中 `Dialog`，关闭后焦点回到 trigger。
 - Dialog 为 560px 单列：usage、Progress、composition 和 token 明细；不保留装饰列或空槽。百分比只显示一次。
 - Pi 不提供上下文构成树；Context 面板隐藏构成段，不补零、不猜分类，只显示真实的 tokens / contextWindow / percent。
 - Input / Output / Reasoning / Cache Read / Cache Write 行来自最近一条 assistant message 的 `usage`；缺失的字段直接隐藏，不显示 0 或假数据。
@@ -514,7 +520,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - `TodoQueue.tsx`：从 `todo` tool details 读取真实任务状态，渲染 pending / completed / abandoned。
 - `TaskCard.tsx`：可复用的 task 标题 + 步骤卡；由 `SubagentCard` 使用。
 - `MessageBody.tsx`：消息 part → Message/Bubble/Tool/Thinking/Sources。
-- `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`QueueBar.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestCard.tsx`。
+- `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`ComposerQueueShelf.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestCard.tsx`。
 - `FilesExplorerPane.tsx` / `PluginTabHost.tsx` / 插件 tab 实现 / `FileTree.tsx` / `FileEditor.tsx` / `ChangesPane.tsx` / `DiffView.tsx`。
 - `BrowserPane.tsx`、`TerminalPane.tsx`、`SubagentsPane.tsx`、`SettingsDialog.tsx`、`ReleaseHistory.tsx`、`OnboardingFlow.tsx`、`SpacesList.tsx`。
 
@@ -539,9 +545,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 | surface-base | `#f3f0e8` | 窗口底、背景层 |
 | surface-sidebar | `#fffdf8`（glass） | Sidebar topbar/content |
 | surface-workspace | `#f3f0e8`（glass） | Workspace topbar/content/chat/right dock |
-| surface-control | `#fffdf8`（glass） | Composer、搜索、局部控件 |
-| surface-sunken | `#f3f0e8` | Terminal、Editor、Browser、Plugin host |
-| surface-raised | `#fffdf8`（glass） | Dialog、Sheet、Popover、Menu、Toast |
+| surface-control | 与 `surface-workspace` 相同 | 所有 tab、设置、Dialog、Popover、Composer、onboarding 卡片 |
 | overlay | `rgb(37 35 30 / 22%)` | 模态遮罩 |
 | border | `rgb(37 35 30 / 10%)` | 区域分隔和控件 1px border |
 | muted-foreground | `#8a867c` | 次要文字 |

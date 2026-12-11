@@ -7,6 +7,8 @@
   "panes.tabs.goal": "目标",
   "panes.tabs.new": "新标签页",
   "panes.tabs.instanceTitle": "{{name}} {{number}}",
+  "panes.tabs.pin": "固定 {{name}}",
+  "panes.tabs.unpin": "取消固定 {{name}}",
   "panes.tabs.close": "关闭 {{name}}",
   "panes.tabs.newTab": "新建标签页",
   "panes.tabs.maximize": "最大化右侧栏",

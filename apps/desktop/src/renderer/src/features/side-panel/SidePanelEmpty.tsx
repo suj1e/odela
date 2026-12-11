@@ -1,4 +1,4 @@
-import { CircleDot } from 'lucide-react'
+import { SquarePlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
@@ -25,22 +25,22 @@ export function SidePanelEmpty({
     <Empty className="min-h-0 flex-1 border-0 px-6" style={{ fontFamily: 'var(--font-ui)' }}>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <CircleDot />
+          <SquarePlus />
         </EmptyMedia>
         <EmptyTitle className="text-[13px]">{t('panes.tabs.new')}</EmptyTitle>
         <EmptyDescription className="max-w-[260px] text-[11px] leading-5">
           {t('panes.tabs.emptyDescription')}
         </EmptyDescription>
       </EmptyHeader>
-      <EmptyContent className="max-w-[320px]">
-        <div className="grid w-full grid-cols-2 gap-1.5">
+      <EmptyContent className="w-full max-w-[220px]">
+        <div className="mx-auto flex w-full flex-col items-stretch gap-1.5">
           {tabs.map(({ id, labelKey, icon: Icon }) => (
             <Button
               key={id}
               type="button"
               variant="outline"
               onClick={() => onOpenTab(id)}
-              className="h-auto items-center justify-start gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] font-normal"
+              className="h-9 w-full items-center justify-start gap-2 rounded-[var(--radius-control)] px-2.5 text-left text-[11px] font-normal"
             >
               <Icon className={cn('shrink-0', TAB_TINT[id])} data-icon="inline-start" />
               {t(labelKey)}

@@ -10,7 +10,6 @@ import type {
   WorkspaceUiRequest
 } from '@shared/protocol'
 import { Message, MessageContent, MessageGroup } from '@/components/ui/message'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -30,7 +29,7 @@ import { HostUiComposer } from './HostUiComposer'
 import { useHostUi } from './useHostUi'
 import { CommandOutputs } from './CommandOutput'
 import { MessageBody } from './MessageBody'
-import { QueueBar } from './QueueBar'
+import { ComposerQueueShelf } from './ComposerQueueShelf'
 import { TodoCard } from './TodoCard'
 import { todoPhasesFromTool } from './TodoQueue'
 import { ChatComposer, type ChatComposerHandle } from './ChatComposer'
@@ -54,7 +53,6 @@ import {
   fromSnapshot,
   promptHistoryFromMessages,
   type ChatState,
-  TURN_FAILED_ERROR_KEY
 } from './session-state'
 import { answerCopyTarget, isGroupRunning } from './answer-actions'
 import { scrollToLatest } from './scroll-to-latest'
@@ -325,11 +323,6 @@ export function SessionView({
       onFiles={(files) => void composerRef.current?.addFiles(files)}
     >
       {messages.length === 0 && !loading && !state.error ? <SessionEmptyBackdrop /> : null}
-      {state.error ? (
-        <Alert variant="destructive" className="mx-8 mt-4">
-          <AlertDescription>{state.error === TURN_FAILED_ERROR_KEY ? t(TURN_FAILED_ERROR_KEY) : state.error}</AlertDescription>
-        </Alert>
-      ) : null}
 
       {loading ? (
         <SessionLoading />
@@ -457,21 +450,6 @@ export function SessionView({
         </MessageScrollerProvider>
       )}
 
-      {state.queue.steering.length + state.queue.followUp.length > 0 ? (
-        <div className="flex shrink-0 px-5 pb-1">
-          <QueueBar
-            steering={state.queue.steering}
-            followUp={state.queue.followUp}
-            canRemove={capabilities?.queueRemove ?? true}
-            canPromote={capabilities?.queuePromote ?? true}
-            canClear={capabilities?.queueClear ?? true}
-            onRemove={(queue, message) => void queueAction('remove', queue, message)}
-            onPromote={(message) => void queueAction('promote', undefined, message)}
-            onClear={() => void queueAction('clear')}
-          />
-        </div>
-      ) : null}
-
       <ReasoningShortcut sessionId={session.id} capabilities={capabilities} />
       <HostUiComposer controller={hostUi} />
       <ChatComposer
@@ -490,6 +468,20 @@ export function SessionView({
         canSteer={capabilities?.steer ?? true}
         canFollowUp={capabilities?.followUp ?? true}
         canPredict={capabilities?.wordPrediction ?? false}
+        queueShelf={
+          state.queue.steering.length + state.queue.followUp.length > 0 ? (
+            <ComposerQueueShelf
+              steering={state.queue.steering}
+              followUp={state.queue.followUp}
+              canRemove={capabilities?.queueRemove ?? true}
+              canPromote={capabilities?.queuePromote ?? true}
+              canClear={capabilities?.queueClear ?? true}
+              onRemove={(queue, message) => void queueAction('remove', queue, message)}
+              onPromote={(message) => void queueAction('promote', undefined, message)}
+              onClear={() => void queueAction('clear')}
+            />
+          ) : null
+        }
         onSend={send}
         onStop={stop}
       />

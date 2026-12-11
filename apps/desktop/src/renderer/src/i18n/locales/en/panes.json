@@ -7,6 +7,8 @@
   "panes.tabs.goal": "Goal",
   "panes.tabs.new": "New tab",
   "panes.tabs.instanceTitle": "{{name}} {{number}}",
+  "panes.tabs.pin": "Pin {{name}}",
+  "panes.tabs.unpin": "Unpin {{name}}",
   "panes.tabs.close": "Close {{name}}",
   "panes.tabs.newTab": "New tab",
   "panes.tabs.maximize": "Maximize side panel",
