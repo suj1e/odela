@@ -68,7 +68,7 @@ export function PiShellPane({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b border-[var(--app-glass-border)] px-3 py-2">
+      <div className="flex shrink-0 items-center gap-2 border-b border-[var(--app-divider)] px-3 py-2">
         <span className="text-[11px] text-muted-foreground">{t('panes.shell.context')}</span>
         <Badge variant="secondary">{exclude ? t('panes.shell.excluded') : t('panes.shell.inContext')}</Badge>
         {result?.truncated ? <Badge variant="outline">{t('panes.shell.truncated')}</Badge> : null}
@@ -97,7 +97,7 @@ export function PiShellPane({
         )}
       </ScrollArea>
 
-      <div className="shrink-0 border-t border-[var(--app-glass-border)] p-3">
+      <div className="shrink-0 border-t border-[var(--app-divider)] p-3">
         <div className="flex items-center gap-2">
           <Input
             value={command}

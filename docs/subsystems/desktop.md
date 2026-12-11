@@ -26,8 +26,10 @@
 ## UI 形态
 
 - shell + 内置 panes：shell 管布局、命令总线、焦点与生命周期；chat、browser、files、terminal、pi shell 是内置 pane，subagents 是按需 surface。
-- 两区域布局：sidebar（`surface`）和 workspace（`canvas`）。没有 island、圆角、阴影或 gutter；顶栏底部、sidebar 右边、chat/right dock 之间都是 1px。
-- 顶栏 44px：左侧 cap 与 sidebar 同宽（`--sidebar-px`），放菜单和侧栏 toggle；macOS 原生 traffic lights 与该行垂直居中；右侧 workspace 放会话标题（靠左）、右侧栏 toggle，并按平台留出原生窗口控制安全区。全屏时收起这些安全区（红绿灯与 caption buttons 不显示）。chat 没有独立 header。
+- 4 个 layout slot、2 个 column：SidebarTopBar、SidebarContent、WorkspaceTopBar、WorkspaceContent。没有 island、圆角、阴影或 gutter；WorkspaceTopBar 下方、Sidebar / Workspace、Chat / RightPanel 之间都是 1px，统一使用 `--app-divider`。
+- Sidebar 展开时 topbar 与 content 共用 `--app-sidebar-surface`，内部不画线；收起时只保留 topbar，背景与 WorkspaceTopBar 一致，横线贯通整行，WorkspaceContent 使用整行宽度。
+- 顶栏 44px：两个 topbar 共用 `ChromeBar` 的高度、中心线、padding 和拖拽规则；SidebarTopBar 放菜单和侧栏 toggle，WorkspaceTopBar 放会话标题（靠左）、右侧栏 toggle，并按平台留出原生窗口控制安全区。macOS 原生 traffic lights 与该行垂直居中；全屏时收起这些安全区。chat 没有独立 header。
+- 背景只有 Sidebar surface 和 Workspace surface；WorkspaceTopBar、WorkspaceContent、右侧 dock 不各自铺背景，避免叠出第三层颜色。
 - composer 在 chat 内，不另套卡片；browser 的 `WebContentsView` 跟随 workspace 内容区，native bounds 随内容区收窄。设置等大型 modal 仍使用 modal surface。
 - 文件树图标使用官方 `vscode-icons`：`vscode-icons-js` 只做文件/目录到图标名的映射，`@iconify-json/vscode-icons` 提供图标数据，`@iconify/react` 渲染；lucide 只做通用动作图标，不维护手写扩展名映射。
 - 语言识别、字节/相对时间格式化和下载文件名清洗分别使用 CodeMirror language-data、pretty-bytes/Intl、filenamify；文件树图标数据和右侧 pane 按需加载；见 ADR-0010。
@@ -38,7 +40,7 @@
 - 从空白 tab 打开工具时，已打开则跳转，未打开则原地替换当前空白 tab，不额外新增；Files 重新激活时自动刷新（含 Changes 视图）；插件通过 Tab contribution 注册多实例 tab，文件链接/文件树按路径匹配 contribution，同路径聚焦已有 tab；关闭最后一个 tab 关闭右侧 dock；Browser / Terminal 保持页面或终端状态不重载。
 - Files 的 Changes 视图：右栏只显示整栏文件清单；点击文件打开居中 shadcn `Dialog`，支持上一个/下一个、自动换行、全部/已暂存切换；窄右栏不做列表 + diff 双栏。
 - 右侧 dock：所有标签页（含多个空白新标签页）在同一条隐藏滚动条的横向滚动行里；每个 tab 占固定 148×34px 槽位，切换不移动其他 tab，相邻 tab 间最多 1px 分隔线；超长标题省略，hover 通过 title 显示完整标题、surface 类型和快捷键；只有 active tab 绘制完整胶囊（边框/背景/右侧关闭按钮），quiet tab 无胶囊、只显示 muted 图标和标题；`+` 紧贴最后一个 tab，每次追加一个新的空白标签页并激活；最后一个普通 tab 关闭时原地替换为新空白 tab，右栏保持打开；关闭最后一个 tab（含普通/文件/插件 tab）直接关闭右侧 dock，不创建空白 tab；File/插件 tab 支持多实例、未保存关闭确认；支持最大化/还原和宽度拖拽。最大化保留 sidebar，只隐藏 chat。当前是右侧 dock，不声称四向 docking 已完成。
-- 布局采用嵌套 `ResizablePanelGroup`：外层 sidebar + workspace，内层 chat + 右侧 dock；右侧展开/收起/拖拽只改变内层 chat 宽度，不重排 sidebar。sidebar 默认约 16%、最小 220px、最大 360px；chat 默认 60%、右栏默认 40%（均相对 workspace）；窄于 960px 改为右侧 sheet。
+- 展开时布局采用嵌套 `ResizablePanelGroup`：外层 sidebar + workspace，内层 chat + 右侧 dock；收起时用顶栏行 + 全宽 content 的两个 slot，不再保留 sidebar 列。右侧展开/收起/拖拽只改变内层 chat 宽度，不重排 sidebar。sidebar 默认约 16%、最小 220px、最大 360px；chat 默认 60%、右栏默认 40%（均相对 workspace）；窄于 960px 改为右侧 sheet。
 - 组件来源、AI Elements 完整安装、受保护目录、禁止手改与 hash 校验见 [design/component-policy.md](../design/component-policy.md)；布局和交互见 [design/ui-ux-standard.md](../design/ui-ux-standard.md)。
 - AI 界面：Chat、Message、Prompt Input、Context、Reasoning、Chain of Thought、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Inline Citation、Stack Trace、Test Results、Suggestion 等 patterns 已接入；其余 patterns 使用同一套 shadcn 基础组件 composition。
 - session tree/checkpoint：desktop main/preload 暴露 `session.tree` 与 `session.navigate`；checkpoint 条用 Marker + Restore，数据来自 harness session tree。

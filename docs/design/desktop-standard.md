@@ -20,15 +20,20 @@
 - 主窗口使用 frameless + 原生窗口控制：
   - macOS：`hiddenInset`，红黄绿按钮是原生控件。
   - Windows/Linux：标题栏 overlay，最小化/最大化/关闭是原生控件。
-- 主顶栏 44px；左侧 cap 与 sidebar 同宽。标题栏、onboarding 顶栏和任何全宽 header 必须按平台留出安全区：
+- shell 是 4 个 layout slot、2 个 column：SidebarTopBar、SidebarContent（可收起）、WorkspaceTopBar、WorkspaceContent。两个 topbar 都是 44px，共用 `ChromeBar` 的高度、中心线、padding 和拖拽规则。
+- Sidebar 展开时，SidebarTopBar 与 SidebarContent 共用 `--app-sidebar-surface`，两者之间不画线。
+- Sidebar 收起时只保留 SidebarTopBar（无 content、无残余列），它与 WorkspaceTopBar 共用 `--app-workspace-surface`；topbar 下方的 1px 横线完整贯通整行，WorkspaceContent 使用整行宽度。
+- WorkspaceTopBar 与 WorkspaceContent 之间固定 1px 横线；Sidebar / Workspace、Chat / RightPanel 之间固定 1px 竖线。所有结构线统一使用 `--app-divider`，粗细、颜色和交点对齐一致。
+- 背景只有两个 surface：Sidebar 和 Workspace。WorkspaceTopBar、WorkspaceContent、右侧 dock 都透明，只透出 Workspace surface。
+- 标题栏、onboarding 顶栏和任何全宽 header 必须按平台留出安全区：
   - macOS 左侧避开 traffic lights，且原生红黄绿按钮与顶栏内容同一条中心线：显式设置 `trafficLightPosition`，不依赖 Electron 默认位置。
   - onboarding 顶栏同样使用 44px 行高，与主顶栏共享同一条中心线。
   - Windows 右侧避开 caption buttons。
 - 全屏时系统隐藏原生窗口控制；顶栏和 onboarding header 必须收起对应安全区（macOS 左侧、Windows/Linux 右侧），退出全屏后恢复，避免留下空白槽。
 - 顶部拖拽区使用 `-webkit-app-region: drag`；拖拽区内只放非交互内容。按钮、输入框、链接等必须是 `no-drag`。
-- 标题栏和窗口控制区不画独立 DOM 横线；结构分隔统一使用 `--app-glass-border`，同一边界最多一条线。
+- Workspace topbar 底部的 1px 横线是唯一横向结构线；Sidebar topbar 不画线，避免展开时在 sidebar 内部切一刀。
 - Windows WCO 使用透明背景，按主题和背景图右上角亮度自动选择 `symbolColor`；原生按钮仍是系统控件，不做 DOM 自绘。
-- resize handle 默认不显示实线，只在 hover / drag 时显示玻璃分隔线，避免与侧栏/顶栏边界叠加。
+- resize handle 使用同一条 1px `--app-divider` 实线；hover / drag 只增强颜色，不改变粗细，也不叠加第二条线。
 - 标题栏双击执行平台标准行为：macOS 按系统“双击标题栏”偏好缩放/最小化；Windows 最大化/还原。
 - 窗口关闭、最小化、恢复、重新激活走 Electron 生命周期：
   - macOS 关闭所有窗口后应用保持运行，`activate` 重建窗口。

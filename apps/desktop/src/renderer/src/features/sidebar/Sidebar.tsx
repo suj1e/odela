@@ -107,7 +107,7 @@ export function Sidebar({
           </div>
         </SidebarContent>
 
-        <SidebarFooter className="gap-1 border-t border-[var(--app-glass-border)] px-2 py-2">
+        <SidebarFooter className="gap-1 border-t border-[var(--app-divider)] px-2 py-2">
           <SidebarStatus updateState={updateState} />
           <SidebarMenu>
             <SidebarMenuItem className="flex items-center gap-1">

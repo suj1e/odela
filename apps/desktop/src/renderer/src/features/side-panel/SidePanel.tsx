@@ -184,7 +184,7 @@ export function SidePanel({
         }}
         className="contents"
       >
-        <div className="flex h-[58px] shrink-0 items-center border-b border-[var(--app-glass-border)] bg-transparent pr-2 pl-2.5">
+        <div className="flex h-[58px] shrink-0 items-center border-b border-[var(--app-divider)] bg-transparent pr-2 pl-2.5">
           <div
             ref={tabsRef}
             className="no-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto overflow-y-hidden"

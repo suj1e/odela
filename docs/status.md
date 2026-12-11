@@ -8,7 +8,7 @@
 | 编码规范与布局检查 | 已建立；`just check` 为唯一门禁 |
 | 桌面工程 | Electron 45 + electron-vite 6 + React 19 + TypeScript；shell、chat、browser、files、terminal、settings 可运行 |
 | 桌面发布 | macOS arm64、Windows x64、Linux x64 安装包由 `release.yml` 构建并发布到 `suj1e/odela-releases` |
-| 桌面 UI | 两区域 shell（sidebar surface + workspace canvas，无 island）；shadcn/ui `radix-vega` + AI Elements 底层组件；Chat、Reasoning、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Stack Trace、Test Results、Suggestion 等已接入；chat 支持从文件管理器拖入图片、PDF、文本/代码；设置页含常规、智能体、外观、通知、对话显示、快捷键、技能、远程访问、更新；更新页含发布记录 |
+| 桌面 UI | 四 slot、两 column shell（SidebarTopBar / SidebarContent / WorkspaceTopBar / WorkspaceContent；两个 surface，无 island）；shadcn/ui `radix-vega` + AI Elements 底层组件；Chat、Reasoning、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Stack Trace、Test Results、Suggestion 等已接入；chat 支持从文件管理器拖入图片、PDF、文本/代码；设置页含常规、智能体、外观、通知、对话显示、快捷键、技能、远程访问、更新；更新页含发布记录 |
 | 首次启动 | 全屏 onboarding：Welcome（真实 Pi 状态）→ 内联官方安装 → Open odela；不创建项目或 session，设置 → 常规可重看 |
 | Agent 管理 | 设置 → 智能体扫描本机 Pi；显示真实路径/版本；按官方命令安装并重新扫描 |
 | 通知 | 主进程监听完成/审批事件，通过 Electron 原生通知发送；窗口前台不重复弹；点击通知打开对应 session |

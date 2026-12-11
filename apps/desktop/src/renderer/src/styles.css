@@ -1506,8 +1506,9 @@ a:focus-visible,
   --app-scrim-opacity: 0.24;
   --app-workspace-surface: var(--canvas);
   --app-sidebar-surface: var(--surface);
-  --app-panel-surface: var(--canvas);
+  --app-panel-surface: var(--app-workspace-surface);
   --app-glass-border: color-mix(in srgb, var(--foreground) 9%, transparent);
+  --app-divider: var(--border);
 }
 
 [data-background-mode] {
@@ -1521,11 +1522,7 @@ a:focus-visible,
     var(--surface) calc(var(--app-surface-opacity) * 1%),
     transparent
   );
-  --app-panel-surface: color-mix(
-    in srgb,
-    var(--canvas) calc(var(--app-surface-opacity) * 1%),
-    transparent
-  );
+  --app-panel-surface: var(--app-workspace-surface);
 }
 
 .app-backdrop {
@@ -1586,8 +1583,7 @@ a:focus-visible,
 }
 
 .app-workspace-surface,
-.app-sidebar-surface,
-.app-panel-surface {
+.app-sidebar-surface {
   -webkit-backdrop-filter: blur(var(--app-glass-blur)) saturate(1.28);
   backdrop-filter: blur(var(--app-glass-blur)) saturate(1.28);
 }
@@ -1600,15 +1596,10 @@ a:focus-visible,
   background: var(--app-sidebar-surface);
 }
 
-.app-panel-surface {
-  background: var(--app-panel-surface);
-}
-
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .app-glass-surface,
   .app-workspace-surface,
-  .app-sidebar-surface,
-  .app-panel-surface {
+  .app-sidebar-surface {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
