@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.59] - 2026-12-11
+
+- fix(desktop): unify chrome separators and native controls (#204)
+
 ## [0.1.58] - 2026-12-10
 
 - feat(desktop): add glass backgrounds and custom images (#202)
