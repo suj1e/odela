@@ -128,7 +128,7 @@ export function FileEditor({
       </div>
       <div
         className={cn(
-          'min-h-0 flex-1 overflow-hidden bg-canvas [&>div]:h-full [&_.cm-activeLine]:!bg-muted/30 [&_.cm-activeLineGutter]:!bg-muted/30 [&_.cm-content]:font-mono [&_.cm-content]:text-[13px] [&_.cm-editor]:h-full [&_.cm-editor]:!bg-transparent [&_.cm-gutters]:border-0 [&_.cm-gutters]:!bg-transparent [&_.cm-scroller]:overflow-auto',
+          'min-h-0 flex-1 overflow-hidden surface-sunken [&>div]:h-full [&_.cm-activeLine]:!bg-muted/30 [&_.cm-activeLineGutter]:!bg-muted/30 [&_.cm-content]:font-mono [&_.cm-content]:text-[13px] [&_.cm-editor]:h-full [&_.cm-editor]:!bg-transparent [&_.cm-gutters]:border-0 [&_.cm-gutters]:!bg-transparent [&_.cm-scroller]:overflow-auto',
           preview && 'hidden'
         )}
       >

@@ -95,7 +95,7 @@ export function UiRequestCard({
       tabIndex={-1}
       role="group"
       aria-labelledby={`ui-request-${request.id}`}
-      className="my-2 rounded-xl border border-input bg-card p-3 outline-none"
+      className="my-2 rounded-xl border border-input surface-control p-3 outline-none"
     >
       <div className="flex items-start gap-2.5">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">

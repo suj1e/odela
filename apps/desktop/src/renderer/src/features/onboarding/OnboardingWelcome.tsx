@@ -31,7 +31,7 @@ export function OnboardingWelcome({
           ].map((label) => (
             <span
               key={label}
-              className="rounded-full border border-border/60 bg-surface/45 px-3 py-1.5 text-[11px] text-muted-foreground backdrop-blur-md"
+              className="rounded-full border border-border/60 surface-control px-3 py-1.5 text-[11px] text-muted-foreground backdrop-blur-md"
             >
               {label}
             </span>

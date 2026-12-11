@@ -264,7 +264,6 @@ export function App(): React.JSX.Element {
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [openRightTab, toggleRightPanel])
-  if (onboardingOpen) return <OnboardingFlow onDone={() => setOnboardingOpen(false)} />
 
   const sidebarTopBar = (
     <SidebarTopBar
@@ -292,8 +291,12 @@ export function App(): React.JSX.Element {
   return (
     <TooltipProvider>
       <BackgroundLayer />
-      <div className="relative z-10 flex h-full flex-col overflow-hidden bg-transparent text-foreground">
-        <WorkspaceLayout
+      {onboardingOpen ? (
+        <OnboardingFlow onDone={() => setOnboardingOpen(false)} />
+      ) : (
+        <>
+          <div className="relative z-10 flex h-full flex-col overflow-hidden bg-transparent text-foreground">
+            <WorkspaceLayout
           sidebarOpen={sidebarOpen}
           rightOpen={rightOpen}
           rightMaximized={rightMaximized}
@@ -380,9 +383,10 @@ export function App(): React.JSX.Element {
               />
             </div>
           }
-        />
+            />
+          </div>
 
-      <AppDialogs
+          <AppDialogs
         removeOpen={removeOpen}
         removeTarget={removeTarget}
         onRemoveOpenChange={setRemoveOpen}
@@ -430,7 +434,8 @@ export function App(): React.JSX.Element {
         onUpdaterRetry={() => void updater.retry()}
         onManualDownload={() => void window.odela.files.openExternal('https://odela.beer/download')}
       />
-      </div>
+        </>
+      )}
     </TooltipProvider>
   )
 }

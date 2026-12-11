@@ -143,7 +143,7 @@ export function OnboardingChooseAgent({
                         {t('onboarding.agent.official')}
                       </span>
                     </div>
-                    <pre className="mt-3 overflow-x-auto rounded-md border border-border/60 bg-canvas/60 p-3 font-mono text-[11px] text-muted-foreground">
+                    <pre className="mt-3 overflow-x-auto rounded-md border border-border/60 surface-sunken p-3 font-mono text-[11px] text-muted-foreground">
                       {targetState?.installCommand ?? ''}
                     </pre>
                     <p className="mt-2 text-[10px] text-muted-foreground">

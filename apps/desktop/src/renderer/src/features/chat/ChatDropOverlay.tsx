@@ -28,13 +28,13 @@ export function ChatDropOverlay({
 
   return (
     <div
-      className="absolute inset-0 z-30 flex flex-col items-center justify-center overflow-hidden bg-canvas px-10"
+      className="absolute inset-0 z-30 flex flex-col items-center justify-center overflow-hidden surface-workspace px-10"
       role="region"
       aria-label={t('chat.drop.title')}
     >
-      <div className="animate-in fade-in-0 slide-in-from-bottom-2 relative z-10 flex w-full max-w-[620px] flex-col items-center rounded-3xl border border-dashed border-[var(--border-strong)] bg-surface px-10 py-9 text-center duration-200">
+      <div className="animate-in fade-in-0 slide-in-from-bottom-2 relative z-10 flex w-full max-w-[620px] flex-col items-center rounded-3xl border border-dashed border-[var(--border-strong)] surface-raised px-10 py-9 text-center duration-200">
         <div className="relative mb-6 h-28 w-40" aria-hidden="true">
-          <div className="absolute top-1/2 flex h-[108px] w-[88px] -translate-y-1/2 -rotate-[10deg] flex-col gap-1.5 rounded-xl border border-border bg-surface p-2 shadow-sm" style={{ left: 'calc(50% - 78px)' }}>
+          <div className="absolute top-1/2 flex h-[108px] w-[88px] -translate-y-1/2 -rotate-[10deg] flex-col gap-1.5 rounded-xl border border-border surface-raised p-2 shadow-sm" style={{ left: 'calc(50% - 78px)' }}>
             <Badge variant="secondary" className="h-4 px-1 font-mono text-[8px]">
               PDF
             </Badge>
@@ -42,11 +42,11 @@ export function ChatDropOverlay({
             <span className="h-0.5 w-2/3 rounded-full bg-border" />
             <FileText className="mt-auto size-3.5 text-muted-foreground" />
           </div>
-          <div className="absolute left-1/2 top-1/2 z-10 flex h-[108px] w-[88px] -translate-x-1/2 -translate-y-1/2 flex-col gap-1.5 rounded-xl border border-border bg-surface p-2 shadow-md">
+          <div className="absolute left-1/2 top-1/2 z-10 flex h-[108px] w-[88px] -translate-x-1/2 -translate-y-1/2 flex-col gap-1.5 rounded-xl border border-border surface-raised p-2 shadow-md">
             <div className="h-12 rounded-md bg-[var(--brand-soft)]" />
             <FileImage className="size-3.5 text-muted-foreground" />
           </div>
-          <div className="absolute top-1/2 flex h-[108px] w-[88px] -translate-y-1/2 rotate-[9deg] flex-col gap-1.5 rounded-xl border border-border bg-surface p-2 shadow-sm" style={{ left: 'calc(50% + 6px)' }}>
+          <div className="absolute top-1/2 flex h-[108px] w-[88px] -translate-y-1/2 rotate-[9deg] flex-col gap-1.5 rounded-xl border border-border surface-raised p-2 shadow-sm" style={{ left: 'calc(50% + 6px)' }}>
             <Badge variant="secondary" className="h-4 px-1 font-mono text-[8px]">
               {'{ }'}
             </Badge>

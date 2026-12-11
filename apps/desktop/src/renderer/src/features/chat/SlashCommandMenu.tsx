@@ -41,7 +41,7 @@ export function SlashCommandMenu({
     groups[groups.length - 1].entries.push({ item, index })
   })
   return (
-    <div className="mb-2 overflow-hidden rounded-lg border border-border bg-popover shadow-lg">
+    <div className="mb-2 overflow-hidden rounded-lg border border-border surface-raised shadow-lg">
       <Command
         shouldFilter={false}
         aria-label={t('chat.composer.slashMenuLabel')}

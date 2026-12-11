@@ -122,7 +122,7 @@ export function FilesExplorerPane({
           type="button"
           variant="outline"
           size="sm"
-          className="h-8 gap-[7px] rounded-[9px] border-border bg-surface px-[11px] text-[13px]"
+          className="h-8 gap-[7px] rounded-[9px] border-border surface-control px-[11px] text-[13px]"
           onClick={() => void revealRoot()}
         >
           <Folder data-icon="inline-start" />

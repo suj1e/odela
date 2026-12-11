@@ -115,7 +115,7 @@ export function FileTree(props: FileTreeProps): React.JSX.Element {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="shrink-0 px-3 pt-3 pb-2">
-        <InputGroup className="h-[34px] rounded-lg border-border bg-surface">
+        <InputGroup className="h-[34px] rounded-lg border-border surface-control">
           <InputGroupAddon>
             <Search />
           </InputGroupAddon>

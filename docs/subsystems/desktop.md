@@ -26,10 +26,10 @@
 ## UI 形态
 
 - shell + 内置 panes：shell 管布局、命令总线、焦点与生命周期；chat、browser、files、terminal、pi shell 是内置 pane，subagents 是按需 surface。
-- 4 个 layout slot、2 个 column：SidebarTopBar、SidebarContent、WorkspaceTopBar、WorkspaceContent。没有 island、圆角、阴影或 gutter；WorkspaceTopBar 下方、Sidebar / Workspace、Chat / RightPanel 之间都是 1px，统一使用 `--app-divider`。
-- Sidebar 展开时 topbar 与 content 共用 `--app-sidebar-surface`，内部不画线；收起时只保留 topbar，背景与 WorkspaceTopBar 一致，横线贯通整行，WorkspaceContent 使用整行宽度。
+- 4 个 layout slot、2 个 column：SidebarTopBar、SidebarContent、WorkspaceTopBar、WorkspaceContent。没有 island、圆角、阴影或 gutter；WorkspaceTopBar 下方、Sidebar / Workspace、Chat / RightPanel 之间都是 1px，统一使用 `--divider`。
+- Sidebar 展开时 topbar 与 content 共用 `surface-sidebar`，内部不画线；收起时只保留 topbar，背景与 WorkspaceTopBar 一致，横线贯通整行，WorkspaceContent 使用整行宽度。
 - 顶栏 44px：两个 topbar 共用 `ChromeBar` 的高度、中心线、padding 和拖拽规则；SidebarTopBar 放菜单和侧栏 toggle，WorkspaceTopBar 放会话标题（靠左）、右侧栏 toggle，并按平台留出原生窗口控制安全区。macOS 原生 traffic lights 与该行垂直居中；全屏时收起这些安全区。chat 没有独立 header。
-- 背景只有 Sidebar surface 和 Workspace surface；WorkspaceTopBar、WorkspaceContent、右侧 dock 不各自铺背景，避免叠出第三层颜色。
+- 背景只有 Sidebar / Workspace 两个 column 消费用户背景；WorkspaceTopBar、WorkspaceContent、右侧 dock 透明。Terminal、Editor、Browser、Plugin host 使用 `surface-sunken`；Dialog、Sheet、Popover 使用 `surface-raised`；页面不再写裸背景 token。
 - composer 在 chat 内，不另套卡片；browser 的 `WebContentsView` 跟随 workspace 内容区，native bounds 随内容区收窄。设置等大型 modal 仍使用 modal surface。
 - 文件树图标使用官方 `vscode-icons`：`vscode-icons-js` 只做文件/目录到图标名的映射，`@iconify-json/vscode-icons` 提供图标数据，`@iconify/react` 渲染；lucide 只做通用动作图标，不维护手写扩展名映射。
 - 语言识别、字节/相对时间格式化和下载文件名清洗分别使用 CodeMirror language-data、pretty-bytes/Intl、filenamify；文件树图标数据和右侧 pane 按需加载；见 ADR-0010。
@@ -45,14 +45,14 @@
 - AI 界面：Chat、Message、Prompt Input、Context、Reasoning、Chain of Thought、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Inline Citation、Stack Trace、Test Results、Suggestion 等 patterns 已接入；其余 patterns 使用同一套 shadcn 基础组件 composition。
 - session tree/checkpoint：desktop main/preload 暴露 `session.tree` 与 `session.navigate`；checkpoint 条用 Marker + Restore，数据来自 harness session tree。
 - workspace 契约新增可选 `message.sources`、`tool.stack`、`tool.testResults`、`session-state.suggestions`；客户端在字段存在时渲染 Sources / Inline Citation / Stack Trace / Test Results / Suggestion。
-- composer 是单一 surface；上下文用量使用 28px 圆形 Context trigger + 居中 Context Dialog，不显示文字胶囊。内容是标准 usage/Progress/composition，不保留装饰列。
+- composer 使用 `surface-control`；上下文用量使用 28px 圆形 Context trigger + 居中 Context Dialog，不显示文字胶囊。内容是标准 usage/Progress/composition，不保留装饰列。
 - composer 不提供审批模式控件；审批/压缩策略由 harness 拥有。模型选择只有一个紧凑 Popover：搜索、全部过滤模型滚动列表、底部固定推理滑块；触发器 28px，显示模型名与文字等级，不显示上下文窗口。写 `model.set` / `thinking.set`；不支持模型目录的 harness 回退为手动输入 model id。
 - Pi extension 的 `select` / `confirm` / `input` / `editor` 在 chat 内用 shadcn 控件渲染；回答以 `ui.response` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。
 - 界面支持中文 / English，默认英文；语言在设置中切换并持久化，主进程和渲染进程同步；文案、空状态、加载、错误、禁用都要有具体文案。
 - 设置页分三类：应用（常规、外观、通知、快捷键）、智能体（Agents）、系统（远程访问、更新）；外观保留工具折叠（`groupResearch`，默认开启）；设置弹窗固定 820×660，只通过 X、Esc 或点击遮罩关闭，页脚 Done 按钮与重置区已删除；不再提供右下角 resize grip，导航列 184px；不再提供应用内“减少动效”或“紧凑布局”。系统 `prefers-reduced-motion` 仍然生效。
 - 设置持久化在 main 进程的 `app.getPath('userData')/settings.json`，原子写、`0o600`、schema 校验；renderer 通过窄 IPC 读写，不使用 localStorage；文件缺失或损坏回默认值。
-- 首次启动 onboarding 是全屏两步：Welcome（真实 Pi 状态）→ 内联官方安装 → Open odela。不创建项目或 session；结束后进入空工作台。海面背景与空会话共用 `OceanBackdrop`（Pixi），点击空白水面打水漂，遵守浅/深色主题与 `prefers-reduced-motion`；已有用户可在设置 → 更新（About）重新查看。
+- 首次启动 onboarding 是全屏两步：Welcome（真实 Pi 状态）→ 内联官方安装 → Open odela。不创建项目或 session；结束后进入空工作台。onboarding 不再覆盖全局背景：它继承 `BackgroundLayer` 与统一 surface system，只保留 onboarding veil；空会话在 native 背景模式下仍可使用 `OceanBackdrop`（Pixi）打水漂。已有用户可在设置 → 更新（About）重新查看。
 - 智能体页由 main 扫描 PATH 与常见安装目录，显示 Pi 的真实路径和版本；Install 必须展示官方命令和来源，用户确认后执行官方安装脚本，不自动提权。安装后重新扫描；进程 PATH 未刷新时提示重启。
 - 通知由 main 监听 core 事件：`session.updated(status=done)` 和审批类 `ui.requested`。仅在窗口未聚焦时发系统通知；点击通知聚焦窗口并打开对应会话。设置里的开关通过 IPC 同步给 main。
 - 外观页的「工具折叠 / Collapse tool calls」（`groupResearch`）默认开启：工具/检索步骤收进「工具调用 / Tool calls」分组；关闭后按顺序内联。Todo、Subagent、Thinking 不受影响。

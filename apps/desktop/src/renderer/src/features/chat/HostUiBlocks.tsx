@@ -30,7 +30,7 @@ export function HostUiBlocks({
                 type="button"
                 variant="ghost"
                 size="xs"
-                className="h-5 max-w-full gap-1.5 rounded-full border border-border/60 bg-surface/50 px-2.5 text-[11px] font-normal text-muted-foreground hover:bg-state-hover hover:text-foreground aria-expanded:bg-state-hover aria-expanded:text-foreground"
+                className="h-5 max-w-full gap-1.5 rounded-full border border-border/60 surface-control px-2.5 text-[11px] font-normal text-muted-foreground hover:bg-state-hover hover:text-foreground aria-expanded:bg-state-hover aria-expanded:text-foreground"
               >
                 <span
                   aria-hidden="true"
@@ -63,7 +63,7 @@ export function HostUiBlocks({
         </div>
       ) : null}
       {widgets.length ? (
-        <div className="rounded-xl border border-border/60 bg-surface/45 px-3 py-2 font-mono text-[10px] leading-4 text-muted-foreground">
+        <div className="rounded-xl border border-border/60 surface-control px-3 py-2 font-mono text-[10px] leading-4 text-muted-foreground">
           {widgets.flatMap(([key, widget]) =>
             widget.lines.map((line, index) => (
               <div key={`${key}-${index}`} className="whitespace-pre-wrap">

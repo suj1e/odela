@@ -135,7 +135,7 @@ export function SettingsDialog({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex h-[min(660px,calc(100vh-32px))] w-[min(820px,calc(100vw-32px))] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-xl border border-border bg-surface p-0 sm:max-w-[820px]"
+        className="flex h-[min(660px,calc(100vh-32px))] w-[min(820px,calc(100vw-32px))] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-xl border border-border p-0 sm:max-w-[820px]"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           const target = event.currentTarget as HTMLElement | null

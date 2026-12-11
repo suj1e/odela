@@ -34,16 +34,16 @@
   --shadow-raised:
     0 24px 70px -28px rgb(37 35 30 / 30%),
     0 0 0 1px rgb(37 35 30 / 4%);
-  --terminal-background: var(--canvas);
+  --terminal-background: var(--surface-sunken);
   --terminal-foreground: var(--foreground);
   --terminal-cursor: var(--foreground);
   --terminal-selection: #d8d4c8;
 
-  --background: var(--canvas);
+  --background: var(--surface-base);
   --foreground: #25231e;
   --card: var(--surface);
   --card-foreground: #25231e;
-  --popover: var(--surface);
+  --popover: var(--surface-raised);
   --popover-foreground: #25231e;
   --primary: #25231e;
   --primary-foreground: var(--canvas);
@@ -84,7 +84,7 @@
   --status-blocked: #d97757;
   --cat-system-context: #0ea5e9;
   --cat-messages: var(--brand-2);
-  --sidebar: var(--surface);
+  --sidebar: var(--surface-sidebar);
   --sidebar-foreground: #25231e;
   --sidebar-primary: #25231e;
   --sidebar-primary-foreground: var(--canvas);
@@ -106,16 +106,16 @@
   --shadow-raised:
     0 26px 80px -24px rgb(0 0 0 / 78%),
     0 0 0 1px rgb(255 255 255 / 4%);
-  --terminal-background: var(--canvas);
+  --terminal-background: var(--surface-sunken);
   --terminal-foreground: var(--foreground);
   --terminal-cursor: var(--foreground);
   --terminal-selection: #3a3a40;
 
-  --background: var(--canvas);
+  --background: var(--surface-base);
   --foreground: #f2efe8;
   --card: var(--surface);
   --card-foreground: #f2efe8;
-  --popover: var(--surface);
+  --popover: var(--surface-raised);
   --popover-foreground: #f2efe8;
   --primary: #f2efe8;
   --primary-foreground: var(--canvas);
@@ -139,7 +139,7 @@
   --brand-strong: var(--brand-dark-strong);
   --brand-contrast: var(--brand-dark-contrast);
   --status-blocked: #f0a68a;
-  --sidebar: var(--surface);
+  --sidebar: var(--surface-sidebar);
   --sidebar-foreground: #f2efe8;
   --sidebar-primary: #f2efe8;
   --sidebar-primary-foreground: var(--canvas);
@@ -1390,7 +1390,7 @@ a:focus-visible,
 
 /* Onboarding is a full-window first-run surface, not a dialog. */
 .onboarding-shell {
-  background: var(--canvas);
+  background: transparent;
   isolation: isolate;
 }
 
@@ -1407,19 +1407,6 @@ a:focus-visible,
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.ocean-backdrop.onboarding-ocean {
-  z-index: 0;
-  background:
-    radial-gradient(900px 460px at 72% -12%, rgb(255 255 255 / 92%), transparent 60%),
-    linear-gradient(180deg, #eaf7f5 0%, #cceced 37%, #9ed8dc 63%, #6fc3ca 100%);
-}
-
-.dark .ocean-backdrop.onboarding-ocean {
-  background:
-    radial-gradient(900px 460px at 72% -12%, rgb(80 180 185 / 16%), transparent 60%),
-    linear-gradient(180deg, #07141c 0%, #0a202a 37%, #0b303b 63%, #02131b 100%);
 }
 
 .onboarding-veil {
@@ -1441,7 +1428,9 @@ a:focus-visible,
 .onboarding-panel {
   border: 1px solid color-mix(in oklab, var(--border) 62%, transparent);
   border-radius: 16px;
-  background: var(--surface);
+  background: var(--surface-raised);
+  -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
+  backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
   box-shadow:
     0 1px 2px rgb(0 0 0 / 6%),
     0 8px 24px -18px rgb(0 0 0 / 18%);
@@ -1460,7 +1449,7 @@ a:focus-visible,
   gap: 12px;
   border: 1px solid color-mix(in oklab, var(--border) 62%, transparent);
   border-radius: 13px;
-  background: color-mix(in oklab, var(--surface) 58%, transparent);
+  background: var(--surface-control);
   padding: 14px;
   color: var(--foreground);
   cursor: pointer;
@@ -1497,32 +1486,35 @@ a:focus-visible,
 }
 
 /* ---------------------------------------------------------------------------
-   Desktop background materials. The backdrop is CSS/native; glass surfaces
-   consume tokens so feature panes never hardcode a transparency.
+   Surface materials. Page roots select a role; only the shell columns consume
+   the user background. Content and overlays use opaque or high-alpha roles.
    --------------------------------------------------------------------------- */
 :root {
-  --app-surface-opacity: 66;
-  --app-glass-blur: 28px;
-  --app-scrim-opacity: 0.24;
-  --app-workspace-surface: var(--canvas);
-  --app-sidebar-surface: var(--surface);
-  --app-panel-surface: var(--app-workspace-surface);
-  --app-glass-border: color-mix(in srgb, var(--foreground) 9%, transparent);
-  --app-divider: var(--border);
+  --surface-alpha: 66;
+  --surface-blur: 28px;
+  --backdrop-scrim: 0.24;
+  --surface-base: var(--canvas);
+  --surface-sidebar: var(--surface);
+  --surface-workspace: var(--canvas);
+  --surface-control: var(--surface);
+  --surface-sunken: var(--canvas);
+  --surface-raised: var(--surface);
+  --divider: var(--border);
 }
 
 [data-background-mode] {
-  --app-workspace-surface: color-mix(
+  --surface-sidebar: color-mix(
     in srgb,
-    var(--canvas) calc(var(--app-surface-opacity) * 1%),
+    var(--surface) calc(var(--surface-alpha) * 1%),
     transparent
   );
-  --app-sidebar-surface: color-mix(
+  --surface-workspace: color-mix(
     in srgb,
-    var(--surface) calc(var(--app-surface-opacity) * 1%),
+    var(--canvas) calc(var(--surface-alpha) * 1%),
     transparent
   );
-  --app-panel-surface: var(--app-workspace-surface);
+  --surface-control: color-mix(in srgb, var(--surface) 82%, transparent);
+  --surface-raised: color-mix(in srgb, var(--surface) 90%, transparent);
 }
 
 .app-backdrop {
@@ -1531,7 +1523,7 @@ a:focus-visible,
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: var(--canvas);
+  background: var(--surface-base);
 }
 
 .app-backdrop-image,
@@ -1550,7 +1542,7 @@ a:focus-visible,
   inset: 0;
   background: color-mix(
     in srgb,
-    var(--canvas) calc(var(--app-scrim-opacity) * 100%),
+    var(--canvas) calc(var(--backdrop-scrim) * 100%),
     transparent
   );
 }
@@ -1570,36 +1562,61 @@ a:focus-visible,
 [data-background-mode='native'] .app-backdrop-scrim {
   background: color-mix(
     in srgb,
-    var(--canvas) calc(var(--app-scrim-opacity) * 70%),
+    var(--canvas) calc(var(--backdrop-scrim) * 70%),
     transparent
   );
 }
 
-.app-glass-surface {
-  background: var(--app-panel-surface);
-  border-color: var(--app-glass-border);
-  backdrop-filter: blur(var(--app-glass-blur)) saturate(1.28);
-  -webkit-backdrop-filter: blur(var(--app-glass-blur)) saturate(1.28);
+.surface-base {
+  background: var(--surface-base);
 }
 
-.app-workspace-surface,
-.app-sidebar-surface {
-  -webkit-backdrop-filter: blur(var(--app-glass-blur)) saturate(1.28);
-  backdrop-filter: blur(var(--app-glass-blur)) saturate(1.28);
+.surface-sidebar,
+.surface-workspace,
+.surface-control,
+.surface-raised {
+  -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
+  backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
 }
 
-.app-workspace-surface {
-  background: var(--app-workspace-surface);
+.surface-sidebar {
+  background: var(--surface-sidebar);
 }
 
-.app-sidebar-surface {
-  background: var(--app-sidebar-surface);
+.surface-workspace {
+  background: var(--surface-workspace);
+}
+
+.surface-control {
+  background: var(--surface-control);
+}
+
+.surface-sunken {
+  background: var(--surface-sunken);
+}
+
+.surface-raised {
+  background: var(--surface-raised);
+}
+
+/* Protected shadcn primitives keep their upstream classes; map their overlay
+   slots to the raised material here instead of forking the components. */
+[data-slot='dialog-content'],
+[data-slot='sheet-content'],
+[data-slot='popover-content'],
+[data-slot='dropdown-menu-content'],
+[data-slot='select-content'],
+[data-slot='hover-card-content'] {
+  background: var(--surface-raised);
+  -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
+  backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .app-glass-surface,
-  .app-workspace-surface,
-  .app-sidebar-surface {
+  .surface-sidebar,
+  .surface-workspace,
+  .surface-control,
+  .surface-raised {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -1607,11 +1624,12 @@ a:focus-visible,
 
 @media (prefers-reduced-transparency: reduce) {
   [data-background-mode] {
-    --app-workspace-surface: var(--canvas);
-    --app-sidebar-surface: var(--surface);
-    --app-panel-surface: var(--canvas);
-    --app-glass-blur: 0px;
-    --app-scrim-opacity: 1;
+    --surface-sidebar: var(--surface);
+    --surface-workspace: var(--canvas);
+    --surface-control: var(--surface);
+    --surface-raised: var(--surface);
+    --surface-blur: 0px;
+    --backdrop-scrim: 1;
   }
 
   .app-backdrop-image,
