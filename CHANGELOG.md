@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.61] - 2026-12-11
+
+- refactor(desktop): unify surfaces and inherit background (#208)
+
 ## [0.1.60] - 2026-12-11
 
 - feat(desktop): rebuild shell into four slots (#206)
