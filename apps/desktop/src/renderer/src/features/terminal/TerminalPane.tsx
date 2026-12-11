@@ -8,7 +8,7 @@ export function TerminalPane({
   active: boolean
 }): React.JSX.Element {
   return (
-    <div className="h-full min-h-0 surface-sunken">
+    <div className="h-full min-h-0">
       <TerminalTab root={root} active={active} />
     </div>
   )

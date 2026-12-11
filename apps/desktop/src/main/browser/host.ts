@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { app, session as electronSession, WebContentsView } from 'electron'
+import { app, nativeTheme, session as electronSession, WebContentsView } from 'electron'
 import type { BrowserWindow, WebContents } from 'electron'
 import { isWebUrl } from '../../shared/browser'
 import type {
@@ -31,7 +31,7 @@ import {
 } from './page'
 
 const PARTITION = 'persist:odela-browser'
-const BORDER_RADIUS = 10
+const BROWSER_BACKGROUND = { light: '#f3f0e8', dark: '#161618' } as const
 const MIN_ZOOM = 0.25
 const MAX_ZOOM = 3
 const FIND_TIMEOUT_MS = 1_200
@@ -126,8 +126,9 @@ export class BrowserHost {
       }
     })
 
-    view.setBackgroundColor('#f3f0e8')
-    view.setBorderRadius(BORDER_RADIUS)
+    view.setBackgroundColor(
+      nativeTheme.shouldUseDarkColors ? BROWSER_BACKGROUND.dark : BROWSER_BACKGROUND.light
+    )
     const contents = view.webContents
     contents.setWindowOpenHandler(() => ({ action: 'deny' }))
     contents.on('will-navigate', (event, target) => {

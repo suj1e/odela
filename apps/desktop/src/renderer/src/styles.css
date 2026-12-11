@@ -34,16 +34,16 @@
   --shadow-raised:
     0 24px 70px -28px rgb(37 35 30 / 30%),
     0 0 0 1px rgb(37 35 30 / 4%);
-  --terminal-background: var(--surface-sunken);
+  --terminal-background: var(--canvas);
   --terminal-foreground: var(--foreground);
   --terminal-cursor: var(--foreground);
   --terminal-selection: #d8d4c8;
 
   --background: var(--surface-base);
   --foreground: #25231e;
-  --card: var(--surface);
+  --card: var(--surface-control);
   --card-foreground: #25231e;
-  --popover: var(--surface-raised);
+  --popover: var(--surface-control);
   --popover-foreground: #25231e;
   --primary: #25231e;
   --primary-foreground: var(--canvas);
@@ -106,16 +106,16 @@
   --shadow-raised:
     0 26px 80px -24px rgb(0 0 0 / 78%),
     0 0 0 1px rgb(255 255 255 / 4%);
-  --terminal-background: var(--surface-sunken);
+  --terminal-background: var(--canvas);
   --terminal-foreground: var(--foreground);
   --terminal-cursor: var(--foreground);
   --terminal-selection: #3a3a40;
 
   --background: var(--surface-base);
   --foreground: #f2efe8;
-  --card: var(--surface);
+  --card: var(--surface-control);
   --card-foreground: #f2efe8;
-  --popover: var(--surface-raised);
+  --popover: var(--surface-control);
   --popover-foreground: #f2efe8;
   --primary: #f2efe8;
   --primary-foreground: var(--canvas);
@@ -436,6 +436,33 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   max-width: 100%;
   height: auto;
   margin-inline: auto;
+}
+
+/* Streamdown ships its own Shiki background; keep the card on the app surface
+   and use the surface tokens instead of a second hard-coded dark theme. */
+[data-streamdown="code-block"] {
+  background: transparent;
+  border-color: var(--border);
+}
+
+[data-streamdown="code-block-body"] {
+  background: transparent;
+}
+
+[data-streamdown="code-block-body"] pre {
+  background: transparent !important;
+}
+
+[data-streamdown="code-block-header"] span:empty::before {
+  content: "Plain text";
+}
+
+/* xterm ships an opaque black viewport; let the surrounding surface-control
+   provide the terminal material instead. */
+.xterm .xterm-viewport,
+.xterm .xterm-screen,
+.xterm .xterm-screen canvas {
+  background-color: transparent !important;
 }
 
 /* Session loading: one restrained ring for the snapshot-loading phase. */
@@ -1428,7 +1455,7 @@ a:focus-visible,
 .onboarding-panel {
   border: 1px solid color-mix(in oklab, var(--border) 62%, transparent);
   border-radius: 16px;
-  background: var(--surface-raised);
+  background: var(--surface-control);
   -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
   backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
   box-shadow:
@@ -1496,9 +1523,7 @@ a:focus-visible,
   --surface-base: var(--canvas);
   --surface-sidebar: var(--surface);
   --surface-workspace: var(--canvas);
-  --surface-control: var(--surface);
-  --surface-sunken: var(--canvas);
-  --surface-raised: var(--surface);
+  --surface-control: var(--surface-workspace);
   --divider: var(--border);
 }
 
@@ -1513,8 +1538,7 @@ a:focus-visible,
     var(--canvas) calc(var(--surface-alpha) * 1%),
     transparent
   );
-  --surface-control: color-mix(in srgb, var(--surface) 82%, transparent);
-  --surface-raised: color-mix(in srgb, var(--surface) 90%, transparent);
+  --surface-control: var(--surface-workspace);
 }
 
 .app-backdrop {
@@ -1573,8 +1597,7 @@ a:focus-visible,
 
 .surface-sidebar,
 .surface-workspace,
-.surface-control,
-.surface-raised {
+.surface-control {
   -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
   backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
 }
@@ -1591,23 +1614,15 @@ a:focus-visible,
   background: var(--surface-control);
 }
 
-.surface-sunken {
-  background: var(--surface-sunken);
-}
-
-.surface-raised {
-  background: var(--surface-raised);
-}
-
-/* Protected shadcn primitives keep their upstream classes; map their overlay
-   slots to the raised material here instead of forking the components. */
+/* Protected shadcn primitives keep their upstream classes; all page and
+   overlay slots use the single control material. */
 [data-slot='dialog-content'],
 [data-slot='sheet-content'],
 [data-slot='popover-content'],
 [data-slot='dropdown-menu-content'],
 [data-slot='select-content'],
 [data-slot='hover-card-content'] {
-  background: var(--surface-raised);
+  background: var(--surface-control);
   -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
   backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
 }
@@ -1615,8 +1630,7 @@ a:focus-visible,
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .surface-sidebar,
   .surface-workspace,
-  .surface-control,
-  .surface-raised {
+  .surface-control {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -1626,8 +1640,7 @@ a:focus-visible,
   [data-background-mode] {
     --surface-sidebar: var(--surface);
     --surface-workspace: var(--canvas);
-    --surface-control: var(--surface);
-    --surface-raised: var(--surface);
+    --surface-control: var(--surface-workspace);
     --surface-blur: 0px;
     --backdrop-scrim: 1;
   }

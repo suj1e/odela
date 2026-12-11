@@ -29,7 +29,7 @@
 - 4 个 layout slot、2 个 column：SidebarTopBar、SidebarContent、WorkspaceTopBar、WorkspaceContent。没有 island、圆角、阴影或 gutter；WorkspaceTopBar 下方、Sidebar / Workspace、Chat / RightPanel 之间都是 1px，统一使用 `--divider`。
 - Sidebar 展开时 topbar 与 content 共用 `surface-sidebar`，内部不画线；收起时只保留 topbar，背景与 WorkspaceTopBar 一致，横线贯通整行，WorkspaceContent 使用整行宽度。
 - 顶栏 44px：两个 topbar 共用 `ChromeBar` 的高度、中心线、padding 和拖拽规则；SidebarTopBar 放菜单和侧栏 toggle，WorkspaceTopBar 放会话标题（靠左）、右侧栏 toggle，并按平台留出原生窗口控制安全区。macOS 原生 traffic lights 与该行垂直居中；全屏时收起这些安全区。chat 没有独立 header。
-- 背景只有 Sidebar / Workspace 两个 column 消费用户背景；WorkspaceTopBar、WorkspaceContent、右侧 dock 透明。Terminal、Editor、Browser、Plugin host 使用 `surface-sunken`；Dialog、Sheet、Popover 使用 `surface-raised`；页面不再写裸背景 token。
+- 背景只有 Sidebar / Workspace 两个 column。WorkspaceTopBar 透明；所有右侧 dock tab、Settings、Dialog、Sheet、Popover、Composer 和 onboarding 面板复用 Workspace material（`surface-control` 是别名）；Browser 原生网页是唯一无法控制的内容例外。页面不再写裸背景 token。
 - composer 在 chat 内，不另套卡片；browser 的 `WebContentsView` 跟随 workspace 内容区，native bounds 随内容区收窄。设置等大型 modal 仍使用 modal surface。
 - 文件树图标使用官方 `vscode-icons`：`vscode-icons-js` 只做文件/目录到图标名的映射，`@iconify-json/vscode-icons` 提供图标数据，`@iconify/react` 渲染；lucide 只做通用动作图标，不维护手写扩展名映射。
 - 语言识别、字节/相对时间格式化和下载文件名清洗分别使用 CodeMirror language-data、pretty-bytes/Intl、filenamify；文件树图标数据和右侧 pane 按需加载；见 ADR-0010。

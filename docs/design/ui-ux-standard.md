@@ -31,12 +31,12 @@
 
 ### 表面与主题
 
-- 全局只有六个 surface role：`surface-base`（窗口底）、`surface-sidebar`、`surface-workspace`、`surface-control`、`surface-sunken`、`surface-raised`。页面根节点只能继承 sidebar/workspace，子页面不再自己铺背景。
-- 只有 `surface-sidebar` 与 `surface-workspace` 消费用户背景（图片、氛围、native 材质）；`surface-sunken` 永远不透明，`surface-raised` 是高不透明浮层，`surface-control` 是控件玻璃面。
+- 视觉上只有两个背景：`surface-sidebar` 和 `surface-workspace`。`surface-base` 是窗口底，`surface-control` 只是 workspace surface 的语义别名，不是第三种颜色。
+- 除左侧 Sidebar 外，所有内容页、tab、设置、Dialog、Sheet、Popover、通知、模型选择、Context Dialog、输入框和 onboarding 面板都使用 `surface-workspace` / `surface-control` 的同一背景；需要浮起的层只增加 shadow/blur，不换颜色。
 - light canvas 为 `#f3f0e8`，light surface 为 `#fffdf8`；窗口背景与 browser view 背景必须同步 shell 底色。
 - 主题变量在 `apps/desktop/src/renderer/src/styles.css` 定义：`--surface-*`、`--surface-alpha`、`--surface-blur`、`--divider`、`--overlay`、`--state-hover`、`--state-active`、`--border-subtle`、`--border-strong`、`--shadow-raised`、`--terminal-*`。`features/**` 不写背景 hex，也不写裸 `bg-canvas` / `bg-surface` / `bg-background`。
-- shadcn 角色映射：`--background`、`--card`、`--sidebar`、`--popover`、`--muted`、`--accent`、`--secondary` 由 surface role 派生；Dialog / Popover / Sheet 等受保护 primitive 通过 `surface-raised` 统一，不 fork 组件。
-- 设置弹窗、菜单和 Popover 使用 `surface-raised`；输入框和 Composer 使用 `surface-control`；Terminal、Editor、Browser、Plugin host 使用 `surface-sunken`，不把壁纸铺到代码和网页下面。hover/selected 只用透明 `state-*`。
+- shadcn 角色映射：`--background`、`--card`、`--sidebar`、`--popover`、`--muted`、`--accent`、`--secondary` 由 surface role 派生；Dialog / Popover / Sheet 等受保护 primitive 通过 `surface-control` 统一映射，不 fork 组件。
+- 设置、通知中心、模型选择、Context Dialog、输入框、右栏 tab 和 onboarding 卡片都使用 Workspace material；Composer 不额外铺底色，只保留 border/shadow；不需要再叠一层 sidebar 色。Chat、表格、代码块和 Composer 都透出 Workspace；Browser 原生网页是唯一无法由 CSS 控制的内容例外。代码块不使用 Shiki 自带的黑色背景；无语言 fence 显示 `Plain text`。hover/selected 只用透明 `state-*`。
 - 原生标题栏 `setTitleBarOverlay` 和窗口 `backgroundColor` 必须与 shell 底色同步；终端背景使用 `--terminal-background`，浏览器远程内容不强行套主题。
 - 以后加主题只换 surface token 包；组件不应感知主题名称，也不应自行决定透明度。
 - 交互光标由全局契约统一：可点击控件是 `pointer`，禁用态是 `default`；输入框/终端保持 `text`，分栏与拖拽区保留各自的 resize/grab 光标。不在 feature 中零散写 `cursor-pointer`。
@@ -65,7 +65,7 @@
 - 主界面只有两个 column：sidebar（`surface-sidebar`）和 workspace（`surface-workspace`）。chat 与 right dock 共用 workspace surface，中间只有 1px 分隔线；没有 island、圆角、阴影、gutter。
 - 结构线统一为 1px `--divider`：Workspace topbar 底部、Sidebar / Workspace、Chat / RightPanel；Sidebar 展开时 topbar 与 content 之间不画线。没有 1.2px 外沿，也没有透明 handle。
 - 原生窗口控制由 Electron 负责：Windows/Linux 右侧留 caption buttons 安全区，macOS 左侧留 traffic lights 安全区；不在 React 里重画最小化/最大化/关闭。
-- 设置等大型 modal 使用 `surface-raised`；Header、导航、内容只用 1px `--divider`，不设页脚，不拆 island，不叠加内层圆角/边框。
+- 设置等大型 modal 使用 `surface-control`；Header、导航、内容只用 1px `--divider`，不设页脚，不拆 island，不叠加内层圆角/边框。
 - 设置弹窗固定 820×660，只通过 X、Esc 或点击遮罩关闭，不设完成页脚；不再提供右下角 resize grip 或尺寸记忆；导航列 184px，`Remote access` 不得截断。
 - browser pane 的 `WebContentsView` 跟随内容区 native bounds；CSS 不能裁切原生视图的角。
 - 窄屏或专注时先收起 right dock，再收起 sidebar，让 chat 保持主宽度；不做四向 docking。
@@ -539,9 +539,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 | surface-base | `#f3f0e8` | 窗口底、背景层 |
 | surface-sidebar | `#fffdf8`（glass） | Sidebar topbar/content |
 | surface-workspace | `#f3f0e8`（glass） | Workspace topbar/content/chat/right dock |
-| surface-control | `#fffdf8`（glass） | Composer、搜索、局部控件 |
-| surface-sunken | `#f3f0e8` | Terminal、Editor、Browser、Plugin host |
-| surface-raised | `#fffdf8`（glass） | Dialog、Sheet、Popover、Menu、Toast |
+| surface-control | 与 `surface-workspace` 相同 | 所有 tab、设置、Dialog、Popover、Composer、onboarding 卡片 |
 | overlay | `rgb(37 35 30 / 22%)` | 模态遮罩 |
 | border | `rgb(37 35 30 / 10%)` | 区域分隔和控件 1px border |
 | muted-foreground | `#8a867c` | 次要文字 |

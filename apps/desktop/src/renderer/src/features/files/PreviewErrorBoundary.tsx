@@ -38,7 +38,7 @@ export class PreviewErrorBoundary extends Component<
   render(): ReactNode {
     if (this.state.error) {
       return (
-        <div className="min-h-0 flex-1 overflow-auto surface-sunken p-6">
+        <div className="min-h-0 flex-1 overflow-auto p-6">
           <PreviewErrorAlert message={this.state.error.message} />
         </div>
       )
