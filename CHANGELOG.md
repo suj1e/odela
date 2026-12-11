@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.60] - 2026-12-11
+
+- feat(desktop): rebuild shell into four slots (#206)
+
 ## [0.1.59] - 2026-12-11
 
 - fix(desktop): unify chrome separators and native controls (#204)
