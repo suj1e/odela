@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.62] - 2026-12-11
+
+- feat(desktop): core prompt queue and shell UI polish (#210)
+
 ## [0.1.61] - 2026-12-11
 
 - refactor(desktop): unify surfaces and inherit background (#208)
