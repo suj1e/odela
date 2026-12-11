@@ -46,7 +46,7 @@ export function WorkspaceLayout({
             >
               {sidebar}
             </ResizablePanel>
-            <ResizableHandle className="w-px shrink-0 bg-border" />
+            <ResizableHandle className="w-px shrink-0" />
           </>
         ) : null}
 
@@ -65,7 +65,7 @@ export function WorkspaceLayout({
 
             {rightOpen ? (
               <>
-                <ResizableHandle className="w-px shrink-0 bg-border" />
+                <ResizableHandle className="w-px shrink-0" />
                 <ResizablePanel
                   id="right"
                   panelRef={rightPanelRef}
