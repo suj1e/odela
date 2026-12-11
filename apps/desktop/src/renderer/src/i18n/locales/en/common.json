@@ -89,6 +89,7 @@
   "shell.removeProject.confirm": "Remove",
   "shell.notifications.label": "Notifications",
   "shell.notifications.title": "Notifications",
+  "shell.notifications.unread": "{{count}} unread",
   "shell.notifications.aria": "Notifications, {{count}} unread",
   "shell.notifications.markAllRead": "Mark all read",
   "shell.notifications.empty": "No notifications",

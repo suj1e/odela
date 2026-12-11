@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ModelPickerRow } from '@shared/chat'
-import { levelLabelKey, levelSource, levelView, levelsFor, preferredLevel } from './levels'
+import { highestLevel, levelLabelKey, levelSource, levelView, levelsFor, preferredLevel } from './levels'
 
 function row(thinking: string[] | undefined, thinkingLevel?: string): ModelPickerRow {
   return { provider: 'magpie', id: 'test', name: 'Test', thinking, thinkingLevel }
@@ -41,6 +41,9 @@ describe('model picker levels', () => {
 
   it('returns every supported level and labels known values', () => {
     expect(levelsFor(row(['auto', 'off', 'low', 'medium', 'high', 'xhigh', 'max']))).toHaveLength(7)
+    expect(highestLevel(row(['off', 'low', 'high', 'max']))).toBe('max')
+    expect(highestLevel(row(['max', 'off']))).toBe('max')
+    expect(highestLevel(row(undefined))).toBeUndefined()
     expect(levelLabelKey('auto')).toBe('chat.modelPicker.levels.auto')
     expect(levelLabelKey('off')).toBe('chat.modelPicker.levels.off')
     expect(levelLabelKey('custom')).toBe('custom')

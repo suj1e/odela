@@ -31,6 +31,9 @@ type liveSession struct {
 	lastTurnStatus protocol.EventTurnSettledStatus
 	lastTurnError  *protocol.Error
 	state          *protocol.SessionState
+	localQueue     []pendingPrompt
+	piSteering     []string
+	piFollowUp     []string
 	hostTitle      *string
 	hostStatuses   map[string]string
 	hostWidgets    map[string]protocol.HostWidget
@@ -214,7 +217,7 @@ func (s *liveSession) refreshState(process harness.Process) {
 	}
 	if state := reporter.State(); state != nil {
 		s.mu.Lock()
-		s.state = state
+		s.adoptStateLocked(state)
 		s.mu.Unlock()
 	}
 }
@@ -343,6 +346,13 @@ func (s *liveSession) send(ctx context.Context, cmd protocol.Command) error {
 // fans it out to subscribers.
 func (s *liveSession) consume(event protocol.Event) {
 	s.mu.Lock()
+	if disc, err := event.Discriminator(); err == nil && disc == string(protocol.EventTypeQueueUpdated) {
+		if value, err := event.AsEventQueueUpdated(); err == nil {
+			s.piSteering = append([]string(nil), value.Steering...)
+			s.piFollowUp = append([]string(nil), value.FollowUp...)
+			event = s.queueEventLocked()
+		}
+	}
 	s.seq++
 	stamped, err := stamp(event, s.record.Id, s.seq)
 	if err != nil {

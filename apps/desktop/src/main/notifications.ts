@@ -19,6 +19,7 @@ export class NotificationService {
   #lastCompletion = new Map<string, string>()
   #approvals = new Set<string>()
   #hostNotices = new Set<string>()
+  #errors = new Set<string>()
 
   constructor(
     private readonly getWindow: () => BrowserWindow | null,
@@ -74,6 +75,20 @@ export class NotificationService {
       return
     }
 
+    if (event.type === 'error') {
+      const key = `${event.sessionId}:${event.seq}`
+      if (this.#errors.has(key)) return
+      this.#errors.add(key)
+      if (this.#errors.size > 1_000) this.#errors.clear()
+      const error = event.error as { message?: unknown } | undefined
+      const message =
+        typeof error?.message === 'string' && error.message.trim()
+          ? error.message
+          : mainT('notification.error.title')
+      this.#notify('notice', event.sessionId, message, this.#sessionTitle(event.sessionId), 'error')
+      return
+    }
+
     if (event.type === 'ui.resolved') {
       this.#approvals.delete(String(event.requestId))
       return
@@ -118,10 +133,17 @@ export class NotificationService {
     return this.#titles.get(sessionId)?.trim() || mainT('notification.unknownSession')
   }
 
-  #notify(kind: InboxNotification['kind'], sessionId: string, title: string, body: string): void {
+  #notify(
+    kind: InboxNotification['kind'],
+    sessionId: string,
+    title: string,
+    body: string,
+    level?: InboxNotification['level']
+  ): void {
     this.onInbox({
       id: randomUUID(),
       kind,
+      ...(level ? { level } : {}),
       sessionId,
       sessionTitle: this.#sessionTitle(sessionId),
       title,

@@ -31,6 +31,7 @@ export function useSidePanelTabs({
   focusOrOpenTab: (kind: RightTab, agent?: boolean) => void
   newTab: () => void
   closeTab: (key: string) => void
+  togglePinTab: (key: string) => void
 } {
   const [tabs, setTabs] = useState<SidePanelTab[]>(() => [INITIAL_BLANK_TAB])
   const [activeTab, setActiveTab] = useState<string | null>(INITIAL_BLANK_TAB.key)
@@ -159,6 +160,21 @@ export function useSidePanelTabs({
     setRightOpen(true)
   }, [setRightOpen])
 
+  const togglePinTab = useCallback((key: string) => {
+    setTabs((current) => {
+      const index = current.findIndex((tab) => tab.key === key)
+      if (index < 0) return current
+      const target = { ...current[index], pinned: !current[index].pinned }
+      const next = [...current]
+      next[index] = target
+      if (!target.pinned) return next
+      next.splice(index, 1)
+      const pinned = next.filter((tab) => tab.pinned).length
+      next.splice(pinned, 0, target)
+      return next
+    })
+  }, [])
+
   const closeTab = useCallback(
     (key: string) => {
       const index = tabs.findIndex((tab) => tab.key === key)
@@ -185,6 +201,7 @@ export function useSidePanelTabs({
     openPluginTab,
     focusOrOpenTab,
     newTab,
-    closeTab
+    closeTab,
+    togglePinTab
   }
 }

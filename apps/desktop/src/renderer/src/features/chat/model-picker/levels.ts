@@ -31,6 +31,19 @@ export function levelIndex(levels: string[], level: string | undefined): number 
   return index < 0 ? 0 : index
 }
 
+const LEVEL_RANK = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+
+/** The highest reasoning tier a model advertises, for compact row summaries. */
+export function highestLevel(row: ModelPickerRow | undefined): string | undefined {
+  const levels = levelsFor(row)
+  if (levels.length === 0) return undefined
+  return levels.reduce((best, level) => {
+    const bestRank = LEVEL_RANK.indexOf(best)
+    const nextRank = LEVEL_RANK.indexOf(level)
+    return nextRank > bestRank ? level : best
+  }, levels[0])
+}
+
 /** Prefer an in-session choice, then the harness value, then the first stop. */
 export function preferredLevel(
   row: ModelPickerRow | undefined,

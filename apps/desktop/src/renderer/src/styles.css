@@ -16,6 +16,8 @@
 :root {
   color-scheme: light;
   --radius: 0.75rem;
+  --radius-control: 4px;
+  --radius-composer: 6px;
   --font-ui:
     'Geist', 'Noto Sans SC', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
@@ -359,6 +361,137 @@ code,
   height: 0;
 }
 
+/* Queued prompts live on the composer, not in the transcript. */
+.composer-queue {
+  padding: 5px 6px 4px !important;
+  border-bottom: 1px solid var(--divider);
+}
+
+.composer-queue-head {
+  display: flex;
+  min-height: 24px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.composer-queue-title {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.composer-queue-title > svg {
+  width: 12px;
+  height: 12px;
+}
+
+.composer-queue-count {
+  display: inline-flex;
+  height: 16px;
+  min-width: 16px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  background: var(--state-active);
+  color: var(--foreground);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-queue-list {
+  display: flex;
+  max-height: 96px;
+  flex-direction: column;
+  gap: 1px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.composer-queue-row {
+  display: flex;
+  height: 30px;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-control);
+  padding: 0 2px 0 3px;
+}
+
+.composer-queue-row:hover {
+  background: var(--state-hover);
+}
+
+.composer-queue-index {
+  width: 14px;
+  flex: 0 0 auto;
+  color: var(--muted-foreground);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.composer-queue-type {
+  flex: 0 0 auto;
+  color: var(--chart-1);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.composer-queue-type.is-steer {
+  color: var(--warning);
+}
+
+.composer-queue-text {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: color-mix(in oklab, var(--foreground) 76%, transparent);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-queue-tooltip-text {
+  display: block;
+  max-height: 240px;
+  overflow-y: auto;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.composer-queue-action {
+  width: 22px !important;
+  height: 22px !important;
+  flex: 0 0 auto;
+  border-radius: var(--radius-control);
+  color: var(--muted-foreground);
+  opacity: .72;
+  transition: opacity 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.composer-queue-action > svg {
+  width: 13px;
+  height: 13px;
+}
+
+.composer-queue-action:hover {
+  background: var(--state-hover);
+  color: var(--foreground);
+  opacity: 1;
+}
+
 /* Chat content rail: fluid with the chat column, window-relative floor and a readable cap. */
 .chat-column {
   container-type: inline-size;
@@ -380,6 +513,7 @@ code,
 .chat-rail {
   width: min(max(30vw, 60cqw), 860px, max(0px, calc(100cqw - 32px)));
   margin-inline: auto;
+  padding-inline-end: 38px;
 }
 
 /* Agent work is represented at the composer edge, not as a chat status row. */
@@ -690,6 +824,15 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   content: "";
 }
 
+.model-picker-slider-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 .model-picker-slider-track {
   position: relative;
   height: 28px;
@@ -826,17 +969,44 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
 
 .model-picker-slider-thumb {
   position: relative;
+  z-index: 3;
   display: block;
   width: 28px;
   height: 28px;
   border: 0;
   border-radius: 50%;
-  background: #fff;
+  background: radial-gradient(circle at 34% 28%, #fff 0%, #f6f7ff 38%, #cbd2ff 72%, #aeb8ff 100%);
   box-shadow:
-    0 1px 5px rgb(0 0 0 / .34),
-    0 0 0 .5px rgb(0 0 0 / .06);
+    0 0 0 .5px rgb(255 255 255 / .65),
+    0 0 12px rgb(255 255 255 / .72),
+    0 0 28px color-mix(in oklab, var(--brand-2) 38%, transparent),
+    0 2px 6px rgb(0 0 0 / .34);
   outline: none;
   transition: box-shadow 160ms ease, transform 180ms var(--model-spring);
+}
+
+.model-picker-slider.is-dragging .model-picker-slider-thumb,
+.model-picker-slider[data-dragging="true"] .model-picker-slider-thumb {
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 .5px rgb(255 255 255 / .85),
+    0 0 18px rgb(255 255 255 / .95),
+    0 0 42px color-mix(in oklab, var(--brand-2) 58%, transparent),
+    0 2px 8px rgb(0 0 0 / .4);
+}
+
+.model-picker-slider-pulse {
+  position: absolute;
+  inset: -6px;
+  border: 1px solid rgb(255 255 255 / .72);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: model-picker-thumb-pulse 260ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes model-picker-thumb-pulse {
+  0% { opacity: .7; transform: scale(.84); }
+  100% { opacity: 0; transform: scale(1.35); }
 }
 
 .model-picker-slider-thumb[data-at-start="true"] {
@@ -854,6 +1024,30 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   content: "";
 }
 
+.model-picker-slider-thumb::after {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  width: 8px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgb(255 255 255 / .98), transparent 72%);
+  content: "";
+  pointer-events: none;
+  filter: blur(.2px);
+}
+
+
+.model-picker-effort-axis {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 2px;
+  margin-top: -2px;
+  color: color-mix(in oklab, var(--muted-foreground) 76%, transparent);
+  font-size: 9px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
 
 .model-picker-effort-meta {
   display: flex;
@@ -877,7 +1071,7 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
 }
 
 .model-picker-effort.is-compact .model-picker-effort-value {
-  color: var(--chart-4);
+  color: var(--chart-1);
   font-size: 13px;
   font-weight: 600;
 }
@@ -1013,7 +1207,8 @@ a:focus-visible,
 
 .cn-field:has(> input:focus-visible),
 .cn-field-label:has([data-slot="field"]:focus-visible),
-.chat-composer .cn-input-group {
+.chat-composer .cn-input-group,
+.model-compact-popover [data-slot="input-group"] {
   box-shadow: none !important;
 }
 
@@ -1045,7 +1240,7 @@ a:focus-visible,
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-height: 274px;
-  background: var(--popover);
+  background: transparent;
 }
 
 .ctx-detail-main {
@@ -1616,6 +1811,13 @@ a:focus-visible,
 
 /* Protected shadcn primitives keep their upstream classes; all page and
    overlay slots use the single control material. */
+[data-slot='message-scroller-button'] {
+  background: var(--surface-control) !important;
+  border-color: color-mix(in oklab, var(--foreground) 14%, transparent);
+  -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
+  backdrop-filter: blur(var(--surface-blur)) saturate(1.28);
+}
+
 [data-slot='dialog-content'],
 [data-slot='sheet-content'],
 [data-slot='popover-content'],

@@ -77,32 +77,32 @@
 .model-compact-panel .model-compact-row {
   height: 34px;
   gap: 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   padding: 0 8px;
   font-size: 12.5px;
 }
 
 
-.model-compact-code {
-  display: inline-flex;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 auto;
-  align-items: center;
+.model-compact-more {
   justify-content: center;
-  border: 1px solid color-mix(in oklab, var(--cell-color, var(--chart-1)) 42%, var(--border));
-  border-radius: 6px;
-  background:
-    linear-gradient(
-      145deg,
-      color-mix(in oklab, var(--cell-color, var(--chart-1)) 34%, var(--background)),
-      color-mix(in oklab, var(--cell-color, var(--chart-1)) 12%, var(--background))
-    );
-  color: color-mix(in oklab, var(--cell-color, var(--chart-1)) 42%, var(--foreground));
-  font-family: var(--font-code);
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: .02em;
+  gap: 5px;
+  min-height: 32px;
+  border-radius: var(--radius-control);
+  color: color-mix(in oklab, var(--muted-foreground) 78%, transparent);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .01em;
+}
+
+.model-compact-more:hover {
+  color: var(--foreground);
+  background: var(--state-hover);
+}
+
+.model-compact-more svg {
+  width: 12px;
+  height: 12px;
+  opacity: .7;
 }
 
 .model-compact-flag {
@@ -126,7 +126,7 @@
   margin: 6px 8px 8px;
   padding: 10px 11px 11px;
   border: 1px solid color-mix(in oklab, var(--chart-1) 42%, var(--border));
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   background:
     linear-gradient(
       135deg,
@@ -143,7 +143,7 @@
   margin: 6px 8px 8px;
   padding: 10px;
   border: 1px dashed var(--border);
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   color: var(--muted-foreground);
   font-size: 10.5px;
 }
@@ -163,7 +163,7 @@
 }
 
 .model-compact-panel .model-picker-effort.is-compact .model-picker-effort-value {
-  color: var(--chart-4);
+  color: var(--chart-1);
   font-size: 13px;
   font-weight: 600;
 }

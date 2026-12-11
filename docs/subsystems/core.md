@@ -82,7 +82,7 @@ harness/pi/         Pi adapter、fixtures、测试
 - `sessionTree` / `fork`: `get_entries` / `get_tree` / `fork` / `clone`
 - `compaction`: `compact`，以及 auto compaction
 - `runtimeControl`: auto retry / abort retry / steering / follow-up / cycle model / cycle thinking
-- `queue`: steer / follow-up / `clear_queue`；Pi 没有单条 remove/promote
+- `queue`: steer / `clear_queue`；follow-up 在进入 harness 前由 core 持有，支持单条 remove/promote；Pi 外部队列仍只读
 - `shell`: Pi bash RPC
 - `resume`: native session file
 

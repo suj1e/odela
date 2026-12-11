@@ -135,13 +135,9 @@ func (s *liveSession) apply(event protocol.Event) {
 			}
 		}
 	case string(protocol.EventTypeQueueUpdated):
-		if v, err := event.AsEventQueueUpdated(); err == nil {
-			queued := map[string]interface{}{
-				"steering": v.Steering,
-				"followUp": v.FollowUp,
-			}
-			s.ensureStateLocked().QueuedMessages = &queued
-		}
+		// consume has already merged local follow-ups into the event; only the
+		// display snapshot needs refreshing here.
+		s.refreshQueueStateLocked()
 	case string(protocol.EventTypeUiRequested):
 		if v, err := event.AsEventUiRequested(); err == nil {
 			s.addUIRequest(v.Request)

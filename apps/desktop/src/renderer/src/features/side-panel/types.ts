@@ -16,4 +16,5 @@ export interface SidePanelTab {
   input?: import('@/plugins/api').TabInput
   instance?: number
   agentControlled?: boolean
+  pinned?: boolean
 }
