@@ -46,7 +46,7 @@ export function WorkspaceLayout({
             >
               {sidebar}
             </ResizablePanel>
-            <ResizableHandle className="w-px shrink-0 bg-border" />
+            <ResizableHandle className="w-px shrink-0 !bg-transparent hover:!bg-[var(--app-glass-border)] active:!bg-[var(--app-glass-border)]" />
           </>
         ) : null}
 
@@ -65,7 +65,7 @@ export function WorkspaceLayout({
 
             {rightOpen ? (
               <>
-                <ResizableHandle className="w-px shrink-0 bg-border" />
+                <ResizableHandle className="w-px shrink-0 !bg-transparent hover:!bg-[var(--app-glass-border)] active:!bg-[var(--app-glass-border)]" />
                 <ResizablePanel
                   id="right"
                   panelRef={rightPanelRef}

@@ -71,7 +71,9 @@ export function TopBar({
         }}
         className={cn(
           'flex h-full shrink-0 items-center gap-0.5 border-r px-2',
-          sidebarOpen ? 'app-sidebar-surface border-border' : 'app-workspace-surface border-transparent',
+          sidebarOpen
+            ? 'app-sidebar-surface border-[var(--app-glass-border)]'
+            : 'app-workspace-surface border-transparent',
           isMac && !fullscreen && 'pl-[88px]'
         )}
       >
@@ -150,7 +152,6 @@ export function TopBar({
         ) : null}
       </div>
     </header>
-    <div aria-hidden="true" className="h-px w-full shrink-0 bg-border" />
     </>
   )
 }

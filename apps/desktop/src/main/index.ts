@@ -32,6 +32,7 @@ import { registerRemoteIpc } from './remote/ipc'
 import { RemoteService } from './remote/service'
 import { registerSettingsIpc } from './settings/ipc'
 import { SettingsStore } from './settings/store'
+import { overlaySymbolColor, WINDOW_SYMBOL } from './window-controls'
 import { createSpacesStore, registerSpacesIpc } from './spaces'
 import { TerminalHost } from './terminal/host'
 import { registerTerminalIpc } from './terminal/ipc'
@@ -83,11 +84,7 @@ if (!singleInstance) app.quit()
 const WINDOW_TRANSPARENT = process.platform !== 'linux'
 const WINDOW_BACKGROUND = { light: '#f3f0e8', dark: '#161618' } as const
 const WINDOW_SURFACE = { light: '#fffdf8', dark: '#1d1d20' } as const
-const WINDOW_DIMMED = {
-  canvas: { light: '#c6c3bc', dark: '#080809' },
-  surface: { light: '#cfcdc8', dark: '#0b0b0c' }
-} as const
-const WINDOW_SYMBOL = { light: '#3f3b33', dark: '#f2efe8' } as const
+const WINDOW_CONTROLS_BACKGROUND = 'rgba(0, 0, 0, 0)'
 
 // TopBar renders a 44px header (h-11 in
 // apps/desktop/src/renderer/src/features/shell/TopBar.tsx). Native macOS
@@ -106,6 +103,7 @@ let controlServer: ControlServer | null = null
 let updaterService: UpdaterService | null = null
 let remoteService: RemoteService | null = null
 let settingsStore: SettingsStore | null = null
+let backgroundService: BackgroundService | null = null
 let tray: Tray | null = null
 let quitting = false
 let appStatus: AppStatus = { core: 'connecting', version: app.getVersion() }
@@ -124,17 +122,8 @@ function chromeBackground(dark: boolean): string {
   return dark ? palette.dark : palette.light
 }
 
-function overlayOptions(dark: boolean): { color: string; symbolColor: string; height: number } {
-  const color = titleBarDimmed
-    ? windowControlsSide === 'left'
-      ? dark
-        ? WINDOW_DIMMED.surface.dark
-        : WINDOW_DIMMED.surface.light
-      : dark
-        ? WINDOW_DIMMED.canvas.dark
-        : WINDOW_DIMMED.canvas.light
-    : chromeBackground(dark)
-  return { color, symbolColor: dark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light, height: TITLEBAR_HEIGHT }
+function overlayOptions(symbolColor: string): { color: string; symbolColor: string; height: number } {
+  return { color: WINDOW_CONTROLS_BACKGROUND, symbolColor, height: TITLEBAR_HEIGHT }
 }
 
 function overlayKey(options: { color: string; symbolColor: string; height: number }): string {
@@ -143,11 +132,16 @@ function overlayKey(options: { color: string; symbolColor: string; height: numbe
 
 let appliedChrome: { background: string; overlay: string } | null = null
 
-function applyWindowChrome(): void {
+let chromeRevision = 0
+
+async function applyWindowChrome(): Promise<void> {
+  const revision = ++chromeRevision
   const dark = nativeTheme.shouldUseDarkColors
   const window = BrowserWindow.getAllWindows()[0]
   if (!window) return
-  const overlay = process.platform === 'darwin' ? null : overlayOptions(dark)
+  const symbolColor = await overlaySymbolColor(settingsStore, backgroundService)
+  if (revision !== chromeRevision || window.isDestroyed()) return
+  const overlay = process.platform === 'darwin' ? null : overlayOptions(symbolColor)
   const key = overlay ? overlayKey(overlay) : ''
   const background = WINDOW_TRANSPARENT ? '#00000000' : chromeBackground(dark)
   if (appliedChrome?.background === background && appliedChrome.overlay === key) return
@@ -158,19 +152,19 @@ function applyWindowChrome(): void {
 
 function setNativeTheme(theme: 'light' | 'dark' | 'system'): void {
   nativeTheme.themeSource = theme
-  applyWindowChrome()
+  void applyWindowChrome()
 }
 
 function setTitleBarDimmedValue(dimmed: boolean): void {
   if (titleBarDimmed === dimmed) return
   titleBarDimmed = dimmed
-  applyWindowChrome()
+  void applyWindowChrome()
 }
 
 function setWindowControlsSideValue(side: 'left' | 'right'): void {
   if (windowControlsSide === side) return
   windowControlsSide = side
-  applyWindowChrome()
+  void applyWindowChrome()
 }
 
 function broadcastStatus(): void {
@@ -267,7 +261,10 @@ function createWindow(): void {
   // back to the Electron logo (WM_GETICON stays empty and the shell resolves
   // the process icon itself).
   const icon = process.platform === 'darwin' ? null : loadAppIcon()
-  const overlay = process.platform === 'darwin' ? null : overlayOptions(initialDark)
+  const overlay =
+    process.platform === 'darwin'
+      ? null
+      : overlayOptions(initialDark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light)
   const background = WINDOW_TRANSPARENT ? '#00000000' : chromeBackground(initialDark)
   mainWindow = new BrowserWindow({
     width: saved?.width ?? DEFAULT_WINDOW_BOUNDS.width,
@@ -363,12 +360,12 @@ app.whenReady().then(async () => {
   }
   registerSpacesIpc(createSpacesStore())
   settingsStore = new SettingsStore(join(app.getPath('userData'), 'settings.json'))
-  registerSettingsIpc(settingsStore)
-  const backgroundService = new BackgroundService(
+  registerSettingsIpc(settingsStore, () => void applyWindowChrome())
+  backgroundService = new BackgroundService(
     join(app.getPath('userData'), 'backgrounds'),
     settingsStore
   )
-  registerBackgroundIpc(backgroundService)
+  registerBackgroundIpc(backgroundService, () => void applyWindowChrome())
   registerBackgroundProtocol(backgroundService)
   registerBrowserIpc(() => browserHost)
   registerTerminalIpc(() => terminalHost)
@@ -381,6 +378,7 @@ app.whenReady().then(async () => {
   remoteService = new RemoteService(broadcastRemoteInfo)
   registerRemoteIpc(() => remoteService)
   createWindow()
+  void applyWindowChrome()
   tray = installTray({
     show: focusMainWindow,
     newSession: () => sendToMainWindow(IPC.appNewSession),

@@ -26,6 +26,9 @@
   - Windows 右侧避开 caption buttons。
 - 全屏时系统隐藏原生窗口控制；顶栏和 onboarding header 必须收起对应安全区（macOS 左侧、Windows/Linux 右侧），退出全屏后恢复，避免留下空白槽。
 - 顶部拖拽区使用 `-webkit-app-region: drag`；拖拽区内只放非交互内容。按钮、输入框、链接等必须是 `no-drag`。
+- 标题栏和窗口控制区不画独立 DOM 横线；结构分隔统一使用 `--app-glass-border`，同一边界最多一条线。
+- Windows WCO 使用透明背景，按主题和背景图右上角亮度自动选择 `symbolColor`；原生按钮仍是系统控件，不做 DOM 自绘。
+- resize handle 默认不显示实线，只在 hover / drag 时显示玻璃分隔线，避免与侧栏/顶栏边界叠加。
 - 标题栏双击执行平台标准行为：macOS 按系统“双击标题栏”偏好缩放/最小化；Windows 最大化/还原。
 - 窗口关闭、最小化、恢复、重新激活走 Electron 生命周期：
   - macOS 关闭所有窗口后应用保持运行，`activate` 重建窗口。

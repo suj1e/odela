@@ -58,6 +58,10 @@ export class BackgroundService {
     return next
   }
 
+  imagePath(image: BackgroundImage): string | null {
+    return this.filePath(image.id, image.file)
+  }
+
   filePath(id: string, file: string): string | null {
     return resolveBackgroundFile(this.#root, id, file)
   }
