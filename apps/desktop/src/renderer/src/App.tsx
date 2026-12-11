@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AppStatus } from '@shared/ipc'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { BackgroundLayer } from '@/features/background/BackgroundLayer'
-import { TopBar } from '@/features/shell/TopBar'
+import { SidebarTopBar } from '@/features/shell/SidebarTopBar'
+import { WorkspaceTopBar } from '@/features/shell/WorkspaceTopBar'
 import { ChatPane } from '@/features/shell/ChatPane'
 import { PluginCatalogPage } from '@/features/plugins/PluginCatalogPage'
 import { AppDialogs } from '@/features/shell/AppDialogs'
@@ -28,7 +29,6 @@ const initialStatus: AppStatus = { core: 'connecting', version: '0.1.0' }
 export function App(): React.JSX.Element {
   const { t } = useTranslation()
   const [status, setStatus] = useState<AppStatus>(initialStatus)
-  const shellRef = useRef<HTMLDivElement>(null)
   const {
     sessions,
     setSessions,
@@ -103,26 +103,6 @@ export function App(): React.JSX.Element {
   const [pluginsOpen, setPluginsOpen] = useState(false)
   const [onboardingOpen, setOnboardingOpen] = useState(() => !isOnboarded())
   const updater = useUpdater()
-
-  useEffect(() => {
-    if (!sidebarOpen) return
-    const shell = shellRef.current
-    const sidebar = shell?.querySelector<HTMLElement>('[data-slot="sidebar"]')
-    const handle = shell?.querySelector<HTMLElement>('[data-slot="resizable-handle"]')
-    if (!shell || !sidebar || !handle) return
-
-    const sync = (): void => {
-      shell.style.setProperty('--sidebar-px', `${handle.getBoundingClientRect().x}px`)
-    }
-    sync()
-    const frame = requestAnimationFrame(sync)
-    const observer = new ResizeObserver(sync)
-    observer.observe(sidebar)
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-    }
-  }, [sidebarOpen])
 
 
   const allowedTabs = RIGHT_TABS.map((tab) => tab.id)
@@ -285,29 +265,34 @@ export function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', handler)
   }, [openRightTab, toggleRightPanel])
   if (onboardingOpen) return <OnboardingFlow onDone={() => setOnboardingOpen(false)} />
+
+  const sidebarTopBar = (
+    <SidebarTopBar
+      sidebarOpen={sidebarOpen}
+      onToggleSidebar={() => setSidebarOpen((open) => !open)}
+    />
+  )
+  const workspaceTopBar = (
+    <WorkspaceTopBar
+      sessionTitle={
+        pluginsOpen
+          ? t('shell.plugins.title')
+          : activeSession?.title || activeSession?.cwd || 'odela'
+      }
+      extensionTitle={pluginsOpen ? undefined : (hostTitle ?? undefined)}
+      rightPanelEnabled={!pluginsOpen}
+      showNotifications={!pluginsOpen}
+      rightOpen={rightOpen}
+      divider={sidebarOpen}
+      onToggleRightPanel={toggleRightPanel}
+      sessions={sessions}
+      onSelectSession={handleSelectSession}
+    />
+  )
   return (
     <TooltipProvider>
       <BackgroundLayer />
-      <div
-        ref={shellRef}
-        className="relative z-10 flex h-full flex-col overflow-hidden bg-transparent text-foreground"
-      >
-        <TopBar
-          sessionTitle={
-            pluginsOpen ? t('shell.plugins.title') : activeSession?.title || activeSession?.cwd || 'odela'
-          }
-          extensionTitle={pluginsOpen ? undefined : (hostTitle ?? undefined)}
-          rightPanelEnabled={!pluginsOpen}
-          showNotifications={!pluginsOpen}
-          sidebarOpen={sidebarOpen}
-          rightOpen={rightOpen}
-          onToggleSidebar={() => setSidebarOpen((open) => !open)}
-          onToggleRightPanel={toggleRightPanel}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onNewSession={() => handleNewSession()}
-          sessions={sessions}
-          onSelectSession={handleSelectSession}
-        />
+      <div className="relative z-10 flex h-full flex-col overflow-hidden bg-transparent text-foreground">
         <WorkspaceLayout
           sidebarOpen={sidebarOpen}
           rightOpen={rightOpen}
@@ -315,11 +300,9 @@ export function App(): React.JSX.Element {
           sidebarPanelRef={sidebarPanelRef}
           chatPanelRef={chatPanelRef}
           rightPanelRef={rightPanelRef}
-          onSidebarResize={(size) => {
-            shellRef.current?.style.setProperty('--sidebar-px', `${size.inPixels}px`)
-          }}
+          sidebarTopBar={sidebarTopBar}
+          workspaceTopBar={workspaceTopBar}
           sidebar={
-            <div className="app-sidebar-surface h-full min-h-0 overflow-hidden">
               <Sidebar
                 sessions={sessions}
                 activeSessionId={pluginsOpen ? null : (activeSession?.id ?? null)}
@@ -349,7 +332,6 @@ export function App(): React.JSX.Element {
                 onUpdateClick={() => updater.setOpen(true)}
                 onSettings={() => setSettingsOpen(true)}
               />
-            </div>
           }
           chat={
             pluginsOpen ? (
@@ -376,7 +358,7 @@ export function App(): React.JSX.Element {
             )
           }
           right={
-            <div className="app-panel-surface h-full min-h-0 overflow-hidden">
+            <div className="h-full min-h-0 overflow-hidden">
               <SidePanel
                 open={rightOpen}
                 sheet={false}

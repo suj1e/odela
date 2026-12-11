@@ -86,8 +86,8 @@ const WINDOW_BACKGROUND = { light: '#f3f0e8', dark: '#161618' } as const
 const WINDOW_SURFACE = { light: '#fffdf8', dark: '#1d1d20' } as const
 const WINDOW_CONTROLS_BACKGROUND = 'rgba(0, 0, 0, 0)'
 
-// TopBar renders a 44px header (h-11 in
-// apps/desktop/src/renderer/src/features/shell/TopBar.tsx). Native macOS
+// ChromeBar renders the 44px sidebar and workspace headers (h-11 in
+// apps/desktop/src/renderer/src/features/shell/ChromeBar.tsx). Native macOS
 // traffic lights must share that center line. trafficLightPosition is the
 // button container origin; the accessibility frame starts one pixel lower.
 const TITLEBAR_HEIGHT = 44

@@ -62,7 +62,7 @@
 - 顶部 44px 是原生窗口拖拽区，`-webkit-app-region: drag`；按钮和输入区必须 `no-drag`。
 - 顶栏分两段：左侧灰色区域与 sidebar 同宽，放菜单和侧栏开关；右侧 workspace 区域放会话标题、右侧面板开关和原生窗口控制安全区。
 - 主界面只有两个区域：sidebar（`surface`）和 workspace（`canvas`）。chat 与 right dock 共用 workspace 背景，中间只有 1px 分隔线；没有 island、圆角、阴影、gutter。
-- 顶栏左侧、sidebar、右侧 workspace 之间都用 1px 边框；顶栏底部 1px。没有 1.2px 外沿，也没有透明 handle。
+- 结构线统一为 1px `--app-divider`：Workspace topbar 底部、Sidebar / Workspace、Chat / RightPanel；Sidebar 展开时 topbar 与 content 之间不画线。没有 1.2px 外沿，也没有透明 handle。
 - 原生窗口控制由 Electron 负责：Windows/Linux 右侧留 caption buttons 安全区，macOS 左侧留 traffic lights 安全区；不在 React 里重画最小化/最大化/关闭。
 - 设置等大型 modal 使用单一 modal surface；Header、导航、内容只用 1px 分隔线，不设页脚，不拆 island，不叠加内层圆角/边框。
 - 设置弹窗固定 820×660，只通过 X、Esc 或点击遮罩关闭，不设完成页脚；不再提供右下角 resize grip 或尺寸记忆；导航列 184px，`Remote access` 不得截断。
@@ -73,7 +73,7 @@
 
 ### 顶层栏
 
-- 高度 44px；左侧 cap 宽度使用 sidebar 实际像素（`--sidebar-px`），不写死。
+- 高度 44px；SidebarTopBar 与 WorkspaceTopBar 共用 `ChromeBar` 的高度、中心线和 padding，不写页面级顶栏尺寸。
 - 左侧：非 macOS 菜单按钮、侧栏 toggle；macOS 留 traffic lights 安全区。
 - 右侧：会话标题靠左、右侧栏 toggle；不显示项目名、harness、model 或状态。
 - 会话标题必须 truncate；不能挤压右侧窗口控制安全区。
@@ -115,7 +115,7 @@
 
 ## 4. 右侧 dock
 
-- 采用嵌套 `ResizablePanelGroup`：外层 left sidebar + workspace，内层 chat + right dock；右侧展开/收起/拖拽只重排 chat，不改变 sidebar。左栏默认约 16%、最小 220px、最大 360px；内层 chat 默认 60%、右栏默认 40%，右栏最小 360px、最大 70%（均相对 workspace）。
+- 展开时采用嵌套 `ResizablePanelGroup`：外层 left sidebar + workspace，内层 chat + right dock；收起时 Sidebar 只保留 topbar，WorkspaceContent 占满整行。右侧展开/收起/拖拽只重排 chat，不改变 sidebar。左栏默认约 16%、最小 220px、最大 360px；内层 chat 默认 60%、右栏默认 40%，右栏最小 360px、最大 70%（均相对 workspace）。
 - `< 960px` 改为 shadcn `Sheet`，不挤压聊天。
 - tab strip：所有标签页（新标签页、Files、Browser、Terminal 等）都在同一条横向滚动行里，没有固定入口；每个 tab 占固定 148×34px 槽位，切换激活态不移动其他 tab；相邻 tab 之间不留 gap，分隔线本身只占 1px。
 - 横向滚动条隐藏；激活 tab 变化时滚动到该 tab，若它是最后一个同时把 `+` 滚入视野。
