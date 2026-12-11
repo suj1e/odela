@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeImage, nativeTheme, protocol, type Tray } from 'electron'
+import { app, BrowserWindow, nativeTheme, protocol, type Tray } from 'electron'
 import { join } from 'node:path'
 import { BROWSER_IPC } from '../shared/browser'
 import type { AppStatus } from '../shared/ipc'
@@ -32,6 +32,7 @@ import { registerRemoteIpc } from './remote/ipc'
 import { RemoteService } from './remote/service'
 import { registerSettingsIpc } from './settings/ipc'
 import { SettingsStore } from './settings/store'
+import { overlaySymbolColor, WINDOW_SYMBOL } from './window-controls'
 import { createSpacesStore, registerSpacesIpc } from './spaces'
 import { TerminalHost } from './terminal/host'
 import { registerTerminalIpc } from './terminal/ipc'
@@ -83,7 +84,6 @@ if (!singleInstance) app.quit()
 const WINDOW_TRANSPARENT = process.platform !== 'linux'
 const WINDOW_BACKGROUND = { light: '#f3f0e8', dark: '#161618' } as const
 const WINDOW_SURFACE = { light: '#fffdf8', dark: '#1d1d20' } as const
-const WINDOW_SYMBOL = { light: '#3f3b33', dark: '#f2efe8' } as const
 const WINDOW_CONTROLS_BACKGROUND = 'rgba(0, 0, 0, 0)'
 
 // TopBar renders a 44px header (h-11 in
@@ -122,37 +122,6 @@ function chromeBackground(dark: boolean): string {
   return dark ? palette.dark : palette.light
 }
 
-async function overlaySymbolColor(): Promise<string> {
-  const dark = nativeTheme.shouldUseDarkColors
-  const fallback = dark ? WINDOW_SYMBOL.dark : WINDOW_SYMBOL.light
-  try {
-    const settings = await settingsStore?.get()
-    const image = settings?.background.mode === 'image' ? settings.background.image : null
-    const path = image ? backgroundService?.imagePath(image) : null
-    if (!path) return fallback
-    const source = nativeImage.createFromPath(path)
-    if (source.isEmpty()) return fallback
-    const sample = source.resize({ width: 64, height: 64, quality: 'good' })
-    const { width, height } = sample.getSize()
-    const bitmap = sample.toBitmap()
-    const xStart = Math.floor(width * 0.62)
-    let total = 0
-    let count = 0
-    for (let y = 0; y < Math.max(1, Math.floor(height * 0.28)); y += 1) {
-      for (let x = xStart; x < width; x += 1) {
-        const offset = (y * width + x) * 4
-        total += bitmap[offset] + bitmap[offset + 1] + bitmap[offset + 2]
-        count += 1
-      }
-    }
-    if (count === 0) return fallback
-    const luminance = total / (count * 3) / 255
-    return luminance > 0.58 ? WINDOW_SYMBOL.light : WINDOW_SYMBOL.dark
-  } catch {
-    return fallback
-  }
-}
-
 function overlayOptions(symbolColor: string): { color: string; symbolColor: string; height: number } {
   return { color: WINDOW_CONTROLS_BACKGROUND, symbolColor, height: TITLEBAR_HEIGHT }
 }
@@ -170,7 +139,7 @@ async function applyWindowChrome(): Promise<void> {
   const dark = nativeTheme.shouldUseDarkColors
   const window = BrowserWindow.getAllWindows()[0]
   if (!window) return
-  const symbolColor = await overlaySymbolColor()
+  const symbolColor = await overlaySymbolColor(settingsStore, backgroundService)
   if (revision !== chromeRevision || window.isDestroyed()) return
   const overlay = process.platform === 'darwin' ? null : overlayOptions(symbolColor)
   const key = overlay ? overlayKey(overlay) : ''
