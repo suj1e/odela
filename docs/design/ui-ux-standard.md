@@ -401,7 +401,7 @@ Model Selector 只有一个紧凑 Popover，使用真实 core 数据，不复制
 - 搜索在本地过滤已加载 catalog；匹配数显示在标题栏。打开时请求真实 `model.picker`（空 query），没有静态假模型列表；无匹配时显示当前 query 的空状态。
 - 点击模型立即切换，面板保持打开；切换失败回滚选中态并显示原因。
 - 当前模型行高亮并显示 Check；超上下文模型显示警告。打开时滚动到当前行。
-- 滑块轨道 28px、圆钮 28px、命中区 44px；轨道用 CSS 星尘和 energy 渐变，圆钮为发光球，拖动时叠加透明 Canvas 粒子拖尾/高挡位爆发；基础布局与状态仍由 DOM/Radix 控制。粒子层 `aria-hidden`、`pointer-events: none`，并遵守 `prefers-reduced-motion`。
+- 滑块轨道 28px、圆钮 28px、命中区 44px；轨道用 CSS 星尘和 energy 渐变，圆钮为玻璃球（亮边 + 暗芯），内部 Canvas 绘制星核、双轨道和随档位增多的微尘；档位切换走阻尼弹簧，拖动时轨道轻微拉伸并回弹，最高档坍缩为微型光子环与吸积环；外层 Canvas 仍负责拖尾/高挡位爆发。基础布局与状态仍由 DOM/Radix 控制。两层 Canvas 都 `aria-hidden`、`pointer-events: none`，并遵守 `prefers-reduced-motion`。
 - 快速拖动时轨道填充必须保持 999px 圆角：填充层同时设置 `border-radius` 与 `clip-path: inset(0 round 999px)`，`pointerdown` 同步写 `data-dragging` 禁止宽度 transition；不要只依赖 React 状态，否则首帧会露出方角。
 - 每个模型的 `thinking` 独立决定档位数量、吸附点和标签；绝不使用全局 `thinkingLevels`。只有 `thinking` 包含 `auto` 才显示自动档；无档位时显示“不支持调节”。
 - 紧凑面板不显示等级来源，避免重复占高；拖动预览，松手提交；点击轨道、键盘左右键都可提交；失败回滚并内联报错。

@@ -911,14 +911,14 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   position: absolute;
   top: 0;
   left: 100%;
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
   border-radius: 50%;
-  background: color-mix(in oklab, var(--brand-soft) 18%, white);
+  background: color-mix(in oklab, var(--brand-soft) 14%, white);
   box-shadow:
-    0 0 8px color-mix(in oklab, var(--brand-2) 85%, transparent),
-    0 0 2px rgb(255 255 255 / .9);
+    0 0 6px color-mix(in oklab, var(--brand-2) 70%, transparent),
+    0 0 1.5px rgb(255 255 255 / .85);
   opacity: var(--star-b, 1);
   transform: scale(var(--star-b, 1));
 }
@@ -933,12 +933,12 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
 }
 
 .model-picker-slider.is-dragging .model-picker-slider-star-dot {
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
   box-shadow:
-    0 0 12px color-mix(in oklab, var(--brand-2) 95%, transparent),
-    0 0 3px rgb(255 255 255 / 1);
+    0 0 9px color-mix(in oklab, var(--brand-2) 80%, transparent),
+    0 0 2.5px rgb(255 255 255 / .95);
 }
 
 .model-picker-slider.is-dragging .model-picker-slider-fill {
@@ -975,30 +975,51 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   height: 28px;
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #fff 0%, #f6f7ff 38%, #cbd2ff 72%, #aeb8ff 100%);
+  background:
+    radial-gradient(circle closest-side at 50% 50%, #05070c 0 70%, #070b13 82%, #0c1322 90%, #1b2740 96%, #33415f 100%);
   box-shadow:
-    0 0 0 .5px rgb(255 255 255 / .65),
-    0 0 12px rgb(255 255 255 / .72),
-    0 0 28px color-mix(in oklab, var(--brand-2) 38%, transparent),
-    0 2px 6px rgb(0 0 0 / .34);
+    inset 0 0 0 .5px color-mix(in oklab, var(--brand-2) 16%, transparent),
+    inset 0 1px 1px rgb(255 255 255 / .22),
+    inset 0 -2px 5px rgb(0 0 0 / .6),
+    inset 0 0 10px rgb(0 0 0 / .25),
+    inset .5px 0 0 rgb(150 210 255 / .1),
+    inset -.5px 0 0 rgb(255 160 220 / .06),
+    0 0 calc(5px + var(--thumb-energy, 0) * 6px) color-mix(in oklab, var(--brand-2) 28%, transparent),
+    0 0 calc(12px + var(--thumb-energy, 0) * 12px) color-mix(in oklab, var(--brand-2) 16%, transparent),
+    0 1px 4px rgb(0 0 0 / .38);
   outline: none;
   transition: box-shadow 160ms ease, transform 180ms var(--model-spring);
+}
+
+.model-picker-slider-thumb-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  clip-path: circle(50%);
+  pointer-events: none;
 }
 
 .model-picker-slider.is-dragging .model-picker-slider-thumb,
 .model-picker-slider[data-dragging="true"] .model-picker-slider-thumb {
   transform: scale(1.08);
   box-shadow:
-    0 0 0 .5px rgb(255 255 255 / .85),
-    0 0 18px rgb(255 255 255 / .95),
-    0 0 42px color-mix(in oklab, var(--brand-2) 58%, transparent),
-    0 2px 8px rgb(0 0 0 / .4);
+    inset 0 0 0 .5px color-mix(in oklab, var(--brand-2) 22%, transparent),
+    inset 0 1px 1px rgb(255 255 255 / .28),
+    inset 0 -2px 5px rgb(0 0 0 / .6),
+    inset 0 0 10px rgb(0 0 0 / .25),
+    inset .5px 0 0 rgb(150 210 255 / .14),
+    inset -.5px 0 0 rgb(255 160 220 / .09),
+    0 0 calc(10px + var(--thumb-energy, 0) * 8px) color-mix(in oklab, var(--brand-2) 40%, transparent),
+    0 0 calc(22px + var(--thumb-energy, 0) * 16px) color-mix(in oklab, var(--brand-2) 24%, transparent),
+    0 1px 5px rgb(0 0 0 / .45);
 }
 
 .model-picker-slider-pulse {
   position: absolute;
   inset: -6px;
-  border: 1px solid rgb(255 255 255 / .72);
+  border: 1px solid color-mix(in oklab, var(--brand-2) 58%, transparent);
   border-radius: 50%;
   pointer-events: none;
   animation: model-picker-thumb-pulse 260ms cubic-bezier(.22, 1, .36, 1) both;
@@ -1027,14 +1048,14 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
 .model-picker-slider-thumb::after {
   position: absolute;
   top: 5px;
-  left: 6px;
-  width: 8px;
-  height: 5px;
+  left: 5.5px;
+  width: 6px;
+  height: 3.5px;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgb(255 255 255 / .98), transparent 72%);
+  background: radial-gradient(ellipse, rgb(255 255 255 / .86), transparent 72%);
   content: "";
   pointer-events: none;
-  filter: blur(.2px);
+  filter: blur(.35px);
 }
 
 
@@ -1086,7 +1107,8 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
 
 @media (prefers-reduced-motion: reduce) {
   .model-picker-slider-stars,
-  .model-picker-slider-energy-sweep {
+  .model-picker-slider-energy-sweep,
+  .model-picker-slider-pulse {
     display: none;
   }
 }
@@ -1201,8 +1223,12 @@ a:focus-visible,
 }
 
 .model-picker-slider-thumb:focus-visible {
-  background: var(--focus-fill-strong) !important;
-  box-shadow: 0 1px 5px rgb(0 0 0 / .34) !important;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--brand-1) 60%, white),
+    inset 0 1px 1px rgb(255 255 255 / .22),
+    inset 0 -2px 5px rgb(0 0 0 / .6),
+    0 0 calc(5px + var(--thumb-energy, 0) * 6px) color-mix(in oklab, var(--brand-2) 28%, transparent),
+    0 1px 4px rgb(0 0 0 / .38) !important;
 }
 
 .cn-field:has(> input:focus-visible),

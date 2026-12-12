@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Slider as SliderPrimitive } from 'radix-ui'
 import { cn } from 'cn'
 import { EffortSliderFx } from './EffortSliderFx'
+import { EffortThumbFx } from './EffortThumbFx'
 import { STARS, starfieldFor, starTiming } from './effort-slider'
 import { type LevelSource, levelIndex, levelLabelKey, levelSourceLabelKey } from './levels'
 
@@ -59,6 +60,8 @@ export function EffortSlider({
   const inactive = !editable || levels.length < 2
   const disabled = busy || inactive
   const starfield = starfieldFor(levels, shownIndex)
+  // The track goes flat at the first non-off stop; keep a faint ember in the thumb there.
+  const thumbEnergy = shownLevel === 'off' ? 0 : Math.max(starfield.energy, 0.12)
 
   return (
     <div className={cn('model-picker-effort', compact && 'is-compact')} data-disabled={disabled ? 'true' : undefined}>
@@ -185,7 +188,14 @@ export function EffortSlider({
             data-at-start={shownIndex === 0 ? 'true' : undefined}
             data-at-end={shownIndex === max ? 'true' : undefined}
             className="model-picker-slider-thumb"
+            style={{ '--thumb-energy': thumbEnergy } as React.CSSProperties}
           >
+            <EffortThumbFx
+              energy={thumbEnergy}
+              dragging={dragging}
+              atMax={shownIndex === max}
+              enabled={!disabled}
+            />
             {pulse > 0 ? (
               <span key={pulse} className="model-picker-slider-pulse" aria-hidden="true" />
             ) : null}
