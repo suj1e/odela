@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.64] - 2026-12-12
+
+- feat(desktop): redesign context composition panel (#214)
+
 ## [0.1.63] - 2026-12-12
 
 - feat(desktop): refine reasoning effort thumb (#212)
