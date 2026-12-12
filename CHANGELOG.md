@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.63] - 2026-12-12
+
+- feat(desktop): refine reasoning effort thumb (#212)
+
 ## [0.1.62] - 2026-12-11
 
 - feat(desktop): core prompt queue and shell UI polish (#210)
