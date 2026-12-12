@@ -1,62 +1,50 @@
 import { useTranslation } from 'react-i18next'
+import { cn } from 'cn'
 import { formatCompactNumber } from '@/lib/format'
-import { levelLabelKey } from '../model-picker/levels'
 import type { TokenUsage } from './context-usage'
+
+const ROW_KEYS: Array<[keyof TokenUsage, string]> = [
+  ['inputTokens', 'chat.context.detail.rows.input'],
+  ['outputTokens', 'chat.context.detail.rows.output'],
+  ['reasoningTokens', 'chat.context.detail.rows.reasoning'],
+  ['cacheReadTokens', 'chat.context.detail.rows.cacheRead'],
+  ['cacheWriteTokens', 'chat.context.detail.rows.cacheWrite']
+]
+
+function rowsFor(usage: TokenUsage | undefined, positiveOnly = false): Array<[string, number]> {
+  if (!usage) return []
+  return ROW_KEYS.flatMap(([key, label]) => {
+    const value = usage[key]
+    if (typeof value !== 'number' || !Number.isFinite(value)) return []
+    if (positiveOnly && value <= 0) return []
+    return [[label, value]]
+  })
+}
 
 export function ContextUsageSections({
   latest,
-  totals,
-  model,
-  thinking
+  totals
 }: {
   latest?: TokenUsage
   totals?: TokenUsage
-  model?: string
-  thinking?: string
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const rows = [
-    ['chat.context.detail.rows.input', latest?.inputTokens],
-    ['chat.context.detail.rows.output', latest?.outputTokens],
-    ['chat.context.detail.rows.reasoning', latest?.reasoningTokens],
-    ['chat.context.detail.rows.cacheRead', latest?.cacheReadTokens],
-    ['chat.context.detail.rows.cacheWrite', latest?.cacheWriteTokens]
-  ].filter((row): row is [string, number] => typeof row[1] === 'number' && Number.isFinite(row[1]))
-
-  const sessionRows = totals
-    ? [
-        ['chat.context.detail.rows.input', totals.inputTokens],
-        ['chat.context.detail.rows.output', totals.outputTokens],
-        ['chat.context.detail.rows.reasoning', totals.reasoningTokens],
-        ['chat.context.detail.rows.cacheRead', totals.cacheReadTokens],
-        ['chat.context.detail.rows.cacheWrite', totals.cacheWriteTokens]
-      ].filter((row): row is [string, number] => typeof row[1] === 'number' && row[1] > 0)
-    : []
+  const latestRows = rowsFor(latest)
+  const sessionRows = rowsFor(totals, true)
 
   return (
-    <>
-      <div className="ctx-detail-facts">
-        <div>
-          <span>{t('chat.context.detail.model')}</span>
-          <strong>{model ? model.split('/').at(-1) : '—'}</strong>
-        </div>
-        <div>
-          <span>{t('chat.context.detail.thinkingLevel')}</span>
-          <strong>{thinking ? t(levelLabelKey(thinking)) : '—'}</strong>
-        </div>
-      </div>
-
-      <section className="ctx-detail-section">
-        <div className="ctx-detail-section-head">
+    <div className={cn('ctx-usage-columns', sessionRows.length === 0 && 'is-single')}>
+      <section className="ctx-usage-section">
+        <div className="ctx-usage-head">
           <span>{t('chat.context.detail.latestTurn')}</span>
           {latest?.totalTokens !== undefined ? (
             <span>{formatCompactNumber(latest.totalTokens)} tok</span>
           ) : null}
         </div>
-        {rows.length > 0 ? (
-          <div className="ctx-detail-token-grid">
-            {rows.map(([label, value]) => (
-              <div key={label}>
+        {latestRows.length > 0 ? (
+          <div className="ctx-usage-grid">
+            {latestRows.map(([label, value]) => (
+              <div key={label} className="ctx-usage-cell">
                 <span>{t(label)}</span>
                 <strong>{formatCompactNumber(value)}</strong>
               </div>
@@ -68,16 +56,16 @@ export function ContextUsageSections({
       </section>
 
       {sessionRows.length > 0 ? (
-        <section className="ctx-detail-section">
-          <div className="ctx-detail-section-head">
+        <section className="ctx-usage-section">
+          <div className="ctx-usage-head">
             <span>{t('chat.context.detail.sessionTotal')}</span>
             {totals?.totalTokens !== undefined ? (
               <span>{formatCompactNumber(totals.totalTokens)} tok</span>
             ) : null}
           </div>
-          <div className="ctx-detail-token-grid">
+          <div className="ctx-usage-grid">
             {sessionRows.map(([label, value]) => (
-              <div key={label}>
+              <div key={label} className="ctx-usage-cell">
                 <span>{t(label)}</span>
                 <strong>{formatCompactNumber(value)}</strong>
               </div>
@@ -85,6 +73,6 @@ export function ContextUsageSections({
           </div>
         </section>
       ) : null}
-    </>
+    </div>
   )
 }

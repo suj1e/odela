@@ -258,5 +258,15 @@
   "chat.hostUi.editorSuggestion.apply": "替换草稿",
   "chat.hostUi.editorSuggestion.dismiss": "忽略",
   "chat.hostUi.editorSuggestion.applied": "输入框已由扩展更新。",
-  "chat.hostUi.editorSuggestion.undo": "撤销"
+  "chat.hostUi.editorSuggestion.undo": "撤销",
+  "chat.context.detail.totalOf": "共 {{limit}} tokens",
+  "chat.context.detail.tokensUsedOnly": "tokens 已用",
+  "chat.context.detail.usedSpace": "已用",
+  "chat.context.detail.reading": "正在读取会话上下文…",
+  "chat.context.detail.fromPi": "构成来自 Pi",
+  "chat.context.detail.compositionUnavailable": "暂无构成数据",
+  "chat.context.detail.hoverHint": "悬停分类行以高亮",
+  "chat.context.detail.chartMode": "图表模式",
+  "chat.context.detail.modes.radial": "环形",
+  "chat.context.detail.modes.bars": "柱状"
 }
