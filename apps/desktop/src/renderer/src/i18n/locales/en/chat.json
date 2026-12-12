@@ -272,5 +272,15 @@
   "chat.hostUi.editorSuggestion.apply": "Replace draft",
   "chat.hostUi.editorSuggestion.dismiss": "Dismiss",
   "chat.hostUi.editorSuggestion.applied": "Composer updated by the extension.",
-  "chat.hostUi.editorSuggestion.undo": "Undo"
+  "chat.hostUi.editorSuggestion.undo": "Undo",
+  "chat.context.detail.totalOf": "of {{limit}} tokens used",
+  "chat.context.detail.tokensUsedOnly": "tokens used",
+  "chat.context.detail.usedSpace": "Used",
+  "chat.context.detail.reading": "Reading session context…",
+  "chat.context.detail.fromPi": "Composition from Pi",
+  "chat.context.detail.compositionUnavailable": "Composition unavailable",
+  "chat.context.detail.hoverHint": "Hover a category row to highlight it",
+  "chat.context.detail.chartMode": "Chart mode",
+  "chat.context.detail.modes.radial": "Radial",
+  "chat.context.detail.modes.bars": "Bars"
 }

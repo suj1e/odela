@@ -84,7 +84,7 @@
 - 固定在聊天列底部，独立于右侧 dock 宽度。
 - 外层是单一 `InputGroup` surface；输入区、附件、上下文、模型、推理、发送/停止在同一 surface 内。
 - 附件使用 `AttachmentGroup` / `Attachment` / `AttachmentMedia` / `AttachmentActions`。
-- 上下文使用 `ContextMeter`：10 段 Button trigger（分段进度条，不显示文字）+ 居中 `Dialog`；对话框为 560px 单列，内容是标准 usage、Progress、composition 和 token 明细。hover 显示百分比与 token，click 打开 Dialog。
+- 上下文使用 `ContextMeter`：10 段 Button trigger（分段进度条，不显示文字）+ 居中 `Dialog`；Dialog 620px，头部显示 used / contextWindow 与模型/推理等级，中部是点阵 composition 图（Radial / Bars 切换 + 分类列表，hover 联动），底部是 Latest turn / Session total 两列真实 token 明细。hover 显示百分比与 token，click 打开 Dialog。
 - 模型与推理只打开一个紧凑 `Popover`：顶部搜索、全部模型滚动列表、底部固定离散推理滑块；不再有完整模型 Dialog。模型写 `model.set`，推理写 `thinking.set`。触发器 28px，显示模型名与文字等级，不显示上下文窗口。
 - 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
 - 运行中输入框边缘显示品牌强调色渐变呼吸描边，不使用纯色常亮边框。
@@ -162,7 +162,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Message | `MessageBody` / `MessageActions` | `Message` + `Bubble` + `MessageContent` + `MessageFooter`；用户消息提供复制，assistant 每轮只在最后一段正文提供复制 |
 | Prompt Input | `ChatComposer` | `form` + `InputGroup` + `InputGroupTextarea` + `InputGroupAddon`；附件在 block-start |
 | Attachment | `ChatComposer` + `ChatDropSurface` | `InputGroupAddon align="block-start"` + `Attachment`；图片、PDF、文本/代码；外部拖入先显示 Landing 投放页 |
-| Context | `ContextMeter` | `Dialog` + `Progress` + 10 段 Button；Pi 不提供上下文构成；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
+| Context | `ContextMeter` | `Dialog` + 点阵 Radial/Bars 图 + 10 段 Button；composition 来自 Pi，缺失时只显示真实 used/free；Input/Output/Reasoning 来自最近一条 assistant message 的 usage |
 | Reasoning | `ThinkingBlock` | `Trace` + `TraceCollapsible`；运行时 Thinking，完成后 Thought |
 | Chain of Thought | `ChainOfThought` | 多个工具的 `Trace` + 嵌套 `TraceCollapsible` |
 | Tool | `ChainOfThought` step | `Trace` + 分类图标 + `ToolDetails`；running / error 由 TraceLine 表达 |
@@ -446,12 +446,13 @@ File Tree 保留真实文件系统的异步展开，同时使用 AI Elements 的
 Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪造：
 
 - trigger 是 10 段蓝/灰分段条，不显示文字；hover 显示百分比与 token，点击打开居中 `Dialog`，关闭后焦点回到 trigger。
-- Dialog 为 560px 单列：usage、Progress、composition 和 token 明细；不保留装饰列或空槽。百分比只显示一次。
-- Pi 不提供上下文构成树；Context 面板隐藏构成段，不补零、不猜分类，只显示真实的 tokens / contextWindow / percent。
+- Dialog 为 620px：头部是 used / contextWindow 与模型/effort；中部是点阵 composition 图（Radial / Bars 两档，hover 分类行联动高亮）；底部是 Latest turn / Session total 两列 token 明细。整体百分比只在图中心显示一次。
+- composition 仍来自打开面板时的只读 `sessionQuery('context')`，不写入会话状态。Pi 返回 depth-0 分类时按分类 token 画点阵；没有 composition 时只画真实的 used/free 环，列表只显示 Used / Free space，并写 `Composition unavailable`，不补零、不猜分类。
+- 点阵图是装饰性 Canvas（`aria-hidden`），分类列表是数据源；hover 列表行高亮对应段，Canvas 不承载焦点/键盘。`prefers-reduced-motion` 下 420ms 展开动画直接结束。
 - Input / Output / Reasoning / Cache Read / Cache Write 行来自最近一条 assistant message 的 `usage`；缺失的字段直接隐藏，不显示 0 或假数据。
 - 会话累计只汇总真实 message usage；缓存字段存在时才显示。Pi 不提供 TTFT、TPS、quota window；这些行不显示。
-- 没有 message usage 时只显示窗口总量、进度条、模型和思考等级，并显示「暂无本轮用量」。
-- `contextUsage` 仍只负责 tokens / contextWindow / percent；上下文构成是独立的只读查询，打开面板时获取，不写入会话状态。
+- 没有 message usage 时只显示窗口总量、图、模型和思考等级，并显示「暂无本轮用量」。
+- `contextUsage` 仍只负责 tokens / contextWindow / percent；上下文构成是独立的只读查询。
 
 ### Confirmation
 
@@ -555,7 +556,7 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 | brand-soft / brand-strong | 派生自调色板 | 浅色背景/深色强调 |
 
 - 字体沿用系统无衬线；代码/终端用 mono。
-- 调色板在「设置 → 外观」中配置：默认薄荷 `#14b8a6`，支持预设和自定义 hex；`react-colorful` 只负责色域/Hue 选择，外层用 shadcn Popover/InputGroup composition。所有 `brand-*`、图表强调色、Pixi 效果色由同一个 accent 派生；状态色（working/blocked/done/error）和 Context 分类色使用独立变量，不随 accent 混色。Pi 官方品牌色固定，不参与调色板。
+- 调色板在「设置 → 外观」中配置：默认薄荷 `#14b8a6`，支持预设和自定义 hex；`react-colorful` 只负责色域/Hue 选择，外层用 shadcn Popover/InputGroup composition。所有 `brand-*`、图表强调色、Pixi 效果色由同一个 accent 派生；状态色（working/blocked/done/error）使用独立变量；Context 分类色使用 `context-chart.ts` 的固定调色板，不随 accent 混色。Pi 官方品牌色固定，不参与调色板。
 - 圆角：控件 6–10px，主要 surface 12–16px；不使用大圆角卡片套卡片。
 - 阴影只用于浮层，不用于静态分栏。
 - preset 使用 `radix-vega`，`styles-vega.css` 提供 `cn-*` 组件样式。

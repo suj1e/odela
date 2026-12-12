@@ -1,12 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useTheme } from 'next-themes'
+import { Badge } from '@/components/ui/badge'
 import { formatCompactNumber } from '@/lib/format'
-import { Hint } from '@/features/hints/Hint'
+import { readAccentColor, resolvePalette } from '@/features/settings/palette'
+import { levelLabelKey } from '../model-picker/levels'
+import { ContextCompositionChart } from './ContextCompositionChart'
 import { ContextUsageSections } from './ContextUsageSections'
+import {
+  buildChartData,
+  type ContextChartMode,
+  type ContextChartRow
+} from './context-chart'
 import { parseContextComposition, type ContextComposition } from './context-composition'
 import type { TokenUsage } from './context-usage'
 
-function percentOf(used: number | undefined, limit: number | undefined, percent: number): number {
+function percentOf(percent: number, used: number | undefined, limit: number | undefined): number {
   if (Number.isFinite(percent)) return Math.max(0, Math.min(100, percent))
   if (used !== undefined && limit) return Math.max(0, Math.min(100, (used / limit) * 100))
   return 0
@@ -32,188 +41,114 @@ export function ContextDetailPanel({
   thinking?: string
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const [hovered, setHovered] = useState<string | null>(null)
-  const [ready, setReady] = useState(false)
+  const { resolvedTheme } = useTheme()
+  const dark = resolvedTheme === 'dark'
   const [composition, setComposition] = useState<ContextComposition>()
-  const usedPercent = percentOf(used, limit, percent)
-  const compositionWindow = composition?.contextWindow ?? limit ?? 0
-  const compositionSegments =
-    composition && compositionWindow > 0
-      ? composition.categories.filter((category) => category.depth === 0)
-      : []
-  const compositionTokens = compositionSegments.reduce((sum, category) => sum + category.tokens, 0)
-  const remainingTokens = Math.max(0, compositionWindow - compositionTokens)
-  const remainingPercent = compositionWindow > 0 ? (remainingTokens / compositionWindow) * 100 : 0
+  const [loading, setLoading] = useState(Boolean(sessionId))
+  const [mode, setMode] = useState<ContextChartMode>('radial')
+  const [hovered, setHovered] = useState<string | null>(null)
+  const shownPercent = percentOf(percent, used, limit)
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setReady(true))
-    return () => cancelAnimationFrame(frame)
-  }, [])
-
-  useEffect(() => {
-    if (!sessionId) return
+    if (!sessionId) {
+      setComposition(undefined)
+      setLoading(false)
+      return
+    }
     let live = true
+    setLoading(true)
+    setComposition(undefined)
+    setHovered(null)
     void window.odela.core
       .sessionQuery(sessionId, 'context')
       .then((data) => {
         if (!live) return
-        const parsed = parseContextComposition(typeof data.text === 'string' ? data.text : undefined)
-        if (parsed) setComposition(parsed)
+        setComposition(
+          parseContextComposition(typeof data.text === 'string' ? data.text : undefined)
+        )
       })
       .catch(() => {
-        // Pi has no composition query, or the session is between states.
-        // Keep the real usage sections and hide only this optional block.
+        if (live) setComposition(undefined)
+      })
+      .finally(() => {
+        if (live) setLoading(false)
       })
     return () => {
       live = false
     }
   }, [sessionId])
 
+  const accent = useMemo(
+    () => resolvePalette(readAccentColor(), dark).brand1,
+    [dark]
+  )
+  const chartData = useMemo(
+    () =>
+      buildChartData({
+        categories: composition?.categories,
+        windowTokens: composition?.contextWindow ?? limit ?? 0,
+        used,
+        limit,
+        accent
+      }),
+    [composition, limit, used, accent]
+  )
+  const hasComposition = Boolean(composition && composition.categories.length > 0)
+  const listRows: ContextChartRow[] = hasComposition
+    ? (composition?.categories ?? [])
+    : chartData.segments
+
   return (
     <div className="ctx-detail">
-      <div className="ctx-detail-main">
+      <div className="ctx-detail-scroll">
         <header className="ctx-detail-head">
           <div>
             <h3>{t('chat.context.detail.window')}</h3>
             <p>{t('chat.context.detail.subtitle')}</p>
           </div>
+          <span className="sr-only">
+            {t('chat.context.meter.aria', { percent: Math.round(shownPercent) })}
+          </span>
         </header>
 
-        <div className="ctx-detail-usage">
-          <div className="ctx-detail-usage-value">
-            <strong>{Math.round(usedPercent)}%</strong>
-            <span>{t('chat.context.detail.used')}</span>
+        <div className="ctx-detail-meta">
+          <div className="ctx-detail-total">
+            <strong>{formatCompactNumber(used)}</strong>
+            <span>
+              {limit
+                ? t('chat.context.detail.totalOf', { limit: formatCompactNumber(limit) })
+                : t('chat.context.detail.tokensUsedOnly')}
+            </span>
           </div>
-          <div className="ctx-detail-amount">
-            {formatCompactNumber(used)} / {formatCompactNumber(limit)} tok
+          <div className="ctx-detail-chips">
+            {model ? (
+              <Badge variant="outline" className="ctx-detail-chip">
+                <i className="ctx-chip-dot" aria-hidden="true" />
+                {model.split('/').at(-1)}
+              </Badge>
+            ) : null}
+            {thinking ? (
+              <Badge variant="outline" className="ctx-detail-chip">
+                {t(levelLabelKey(thinking))}
+              </Badge>
+            ) : null}
           </div>
         </div>
 
-        <div
-          className="ctx-detail-bar"
-          onPointerLeave={() => setHovered(null)}
-          aria-label={t('chat.context.detail.barLabel')}
-        >
-          {compositionSegments.length > 0 ? (
-            <>
-              {compositionSegments.map((category) => {
-                const width =
-                  compositionWindow > 0 ? (category.tokens / compositionWindow) * 100 : 0
-                return (
-                  <Hint
-                    key={category.id}
-                    label={`${t(category.label)} · ${formatCompactNumber(category.tokens)} tokens`}
-                  >
-                    <span
-                      className="ctx-detail-bar-segment"
-                      data-category={category.id}
-                      style={{
-                        width: `${ready ? Math.max(category.tokens > 0 ? 0.6 : 0, Math.min(100, width)) : 0}%`
-                      }}
-                      data-hovered={hovered === category.id || undefined}
-                      onPointerEnter={() => {
-                        setHovered(category.id)
-                      }}
-                    />
-                  </Hint>
-                )
-              })}
-              {remainingPercent > 0.15 ? (
-                <Hint
-                  label={t('chat.context.detail.freeBar', {
-                    tokens: formatCompactNumber(remainingTokens)
-                  })}
-                >
-                  <span
-                    className="ctx-detail-bar-segment"
-                    data-category="free"
-                    style={{ width: `${ready ? remainingPercent : 0}%`, flex: '1 0 auto' }}
-                    data-hovered={hovered === 'free' || undefined}
-                    onPointerEnter={() => {
-                      setHovered('free')
-                    }}
-                  />
-                </Hint>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <Hint
-                label={t('chat.context.detail.tokensUsed', {
-                  tokens: formatCompactNumber(used)
-                })}
-              >
-                <span
-                  className="ctx-detail-bar-used"
-                  style={{ width: `${ready ? usedPercent : 0}%` }}
-                  data-hovered={hovered === 'used' || undefined}
-                  onPointerEnter={() => {
-                    setHovered('used')
-                  }}
-                />
-              </Hint>
-              <Hint
-                label={t('chat.context.detail.tokensFree', {
-                  tokens: formatCompactNumber(
-                    limit !== undefined && used !== undefined
-                      ? Math.max(0, limit - used)
-                      : undefined
-                  )
-                })}
-              >
-                <span
-                  className="ctx-detail-bar-free"
-                  data-hovered={hovered === 'free' || undefined}
-                  onPointerEnter={() => {
-                    setHovered('free')
-                  }}
-                />
-              </Hint>
-            </>
-          )}
-        </div>
+        <ContextCompositionChart
+          data={chartData}
+          rows={listRows}
+          percent={shownPercent}
+          loading={loading}
+          hasComposition={hasComposition}
+          mode={mode}
+          onModeChange={setMode}
+          hovered={hovered}
+          onHover={setHovered}
+        />
 
-        {composition ? (
-          <section className="ctx-detail-section">
-            <div className="ctx-detail-section-head">
-              <span>{t('chat.context.detail.composition')}</span>
-              <span>
-                {composition.contextWindow
-                  ? t('chat.context.detail.windowSuffix', {
-                      window: formatCompactNumber(composition.contextWindow)
-                    })
-                  : 'Pi'}
-              </span>
-            </div>
-            <div className="ctx-detail-composition">
-              {composition.categories.map((category) => (
-                <div
-                  key={`${category.id}-${category.depth}`}
-                  className="ctx-detail-composition-row"
-                  data-depth={category.depth || undefined}
-                  data-kind={
-                    category.id === 'free' ||
-                    category.id === 'free-space' ||
-                    category.id === 'auto-compact-buffer'
-                      ? 'muted'
-                      : undefined
-                  }
-                >
-                  <i
-                    className="ctx-detail-composition-dot"
-                    data-category={category.id}
-                    aria-hidden="true"
-                  />
-                  <span>{t(category.label)}</span>
-                  <strong>{formatCompactNumber(category.tokens)}</strong>
-                  <em>{category.percent < 0.1 ? '<0.1%' : `${category.percent.toFixed(1)}%`}</em>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        <ContextUsageSections latest={latest} totals={totals} model={model} thinking={thinking} />
+        <div className="ctx-detail-rule" />
+        <ContextUsageSections latest={latest} totals={totals} />
       </div>
     </div>
   )

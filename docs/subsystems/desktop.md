@@ -45,7 +45,7 @@
 - AI 界面：Chat、Message、Prompt Input、Context、Reasoning、Chain of Thought、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Inline Citation、Stack Trace、Test Results、Suggestion 等 patterns 已接入；其余 patterns 使用同一套 shadcn 基础组件 composition。
 - session tree/checkpoint：desktop main/preload 暴露 `session.tree` 与 `session.navigate`；checkpoint 条用 Marker + Restore，数据来自 harness session tree。
 - workspace 契约新增可选 `message.sources`、`tool.stack`、`tool.testResults`、`session-state.suggestions`；客户端在字段存在时渲染 Sources / Inline Citation / Stack Trace / Test Results / Suggestion。
-- composer 使用 `surface-control`；上下文用量使用 10 段 Context 分段条 trigger + 居中 Context Dialog，不显示文字胶囊。内容是标准 usage/Progress/composition，不保留装饰列。
+- composer 使用 `surface-control`；上下文用量使用 10 段 Context 分段条 trigger + 居中 Context Dialog（620px）。Dialog 头部是 used/limit 与模型/effort，中部是点阵 Radial/Bars composition 图与分类列表（hover 联动），底部是 latest turn / session total 两列真实 token 明细。Pi 无 composition 时只显示真实 used/free 环和 Used/Free 列表，不补分类；Canvas `aria-hidden`，列表是数据源，reduced motion 静态。
 - composer 不提供审批模式控件；审批/压缩策略由 harness 拥有。模型选择只有一个紧凑 Popover：搜索、全部过滤模型滚动列表、底部固定推理滑块；触发器 28px，显示模型名与文字等级，不显示上下文窗口。推理滑块圆钮内部为随档位变化的星核/双轨道 Canvas，档位切换有阻尼弹簧，拖动拉伸轨道，最高档坍缩为微型光子环；外层拖尾与高挡位爆发仍由轨道 Canvas 负责。写 `model.set` / `thinking.set`；不支持模型目录的 harness 回退为手动输入 model id。
 - Pi extension 的 `select` / `confirm` / `input` / `editor` 在 chat 内用 shadcn 控件渲染；回答以 `ui.response` 回传 core。
 - composer 的 `/` 菜单使用 harness 原生命令目录；工具卡按类别显示终端、文件/diff、搜索、todo、任务、memory 和媒体。
