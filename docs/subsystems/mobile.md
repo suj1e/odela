@@ -27,7 +27,7 @@
 - timeout 按 `createdAt + timeoutMs` 显示；最后 5 秒 warning；到 0 禁用操作，等 core `ui.resolved(timeout)` 关闭。
 - overlay、硬件 Back、下滑都不静默取消；只允许显式 `Cancel request`。
 - 提交失败保留草稿并显示错误，允许重试；远端已处理时随 `ui.resolved` 关闭。
-- input/editor 的 value 不写 transcript、不写日志；Pi 1.8 没有 secret / multiple / ask / form / open_url。
+- input/editor 的 value 不写 transcript、不写日志；Pi 1.10 没有 secret / multiple / ask / form / open_url。
 
 ## 会怎么坏
 

@@ -17,9 +17,9 @@ type fixtureLine struct {
 	Frame json.RawMessage `json:"frame"`
 }
 
-func readFixture(t *testing.T) []fixtureLine {
+func readFixture(t *testing.T, name string) []fixtureLine {
 	t.Helper()
-	file, err := os.Open(filepath.Join("testdata", "pi-1.6.0-rpc-turn.jsonl"))
+	file, err := os.Open(filepath.Join("testdata", name))
 	if err != nil {
 		t.Fatalf("open fixture: %v", err)
 	}
@@ -50,9 +50,9 @@ func readFixture(t *testing.T) []fixtureLine {
 // replayFixture feeds every pi->host frame through the real process loop over
 // an in-memory pipe and returns the normalized events.
 
-func replayFixture(t *testing.T) []protocol.Event {
+func replayFixture(t *testing.T, name string) []protocol.Event {
 	t.Helper()
-	lines := readFixture(t)
+	lines := readFixture(t, name)
 	piFrames := make([][]byte, 0, len(lines))
 	for _, line := range lines {
 		if line.Dir == "pi->host" {
@@ -82,8 +82,45 @@ func replayFixture(t *testing.T) []protocol.Event {
 	return events
 }
 
+func TestReplayPi110SessionFixture(t *testing.T) {
+	events := replayFixture(t, "pi-1.10.0-rpc-turn.jsonl")
+	var assistantText string
+	var sawTurn bool
+	var sawSettled bool
+	for _, event := range events {
+		typ, err := event.Discriminator()
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch typ {
+		case "turn.started":
+			sawTurn = true
+		case "message.completed":
+			message, err := event.AsEventMessageCompleted()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if message.Message.Role == "assistant" {
+				for _, part := range message.Message.Parts {
+					if part.Type == "text" && part.Text != nil {
+						assistantText += *part.Text
+					}
+				}
+			}
+		case "session.settled":
+			sawSettled = true
+		}
+	}
+	if !sawTurn || !sawSettled {
+		t.Fatalf("turn=%v settled=%v events=%d", sawTurn, sawSettled, len(events))
+	}
+	if assistantText != "OK" {
+		t.Fatalf("assistant text = %q, want OK", assistantText)
+	}
+}
+
 func TestReplayFixtureTurn(t *testing.T) {
-	events := replayFixture(t)
+	events := replayFixture(t, "pi-1.6.0-rpc-turn.jsonl")
 
 	var types []string
 	var userText, assistantText string

@@ -118,17 +118,8 @@
       "items": {
         "type": "string",
         "enum": [
-          "auto-compaction",
-          "auto-retry",
           "abort-retry",
-          "fast-mode",
-          "slow-mode",
-          "steering-mode",
-          "follow-up-mode",
-          "interrupt-mode",
-          "cycle-model",
-          "cycle-thinking",
-          "cache-warming"
+          "cycle-thinking"
         ]
       }
     },

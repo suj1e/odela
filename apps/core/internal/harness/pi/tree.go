@@ -69,9 +69,8 @@ type outGetTree struct {
 }
 
 type outFork struct {
-	Type    string `json:"type"`
-	Id      string `json:"id"`
-	EntryId string `json:"entryId,omitempty"`
+	Type string `json:"type"`
+	Id   string `json:"id"`
 }
 
 // SessionEntries lists Pi entries in append order, optionally after a cursor.
@@ -96,16 +95,13 @@ func (p *Process) SessionTree(ctx context.Context) (protocol.SessionTree, error)
 	})
 }
 
-// SessionFork forks from entryID, or clones the current branch when entryID is
-// empty. Pi answers with success even when an extension cancels the operation;
-// a cancelled fork is reported as an error so callers do not believe the
-// session moved.
-func (p *Process) SessionFork(ctx context.Context, entryID string) error {
+// SessionFork clones the current branch into a new native session file. Pi
+// answers with success even when an extension cancels the operation; a
+// cancelled fork is reported as an error so callers do not believe the session
+// moved. Message-level fork is intentionally not exposed.
+func (p *Process) SessionFork(ctx context.Context) error {
 	id := p.newTreeID("fork")
-	frame := interface{}(outFork{Type: "clone", Id: id})
-	if entryID != "" {
-		frame = outFork{Type: "fork", Id: id, EntryId: entryID}
-	}
+	frame := outFork{Type: "clone", Id: id}
 	_, err := p.awaitTree(ctx, id, frame, func(raw json.RawMessage) (protocol.SessionTree, error) {
 		var data struct {
 			Cancelled bool `json:"cancelled"`
@@ -142,21 +138,21 @@ func (p *Process) refreshStateSync(ctx context.Context) error {
 	return err
 }
 
-// SessionBranch is unsupported: Pi 1.6.0 has no RPC command that moves the leaf
+// SessionBranch is unsupported: Pi 1.10.0 has no RPC command that moves the leaf
 // to an existing entry. The interactive /tree command is TUI-only.
 func (p *Process) SessionBranch(context.Context, string) error {
-	return fmt.Errorf("%w: session.branch (Pi 1.6.0 has no branch RPC)", ErrUnsupportedCommand)
+	return fmt.Errorf("%w: session.branch (Pi 1.10.0 has no branch RPC)", ErrUnsupportedCommand)
 }
 
 // SessionNavigate is unsupported for the same reason as SessionBranch.
 func (p *Process) SessionNavigate(context.Context, string, bool, string) error {
-	return fmt.Errorf("%w: session.navigate (Pi 1.6.0 has no branch navigation RPC)", ErrUnsupportedCommand)
+	return fmt.Errorf("%w: session.navigate (Pi 1.10.0 has no branch navigation RPC)", ErrUnsupportedCommand)
 }
 
-// SessionLabel is unsupported: Pi 1.6.0 has no set_label RPC, only labels
+// SessionLabel is unsupported: Pi 1.10.0 has no set_label RPC, only labels
 // recorded inside the session file and returned by get_tree.
 func (p *Process) SessionLabel(context.Context, string, string) error {
-	return fmt.Errorf("%w: session.label (Pi 1.6.0 has no label RPC)", ErrUnsupportedCommand)
+	return fmt.Errorf("%w: session.label (Pi 1.10.0 has no label RPC)", ErrUnsupportedCommand)
 }
 
 func (p *Process) newTreeID(kind string) string {

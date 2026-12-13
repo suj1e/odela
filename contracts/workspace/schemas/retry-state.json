@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/retry-state.json",
+  "title": "RetryState",
+  "description": "Structured automatic retry state for the active turn.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["active", "status"],
+  "properties": {
+    "active": { "type": "boolean" },
+    "status": {
+      "type": "string",
+      "enum": ["waiting", "retrying", "succeeded", "failed", "cancelled"]
+    },
+    "attempt": { "type": "integer", "minimum": 1 },
+    "maxAttempts": { "type": "integer", "minimum": 1 },
+    "delayMs": { "type": "integer", "minimum": 0 },
+    "message": { "type": "string" },
+    "error": { "type": "string" }
+  }
+}

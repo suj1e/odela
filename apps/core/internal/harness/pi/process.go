@@ -88,10 +88,6 @@ type Process struct {
 	// compactSeq makes those ids unique per process.
 	compactPending map[string]chan error
 	compactSeq     int
-	// actionPending correlates one-shot RPC helpers such as new_session and
-	// get_available_thinking_levels; actionSeq keeps their ids unique.
-	actionPending map[string]chan actionResult
-	actionSeq     int
 	// bashPending correlates shell runs by request id so concurrent bash
 	// commands never mix their output; bashSeq keeps ids unique.
 	bashPending map[string]*bashCall
@@ -124,7 +120,6 @@ func newProcess(sessionID string, in io.ReadCloser, out io.WriteCloser, cmd *exe
 		pending:          make(map[string]protocol.UiRequest),
 		pendingTimers:    make(map[string]*time.Timer),
 		pendingCmds:      make(map[string]pendingCommand),
-		actionPending:    make(map[string]chan actionResult),
 		bashPending:      make(map[string]*bashCall),
 		abortBashPending: make(map[string]chan error),
 	}
@@ -219,6 +214,10 @@ func (d getStateData) toWorkspace(previous *protocol.SessionState) *protocol.Ses
 		usage := *previous.ContextUsage
 		state.ContextUsage = &usage
 	}
+	if previous != nil && previous.Retry != nil {
+		retry := *previous.Retry
+		state.Retry = &retry
+	}
 	return state
 }
 
@@ -253,6 +252,10 @@ func (p *Process) State() *protocol.SessionState {
 	if p.state.ContextUsage != nil {
 		usage := *p.state.ContextUsage
 		state.ContextUsage = &usage
+	}
+	if p.state.Retry != nil {
+		retry := *p.state.Retry
+		state.Retry = &retry
 	}
 	return &state
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Archive, Check, LoaderCircle, TriangleAlert } from 'lucide-react'
-import type { WorkspaceCompaction } from '@shared/protocol'
+import type { WorkspaceCompaction, WorkspaceCompactionRetry } from '@shared/protocol'
 import { cn } from 'cn'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -38,19 +38,46 @@ function tokensText(compaction: WorkspaceCompaction, t: TFunction): string | nul
 export function CompactionNotice({
   phase,
   compaction,
+  retry,
   timestamp
 }: {
   phase: 'started' | 'ended'
   compaction: WorkspaceCompaction
+  retry?: WorkspaceCompactionRetry | null
   timestamp?: string
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const active = phase === 'started'
-  const failed = !active && Boolean(compaction.errorMessage) && !compaction.aborted && !compaction.skipped
+  const retryActive = retry?.phase === 'scheduled' || retry?.phase === 'attempt'
+  const retryFailed = retry?.phase === 'finished' && Boolean(retry.error)
+  const failed =
+    retryFailed ||
+    (!active && Boolean(compaction.errorMessage) && !compaction.aborted && !compaction.skipped)
   const skipped = Boolean(compaction.skipped) || Boolean(compaction.aborted)
   const tokens = tokensText(compaction, t)
   const summary = compaction.summary?.trim()
+  const retrySeconds =
+    retry?.delayMs === undefined ? null : Math.max(1, Math.ceil(retry.delayMs / 1000))
+  const retryLabel =
+    retry?.phase === 'scheduled'
+      ? t('chat.compaction.retryScheduled', {
+          attempt: retry.attempt ?? 1,
+          max: retry.maxAttempts ?? retry.attempt ?? 1,
+          seconds: retrySeconds ?? 1
+        })
+      : retry?.phase === 'attempt'
+        ? retry.attempt === undefined
+          ? t('chat.compaction.retryAttemptNoCount')
+          : t('chat.compaction.retryAttempt', {
+              attempt: retry.attempt,
+              max: retry.maxAttempts ?? retry.attempt
+            })
+        : retry?.phase === 'finished'
+          ? retryFailed
+            ? t('chat.compaction.retryFailed')
+            : t('chat.compaction.retryFinished')
+          : null
 
   return (
     <>
@@ -65,7 +92,7 @@ export function CompactionNotice({
           onClick={() => setOpen(true)}
           aria-label={active ? t('chat.compaction.ariaActive') : t('chat.compaction.aria')}
         >
-          {active ? (
+          {retryActive || (active && !retryLabel) ? (
             <LoaderCircle className="size-3.5 animate-spin" />
           ) : failed ? (
             <TriangleAlert className="size-3.5" />
@@ -75,15 +102,17 @@ export function CompactionNotice({
             <Check className="size-3.5" />
           )}
           <span className="truncate">
-            {active
-              ? t('chat.compaction.active', { reason: reasonLabel(compaction.reason, t) })
-              : failed
-                ? t('chat.compaction.failedShort')
-                : skipped
-                  ? t('chat.compaction.skipped')
-                  : t('chat.compaction.done', {
-                      detail: tokens ?? reasonLabel(compaction.reason, t)
-                    })}
+            {retryLabel
+              ? retryLabel
+              : active
+                ? t('chat.compaction.active', { reason: reasonLabel(compaction.reason, t) })
+                : failed
+                  ? t('chat.compaction.failedShort')
+                  : skipped
+                    ? t('chat.compaction.skipped')
+                    : t('chat.compaction.done', {
+                        detail: tokens ?? reasonLabel(compaction.reason, t)
+                      })}
           </span>
         </button>
         <span className="h-px flex-1 bg-border" />

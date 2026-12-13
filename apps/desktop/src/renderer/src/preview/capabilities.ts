@@ -23,14 +23,6 @@ export const previewCapabilities: NonNullable<WorkspaceSnapshot['capabilities']>
   liveVoice: false,
   dictation: false,
   runtimeControl: true,
-  runtimeControls: [
-    'auto-compaction',
-    'auto-retry',
-    'abort-retry',
-    'steering-mode',
-    'follow-up-mode',
-    'cycle-model',
-    'cycle-thinking'
-  ],
+  runtimeControls: ['abort-retry', 'cycle-thinking'],
   shell: true
 }

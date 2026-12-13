@@ -9,7 +9,7 @@
 | ○ | 未接 |
 | — | Pi 没有这个能力 |
 
-官方基线：Pi `1.8.0`。官方来源：[RPC Commands](https://pi.dev/docs/latest/rpc-commands)、[JSON Event Stream](https://pi.dev/docs/latest/json)、[RPC Extension UI](https://pi.dev/docs/latest/rpc-extension-ui)。
+官方基线：Pi `1.10.0`。官方来源：[RPC Commands](https://pi.dev/docs/latest/rpc-commands)、[JSON Event Stream](https://pi.dev/docs/latest/json)、[RPC Extension UI](https://pi.dev/docs/latest/rpc-extension-ui)。
 
 口径：命令 = 官方 RPC Commands；事件 = 官方 JSON Event Stream；UI = 官方 RPC Extension UI。`session` header 只属于 JSON 模式，不算 RPC 事件。
 
@@ -57,8 +57,6 @@
 | slash 命令 | shadcn `Command` | `get_commands` → slash 菜单 |
 | 工具调用 | 工具卡 + diff 视图 | Pi `tool_execution_*` → 工具卡；可能打开 diff、Files、Browser |
 | 完成/失败 | Electron `Notification` | `agent_end` + `agent_settled` → 结束运行行、Composer 反馈、通知 |
-| 会话树 | shadcn `Popover` / `Command` / `Checkbox` | `get_entries` / `get_tree` / `fork` / `clone` |
-| Compact | shadcn `Popover` / `Button` | Pi `compact` |
 | 登录 | shadcn `Button` / 表单 | Pi 没有 auth RPC；Settings 显示 CLI-only |
 | Working state | renderer + CSS / WAAPI | Composer 渐变描边/呼吸光；不是设置项 |
 
@@ -75,14 +73,13 @@
 | `follow_up` 运行后排队 | ✅ core 持有，turn 结束后发送 | Composer |
 | `abort` 停止 | ✅ Stop 按钮、双击 Esc | Composer Stop |
 | `clear_queue` 清空队列 | ✅ core 本地队列 + Pi 队列 | ComposerQueueShelf |
-| `new_session` 新会话 | ◐ adapter 方法已接；新会话仍由 core/Spaces 负责，缺 workspace 命令 | — |
 
 ### 3.2 State
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | `get_state` 状态 | ✅ 模型、thinking、session file、context；JSONL 上限提升到 64 MiB | Composer |
-| `get_messages` 全量消息 | ✅ `session.query` | —（API） |
+| `get_messages` 全量消息 | ◐ `session.query` API；桌面无入口 | —（API） |
 
 ### 3.3 Model
 
@@ -90,41 +87,36 @@
 |---|---|---|
 | `set_model` 切模型 | ✅ 模型 chip/popover | Composer → Model |
 | `get_available_models` 模型列表 | ✅ 桌面模型列表 | Composer → Model |
-| `cycle_model` 循环模型 | ✅ 会话菜单 → 运行控制；`null` 表示无模型可切 | 会话操作 → 运行控制 |
 
 ### 3.4 Thinking
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
 | `set_thinking_level` 切推理 | ✅ reasoning chip | Composer → Reasoning |
-| `cycle_thinking_level` 循环推理 | ✅ 会话菜单 → 运行控制；`null` 表示模型不支持 thinking | 会话操作 → 运行控制 |
-| `get_available_thinking_levels` 可用等级 | ◐ adapter 方法已接；界面仍用模型目录里的 levels | — |
+| `cycle_thinking_level` 循环推理 | ✅ composer 快捷键；`null` 表示模型不支持 thinking | Composer → Reasoning |
 
-### 3.5 Queue modes
+### 3.5 Queue modes（Pi-owned）
 
-| 能力 | odela | UI 组件 |
-|---|---|---|
-| `set_steering_mode` steering 策略 | ✅ 会话菜单 → 运行控制 | 会话操作 → 运行控制 |
-| `set_follow_up_mode` follow-up 策略 | ✅ 会话菜单 → 运行控制 | 会话操作 → 运行控制 |
+`set_steering_mode` / `set_follow_up_mode` 不再通过 workspace 暴露；Pi 保持默认策略。odela 只展示 Pi 的 `queue_update` 和发送 steer/follow-up。
 
 ### 3.5.1 Approval and compaction boundary
 
 - odela 不注入 Pi permission extension，也不提供审批模式；Pi 按自己的 project trust / OS/容器隔离运行。用户扩展若发出 `extension_ui_request`，odela 只桥接 `confirm`/`select` 等请求，不改变 Pi 策略。
-- Pi 的 `compaction.enabled` 默认开启；odela 不覆盖默认值，只提供手动 `compact` 和运行控制里的 `set_auto_compaction`。压缩方法仍只有 Pi 的 LLM 总结路径。`compaction_start/end` 映射为 workspace `compaction.updated`；chat 时间线 marker 统一，tokensAfter 只有估算值时标“约”。
+- Pi 的 `compaction.enabled` 默认开启；odela 不覆盖默认值。手动压缩由 composer `/compact` 调 core `session.compact`，自动压缩由 Pi 自己决定。`compaction_start/end` 映射为 workspace `compaction.updated`，summarization retry 映射为 `compaction.retry`；chat 时间线 marker 统一，tokensAfter 只有估算值时标“约”。
 
 ### 3.6 Compaction
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `compact` 压缩 | ✅ HeaderActions 手动压缩 | Header → Compact |
-| `set_auto_compaction` 自动压缩 | ✅ 会话菜单 → 运行控制；初始值取 Pi `get_state.autoCompactionEnabled` | 会话操作 → 运行控制 |
+| `compact` 压缩 | ✅ composer `/compact [instructions]` → core `session.compact` | Composer slash |
+| `set_auto_compaction` 自动压缩 | — Pi-owned，不暴露开关 | — |
 
 ### 3.7 Retry
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `set_auto_retry` 自动重试 | ✅ 会话菜单 → 运行控制；Pi 的 `get_state` 不返回初始值，确认后才有状态 | 会话操作 → 运行控制 |
-| `abort_retry` 停止重试 | ✅ 会话菜单 → 运行控制；取消产生的 `Retry cancelled` 不算错误 | 会话操作 → 运行控制 |
+| `set_auto_retry` 自动重试 | — Pi-owned，不暴露开关 | — |
+| `abort_retry` 停止重试 | ✅ composer retry 状态条 + Stop | Composer → RetryBar |
 
 ### 3.8 Shell
 
@@ -139,14 +131,14 @@
 |---|---|---|
 | `get_session_stats` 统计 | ✅ Session details | 会话菜单 → Session details |
 | `export_html` 导出 | ✅ HTML 导出 | 会话菜单 → Export as HTML |
-| `switch_session` 切会话 | ○ API 可用，桌面无入口 | — |
-| `fork` fork | ✅ Session tree | Session tree |
-| `clone` clone | ✅ Session tree | Session tree |
-| `get_fork_messages` fork 消息 | ✅ `session.query` | —（API） |
-| `get_entries` entries | ✅ Session tree | Session tree |
-| `get_tree` tree | ✅ Session tree | Session tree |
+| `switch_session` 切会话 | ◐ core reconcile 内部使用；无用户入口 | — |
+| `clone` clone | ✅ session menu → Fork session；`session.fork` 无 `entryId` | Sidebar → 会话菜单 |
+| `fork(entryId)` 消息级 fork | — 不暴露；Pi 的 message branch 不是标准 session fork | — |
+| `get_fork_messages` fork 消息 | — 随消息级 fork 删除 | — |
+| `get_entries` entries | ◐ core reconcile 内部使用；无 UI | — |
+| `get_tree` tree | ◐ compaction timeline 数据源；无 tree UI | — |
 | `get_last_assistant_text` 最后回复 | ✅ Copy last reply | 会话菜单 |
-| `set_session_name` 改标题 | ✅ adapter 已接；桌面没有独立重命名入口 | Header / Sidebar（无入口） |
+| `set_session_name` 改标题 | ✅ 会话重命名 | Sidebar / Rename dialog |
 | `get_commands` 命令目录 | ✅ Composer slash 菜单 | Composer / slash |
 
 ### 3.10 Pi 不提供的能力
@@ -169,7 +161,7 @@
 
 | 事件 | odela | UI 组件 |
 |---|---|---|
-| `agent_start` | ◐ 不单独显示，`turn_start` 建 turn | Running line（不单独） |
+| `agent_start` | 忽略；`turn_start` 建 working，避免重复/提前闪 | Running line（不单独） |
 | `agent_end` | ✅ 收尾消息；不代表 Pi 不再继续 | Running line |
 | `agent_settled` | ✅ 结束 session/turn，运行行消失 | Running line / Composer |
 | `turn_start` | ✅ 运行行出现、Composer 工作态 | Running line / Composer |
@@ -194,12 +186,12 @@
 | `queue_update` | ✅ queue chips | Queue strip |
 | `session_info_changed` | ✅ 标题 | Header / Sidebar |
 | `thinking_level_changed` | ✅ reasoning chip | Composer → Reasoning |
-| `compaction_start` / `compaction_end` | ✅ `compaction.updated`；失败同时 error | CompactionNotice / Header → Compact |
-| `auto_retry_start` / `auto_retry_end` | ◐ 重试中显示可重试错误；成功静默 | Running line |
-| `entry_appended` | ○ 忽略 | — |
-| `summarization_retry_scheduled` | ○ 忽略 | — |
-| `summarization_retry_attempt_start` | ○ 忽略 | — |
-| `summarization_retry_finished` | ○ 忽略 | — |
+| `compaction_start` / `compaction_end` | ✅ `compaction.updated`；失败同时 error | CompactionNotice |
+| `auto_retry_start` / `auto_retry_end` | ✅ 归一为 `retry.updated`（waiting/succeeded/failed/cancelled） | Composer → RetryBar |
+| `entry_appended` | 有意忽略；不渲染自定义 extension entry | — |
+| `summarization_retry_scheduled` | ✅ → `compaction.retry` phase=scheduled | CompactionNotice |
+| `summarization_retry_attempt_start` | ✅ → `compaction.retry` phase=attempt | CompactionNotice |
+| `summarization_retry_finished` | ✅ → `compaction.retry` phase=finished | CompactionNotice |
 | `bash_execution_update` | ✅ Composer shell 流式输出 | Composer shell |
 | `extension_error` | ✅ 显示 error | Transcript |
 
@@ -232,30 +224,35 @@
 | 运行中改写的 steer/follow-up | 只能等当前 turn |
 | 队列 chip 编辑 | odela 持有的 follow-up 可编辑；Pi 外部队列只读，仅 clear |
 | 消息分页 | 长会话可能内存增长 |
-| 子代理管理 | 只能观察，不能 wait/close/fork |
-| new_session | adapter 方法已接，缺 workspace 命令与 UI 路径 |
+| Message-level fork | 有意不暴露；Pi `fork(entryId)` 不是标准 session fork |
+| Session tree UI | `get_entries` / `get_tree` 只服务内部恢复和 compaction timeline |
+| Extension entries | `entry_appended` 有意忽略，不渲染自定义扩展条目 |
+| 真实 Pi 1.10 E2E | 已有 fixture 和单测，缺官方 extension UI 示例的完整桌面/手机回归 |
 
 ## 7. 先补什么
 
 | 顺序 | 事项 |
 |---|---|
-| 1 | `new_session` 命令接线（还是由 core/Spaces 新会话？先定产品路径） |
-| 3 | queue 编辑 UI（odela 本地队列；Pi 外部队列只读） |
+| 1 | Pi 1.10 fixture / 真实扩展 E2E / 桌面与手机回归 |
+| 2 | 会话树 UI（如果产品需要；不伪造 branch 操作） |
+| 3 | `entry_appended` 自定义扩展条目（当前明确不做） |
+| 4 | 队列单条编辑只保留 core 持有的 follow-up（已完成） |
+| 5 | 发布门禁与 `just check` 自动化 |
 
 ## 8. 代码落点
 
 | 层 | 文件 |
 |---|---|
 | core 适配 | `apps/core/internal/harness/pi/` |
-| Composer | `apps/desktop/src/renderer/src/features/chat/composer/` |
-| 运行行 | `apps/desktop/src/renderer/src/features/chat/working-line/` |
-| 聊天记录 | `apps/desktop/src/renderer/src/features/chat/transcript/` |
-| 审批/输入 | `apps/desktop/src/renderer/src/features/chat/requests/` |
-| 会话工具 | `apps/desktop/src/renderer/src/features/chat/session-tools/` |
+| Composer | `apps/desktop/src/renderer/src/features/chat/ChatComposer.tsx` |
+| 运行行 | `apps/desktop/src/renderer/src/features/chat/SessionView.tsx` / `WorkingRow.tsx` |
+| 聊天记录 | `apps/desktop/src/renderer/src/features/chat/MessageBody.tsx` / `SessionView.tsx` |
+| 审批/输入 | `apps/desktop/src/renderer/src/features/chat/UiRequestCard.tsx` |
+| 会话工具 | `apps/desktop/src/renderer/src/features/session/` |
 | 设置 | `apps/desktop/src/renderer/src/features/settings/` |
 
 ## 9. 一句话
 
 **Pi 是普通 RPC，不是 rpc-ui。odela 把 Pi 的 RPC 事件翻译成 workspace 事件，再用同一套 Composer、聊天记录、审批卡和会话工具呈现。**
 
-core 与桌面/手机主路径已通；queue 单条编辑已由 core 本地队列提供；剩余是 Pi 没有的 new_session 界面路径和更完整的自动化覆盖。
+core 与桌面/手机主路径已通；queue 单条编辑已由 core 本地队列提供；剩余是真实 Pi 1.10 E2E、会话树 UI 和发布级自动化覆盖。

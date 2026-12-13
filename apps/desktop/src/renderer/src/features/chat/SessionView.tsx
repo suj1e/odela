@@ -26,6 +26,7 @@ import {
 import { UiRequestCard } from './UiRequestCard'
 import { HostUiBlocks } from './HostUiBlocks'
 import { HostUiComposer } from './HostUiComposer'
+import { RetryBar } from './RetryBar'
 import { useHostUi } from './useHostUi'
 import { CommandOutputs } from './CommandOutput'
 import { SessionShellHistory } from './SessionShellHistory'
@@ -412,6 +413,7 @@ export function SessionView({
                   <CompactionNotice
                     phase={state.liveCompaction.phase}
                     compaction={state.liveCompaction.compaction}
+                    retry={state.compactionRetry}
                   />
                 </MessageScrollerItem>
               ) : null}
@@ -454,6 +456,7 @@ export function SessionView({
 
       <ReasoningShortcut sessionId={session.id} capabilities={capabilities} />
       <HostUiComposer controller={hostUi} />
+      <RetryBar sessionId={session.id} retry={state.retry} />
       <ChatComposer
         ref={composerRef}
         sessionId={session.id}
@@ -470,6 +473,7 @@ export function SessionView({
         canSteer={capabilities?.steer ?? true}
         canFollowUp={capabilities?.followUp ?? true}
         canPredict={capabilities?.wordPrediction ?? false}
+        onCompact={(instructions) => window.odela.core.compact(session.id, instructions)}
         queueShelf={
           state.queue.steering.length + state.queue.followUp.length > 0 ? (
             <ComposerQueueShelf

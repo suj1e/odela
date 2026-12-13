@@ -87,6 +87,8 @@
 - 上下文使用 `ContextMeter`：10 段 Button trigger（分段进度条，不显示文字）+ 居中 `Dialog`；Dialog 620px，头部显示 used / contextWindow 与模型/推理等级，中部是点阵 composition 图（Radial / Bars 切换 + 分类列表，hover 联动），底部是 Latest turn / Session total 两列真实 token 明细。hover 显示百分比与 token，click 打开 Dialog。
 - 模型与推理只打开一个紧凑 `Popover`：顶部搜索、全部模型滚动列表、底部固定离散推理滑块；不再有完整模型 Dialog。模型写 `model.set`，推理写 `thinking.set`。触发器 28px，显示模型名与文字等级，不显示上下文窗口。
 - 建议 prompts 使用 `SuggestionsBar`，位于输入框下方；没有数据时不伪造。
+- `/compact [instructions]` 是客户端 slash：直接调 `core.compact`，不发送 prompt，不伪造 assistant 消息；压缩过程由时间线 `CompactionNotice` 展示。
+- 自动重试由 Pi 拥有；`retry.updated` active 时在 composer 上方显示 `RetryBar`（attempt / delay / Stop），Stop 调 `session.control abort-retry`，不把重试中状态伪装成普通错误。
 - 运行中输入框边缘显示品牌强调色渐变呼吸描边，不使用纯色常亮边框。
 - Composer 顶部有可拖拽高度手柄：默认随内容自动增高，拖拽后进入手动高度，双击或 Enter 恢复自动；高度只在当前 session 内记忆。
 
@@ -97,6 +99,7 @@
 - 项目顺序可手动拖动，并持久化到设置；`Pin to top` 把项目放到 Projects 下第一位，`Unpin` 回到原顺序。新项目追加到末尾。
 - 文件夹头显示 Folder / FolderOpen 图标、目录名、置顶 Pin 和项目管理菜单；拖拽柄 hover/focus 才显示，24×24 槽位；点击目录名折叠或展开，会话数只放在 title 提示里。
 - 右侧操作槽统一为 24×24：文件夹 ⋮ / 拖拽柄、会话 ⋮ / spinner 共用同一中心；文件夹行右侧保留两个槽位，会话保留一个。
+- 会话菜单提供 Fork session：调 `session.fork`（无 `entryId`），core 用 Pi `clone` 复制当前分支；不暴露 Pi 的消息级 `fork(entryId)`。
 - 会话 hover 用 `state-hover`，选中用 `state-active`，两者不再同色。
 - 每个文件夹下的会话保持最近顺序；不按 OSC 状态分组。
 - `Plugins` 打开完整 workspace 插件目录页，不再使用弹窗，也不在侧栏内铺插件列表；顶栏标题切到 Plugins，右侧面板和通知入口隐藏。
@@ -197,7 +200,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - assistant 的 thinking、todo、tool trace 按 `parts` 出现顺序渲染；正文统一收在 trace 之后，避免新 thinking 被错误插到已折叠工具前面。
 - failed 工具/命令/子代理详情在输出完成后保留错误摘要，延迟 2 秒自动折叠详细内容；hover、focus、选中文本或手动展开会取消自动折叠。
 - 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在正文与引用之后显示三点“等待下一步”（单条光带从左到右扫过三点，不跳动），避免折叠块之间被误读为卡住。
-- 压缩用时间线内的 `CompactionNotice`：进行中显示 spinner，结束后显示 token 前后变化；点击用 `CompactionDialog` 查看 reason、method/action、summary、warning/error。
+- 压缩用时间线内的 `CompactionNotice`：进行中显示 spinner，结束后显示 token 前后变化；点击用 `CompactionDialog` 查看 reason、method/action、summary、warning/error。Summarization retry 使用 scheduled / attempt / finished(失败/成功) 四态，成功后回正常压缩态。
 - 压缩历史从 session tree 的 `compaction` entry 重建，不把 summary 伪装成 assistant 消息。
 - 回复完成后若该条 assistant 消息起点不可见，滚到消息起点；目标包含 thinking/tool 卡片，不只定位正文。
 - composer 用 `InputGroup`；`+` 直接触发隐藏 image file input，不伪造 Deep Research / Web Search 能力。

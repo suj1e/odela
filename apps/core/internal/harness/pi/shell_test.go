@@ -200,7 +200,7 @@ func TestCapabilitiesAdvertiseShell(t *testing.T) {
 	if !capabilities.Shell {
 		t.Fatal("Pi capabilities do not declare Shell")
 	}
-	if len(capabilities.RuntimeControls) != 7 {
+	if len(capabilities.RuntimeControls) != 2 {
 		t.Fatalf("runtime controls = %v", capabilities.RuntimeControls)
 	}
 }

@@ -142,8 +142,8 @@ export function registerCoreIpc(
   ipcMain.handle(IPC.coreBranch, (_event, sessionId: string, entryId: string): Promise<void> =>
     service().branch(sessionId, entryId)
   )
-  ipcMain.handle(IPC.coreFork, (_event, sessionId: string, entryId: string): Promise<void> =>
-    service().fork(sessionId, entryId)
+  ipcMain.handle(IPC.coreFork, (_event, sessionId: string): Promise<void> =>
+    service().fork(sessionId)
   )
   ipcMain.handle(
     IPC.coreLabel,
@@ -155,13 +155,8 @@ export function registerCoreIpc(
   )
   ipcMain.handle(
     IPC.coreSessionControl,
-    (
-      _event,
-      sessionId: string,
-      op: string,
-      enabled?: boolean,
-      mode?: string
-    ): Promise<void> => service().sessionControl(sessionId, op, enabled, mode)
+    (_event, sessionId: string, op: 'abort-retry' | 'cycle-thinking'): Promise<void> =>
+      service().sessionControl(sessionId, op)
   )
   ipcMain.handle(
     IPC.coreSetTodos,

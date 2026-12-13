@@ -73,7 +73,7 @@ func (m *Manager) SessionFork(ctx context.Context, cmd protocol.CommandSessionFo
 	if err != nil {
 		return err
 	}
-	if err := reader.SessionFork(ctx, derefString(cmd.EntryId)); err != nil {
+	if err := reader.SessionFork(ctx); err != nil {
 		return err
 	}
 	// Pi moves to a new native file on fork. Persist the new identity now so a

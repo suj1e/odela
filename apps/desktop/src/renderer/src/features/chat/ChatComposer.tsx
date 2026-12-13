@@ -2,16 +2,15 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ArrowUp, Plus, Square } from 'lucide-react'
-import type { PromptImage, WorkspaceSlashCommand } from '@shared/protocol'
 import { cn } from 'cn'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group'
 import { Kbd } from '@/components/ui/kbd'
 import { ComposerShellHint } from './ComposerShellHint'
-import { ContextMeter, type ContextBreakdown } from './ContextMeter'
-import type { TokenUsage } from './context/context-usage'
+import { ContextMeter } from './ContextMeter'
 import { ModelPicker } from './ModelPicker'
 import { ComposerResizeHandle } from './ComposerResizeHandle'
 import { buildSlashCommands } from './command-registry'
+import { parseCompactCommand } from './compact-command'
 import { SlashCommandMenu, type SlashMenuItem } from './SlashCommandMenu'
 import { filterSlashCommands, filterSubcommands, parseSlashContext } from './slash'
 import { useComposerHistory } from './useComposerHistory'
@@ -19,40 +18,9 @@ import { useComposerPrediction } from './useComposerPrediction'
 import { attachmentErrorKey } from './prompt-attachments'
 import { ComposerAttachmentTray } from './ComposerAttachmentTray'
 import { useComposerAttachments } from './useComposerAttachments'
+import type { ChatComposerHandle, ChatComposerProps } from './ChatComposer.types'
 
-interface ChatComposerProps {
-  sessionId: string
-  running: boolean
-  loading: boolean
-  blocked?: boolean
-  commands: WorkspaceSlashCommand[]
-  history: string[]
-  contextUsage?: { tokens: number; contextWindow: number; percent: number }
-  breakdown?: ContextBreakdown
-  usageTotals?: TokenUsage
-  model?: string
-  thinking?: string
-  canSteer?: boolean
-  canFollowUp?: boolean
-  canPredict?: boolean
-  canShell?: boolean
-  queueShelf?: React.ReactNode
-  onSend: (
-    text: string,
-    images: PromptImage[],
-    streamingBehavior?: 'steer' | 'followUp'
-  ) => Promise<void>
-  onStop: () => Promise<void>
-  onShell?: (command: string, exclude: boolean) => Promise<void>
-}
-
-export interface ChatComposerHandle {
-  addFiles: (files: FileList | File[]) => Promise<void>
-  focus: () => void
-  setDraft: (text: string) => void
-  getDraft: () => string
-  replaceDraft: (text: string) => void
-}
+export type { ChatComposerHandle } from './ChatComposer.types'
 
 export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
   function ChatComposer(
@@ -75,7 +43,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
       queueShelf,
       onSend,
       onStop,
-      onShell
+      onShell,
+      onCompact
     },
     ref
   ): React.JSX.Element {
@@ -121,7 +90,19 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
     textareaRef
   })
 
-  const allCommands = buildSlashCommands(commands)
+  const allCommands = buildSlashCommands(
+    commands.some((command) => command.name === 'compact')
+      ? commands
+      : [
+          ...commands,
+          {
+            name: 'compact',
+            source: 'builtin',
+            description: t('chat.composer.compact'),
+            inputHint: t('chat.composer.compactHint')
+          }
+        ]
+  )
   const groupLabel = (group: string): string => t(`chat.composer.groups.${group}`)
   const slashContext = slashDismissed ? null : parseSlashContext(draft, allCommands)
   const slashItems: SlashMenuItem[] = []
@@ -215,6 +196,28 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 
   async function send(): Promise<void> {
     const text = draft.trim()
+    const compact = parseCompactCommand(text)
+    if (compact) {
+      if (!onCompact || sending || loading || blocked) return
+      if (images.length > 0 || attachments.length > 0) {
+        toast.error(t('chat.compact.attachmentsUnsupported'))
+        return
+      }
+      setSending(true)
+      setDraft('')
+      clearPrediction()
+      resetHistory()
+      setSlashDismissed(false)
+      clearAttachments()
+      try {
+        await onCompact(compact.instructions)
+      } catch {
+        toast.error(t('chat.compact.failed'))
+      } finally {
+        setSending(false)
+      }
+      return
+    }
     if (canShell && text.startsWith('!')) {
       const exclude = text.startsWith('!!')
       const command = (exclude ? text.slice(2) : text.slice(1)).trim()

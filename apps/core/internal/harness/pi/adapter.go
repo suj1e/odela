@@ -51,14 +51,15 @@ func (a *Adapter) Check(ctx context.Context) (bool, string) {
 	return harness.CheckBinary(ctx, a.config.Binary)
 }
 
-// Capabilities declares what the Pi adapter supports. Pi 1.6.0 RPC exposes
+// Capabilities declares what the Pi adapter supports. Pi 1.10.0 RPC exposes
 // select/confirm/input/editor dialogs, a get_commands catalog, a
 // get_available_models catalog, steering/follow-up prompts plus clear_queue,
-// manual compaction, automatic retry/compaction toggles, queue modes,
-// model/thinking cycling and a harness-context bash shell, but has no
-// ask/form dialog, no localized command output stream, and no per-message
-// queue editing: queue.remove and queue.promote remain unsupported and Send
-// rejects them with ErrUnsupportedCommand.
+// manual compaction, abort-retry, thinking cycling and a harness-context bash
+// shell. Runtime modes and auto retry/compaction remain Pi-owned and are not
+// exposed through session.control. Pi has no ask/form dialog, no localized
+// command output stream, and no per-message queue editing: queue.remove and
+// queue.promote remain unsupported and Send rejects them with
+// ErrUnsupportedCommand.
 func (a *Adapter) Capabilities() harness.Capabilities {
 	return harness.Capabilities{
 		UI: []protocol.UiRequestMethod{
@@ -78,7 +79,7 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 		QueuePromote: false,
 		QueueClear:   true,
 		ModelPicker:  true,
-		// Pi 1.6.0 exposes get_entries/get_tree and fork/clone, but no RPC
+		// Pi 1.10.0 exposes get_entries/get_tree and fork/clone, but no RPC
 		// branch navigation or label mutation, so only these read/derive
 		// operations are advertised.
 		SessionTree: true,
@@ -87,18 +88,12 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 		Branch:      false,
 		HostTools:   false,
 		Resume:      true,
-		// RuntimeControl covers Pi's auto retry/compaction, queue modes and
-		// model/thinking cycling. Fast/slow/interrupt/cache-warming have no Pi
-		// equivalent and are not advertised.
+		// Pi owns auto retry/compaction and queue policy. odela only exposes
+		// the user-visible retry abort and the composer thinking shortcut.
 		RuntimeControl: true,
 		Shell:          true,
 		RuntimeControls: []protocol.CommandSessionControlOp{
-			protocol.SessionControlAutoCompaction,
-			protocol.SessionControlAutoRetry,
 			protocol.SessionControlAbortRetry,
-			protocol.SessionControlSteeringMode,
-			protocol.SessionControlFollowUpMode,
-			protocol.SessionControlCycleModel,
 			protocol.SessionControlCycleThinking,
 		},
 	}

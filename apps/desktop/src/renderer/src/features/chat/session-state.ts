@@ -1,8 +1,10 @@
 import { splitPromptAttachments } from './prompt-attachments'
 import type {
   WorkspaceCompaction,
+  WorkspaceCompactionRetry,
   WorkspaceEvent,
   WorkspaceMessage,
+  WorkspaceRetryState,
   WorkspaceShellExecution,
   WorkspaceSlashCommand,
   WorkspaceSnapshot,
@@ -47,6 +49,8 @@ export interface ChatState {
   activeTurnId?: string
   error?: string
   liveCompaction?: LiveCompaction | null
+  compactionRetry?: WorkspaceCompactionRetry | null
+  retry?: WorkspaceRetryState | null
 }
 
 export const emptyChatState: ChatState = {
@@ -62,7 +66,9 @@ export const emptyChatState: ChatState = {
   commands: [],
   queue: { steering: [], followUp: [] },
   running: false,
-  liveCompaction: null
+  liveCompaction: null,
+  compactionRetry: null,
+  retry: null
 }
 
 export const TURN_FAILED_ERROR_KEY = 'chat.errors.turnFailed'
@@ -98,7 +104,9 @@ export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
     running: Boolean(snapshot.activeTurnId),
     activeTurnId: snapshot.activeTurnId,
     error: undefined,
-    liveCompaction: null
+    liveCompaction: null,
+    compactionRetry: null,
+    retry: snapshot.state?.retry?.active ? snapshot.state.retry : null
   }
 }
 
@@ -125,15 +133,23 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
           phase: event.phase,
           compaction: event.compaction,
           seq: event.seq
-        }
+        },
+        compactionRetry: null
       }
+
+    case 'compaction.retry':
+      return { ...state, compactionRetry: event.retry }
+
+    case 'retry.updated':
+      return { ...state, retry: event.retry.active ? event.retry : null }
 
     case 'turn.started':
       return {
         ...state,
         running: true,
         activeTurnId: event.turnId,
-        error: undefined
+        error: undefined,
+        retry: null
       }
 
     case 'turn.settled':
@@ -141,6 +157,7 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
         ...state,
         running: false,
         activeTurnId: undefined,
+        retry: null,
         error:
           event.status === 'failed'
             ? (event.error?.message ?? TURN_FAILED_ERROR_KEY)
@@ -148,7 +165,7 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
       }
 
     case 'session.settled':
-      return { ...state, running: false, activeTurnId: undefined }
+      return { ...state, running: false, activeTurnId: undefined, retry: null }
 
     case 'message.delta': {
       const current = state.streaming[event.messageId] ?? {

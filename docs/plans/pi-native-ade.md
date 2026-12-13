@@ -103,15 +103,15 @@
 | 1 | 核心对话与生命周期 | 未记录 | ✅ | 已有实现，缺逐批结论 |
 | 2 | 模型、推理与命令目录 | 未记录 | ✅ | 已有实现，缺逐批结论 |
 | 3 | 队列与运行控制 | 未记录 | ✅ | 已有实现，缺逐批结论 |
-| 4 | 会话树、分支与恢复 | 未记录 | ◐ | `new_session` / `switch_session` 仍待确认 |
-| 5 | 压缩与重试 | 未记录 | ✅ | 已有实现，缺逐批结论 |
+| 4 | 会话树、分支与恢复 | 已确认 | ◐ | 标准 fork 走 `clone`；tree UI 仍未做 |
+| 5 | 压缩与重试 | 已确认 | ✅ | `/compact`、retry bar、compaction retry 已接 |
 | 6 | Extension 标准交互 | 已确认（extension checklist 1–4） | ◐ | 仍缺 timeout、duplicate、敏感答案与契约清理 |
 | 7 | Extension 非阻塞 UI | 已确认（本轮全支持） | ○ | notify/status/widget/title/editor text 全接 |
 | 8 | 工具、附件与富输出 | ✅ 已确认 | ◐ | 通用工具卡、diff 打开 Files、附件回写 transcript、未知块降级 |
 | 9 | Pi Bash Shell | ✅ 已确认 | ✅ | RPC 已有；composer `!`、流式事件、excludeFromContext |
 | 10 | Session 数据与导出 | ✅ 已确认 | ◐ | Session details、HTML 导出、复制最后回复；get_messages 仅内部 |
 | 11 | 扩展、命令与 TUI-only 边界 | ✅ 已确认 | ◐ | 只通过 RPC / 插件 tab；TUI-only 标 terminal-only |
-| 12 | Pi 1.8 回归 | ✅ 已确认 | ○ | 用真实 Pi 1.8 fixture 做发布门禁 |
+| 12 | Pi 1.10 回归 | ✅ 已确认 | ◐ | 1.10 fixture 已补；真实扩展 E2E 仍待跑 |
 
 当前讨论顺序：extension UI checklist 批次 1–8 已确认；Pi-native 批次 8–12 已确认；讨论阶段完成，进入实施。
 
@@ -142,9 +142,7 @@
 | 当前状态 | `get_state` | 当前模型、thinking、session file、context |
 | 模型列表 | `get_available_models` | ModelPicker |
 | 切换模型 | `set_model` | ModelPicker 选择 |
-| 循环模型 | `cycle_model` | 会话操作 |
 | 推理等级 | `set_thinking_level` | Reasoning 控件 |
-| 权威等级 | `get_available_thinking_levels` | 只显示真实支持的等级 |
 | 循环推理 | `cycle_thinking_level` | 会话操作 |
 | 命令目录 | `get_commands` | Slash 菜单 |
 
@@ -157,8 +155,7 @@
 | 运行中注入 | `steer` | 队列 chip |
 | 运行后排队 | `follow_up` | 队列 chip |
 | 清空队列 | `clear_queue` | Queue strip 清空 |
-| steering 策略 | `set_steering_mode` | 运行控制 |
-| follow-up 策略 | `set_follow_up_mode` | 运行控制 |
+| steering / follow-up 策略 | — | Pi-owned，不暴露运行控制 |
 | 队列状态 | `queue_update` | 实时 chip |
 
 明确不做：单条 queue remove / promote；Pi RPC 不支持。
@@ -169,11 +166,8 @@
 |---|---|---|
 | entries | `get_entries` | Session tree |
 | tree | `get_tree` | Session tree |
-| fork | `fork` | 从用户消息 fork |
-| clone | `clone` | 复制当前分支 |
-| fork 消息 | `get_fork_messages` | Fork 选择器 |
+| clone | `clone` | 会话菜单 → Fork session |
 | 改名 | `set_session_name` | Header / 会话菜单 |
-| 新会话 | `new_session` | 待确认：同进程新建或 core 新建进程 |
 | 切换会话 | `switch_session` | 待确认：是否需要在同一进程内切换 |
 | 恢复 | native session file | 启动/重连 resume |
 
@@ -183,12 +177,12 @@
 
 | 能力 | RPC / 事件 | GUI |
 |---|---|---|
-| 手动压缩 | `compact` | Header / 会话操作 |
-| 自动压缩 | `set_auto_compaction` | 运行控制 |
+| 手动压缩 | `compact` | Composer `/compact [instructions]` |
+| 自动压缩 | — | Pi-owned，不暴露开关 |
 | 压缩状态 | `compaction_start` / `compaction_end` | CompactionNotice |
-| 自动重试 | `set_auto_retry` | 运行控制 |
-| 停止重试 | `abort_retry` | 运行控制 |
-| 重试状态 | `auto_retry_start` / `auto_retry_end` | 运行行 |
+| 压缩重试 | `summarization_retry_*` | `compaction.retry` → CompactionNotice 四态 |
+| 停止重试 | `abort_retry` | Composer RetryBar Stop |
+| 重试状态 | `auto_retry_start` / `auto_retry_end` | `retry.updated` → RetryBar |
 
 待确认：压缩 token 估算标记、压缩失败恢复。
 
@@ -203,7 +197,7 @@
 | 回答 | `extension_ui_response` | 回传 value / confirmed / cancelled |
 | 取消 | `extension_ui_response.cancelled` | 关闭并取消；Pi 不发 cancel request |
 
-已定：四种请求统一内联；一次只显示 `uiRequests[0]` 并标 `1 of N`；pending 时只禁发送，保留编辑/滚动/Stop；timeout、首答生效、input/editor 答案脱敏见 `pi-extension-ui-checklist.md` 批次 4/6。Pi 1.8 没有 secret / multiple。
+已定：四种请求统一内联；一次只显示 `uiRequests[0]` 并标 `1 of N`；pending 时只禁发送，保留编辑/滚动/Stop；timeout、首答生效、input/editor 答案脱敏见 `pi-extension-ui-checklist.md` 批次 4/6。Pi 1.10 没有 secret / multiple。
 
 ### 批次 7：Extension 非阻塞 UI
 
@@ -295,17 +289,16 @@
 
 明确不做：TUI 屏幕抓取、ANSI 组件解析、终端键盘模拟。
 
-### 批次 12：Pi 1.8 回归
+### 批次 12：Pi 1.10 回归
 
 | 项 | 风险 | 验收 |
 |---|---|---|
 | `--session-dir` | 自定义目录与 native session 查找 | 新建、resume、fork、clone |
-| `new_session` | 同进程新会话取消/刷新 | 取消、成功、session file 更新 |
 | `contextUsage` | 压缩后 tokens/percent 可为 null | UI 显示暂无数据，不补零 |
 | `appendUsage` | 子代理/扩展 usage 进入 stats | 成本统计 |
 | MCP | Pi 自己管理配置 | 只显示状态，不复制配置系统 |
 
-已定：批次 12 是发布门禁，不是特性批次。必须使用真实 Pi 1.8 fixture；旧 1.6 fixture 不能作为通过依据；`contextUsage` / cost / usage 缺失不补零；版本不一致直接失败。
+已定：批次 12 是发布门禁，不是特性批次。必须使用真实 Pi 1.10 fixture；旧 1.6 / 1.8 fixture 不能作为通过依据；`contextUsage` / cost / usage 缺失不补零；版本不一致直接失败。当前已用真实 Pi 1.10 扩展捕获 extension UI fixture；桌面/手机 UI E2E 仍待跑。
 
 ## 6. 评审方式
 

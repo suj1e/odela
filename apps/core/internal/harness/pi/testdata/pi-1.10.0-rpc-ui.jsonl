@@ -1,0 +1,14 @@
+{"type":"extension_ui_request","id":"802a5a9d-a562-4bf4-a956-40a575f23911","method":"notify","message":"RPC UI start","notifyType":"info"}
+{"type":"extension_ui_request","id":"eeb5ece2-9924-48a2-a956-d6cca19d1360","method":"setStatus","statusKey":"rpc-ui","statusText":"Testing extension UI"}
+{"type":"extension_ui_request","id":"7f748844-8b2d-4e34-8e34-726567a73230","method":"setWidget","widgetKey":"rpc-ui","widgetLines":["RPC UI widget","above editor"]}
+{"type":"extension_ui_request","id":"f1e25152-903a-4375-9be0-788bfde50156","method":"setTitle","title":"RPC UI title"}
+{"type":"extension_ui_request","id":"2c6ee5e0-3fda-4a6e-92b5-319149953bad","method":"confirm","title":"RPC UI confirm","message":"Allow this fixture?","timeout":5000}
+{"type":"extension_ui_request","id":"76488145-bc55-4114-b6b6-244725ed6c28","method":"notify","message":"confirm=true","notifyType":"info"}
+{"type":"extension_ui_request","id":"7acb735e-29ce-428f-b736-ce5dd3ba1bf8","method":"select","title":"RPC UI select","options":["Alpha","Beta"],"timeout":5000}
+{"type":"extension_ui_request","id":"f17677e6-978e-4c89-ae48-2e476594c1d6","method":"notify","message":"select=Alpha","notifyType":"info"}
+{"type":"extension_ui_request","id":"0ca11f4e-0a06-4fad-95e3-a268cc2b2af9","method":"input","title":"RPC UI input","placeholder":"type here","timeout":5000}
+{"type":"extension_ui_request","id":"801ccdc6-ca6f-492a-8936-075d9856cc97","method":"notify","message":"input=hello from rpc","notifyType":"info"}
+{"type":"extension_ui_request","id":"54f28893-4a18-4d24-9252-b40c0b9c9833","method":"editor","title":"RPC UI editor","prefill":"Line 1\nLine 2"}
+{"type":"extension_ui_request","id":"aba4c46c-652e-4b41-a5b0-a035fe572496","method":"notify","message":"editor=Line A\nLine B","notifyType":"info"}
+{"type":"extension_ui_request","id":"8f322c8d-259e-45a0-95e9-6c8290e8b6f8","method":"set_editor_text","text":"RPC UI editor text"}
+{"type":"extension_ui_request","id":"2aa4eb22-1e6a-45b4-aae0-209e2e131e68","method":"notify","message":"RPC UI done","notifyType":"info"}

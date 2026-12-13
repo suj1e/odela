@@ -1,17 +1,15 @@
 package pi
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
-// The workspace contract has no notice or lifecycle event for extension
-// failures, retries or compaction. These mappings use the existing error event
-// conservatively: failures surface as errors, successful retries stay silent,
-// and successful compaction only refreshes session state. No success event is
-// invented where the contract has none.
+// Pi retry and compaction frames are mapped to structured workspace events.
+// Auto-retry state drives the composer retry bar; compaction retry progress is
+// rendered by CompactionNotice. A successful retry still lets the retried
+// message and turn carry the real outcome.
 
 // handleExtensionError maps Pi's RPC-only extension_error frame to a workspace
 // error. The extension path and hook are kept because they identify the broken
@@ -38,9 +36,9 @@ func (p *Process) handleExtensionError(frame *wireFrame) {
 	p.emitError(protocol.ErrorCodeInternal, builder.String(), false, p.currentTurnID())
 }
 
-// handleAutoRetryStart reports the attempt as a retryable error so the client
-// can show why the turn is waiting. It deliberately does not set lastError:
-// a retry that succeeds must not fail the turn at settle time.
+// handleAutoRetryStart publishes structured retry state for the composer bar.
+// It deliberately does not set lastError: a retry that succeeds must not fail
+// the turn at settle time.
 func (p *Process) handleAutoRetryStart(frame *wireFrame) {
 	// A new retry generation starts here; an abort request from an older
 	// generation must not suppress this one's final failure.
@@ -52,31 +50,75 @@ func (p *Process) handleAutoRetryStart(frame *wireFrame) {
 	if message == "" {
 		message = "request failed"
 	}
-	detail := fmt.Sprintf("Pi retrying (attempt %d/%d after %dms): %s",
-		frame.Attempt, frame.MaxAttempts, frame.DelayMs, message)
-	p.emitError(protocol.ErrorCodeInternal, detail, true, p.currentTurnID())
+	p.emitRetry(protocol.RetryState{
+		Active:      true,
+		Status:      protocol.RetryStateStatusWaiting,
+		Attempt:     intPtr(frame.Attempt),
+		MaxAttempts: intPtr(frame.MaxAttempts),
+		DelayMs:     intPtr(frame.DelayMs),
+		Message:     stringPtr(message),
+	})
 }
 
-// handleAutoRetryEnd only reports definitive failure. A successful retry has
-// no workspace event; the retried message and turn carry the real outcome.
-// Cancelling the retry is also not a failure: abort_retry (or abort) is an
-// explicit user action, so Pi's "Retry cancelled" final error stays silent.
+// handleAutoRetryEnd clears the bar and reports a definitive failure. A
+// successful retry is silent apart from the completed retry state; cancelling
+// the retry is an explicit user action and is not a failure.
 func (p *Process) handleAutoRetryEnd(frame *wireFrame) {
 	p.mu.Lock()
 	p.retryActive = false
 	p.mu.Unlock()
 	aborted := p.consumeRetryAbort()
-	if frame.Success {
-		return
-	}
 	message := strings.TrimSpace(frame.FinalError)
-	if aborted || retryCancelled(message) {
-		return
+	status := protocol.RetryStateStatusSucceeded
+	var failure *string
+	if !frame.Success {
+		if aborted || retryCancelled(message) {
+			status = protocol.RetryStateStatusCancelled
+		} else {
+			status = protocol.RetryStateStatusFailed
+			if message == "" {
+				message = "retries exhausted"
+			}
+			failure = stringPtr(message)
+		}
 	}
-	if message == "" {
-		message = "retries exhausted"
+	p.emitRetry(protocol.RetryState{
+		Active:      false,
+		Status:      status,
+		Attempt:     intPtr(frame.Attempt),
+		MaxAttempts: intPtr(frame.MaxAttempts),
+		DelayMs:     intPtr(frame.DelayMs),
+		Error:       failure,
+	})
+	if failure != nil {
+		p.emitError(protocol.ErrorCodeInternal, "Pi retries exhausted: "+*failure, false, p.currentTurnID())
 	}
-	p.emitError(protocol.ErrorCodeInternal, "Pi retries exhausted: "+message, false, p.currentTurnID())
+}
+
+// handleCompactionRetry maps Pi's three summarization retry frames into one
+// workspace event. The final compaction outcome still arrives through
+// compaction_end and CompactionNotice.
+func (p *Process) handleCompactionRetry(frame *wireFrame) {
+	retry := protocol.CompactionRetry{}
+	switch frame.Type {
+	case "summarization_retry_scheduled":
+		retry.Phase = protocol.Scheduled
+		retry.Attempt = intPtr(frame.Attempt)
+		retry.MaxAttempts = intPtr(frame.MaxAttempts)
+		retry.DelayMs = intPtr(frame.DelayMs)
+		retry.Message = stringPtr(strings.TrimSpace(frame.ErrorMessage))
+	case "summarization_retry_attempt_start":
+		retry.Phase = protocol.Attempt
+		retry.Message = stringPtr(strings.TrimSpace(frame.Reason))
+	case "summarization_retry_finished":
+		retry.Phase = protocol.Finished
+	}
+	p.emit(protocol.EventCompactionRetry{
+		ProtocolVersion: protocol.V1,
+		SessionId:       p.sessionID,
+		Retry:           retry,
+		Type:            protocol.EventTypeCompactionRetry,
+	})
 }
 
 func (p *Process) handleCompactionStart(frame *wireFrame) {
@@ -93,4 +135,20 @@ func (p *Process) handleCompactionEnd(frame *wireFrame) {
 		p.emitError(protocol.ErrorCodeInternal, message, false, p.currentTurnID())
 	}
 	p.refreshState()
+}
+
+func (p *Process) emitRetry(retry protocol.RetryState) {
+	p.mu.Lock()
+	if p.state == nil {
+		p.state = &protocol.SessionState{}
+	}
+	copy := retry
+	p.state.Retry = &copy
+	p.mu.Unlock()
+	p.emit(protocol.EventRetry{
+		ProtocolVersion: protocol.V1,
+		SessionId:       p.sessionID,
+		Retry:           retry,
+		Type:            protocol.EventTypeRetryUpdated,
+	})
 }

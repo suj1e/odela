@@ -46,11 +46,11 @@ func awaitTreeCall(t *testing.T, done <-chan treeCall) treeCall {
 	}
 }
 
-func startFork(t *testing.T, process *Process, entryID string) <-chan error {
+func startFork(t *testing.T, process *Process) <-chan error {
 	t.Helper()
 	done := make(chan error, 1)
 	go func() {
-		done <- process.SessionFork(context.Background(), entryID)
+		done <- process.SessionFork(context.Background())
 	}()
 	return done
 }
@@ -181,31 +181,14 @@ func TestSessionTreeReportsFailure(t *testing.T) {
 	}
 }
 
-func TestSessionForkUsesEntryAndClone(t *testing.T) {
+func TestSessionForkUsesClone(t *testing.T) {
 	process, collector := newWritableProcess(t)
-	done := startFork(t, process, "entry-7")
-	request := waitOutboundFrame(t, collector, "fork")
-	if request["entryId"] != "entry-7" {
-		t.Fatalf("fork entryId = %v", request["entryId"])
-	}
+	done := startFork(t, process)
+	request := waitOutboundFrame(t, collector, "clone")
 	id, _ := request["id"].(string)
-	feed(t, process, fmt.Sprintf(`{"id":%q,"type":"response","command":"fork","success":true,"data":{"text":"original","cancelled":false}}`, id))
+	feed(t, process, fmt.Sprintf(`{"id":%q,"type":"response","command":"clone","success":true,"data":{"cancelled":false}}`, id))
 	state := waitOutboundFrame(t, collector, "get_state")
 	stateID, _ := state["id"].(string)
-	feed(t, process, fmt.Sprintf(`{"id":%q,"type":"response","command":"get_state","success":true,"data":{"sessionFile":"/tmp/forked.jsonl","sessionId":"forked"}}`, stateID))
-	if err := awaitFork(t, done); err != nil {
-		t.Fatalf("fork: %v", err)
-	}
-	if got := process.NativeSessionFile(); got != "/tmp/forked.jsonl" {
-		t.Fatalf("forked native file = %q", got)
-	}
-
-	done = startFork(t, process, "")
-	request = waitOutboundFrame(t, collector, "clone")
-	id, _ = request["id"].(string)
-	feed(t, process, fmt.Sprintf(`{"id":%q,"type":"response","command":"clone","success":true,"data":{"cancelled":false}}`, id))
-	state = waitOutboundFrameExcept(t, collector, "get_state", stateID)
-	stateID, _ = state["id"].(string)
 	feed(t, process, fmt.Sprintf(`{"id":%q,"type":"response","command":"get_state","success":true,"data":{"sessionFile":"/tmp/cloned.jsonl","sessionId":"cloned"}}`, stateID))
 	if err := awaitFork(t, done); err != nil {
 		t.Fatalf("clone: %v", err)
@@ -217,19 +200,19 @@ func TestSessionForkUsesEntryAndClone(t *testing.T) {
 
 func TestSessionForkReportsCancelledAndFailure(t *testing.T) {
 	process, collector := newWritableProcess(t)
-	done := startFork(t, process, "entry-7")
-	request := waitOutboundFrame(t, collector, "fork")
+	done := startFork(t, process)
+	request := waitOutboundFrame(t, collector, "clone")
 	id, _ := request["id"].(string)
-	feed(t, process, fmt.Sprintf(`{"id":%q,"type":"response","command":"fork","success":true,"data":{"cancelled":true}}`, id))
+	feed(t, process, fmt.Sprintf(`{"id":%q,"type":"response","command":"clone","success":true,"data":{"cancelled":true}}`, id))
 	if err := awaitFork(t, done); err == nil {
 		t.Fatal("cancelled fork returned no error")
 	}
 
 	rejected, rejectedCollector := newWritableProcess(t)
-	done = startFork(t, rejected, "entry-8")
-	request = waitOutboundFrame(t, rejectedCollector, "fork")
+	done = startFork(t, rejected)
+	request = waitOutboundFrame(t, rejectedCollector, "clone")
 	id, _ = request["id"].(string)
-	feed(t, rejected, fmt.Sprintf(`{"id":%q,"type":"response","command":"fork","success":false,"error":"entry not on active branch"}`, id))
+	feed(t, rejected, fmt.Sprintf(`{"id":%q,"type":"response","command":"clone","success":false,"error":"clone failed"}`, id))
 	if err := awaitFork(t, done); err == nil {
 		t.Fatal("rejected fork returned no error")
 	}

@@ -27,24 +27,32 @@ func TestExtensionErrorMapsToWorkspaceError(t *testing.T) {
 	}
 }
 
-func TestAutoRetryStartIsRetryableNoticeAndSuccessIsSilent(t *testing.T) {
+func TestAutoRetryStartAndSuccessEmitStructuredState(t *testing.T) {
 	process := newProcess("session-test", io.NopCloser(strings.NewReader("")), nopWriteCloser{}, nil)
 	feed(t, process, `{"type":"auto_retry_start","attempt":1,"maxAttempts":3,"delayMs":2000,"errorMessage":"529 overloaded"}`)
 	events := drain(process)
-	assertEventTypes(t, events, []string{"error"})
-	notice, err := events[0].AsEventError()
+	assertEventTypes(t, events, []string{"retry.updated"})
+	started, err := events[0].AsEventRetry()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !notice.Error.Retryable || !strings.Contains(notice.Error.Message, "1/3") || !strings.Contains(notice.Error.Message, "529") {
-		t.Fatalf("retry notice = %+v", notice.Error)
+	if !started.Retry.Active || started.Retry.Status != "waiting" || started.Retry.Attempt == nil || *started.Retry.Attempt != 1 {
+		t.Fatalf("retry start = %+v", started.Retry)
 	}
-	// A successful retry must not invent a success event.
+	if started.Retry.Message == nil || !strings.Contains(*started.Retry.Message, "529") {
+		t.Fatalf("retry message = %v", started.Retry.Message)
+	}
+	// A successful retry ends the bar without an error event.
 	feed(t, process, `{"type":"auto_retry_end","success":true,"attempt":2}`)
-	if silent := drain(process); len(silent) != 0 {
-		t.Fatalf("successful retry emitted %d events", len(silent))
+	finished := drain(process)
+	assertEventTypes(t, finished, []string{"retry.updated"})
+	ended, err := finished[0].AsEventRetry()
+	if err != nil {
+		t.Fatal(err)
 	}
-	// Retries must not fail the turn when they later succeed.
+	if ended.Retry.Active || ended.Retry.Status != "succeeded" {
+		t.Fatalf("retry end = %+v", ended.Retry)
+	}
 	if process.lastError != "" {
 		t.Fatalf("lastError = %q, want empty", process.lastError)
 	}
@@ -54,13 +62,56 @@ func TestAutoRetryFinalFailureReportsError(t *testing.T) {
 	process := newProcess("session-test", io.NopCloser(strings.NewReader("")), nopWriteCloser{}, nil)
 	feed(t, process, `{"type":"auto_retry_end","success":false,"attempt":3,"finalError":"provider down"}`)
 	events := drain(process)
-	assertEventTypes(t, events, []string{"error"})
-	failure, err := events[0].AsEventError()
+	assertEventTypes(t, events, []string{"retry.updated", "error"})
+	retryEvent, err := events[0].AsEventRetry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if retryEvent.Retry.Active || retryEvent.Retry.Status != "failed" || retryEvent.Retry.Error == nil {
+		t.Fatalf("failed retry = %+v", retryEvent.Retry)
+	}
+	failure, err := events[1].AsEventError()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if failure.Error.Retryable || !strings.Contains(failure.Error.Message, "provider down") {
 		t.Fatalf("final retry error = %+v", failure.Error)
+	}
+}
+
+func TestCompactionRetryFramesMapToWorkspaceEvent(t *testing.T) {
+	process := newProcess("session-test", io.NopCloser(strings.NewReader("")), nopWriteCloser{}, nil)
+	feed(t, process, `{"type":"summarization_retry_scheduled","attempt":2,"maxAttempts":3,"delayMs":1500,"errorMessage":"summary failed"}`)
+	events := drain(process)
+	assertEventTypes(t, events, []string{"compaction.retry"})
+	scheduled, err := events[0].AsEventCompactionRetry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if scheduled.Retry.Phase != protocol.Scheduled || scheduled.Retry.Attempt == nil || *scheduled.Retry.Attempt != 2 || scheduled.Retry.Message == nil {
+		t.Fatalf("scheduled retry = %+v", scheduled.Retry)
+	}
+
+	feed(t, process, `{"type":"summarization_retry_attempt_start","source":"compaction","reason":"threshold"}`)
+	events = drain(process)
+	assertEventTypes(t, events, []string{"compaction.retry"})
+	attempt, err := events[0].AsEventCompactionRetry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if attempt.Retry.Phase != protocol.Attempt {
+		t.Fatalf("attempt retry = %+v", attempt.Retry)
+	}
+
+	feed(t, process, `{"type":"summarization_retry_finished"}`)
+	events = drain(process)
+	assertEventTypes(t, events, []string{"compaction.retry"})
+	finished, err := events[0].AsEventCompactionRetry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if finished.Retry.Phase != protocol.Finished {
+		t.Fatalf("finished retry = %+v", finished.Retry)
 	}
 }
 

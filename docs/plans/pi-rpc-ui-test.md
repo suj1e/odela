@@ -1,12 +1,12 @@
 # Pi RPC UI 用户测试指南
 
-适用于 odela `0.1.41` 及以上版本，Pi `1.8.0`。
+适用于 odela `0.1.66` 及以上版本，Pi `1.10.0`。
 
 这份指南只从使用角度说明：怎么触发、看到什么算通过、哪些地方目前还不完整。
 
 ## 结果先说
 
-Pi 1.8 的 RPC extension UI 共 9 种方法，当前都已接入：
+Pi 1.10 的 RPC extension UI 共 9 种方法，当前都已接入：
 
 - 双向：`confirm`、`select`、`input`、`editor`
 - 单向：`notify`、`setStatus`、`setWidget`、`setTitle`、`set_editor_text`
@@ -193,7 +193,43 @@ Pi 1.8 的 RPC extension UI 共 9 种方法，当前都已接入：
 - [ ] `Export as HTML` 能选择保存位置并打开文件
 - [ ] `Copy last reply` 复制最后一条助手回复
 
-## 九、隐私检查
+## 九、Compact、Retry 和 Fork
+
+### `/compact`
+
+在 composer 执行：
+
+```text
+/compact
+/compact keep the migration decisions
+```
+
+通过标准：
+
+- [ ] 直接从 composer 触发 core 压缩，不发送 prompt
+- [ ] 时间线出现 `CompactionNotice`，不生成假的 assistant 消息
+- [ ] 可选的自定义说明传入 core
+- [ ] 带附件时拒绝执行并提示
+
+### Retry 状态
+
+用一个会触发自动重试的 provider / 网络错误，或使用测试扩展模拟：
+
+- [ ] 重试中 composer 上方出现 `RetryBar`：attempt / delay / Stop
+- [ ] Stop 调 `abort_retry`，重试取消后状态条消失
+- [ ] 成功后状态条消失，不额外生成错误卡
+- [ ] 最终失败显示错误，状态条消失
+- [ ] 断线重连后 active retry 从 snapshot 恢复
+
+### Fork session
+
+在会话菜单执行 `Fork session`：
+
+- [ ] 调用 `session.fork`（无 `entryId`），由 Pi `clone` 复制当前分支
+- [ ] 没有消息级 fork 或 `get_fork_messages` 入口
+- [ ] 成功后刷新会话列表，失败显示可读错误
+
+## 十、隐私检查
 
 用 `/rpc-ui input` 输入：
 
@@ -216,7 +252,7 @@ secret-test-value
 
 ## 收口状态
 
-0.1.42 已收口以下行为：
+0.1.66 已收口以下行为：
 
 - [x] `status`、`widget`、`title` 随 session snapshot 恢复
 - [x] `notify` 进入通知中心；窗口不在前台时发系统通知

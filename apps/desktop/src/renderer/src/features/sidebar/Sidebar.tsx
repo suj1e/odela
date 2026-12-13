@@ -25,6 +25,7 @@ export function Sidebar({
   activeSessionId,
   onSelectSession,
   onRenameSession,
+  onForkSession,
   onRemoveSession,
   onArchiveSession,
   onRemoveProject,
@@ -42,6 +43,7 @@ export function Sidebar({
   activeSessionId: string | null
   onSelectSession: (session: SessionSummary) => void
   onRenameSession: (session: SessionSummary) => void
+  onForkSession: (session: SessionSummary) => void
   onRemoveSession: (session: SessionSummary) => void
   onArchiveSession: (session: SessionSummary) => void
   onRemoveProject: (cwd: string) => void
@@ -96,6 +98,7 @@ export function Sidebar({
               activeSessionId={activeSessionId}
               onSelectSession={onSelectSession}
               onRenameSession={onRenameSession}
+              onForkSession={onForkSession}
               onRemoveSession={onRemoveSession}
               onArchiveSession={onArchiveSession}
               onRemoveProject={onRemoveProject}
