@@ -92,6 +92,15 @@ type piMessage struct {
 	Timestamp    int64           `json:"timestamp"`
 	Usage        *piUsage        `json:"usage"`
 
+	// bashExecution rows persisted by Pi's user-bash path.
+	Command            string `json:"command"`
+	Output             string `json:"output"`
+	ExitCode           *int   `json:"exitCode"`
+	Cancelled          bool   `json:"cancelled"`
+	Truncated          bool   `json:"truncated"`
+	FullOutputPath     string `json:"fullOutputPath"`
+	ExcludeFromContext bool   `json:"excludeFromContext"`
+
 	// Sections belongs to the system message Pi injects into agent_end; it is
 	// deliberately decoded only so the adapter can recognize and drop it.
 	Sections json.RawMessage `json:"sections"`
@@ -278,6 +287,16 @@ func messageParts(id string, blocks []piContent) []protocol.MessagePart {
 	return parts
 }
 
+func withoutImageParts(parts []protocol.MessagePart) []protocol.MessagePart {
+	kept := make([]protocol.MessagePart, 0, len(parts))
+	for _, part := range parts {
+		if part.Type != protocol.MessagePartTypeImage {
+			kept = append(kept, part)
+		}
+	}
+	return kept
+}
+
 func piImage(content piContent) *protocol.InlineImage {
 	return media.Inline(content.Data, content.MimeType, "")
 }
@@ -289,12 +308,19 @@ func workspaceMessage(sessionID, id string, message piMessage, turnID *string) (
 	if !ok {
 		return protocol.Message{}, false
 	}
+	parts := messageParts(id, decodeContent(message.Content))
+	if role == protocol.MessageRoleTool {
+		// Tool images are carried by protocol.Tool.Images and rendered in the
+		// tool card. Keeping them in the tool transcript message duplicates
+		// megabytes of base64 in every snapshot and is never displayed.
+		parts = withoutImageParts(parts)
+	}
 	result := protocol.Message{
 		Id:        id,
 		SessionId: sessionID,
 		Role:      role,
 		TurnId:    turnID,
-		Parts:     messageParts(id, decodeContent(message.Content)),
+		Parts:     parts,
 		Usage:     workspaceUsage(message.Usage),
 	}
 	if message.Timestamp > 0 {

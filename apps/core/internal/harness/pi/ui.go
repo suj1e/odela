@@ -111,13 +111,6 @@ func stripHostAnsi(value string) string {
 func (p *Process) handleUIRequest(frame *wireFrame) {
 	method, ok := uiMethod(frame.Method)
 	if !ok {
-		if frame.Method == "setWidget" && frame.WidgetKey == asyncSubagentWidget {
-			// pi-subagents reports async children as widget lines. Observe
-			// them; every other widget/status/notify method is forwarded as a
-			// generic host UI event.
-			p.handleSubagentWidget(frame)
-			return
-		}
 		if p.handleHostUI(frame) {
 			return
 		}

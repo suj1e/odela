@@ -25,7 +25,7 @@
 
 ## UI 形态
 
-- shell + 内置 panes：shell 管布局、命令总线、焦点与生命周期；chat、browser、files、terminal、pi shell 是内置 pane，subagents 是按需 surface。
+- shell + 内置 panes：shell 管布局、命令总线、焦点与生命周期；chat、browser、files、terminal 是内置 pane。
 - 4 个 layout slot、2 个 column：SidebarTopBar、SidebarContent、WorkspaceTopBar、WorkspaceContent。没有 island、圆角、阴影或 gutter；WorkspaceTopBar 下方、Sidebar / Workspace、Chat / RightPanel 之间都是 1px，统一使用 `--divider`。
 - Sidebar 展开时 topbar 与 content 共用 `surface-sidebar`，内部不画线；收起时只保留 topbar，背景与 WorkspaceTopBar 一致，横线贯通整行，WorkspaceContent 使用整行宽度。
 - 顶栏 44px：两个 topbar 共用 `ChromeBar` 的高度、中心线、padding 和拖拽规则；SidebarTopBar 放菜单和侧栏 toggle，WorkspaceTopBar 放会话标题（靠左）、右侧栏 toggle，并按平台留出原生窗口控制安全区。macOS 原生 traffic lights 与该行垂直居中；全屏时收起这些安全区。chat 没有独立 header。
@@ -42,7 +42,7 @@
 - 右侧 dock：所有标签页（含多个空白新标签页）在同一条隐藏滚动条的横向滚动行里；每个 tab 占固定 148×34px 槽位，切换不移动其他 tab，相邻 tab 间最多 1px 分隔线；超长标题省略，hover 通过 title 显示完整标题、surface 类型和快捷键；active tab 使用 4px 圆角矩形（边框/背景/右侧 pin 和关闭），quiet tab 无背景、只显示 muted 图标和标题，hover 时显示 pin/关闭；pin 后把 tab 移到已 pin 组末尾；`+` 紧贴最后一个 tab，每次追加一个新的空白标签页并激活；最后一个普通 tab 关闭时原地替换为新空白 tab，右栏保持打开；关闭最后一个 tab（含普通/文件/插件 tab）直接关闭右侧 dock，不创建空白 tab；File/插件 tab 支持多实例、未保存关闭确认；支持最大化/还原和宽度拖拽。最大化保留 sidebar，只隐藏 chat。当前是右侧 dock，不声称四向 docking 已完成。
 - 展开时布局采用嵌套 `ResizablePanelGroup`：外层 sidebar + workspace，内层 chat + 右侧 dock；收起时用顶栏行 + 全宽 content 的两个 slot，不再保留 sidebar 列。右侧展开/收起/拖拽只改变内层 chat 宽度，不重排 sidebar。sidebar 默认约 16%、最小 220px、最大 360px；chat 默认 60%、右栏默认 40%（均相对 workspace）；窄于 960px 改为右侧 sheet。
 - 组件来源、AI Elements 完整安装、受保护目录、禁止手改与 hash 校验见 [design/component-policy.md](../design/component-policy.md)；布局和交互见 [design/ui-ux-standard.md](../design/ui-ux-standard.md)。
-- AI 界面：Chat、Message、Prompt Input、Context、Reasoning、Chain of Thought、Tool、Plan、Queue、Subagent、Checkpoint、Sources、Inline Citation、Stack Trace、Test Results、Suggestion 等 patterns 已接入；其余 patterns 使用同一套 shadcn 基础组件 composition。
+- AI 界面：Chat、Message、Prompt Input、Context、Reasoning、Chain of Thought、Tool、Plan、Queue、Checkpoint、Sources、Inline Citation、Stack Trace、Test Results、Suggestion 等 patterns 已接入；其余 patterns 使用同一套 shadcn 基础组件 composition。
 - session tree/checkpoint：desktop main/preload 暴露 `session.tree` 与 `session.navigate`；checkpoint 条用 Marker + Restore，数据来自 harness session tree。
 - workspace 契约新增可选 `message.sources`、`tool.stack`、`tool.testResults`、`session-state.suggestions`；客户端在字段存在时渲染 Sources / Inline Citation / Stack Trace / Test Results / Suggestion。
 - composer 使用 `surface-control`；上下文用量使用 10 段 Context 分段条 trigger + 居中 Context Dialog（620px）。Dialog 头部是 used/limit 与模型/effort，中部是点阵 Radial/Bars composition 图与分类列表（hover 联动），底部是 latest turn / session total 两列真实 token 明细。Pi 无 composition 时只显示真实 used/free 环和 Used/Free 列表，不补分类；Canvas `aria-hidden`，列表是数据源，reduced motion 静态。
@@ -55,7 +55,7 @@
 - 首次启动 onboarding 是全屏两步：Welcome（真实 Pi 状态）→ 内联官方安装 → Open odela。不创建项目或 session；结束后进入空工作台。onboarding 不再覆盖全局背景：它继承 `BackgroundLayer` 与统一 surface system，只保留 onboarding veil；空会话在 native 背景模式下仍可使用 `OceanBackdrop`（Pixi）打水漂。已有用户可在设置 → 更新（About）重新查看。
 - 智能体页由 main 扫描 PATH 与常见安装目录，显示 Pi 的真实路径和版本；Install 必须展示官方命令和来源，用户确认后执行官方安装脚本，不自动提权。安装后重新扫描；进程 PATH 未刷新时提示重启。
 - 通知由 main 监听 core 事件：`session.updated(status=done)` 和审批类 `ui.requested`。仅在窗口未聚焦时发系统通知；点击通知聚焦窗口并打开对应会话。设置里的开关通过 IPC 同步给 main。
-- 外观页的「工具折叠 / Collapse tool calls」（`groupResearch`）默认开启：工具/检索步骤收进「工具调用 / Tool calls」分组；关闭后按顺序内联。Todo、Subagent、Thinking 不受影响。
+- 外观页的「工具折叠 / Collapse tool calls」（`groupResearch`）默认开启：工具/检索步骤收进「工具调用 / Tool calls」分组；关闭后按顺序内联。Todo、Thinking 不受影响。
 - Chat Markdown 表格的展开操作使用居中 Dialog，不使用 Streamdown 的全屏表格浮层。
 - Chat 行内数学启用 `singleDollarTextMath`；用户消息用 KaTeX 只渲染公式片段，其余文本保持原样。
 - 用户消息底部保留复制；assistant 每轮只在最后一段正文底部显示一个复制（常显，运行中不出现，复制该段正文）；不提供消息编辑按钮。
@@ -94,13 +94,13 @@
 - 关闭 pane 时结束进程；异常退出给出退出码与原因。
 - 终端 I/O 不进 core 的 workspace transcript；需要给 agent 看的内容由 harness 工具产生。
 
-## Pi Shell pane
+## Composer shell (!)
 
-- 独立右栏 tab，不复用 `TerminalPane` 的 xterm/node-pty。
-- 通过 workspace `session.shell` 调 Pi `bash`；`excludeFromContext` 必须透传。
-- 实时输出由 workspace 流式 shell 事件驱动；最终 response 仍提供 exit code、cancelled、truncated、fullOutputPath。
-- 一次只跑一条命令；Stop 调 `abort_bash`；非交互式，不支持 stdin 或交互程序。
-- 命令和输出不写日志、不写 transcript；in-context / excluded 状态必须可见。
+- 在 composer 输入 `!command` 运行 Pi `bash`；`!!command` 透传 `excludeFromContext`，卡片标记 `Excluded`。
+- 输出通过 `shell.updated` 流式追加到 transcript 底部的 `ShellRunCard`；最终 response 提供 exit code、cancelled、truncated、fullOutputPath。
+- 一次只跑一条；Stop 调 `abort_bash`；非交互式，不支持 stdin 或交互程序。
+- 命令和输出不写日志；Pi 的 `bashExecution` 会进入 native session，重连后通过 snapshot `shells` 恢复为历史卡片。不再提供独立 shell 右栏 tab。
+- 带附件时拒绝 `!`；harness 没有 `session.shell` 能力时 `!` 按普通文本处理。
 
 ## CLI 控制面
 

@@ -160,28 +160,28 @@ Pi 1.8 的 RPC extension UI 共 9 种方法，当前都已接入：
 - [ ] 手机使用底部 sheet，不是桌面式内联卡片
 - [ ] 手机按钮和输入区域不被键盘遮挡
 
-## 七、Pi Shell
+## 七、Composer shell (!)
 
-打开右栏 `Pi Shell`，执行：
+在 composer 输入并执行：
 
-```bash
-printf 'a\n'; sleep 2; printf 'b\n'
+```text
+!printf 'a\n'; sleep 2; printf 'b\n'
 ```
 
 ### 通过标准
 
-- [ ] 运行期间能看到 `a`，而不是等命令结束才一次性出现
-- [ ] 结束后显示 exit code
-- [ ] 勾选 `Exclude from model context` 后，运行结果标记为不进入上下文
-- [ ] 运行中不能切换这个勾选状态
+- [ ] `!` 进入 Pi bash 卡片，运行期间能看到 `a`，而不是等命令结束才一次性出现
+- [ ] 结束后显示 exit code，重连后历史卡片仍在
+- [ ] `!!` 运行结果标记为不进入上下文
+- [ ] 运行中不能切换上下文标记
 
 再执行一个长命令并点 Stop：
 
-```bash
-ping -n 30 127.0.0.1
+```text
+!ping -n 30 127.0.0.1
 ```
 
-- [ ] Stop 能及时中断
+- [ ] 卡片 Stop 能及时中断
 - [ ] 中断后输入框恢复可运行
 
 ## 八、会话详情和导出

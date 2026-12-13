@@ -20,22 +20,32 @@ const maxNativeLine = 8 << 20
 // the source of truth for resume; message ids are synthesized with the same
 // rule the live adapter uses so ids stay stable across restart.
 func readTranscript(ctx context.Context, path, sessionID string) ([]protocol.Message, error) {
+	messages, _, _, err := readHistory(ctx, path, sessionID)
+	return messages, err
+}
+
+// readHistory rebuilds both transcript messages and tool cards. Tool cards are
+// not persisted as workspace messages: the native toolResult rows carry the
+// images and result text, so resume must rebuild the Tool objects explicitly.
+func readHistory(ctx context.Context, path, sessionID string) ([]protocol.Message, []protocol.Tool, []protocol.ShellExecution, error) {
 	file, err := os.Open(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("pi: native session file %s does not exist", path)
+		return nil, nil, nil, fmt.Errorf("pi: native session file %s does not exist", path)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("pi: open session %s: %w", path, err)
+		return nil, nil, nil, fmt.Errorf("pi: open session %s: %w", path, err)
 	}
 	defer file.Close()
 
 	scanner := bufio.NewScanner(file)
 	scanner.Buffer(make([]byte, 64*1024), maxNativeLine)
 	ordinals := make(map[string]int)
+	tools := newNativeToolHistory(sessionID)
+	shells := newNativeShellHistory()
 	var messages []protocol.Message
 	for scanner.Scan() {
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return nil, nil, nil, err
 		}
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" {
@@ -49,6 +59,8 @@ func readTranscript(ctx context.Context, path, sessionID string) ([]protocol.Mes
 		if !ok {
 			continue
 		}
+		tools.observe(message)
+		shells.observe(message)
 		id := nextMessageID(ordinals, message.Role, message.Timestamp)
 		normalized, ok := workspaceMessage(sessionID, id, message, nil)
 		if !ok {
@@ -57,9 +69,9 @@ func readTranscript(ctx context.Context, path, sessionID string) ([]protocol.Mes
 		messages = append(messages, normalized)
 	}
 	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("pi: read session %s: %w", path, err)
+		return nil, nil, nil, fmt.Errorf("pi: read session %s: %w", path, err)
 	}
-	return messages, nil
+	return messages, tools.list(), shells.list(), nil
 }
 
 // nativeMessage extracts a message object from one session line. Pi stores

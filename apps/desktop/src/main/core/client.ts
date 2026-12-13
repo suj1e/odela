@@ -146,12 +146,13 @@ export class CoreClient {
 
   async request<T = unknown>(
     command: CoreCommandInput,
-    timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS
+    timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+    requestId?: string
   ): Promise<T> {
     const socket = this.#socket
     if (!socket || this.#closed) throw new CoreDisconnectedError()
 
-    const id = randomUUID()
+    const id = requestId ?? randomUUID()
     const frame: CoreCommandFrame = {
       ...command,
       id,

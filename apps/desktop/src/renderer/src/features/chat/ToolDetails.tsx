@@ -1,7 +1,6 @@
 import type { TFunction } from 'i18next'
 import type { WorkspaceTool } from '@shared/protocol'
 import {
-  Bot,
   FileCode,
   FlaskConical,
   ListTodo,
@@ -96,9 +95,6 @@ export function ToolGlyph({ tool }: { tool: WorkspaceTool }): React.JSX.Element 
   }
   if (['grep', 'glob', 'find', 'search', 'lsp', 'github'].some((item) => name.includes(item))) {
     return <Search />
-  }
-  if (['task', 'wait', 'subagent'].some((item) => name.includes(item))) {
-    return <Bot />
   }
   if (name.includes('todo')) return <ListTodo />
   if (name.includes('test')) return <FlaskConical />

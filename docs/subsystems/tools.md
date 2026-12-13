@@ -27,11 +27,10 @@ Pi 的扩展/MCP 工具（例如 `ask_question`）如果是标准工具事件，
 - 工具调用统一走 `tool.*`，按同一套分类富卡片显示，不在 core 按工具名写特例。
 - extension UI：`select`、`confirm`、`input`、`editor`。
 - Pi 没有 `ask` / `form` / `open_url`，因此没有对应卡片。
-- `Subagents=false`；`HostTools=false`；不开放 host tools。
+- `HostTools=false`；不开放 host tools。
 
 ## Activity panes
 
-- `subagents`：观察 Pi tool result 和 async widget，显示 agent 状态、当前工具、context 和 task 快照；完整子会话 transcript 暂不承诺。
 
 ## Extension 交互
 

@@ -76,9 +76,6 @@ type Process struct {
 	pendingTimers   map[string]*time.Timer
 	queryPending    map[string]chan queryResult
 	querySeq        int
-	// subagentStates dedupes async widget rows so repeated setWidget frames do
-	// not emit identical subagent.updated events.
-	subagentStates map[string]string
 	// modelPickerPending correlates one get_available_models round trip per
 	// request id; modelPickerSeq makes those ids unique per process.
 	modelPickerPending map[string]*modelPickerWait
@@ -126,7 +123,6 @@ func newProcess(sessionID string, in io.ReadCloser, out io.WriteCloser, cmd *exe
 		toolIDs:          make(map[string]protocol.Tool),
 		pending:          make(map[string]protocol.UiRequest),
 		pendingTimers:    make(map[string]*time.Timer),
-		subagentStates:   make(map[string]string),
 		pendingCmds:      make(map[string]pendingCommand),
 		actionPending:    make(map[string]chan actionResult),
 		bashPending:      make(map[string]*bashCall),

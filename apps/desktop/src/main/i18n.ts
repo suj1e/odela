@@ -123,7 +123,6 @@ const MESSAGES = {
   'menu.browser': { zh: '浏览器', en: 'Browser' },
   'menu.files': { zh: '文件', en: 'Files' },
   'menu.terminal': { zh: '终端', en: 'Terminal' },
-  'menu.subagents': { zh: '子代理', en: 'Subagents' },
   'menu.closeRightPanel': { zh: '关闭右侧栏', en: 'Close Right Panel' },
   'tray.tooltip': { zh: 'odela', en: 'odela' },
   'tray.show': { zh: '显示 odela', en: 'Show odela' },

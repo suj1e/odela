@@ -24,7 +24,7 @@ type liveSession struct {
 	events         []protocol.Event
 	messages       []protocol.Message
 	tools          []protocol.Tool
-	subagents      []protocol.Subagent
+	shells         []protocol.ShellExecution
 	commands       []protocol.SlashCommand
 	uiRequests     []protocol.UiRequest
 	activeTurn     string
@@ -246,7 +246,7 @@ func (s *liveSession) processInstance() harness.Process {
 	return s.process
 }
 
-func (s *liveSession) attach(process harness.Process, history []protocol.Message) {
+func (s *liveSession) attach(process harness.Process, history harness.History) {
 	s.cancelPendingUI()
 	s.mu.Lock()
 	s.process = process
@@ -257,8 +257,14 @@ func (s *liveSession) attach(process harness.Process, history []protocol.Message
 	s.record.Blocked = nil
 	s.lastTurnStatus = ""
 	s.lastTurnError = nil
-	if history != nil {
-		s.messages = append([]protocol.Message(nil), history...)
+	if history.Messages != nil {
+		s.messages = append([]protocol.Message(nil), history.Messages...)
+	}
+	if len(history.Tools) > 0 {
+		s.tools = append([]protocol.Tool(nil), history.Tools...)
+	}
+	if len(history.Shells) > 0 {
+		s.shells = append([]protocol.ShellExecution(nil), history.Shells...)
 	}
 	record := s.record
 	s.mu.Unlock()

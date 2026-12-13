@@ -10,7 +10,6 @@
   "auth": false,
   "modelPicker": true,
   "wordPrediction": true,
-  "subagents": true,
   "hostTools": false,
   "resume": true,
   "compaction": false,

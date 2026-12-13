@@ -117,11 +117,6 @@ function viewMenu(): MenuItemConstructorOptions {
         click: () => sendPane('terminal')
       },
       {
-        label: mainT('menu.subagents'),
-        accelerator: 'CmdOrCtrl+Shift+A',
-        click: () => sendTab('subagents')
-      },
-      {
         label: mainT('menu.closeRightPanel'),
         click: closeRightPanel
       },

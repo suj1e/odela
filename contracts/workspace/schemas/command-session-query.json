@@ -43,8 +43,7 @@
         "messages",
         "switch",
         "last-assistant-text",
-        "branch-messages",
-        "subagents"
+        "branch-messages"
       ],
       "x-enum-varnames": [
         "SessionQueryStats",
@@ -54,8 +53,7 @@
         "SessionQueryMessages",
         "SessionQuerySwitch",
         "SessionQueryLastAssistantText",
-        "SessionQueryBranchMessages",
-        "SessionQuerySubagents"
+        "SessionQueryBranchMessages"
       ]
     },
     "cursor": {

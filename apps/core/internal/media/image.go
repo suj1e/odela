@@ -85,6 +85,26 @@ func FromObject(object map[string]any) *protocol.InlineImage {
 	return Inline(data, mimeType, alt)
 }
 
+// WithoutImages removes image blocks from a harness content array while
+// preserving text and other blocks. Tool results extract the images first so
+// the bounded result payload never duplicates base64 bytes.
+func WithoutImages(value any) any {
+	content, ok := value.([]any)
+	if !ok {
+		return value
+	}
+	kept := make([]any, 0, len(content))
+	for _, item := range content {
+		if object, ok := item.(map[string]any); ok {
+			if kind, _ := object["type"].(string); kind == "image" {
+				continue
+			}
+		}
+		kept = append(kept, item)
+	}
+	return kept
+}
+
 // ImagesFromContent extracts image blocks from a harness content array.
 func ImagesFromContent(value any) []protocol.InlineImage {
 	content, ok := value.([]any)

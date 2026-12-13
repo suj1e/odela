@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/harness"
 	"github.com/suj1e/odela/apps/core/internal/protocol"
@@ -133,23 +134,6 @@ func (m *Manager) PredictWord(ctx context.Context, cmd protocol.CommandPredictWo
 		return "", fmt.Errorf("session: word prediction unsupported by harness")
 	}
 	return predictor.PredictWord(ctx, cmd.Text, cmd.Cursor)
-}
-
-// SubagentMessages reads one child transcript through the live harness.
-func (m *Manager) SubagentMessages(ctx context.Context, cmd protocol.CommandSubagentMessages) ([]protocol.Message, int, error) {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return nil, 0, err
-	}
-	process := live.processInstance()
-	if process == nil {
-		return nil, 0, ErrProcessGone
-	}
-	reader, ok := process.(harness.SubagentReader)
-	if !ok {
-		return nil, 0, fmt.Errorf("session: subagent transcripts unsupported by harness")
-	}
-	return reader.SubagentMessages(ctx, cmd.SubagentId, derefString(cmd.SessionFile), derefInt(cmd.FromByte))
 }
 
 func derefString(value *string) string {
@@ -348,23 +332,6 @@ func (m *Manager) SessionControl(ctx context.Context, cmd protocol.CommandSessio
 	return live.send(ctx, commandOf(cmd))
 }
 
-// SubagentControl cancels or steers a running subagent.
-func (m *Manager) SubagentControl(ctx context.Context, cmd protocol.CommandSubagentControl) error {
-	live, err := m.live(cmd.SessionId)
-	if err != nil {
-		return err
-	}
-	process := live.processInstance()
-	if process == nil {
-		return ErrProcessGone
-	}
-	controller, ok := process.(harness.SubagentController)
-	if !ok {
-		return fmt.Errorf("session: subagent control unsupported by harness")
-	}
-	return controller.ControlSubagent(ctx, cmd.SubagentId, string(cmd.Op), derefString(cmd.Message))
-}
-
 // SessionShell runs a command in the harness shell or aborts it.
 func (m *Manager) SessionShell(ctx context.Context, cmd protocol.CommandSessionShell) (map[string]interface{}, error) {
 	live, err := m.live(cmd.SessionId)
@@ -403,6 +370,17 @@ func (m *Manager) SessionShell(ctx context.Context, cmd protocol.CommandSessionS
 		if err != nil {
 			return nil, err
 		}
+		live.addShellExecution(protocol.ShellExecution{
+			Id:                 cmd.Id,
+			Command:            derefString(cmd.Command),
+			Output:             result.Output,
+			ExcludeFromContext: cmd.ExcludeFromContext != nil && *cmd.ExcludeFromContext,
+			Cancelled:          result.Cancelled,
+			Truncated:          result.Truncated,
+			ExitCode:           result.ExitCode,
+			FullOutputPath:     result.FullOutput,
+			CreatedAt:          time.Now().UTC(),
+		})
 		out := map[string]interface{}{
 			"output": result.Output, "cancelled": result.Cancelled, "truncated": result.Truncated,
 		}

@@ -4,8 +4,7 @@ import type {
   CoreEvent,
   OmpApi,
   SessionExportResult,
-  SessionSummary,
-  SubagentMessagesResult
+  SessionSummary
 } from '../shared/ipc'
 import { AGENTS_IPC } from '../shared/agents'
 import {
@@ -178,11 +177,17 @@ const api: OmpApi = {
       sessionId: string,
       op: 'run' | 'abort',
       command?: string,
-      excludeFromContext?: boolean
+      excludeFromContext?: boolean,
+      requestId?: string
     ) =>
-      ipcRenderer.invoke(IPC.coreSessionShell, sessionId, op, command, excludeFromContext) as Promise<
-        Record<string, unknown>
-      >,
+      ipcRenderer.invoke(
+        IPC.coreSessionShell,
+        sessionId,
+        op,
+        command,
+        excludeFromContext,
+        requestId
+      ) as Promise<Record<string, unknown>>,
     sessionQuery: (sessionId: string, op: string, options?: Record<string, unknown>) =>
       ipcRenderer.invoke(IPC.coreSessionQuery, sessionId, op, options) as Promise<Record<string, unknown>>,
     exportSession: (sessionId: string, defaultName?: string) =>
@@ -211,19 +216,6 @@ const api: OmpApi = {
       ipcRenderer.invoke(IPC.coreAuthLogout, sessionId, providerId, credentialId) as Promise<void>,
     predictWord: (sessionId: string, text: string, cursor: number) =>
       ipcRenderer.invoke(IPC.corePredictWord, sessionId, text, cursor) as Promise<string>,
-    subagentControl: (
-      sessionId: string,
-      subagentId: string,
-      op: 'cancel' | 'steer',
-      message?: string
-    ) => ipcRenderer.invoke(IPC.coreSubagentControl, sessionId, subagentId, op, message) as Promise<void>,
-    subagentMessages: (sessionId: string, subagentId: string, sessionFile?: string) =>
-      ipcRenderer.invoke(
-        IPC.coreSubagentMessages,
-        sessionId,
-        subagentId,
-        sessionFile
-      ) as Promise<SubagentMessagesResult>,
     queueRemove: (sessionId: string, queue: 'steering' | 'followUp', message: string) =>
       ipcRenderer.invoke(IPC.coreQueue, 'remove', sessionId, queue, message) as Promise<void>,
     queuePromote: (sessionId: string, message: string) =>

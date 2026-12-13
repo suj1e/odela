@@ -6,6 +6,7 @@ import type { PromptImage, WorkspaceSlashCommand } from '@shared/protocol'
 import { cn } from 'cn'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from '@/components/ui/input-group'
 import { Kbd } from '@/components/ui/kbd'
+import { ComposerShellHint } from './ComposerShellHint'
 import { ContextMeter, type ContextBreakdown } from './ContextMeter'
 import type { TokenUsage } from './context/context-usage'
 import { ModelPicker } from './ModelPicker'
@@ -34,6 +35,7 @@ interface ChatComposerProps {
   canSteer?: boolean
   canFollowUp?: boolean
   canPredict?: boolean
+  canShell?: boolean
   queueShelf?: React.ReactNode
   onSend: (
     text: string,
@@ -41,6 +43,7 @@ interface ChatComposerProps {
     streamingBehavior?: 'steer' | 'followUp'
   ) => Promise<void>
   onStop: () => Promise<void>
+  onShell?: (command: string, exclude: boolean) => Promise<void>
 }
 
 export interface ChatComposerHandle {
@@ -68,9 +71,11 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
       canSteer = true,
       canFollowUp = true,
       canPredict = false,
+      canShell = false,
       queueShelf,
       onSend,
-      onStop
+      onStop,
+      onShell
     },
     ref
   ): React.JSX.Element {
@@ -160,7 +165,15 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
   const canQueue = running && (canSteer || canFollowUp)
   const attachmentBlocked = attachments.some((attachment) => attachment.error)
   const hasContent = draft.trim().length > 0 || images.length > 0 || attachments.length > 0
-  const canSend = hasContent && !attachmentBlocked && !blocked && !sending && !loading && (!running || canQueue)
+  const shellCommand = draft.trimStart()
+  const shellDraft = canShell && shellCommand.startsWith('!')
+  const shellExcluded = shellCommand.startsWith('!!')
+  const canSend =
+    hasContent &&
+    !attachmentBlocked &&
+    !sending &&
+    !loading &&
+    (shellDraft || (!blocked && (!running || canQueue)))
 
   function chooseCommand(name: string): void {
     setDraft(`/${name} `)
@@ -202,6 +215,29 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 
   async function send(): Promise<void> {
     const text = draft.trim()
+    if (canShell && text.startsWith('!')) {
+      const exclude = text.startsWith('!!')
+      const command = (exclude ? text.slice(2) : text.slice(1)).trim()
+      if (!command || sending || loading || !onShell) return
+      if (images.length > 0 || attachments.length > 0) {
+        toast.error(t('chat.shell.attachmentsUnsupported'))
+        return
+      }
+      setSending(true)
+      setDraft('')
+      clearPrediction()
+      resetHistory()
+      setSlashDismissed(false)
+      clearAttachments()
+      try {
+        await onShell(command, exclude)
+      } catch {
+        toast.error(t('chat.shell.failed'))
+      } finally {
+        setSending(false)
+      }
+      return
+    }
     if (!hasContent || attachmentBlocked || blocked || (running && !canQueue)) return
 
     setSending(true)
@@ -291,6 +327,9 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
         }}
       >
         <ComposerResizeHandle textareaRef={textareaRef} sessionId={sessionId} />
+      {shellDraft && shellCommand.length > 1 ? (
+        <ComposerShellHint excluded={shellExcluded} />
+      ) : null}
       <InputGroup className={cn('chat-composer min-h-0 items-end rounded-[var(--radius-composer)] border-border !bg-transparent p-2 shadow-sm', running && 'thinking-neon')}>
         {queueShelf}
         <ComposerAttachmentTray
@@ -422,7 +461,13 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
                 type={running ? 'button' : 'submit'}
                 size="icon-sm"
                 variant="default"
-                aria-label={running ? t('chat.composer.queueSend') : t('chat.composer.send')}
+                aria-label={
+                  shellDraft
+                    ? t('chat.shell.run')
+                    : running
+                      ? t('chat.composer.queueSend')
+                      : t('chat.composer.send')
+                }
                 className="size-8 shrink-0 rounded-[var(--radius-control)] disabled:bg-transparent disabled:text-muted-foreground/70"
                 disabled={!canSend}
                 {...(running ? { onClick: () => void send() } : {})}

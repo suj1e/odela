@@ -49,11 +49,11 @@
     "capabilities": {
       "$ref": "harness-capabilities.json"
     },
-    "subagents": {
+    "shells": {
       "type": "array",
-      "description": "Live child agents; absent on old snapshots.",
+      "description": "Completed Pi bash executions restored from the native session.",
       "items": {
-        "$ref": "subagent.json"
+        "$ref": "shell-execution.json"
       }
     },
     "commands": {

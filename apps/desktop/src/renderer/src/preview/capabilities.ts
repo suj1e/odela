@@ -17,7 +17,6 @@ export const previewCapabilities: NonNullable<WorkspaceSnapshot['capabilities']>
   auth: false,
   modelPicker: true,
   wordPrediction: false,
-  subagents: false,
   hostTools: false,
   resume: true,
   compaction: true,

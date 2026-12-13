@@ -70,6 +70,7 @@ harness/pi/         Pi adapter、fixtures、测试
 - `blocked.kind` 只写 Pi extension UI 的 `permission` / `question` / `auth`；多个待处理请求处理完一个后仍有剩余时继续保持 `blocked`。
 - `done` / `error` 是未读结果，保留到显式 `session.seen`。`completionSeq` 每完成一轮工作递增，`seenSeq` 记录已确认的完成序号。
 - Pi 的 `agent_settled` 结束运行；`agent_end` 不代表不会继续。
+- native session 恢复时同时重建 messages、tool cards 和 Pi bash 历史：toolCall 参数、toolResult 文本、images、status、完成时间以及 `bashExecution` 的 command/output/exit 从 JSONL 还原；toolResult 消息本身不保留 image block，避免 base64 在 message 与 tool 中重复。
 - native session 恢复后，未完成 turn 标记 aborted，不自动重放。
 
 ## Pi 能力

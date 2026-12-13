@@ -86,14 +86,7 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 		Compaction:  true,
 		Branch:      false,
 		HostTools:   false,
-		// Pi subagent state is observed (sync tool results and the async
-		// pi-subagents widget) and emitted as subagent.updated, but stays
-		// unadvertised: the desktop pane always offers a child transcript,
-		// and pi-subagents provides neither a session file nor a Pi RPC
-		// transcript read. Advertising would promise a transcript this
-		// adapter cannot serve. Observation remains renderable as rows.
-		Subagents: false,
-		Resume:    true,
+		Resume:      true,
 		// RuntimeControl covers Pi's auto retry/compaction, queue modes and
 		// model/thinking cycling. Fast/slow/interrupt/cache-warming have no Pi
 		// equivalent and are not advertised.
@@ -156,12 +149,26 @@ func (a *Adapter) Spawn(ctx context.Context, input harness.SpawnInput) (harness.
 	return process, nil
 }
 
+// ReadHistory rebuilds workspace messages and tool cards from Pi's native
+// session file.
+func (a *Adapter) ReadHistory(ctx context.Context, record protocol.Session) (harness.History, error) {
+	if record.NativeSessionFile == nil || strings.TrimSpace(*record.NativeSessionFile) == "" {
+		return harness.History{}, fmt.Errorf("pi: native session file is not available for session %s", record.Id)
+	}
+	messages, tools, shells, err := readHistory(ctx, *record.NativeSessionFile, record.Id)
+	if err != nil {
+		return harness.History{}, err
+	}
+	return harness.History{Messages: messages, Tools: tools, Shells: shells}, nil
+}
+
 // ReadTranscript rebuilds workspace messages from Pi's native session file.
 func (a *Adapter) ReadTranscript(ctx context.Context, record protocol.Session) ([]protocol.Message, error) {
-	if record.NativeSessionFile == nil || strings.TrimSpace(*record.NativeSessionFile) == "" {
-		return nil, fmt.Errorf("pi: native session file is not available for session %s", record.Id)
+	history, err := a.ReadHistory(ctx, record)
+	if err != nil {
+		return nil, err
 	}
-	return readTranscript(ctx, *record.NativeSessionFile, record.Id)
+	return history.Messages, nil
 }
 
 func tail(value string, limit int) string {

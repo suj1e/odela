@@ -1,5 +1,4 @@
 {
-
   "session.new.title": "New session",
   "session.new.description": "Choose a harness and working directory; core creates a new native session.",
   "session.new.harness": "Harness",
@@ -11,18 +10,15 @@
   "session.new.cancel": "Cancel",
   "session.new.creating": "Creating…",
   "session.new.create": "Create session",
-
   "session.remove.title": "Remove session",
   "session.remove.description": "Remove “{{title}}”?",
   "session.remove.cancel": "Cancel",
   "session.remove.confirm": "Remove",
-
   "session.rename.title": "Rename session",
   "session.rename.label": "Session title",
   "session.rename.placeholder": "Session title",
   "session.rename.cancel": "Cancel",
   "session.rename.save": "Save",
-
   "session.ask.recommended": "Recommended",
   "session.ask.other": "Other (custom answer)",
   "session.ask.customPlaceholder": "Enter an answer",
@@ -30,9 +26,7 @@
   "session.ask.shortcutHint": "⌘↵ to submit, arrow keys to change options",
   "session.ask.cancel": "Cancel",
   "session.ask.submit": "Submit",
-
   "session.form.selectPlaceholder": "Select…",
-
   "session.validation.required": "Required",
   "session.validation.minLength_one": "At least {{count}} character",
   "session.validation.minLength_other": "At least {{count}} characters",
@@ -49,7 +43,6 @@
   "session.validation.chooseOption": "Choose or enter an answer",
   "session.validation.singleOption": "You can select only one option",
   "session.validation.invalidSelection": "Invalid selection",
-
   "session.goal.header": "Goal",
   "session.goal.readFailed": "Could not read goal",
   "session.goal.actionFailed": "Goal action failed",
@@ -63,8 +56,6 @@
   "session.goal.budgetPlaceholder": "Token budget (optional)",
   "session.goal.create": "Create goal",
   "session.goal.mode": "mode: {{mode}}",
-
-
   "session.btw.header": "Side question",
   "session.btw.dialogDescription": "Ask without adding to the main transcript.",
   "session.btw.cancelAria": "Cancel side question",
@@ -75,27 +66,6 @@
   "session.btw.readFailed": "Could not read side questions",
   "session.btw.askFailed": "Side question failed",
   "session.btw.cancelFailed": "Failed to cancel side question",
-
-  "session.subagents.cancelSuccess": "Subagent canceled",
-  "session.subagents.steerSent": "Instruction sent",
-  "session.subagents.actionFailed": "Subagent action failed",
-  "session.subagents.readFailed": "Could not read subagents",
-  "session.subagents.empty": "This session has no subagents yet",
-  "session.subagents.verb.ran": "Ran",
-  "session.subagents.verb.running": "Running",
-  "session.subagents.verb.failed": "Failed",
-  "session.subagents.verb.queued": "Queued",
-  "session.subagents.title": "{{verb}} {{agent}} subagent",
-  "session.subagents.steer": "Steer",
-  "session.subagents.cancel": "Cancel",
-  "session.subagents.dialogTitle": "Steer subagent",
-  "session.subagents.instructionLabel": "Instruction",
-  "session.subagents.instructionPlaceholder": "Add constraints, adjust direction, or ask for a report first",
-  "session.subagents.send": "Send",
-  "session.subagents.tokens_one": "{{count}} token",
-  "session.subagents.tokens_other": "{{count}} tokens",
-  "session.subagents.context": "context {{percent}}%",
-
   "session.details.action": "Session details",
   "session.details.title": "Session details",
   "session.details.loading": "Reading session statistics…",
@@ -125,13 +95,11 @@
   "session.details.sessionFile": "Session file",
   "session.details.sessionId": "Session ID",
   "session.details.unavailable": "Unavailable",
-
   "session.export.action": "Export as HTML",
   "session.export.success": "Session exported",
   "session.export.failed": "Could not export session.",
   "session.export.showInFolder": "Show in folder",
   "session.export.open": "Open",
-
   "session.copyLastReply.action": "Copy last reply",
   "session.copyLastReply.copied": "Last reply copied",
   "session.copyLastReply.empty": "No assistant reply yet.",

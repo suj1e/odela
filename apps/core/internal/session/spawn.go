@@ -72,9 +72,9 @@ func (m *Manager) spawn(ctx context.Context, live *liveSession) error {
 	if reporter, ok := process.(harness.NativeSessionReporter); ok {
 		live.setNativeSessionFile(reporter.NativeSessionFile())
 	}
-	var history []protocol.Message
+	var history harness.History
 	if record := live.currentRecord(); record.NativeSessionFile != nil && nativeFileExists(*record.NativeSessionFile) {
-		history, err = live.adapter.ReadTranscript(lifetime, record)
+		history, err = readAdapterHistory(lifetime, live.adapter, record)
 		if err != nil {
 			_ = process.Close(context.Background())
 			return err

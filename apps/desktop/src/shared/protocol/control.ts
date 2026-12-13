@@ -692,7 +692,7 @@ export interface components {
         pane: {
             id: string;
             /** @enum {string} */
-            kind: "chat" | "browser" | "files" | "terminal" | "subagents";
+            kind: "chat" | "browser" | "files" | "terminal";
             title: string;
             focused: boolean;
             visible: boolean;

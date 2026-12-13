@@ -38,11 +38,6 @@ export interface AppStatus {
 export type CoreEvent = WorkspaceEvent
 export type SessionSummary = WorkspaceSession
 
-export interface SubagentMessagesResult {
-  messages: WorkspaceMessage[]
-  nextByte: number
-}
-
 export interface SessionExportResult {
   canceled: boolean
   path?: string
@@ -100,8 +95,6 @@ export const IPC = {
   coreAuthLogout: 'core:auth-logout',
   corePredictWord: 'core:predict-word',
   coreQueue: 'core:queue',
-  coreSubagentMessages: 'core:subagent-messages',
-  coreSubagentControl: 'core:subagent-control',
   coreEvent: 'core:event'
 } as const
 
@@ -173,11 +166,12 @@ export interface OmpApi {
       sessionId: string,
       op: 'run' | 'abort',
       command?: string,
-      excludeFromContext?: boolean
+      excludeFromContext?: boolean,
+      requestId?: string
     ) => Promise<Record<string, unknown>>
     sessionQuery: (
       sessionId: string,
-      op: 'stats' | 'context' | 'export' | 'handoff' | 'messages' | 'switch' | 'last-assistant-text' | 'branch-messages' | 'subagents',
+      op: 'stats' | 'context' | 'export' | 'handoff' | 'messages' | 'switch' | 'last-assistant-text' | 'branch-messages',
       options?: {
         cursor?: string
         limit?: number
@@ -205,17 +199,6 @@ export interface OmpApi {
     queueRemove: (sessionId: string, queue: 'steering' | 'followUp', message: string) => Promise<void>
     queuePromote: (sessionId: string, message: string) => Promise<void>
     queueClear: (sessionId: string) => Promise<void>
-    subagentMessages: (
-      sessionId: string,
-      subagentId: string,
-      sessionFile?: string
-    ) => Promise<SubagentMessagesResult>
-    subagentControl: (
-      sessionId: string,
-      subagentId: string,
-      op: 'cancel' | 'steer',
-      message?: string
-    ) => Promise<void>
     respondUi: (
       sessionId: string,
       requestId: string,

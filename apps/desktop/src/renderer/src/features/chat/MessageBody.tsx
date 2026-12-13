@@ -4,7 +4,7 @@ import { cjk } from '@streamdown/cjk'
 import { code } from '@streamdown/code'
 import { mermaid } from '@streamdown/mermaid'
 import { Streamdown, type Components } from 'streamdown'
-import type { WorkspaceMessage, WorkspaceSubagent, WorkspaceTool } from '@shared/protocol'
+import type { WorkspaceMessage, WorkspaceTool } from '@shared/protocol'
 import { Bubble, BubbleContent, BubbleGroup } from '@/components/ui/bubble'
 import {
   Attachment,
@@ -16,7 +16,6 @@ import {
 import { InlineCitations } from './InlineCitation'
 import { MessageActions } from './MessageActions'
 import { TodoQueue, isTodoTool, todoPhasesFromTool, type TodoPhase } from './TodoQueue'
-import { SubagentCard } from './SubagentCard'
 import { SourcesBlock } from './SourcesBlock'
 import { ThinkingBlock } from './ThinkingBlock'
 import { ChainOfThought } from './ChainOfThought'
@@ -37,13 +36,11 @@ type MessageSegment =
   | { kind: 'thinking'; part: MessagePart }
   | { kind: 'images'; parts: MessagePart[] }
   | { kind: 'tools'; tools: WorkspaceTool[] }
-  | { kind: 'subagents'; entries: Array<{ tool: WorkspaceTool; subagent: WorkspaceSubagent }> }
   | { kind: 'todo'; phases: TodoPhase[] }
 
 export function MessageBody({
   message,
   tools,
-  subagents,
   running,
   streamingText,
   streamingThinking = false,
@@ -56,7 +53,6 @@ export function MessageBody({
 }: {
   message: WorkspaceMessage
   tools: Record<string, WorkspaceTool>
-  subagents: WorkspaceSubagent[]
   running: boolean
   streamingText: boolean
   streamingThinking?: boolean
@@ -85,21 +81,13 @@ export function MessageBody({
     .map((part) => part.toolCallId as string)
   const toolItems = toolIds.map((id) => tools[id]).filter((tool): tool is WorkspaceTool => Boolean(tool))
   const todoPhases = [...toolItems].reverse().map(todoPhasesFromTool).find((phases) => phases?.length) ?? null
-  const subagentsByTool = new Map<string, WorkspaceSubagent[]>()
-  for (const subagent of subagents) {
-    const key = subagent.parentToolId ?? subagent.parentToolCallId
-    if (!key) continue
-    const linked = subagentsByTool.get(key) ?? []
-    linked.push(subagent)
-    subagentsByTool.set(key, linked)
-  }
   const thinkingParts = parts.filter((part) => part.type === 'thinking')
   const textParts = parts.filter((part) => part.type === 'text')
   const lastThinkingId = thinkingParts.at(-1)?.id
   const lastTextId = textParts.at(-1)?.id
   const messageText = textParts.map((part) => part.text ?? '').join('\n\n').trim()
   const actionText = user ? splitPromptAttachments(messageText).text : messageText
-  const segments = buildSegments(parts, tools, subagentsByTool, todoPhases)
+  const segments = buildSegments(parts, tools, todoPhases)
 
   return (
     <>
@@ -115,10 +103,6 @@ export function MessageBody({
                 duration={thinkingDuration}
               />
             )
-          case 'subagents':
-            return segment.entries.map(({ subagent }) => (
-              <SubagentCard key={subagent.id} sessionId={sessionId} subagent={subagent} />
-            ))
           case 'todo':
             return <TodoQueue key="todo" phases={segment.phases} streaming={running} />
           case 'images':
@@ -222,7 +206,6 @@ function DisplayAttachmentChip({ attachment }: { attachment: DisplayAttachment }
 function buildSegments(
   parts: MessagePart[],
   tools: Record<string, WorkspaceTool>,
-  subagentsByTool: Map<string, WorkspaceSubagent[]>,
   todoPhases: TodoPhase[] | null
 ): MessageSegment[] {
   const segments: MessageSegment[] = []
@@ -259,16 +242,6 @@ function buildSegments(
         segments.push({ kind: 'todo', phases: todoPhases })
         todoRendered = true
       }
-      continue
-    }
-
-    const linked = subagentsByTool.get(tool.id)
-    if (linked?.length) {
-      flushTools()
-      segments.push({
-        kind: 'subagents',
-        entries: linked.map((subagent) => ({ tool, subagent }))
-      })
       continue
     }
 

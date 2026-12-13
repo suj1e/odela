@@ -121,30 +121,6 @@ export function installPreviewMock(): void {
       authAccounts: async () => [],
       authLogout: noop,
       predictWord: async () => '',
-      subagentControl: noop,
-      subagentMessages: async (sessionId: string, subagentId: string) => ({
-        messages: [{
-          id: `${subagentId}-report`,
-          sessionId,
-          role: 'assistant',
-          parts: [
-            {
-              id: 'sub-part-0',
-              type: 'tool',
-              toolCallId: 'child-call-1',
-              toolName: 'bash',
-              toolArgs: '{"command":"grep -rn cacheKey scripts"}'
-            },
-            {
-              id: 'sub-part-1',
-              type: 'text',
-              text: 'The image cache key is built from COMMIT_SHA in scripts/optimize-images.ts. It changes on every deploy, so the cache never hits.'
-            }
-          ],
-          createdAt: new Date(now - 1000 * 4).toISOString()
-        }],
-        nextByte: 0
-      }),
       queueRemove: noop,
       queuePromote: noop,
       queueClear: noop,

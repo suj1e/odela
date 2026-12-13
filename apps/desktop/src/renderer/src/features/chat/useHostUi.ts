@@ -115,7 +115,7 @@ export function useHostUi(
         }
         if (event.method === 'setWidget') {
           const widgetKey = event.widgetKey
-          if (!widgetKey || widgetKey === 'subagent-async') return
+          if (!widgetKey) return
           setHostUi((current) => {
             const widgets = { ...current.widgets }
             if (event.widgetLines?.length) {

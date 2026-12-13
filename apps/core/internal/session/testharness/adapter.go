@@ -35,7 +35,6 @@ func (a *Adapter) Capabilities() harness.Capabilities {
 			protocol.UiMethodEditor,
 		},
 		HostTools:  false,
-		Subagents:  true,
 		Fork:       false,
 		Resume:     true,
 		Steer:      true,
