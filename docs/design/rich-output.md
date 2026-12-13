@@ -10,6 +10,7 @@
 - 桌面端 `RichImage`：聊天内图片、工具图片、点击全屏、Esc 关闭、alt。
 - 手机端 `RichImage`：聊天内图片、工具图片、点击全屏。
 - Markdown 文本继续由 Streamdown 渲染；Mermaid、数学、代码、表格在桌面端可用。
+- 工具结果先提取图片再从 tool result 的 64 KiB 预算中剥离；恢复时从 native JSONL 重建 `Tool.images`，toolResult message 不重复携带 image block。
 - 图片只接受 PNG/JPEG/WebP/GIF/AVIF；单图 base64 上限 12 MiB，超限丢弃。
 
 ## 明确的 v1 边界

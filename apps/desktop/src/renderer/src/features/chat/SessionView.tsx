@@ -28,6 +28,8 @@ import { HostUiBlocks } from './HostUiBlocks'
 import { HostUiComposer } from './HostUiComposer'
 import { useHostUi } from './useHostUi'
 import { CommandOutputs } from './CommandOutput'
+import { SessionShellHistory } from './SessionShellHistory'
+import { useSessionShell } from './useSessionShell'
 import { MessageBody } from './MessageBody'
 import { ComposerQueueShelf } from './ComposerQueueShelf'
 import { TodoCard } from './TodoCard'
@@ -122,6 +124,8 @@ export function SessionView({
     }
   }, [session.id])
 
+  const { shellRun, runShell, stopShell } = useSessionShell(session.id)
+
   const messages = displayMessages(state)
   const userMessages = messages.filter((item) => item.message.role === 'user')
   const activeAssistant = [...messages]
@@ -134,7 +138,6 @@ export function SessionView({
     (stream) => stream.activePart === 'thinking'
   )
   const hasRunningTool = Object.values(state.tools).some((tool) => tool.status === 'running')
-  const hasRunningSubagent = state.subagents.some((subagent) => subagent.status === 'running')
   const waitingForNextStep = Boolean(
     state.running &&
       !state.error &&
@@ -143,8 +146,7 @@ export function SessionView({
       activeAssistant &&
       !hasActiveText &&
       !hasActiveThinking &&
-      !hasRunningTool &&
-      !hasRunningSubagent
+      !hasRunningTool
   )
   const promptHistory = promptHistoryFromMessages(userMessages)
 
@@ -386,7 +388,6 @@ export function SessionView({
                               <MessageBody
                                 message={message}
                                 tools={state.tools}
-                                subagents={state.subagents}
                                 running={state.running && streaming}
                                 streamingText={Boolean(state.running && !state.error && streamingText)}
                                 streamingThinking={Boolean(
@@ -425,6 +426,7 @@ export function SessionView({
                   />
                 </MessageScrollerItem>
               ) : null}
+              <SessionShellHistory shells={state.shells} activeId={shellRun?.id} activeRun={shellRun} onStop={() => void stopShell()} onOpenFile={onOpenFile} />
               <MessageScrollerItem messageId="command-outputs">
                 <CommandOutputs outputs={state.commandOutputs} />
               </MessageScrollerItem>
@@ -484,6 +486,8 @@ export function SessionView({
         }
         onSend={send}
         onStop={stop}
+        onShell={runShell}
+        canShell={capabilities?.shell ?? false}
       />
       <HostUiBlocks state={hostUi} placement="belowEditor" />
     </ChatDropSurface>

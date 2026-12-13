@@ -57,7 +57,6 @@ export function snapshotFor(session: SessionSummary): WorkspaceSnapshot {
             text: 'The safest fix is to make refunds use the same ledger conversion helper. I prepared a small patch; no schema change is needed.'
           },
           { id: 'p6', type: 'tool', toolCallId: 'tool-todo' },
-          { id: 'p7', type: 'tool', toolCallId: 'tool-subagent' },
           { id: 'p8', type: 'tool', toolCallId: 'tool-terminal' }
         ],
         usage: { inputTokens: 12594, outputTokens: 121, reasoningTokens: 29 },
@@ -92,15 +91,6 @@ export function snapshotFor(session: SessionSummary): WorkspaceSnapshot {
         },
         intent: 'Run payment tests',
         startedAt: new Date(now - 1000 * 2).toISOString()
-      },
-      {
-        id: 'tool-subagent',
-        sessionId: session.id,
-        name: 'task',
-        status: 'running',
-        input: { task: 'Trace how the image cache key is built' },
-        intent: 'Trace how the image cache key is built',
-        startedAt: new Date(now - 1000 * 15).toISOString()
       },
       {
         id: 'tool-todo',
@@ -143,21 +133,6 @@ export function snapshotFor(session: SessionSummary): WorkspaceSnapshot {
     ],
     uiRequests: [],
     capabilities: previewCapabilities,
-    subagents: [{
-      id: 'sa-1',
-      index: 0,
-      agent: 'explore',
-      status: 'running',
-      task: 'Trace how the image cache key is built',
-      sessionFile: '/tmp/child.jsonl',
-      parentToolId: 'tool-subagent',
-      currentTool: 'grep',
-      currentToolIntent: 'Finding cacheKey',
-      tokens: 8240,
-      contextTokens: 18000,
-      contextWindow: 100000,
-      updatedAt: new Date(now - 1000 * 5).toISOString()
-    }],
     activeTurnId: session.status === 'working' ? 'turn-1' : undefined,
     state: {
       model: session.model,
@@ -173,6 +148,16 @@ export function snapshotFor(session: SessionSummary): WorkspaceSnapshot {
       { name: 'review', source: 'builtin', description: 'Review the current diff' },
       { name: 'test', source: 'builtin', description: 'Run the relevant tests' },
       { name: 'commit', source: 'builtin', description: 'Create a commit' }
-    ]
+    ],
+    shells: [{
+      id: 'shell-preview-1',
+      command: 'pnpm test payments',
+      output: '✓ payments/refund.test.ts (6) 41ms\n✓ payments/currency.test.ts (9) 212ms',
+      excludeFromContext: false,
+      cancelled: false,
+      truncated: false,
+      exitCode: 0,
+      createdAt: new Date(now - 1000 * 30).toISOString()
+    }]
   }
 }

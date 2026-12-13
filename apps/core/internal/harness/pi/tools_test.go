@@ -134,3 +134,37 @@ func TestToolResultLeavesUnidentifiedStructuredContentAlone(t *testing.T) {
 		t.Fatalf("unidentified structuredContent was rewritten: %+v", result)
 	}
 }
+
+func TestToolResultKeepsLargeImageOutOfPayloadBudget(t *testing.T) {
+	process := newProcess("session-test", io.NopCloser(strings.NewReader("")), nopWriteCloser{}, nil)
+	image := strings.Repeat("A", 80*1024)
+	feed(t, process,
+		`{"type":"tool_execution_end","toolCallId":"call-1","toolName":"read","result":{"content":[{"type":"text","text":"Read image file [image/png]"},{"type":"image","data":"`+image+`","mimeType":"image/png"}]}}`,
+	)
+	events := drain(process)
+	completed, err := events[0].AsEventToolCompleted()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if completed.Tool.Images == nil || len(*completed.Tool.Images) != 1 {
+		t.Fatalf("tool images = %#v, want one image", completed.Tool.Images)
+	}
+	if got := (*completed.Tool.Images)[0]; got.Data != image || got.MimeType != "image/png" {
+		t.Fatalf("image = mime %q, %d bytes", got.MimeType, len(got.Data))
+	}
+	if completed.Tool.Result == nil {
+		t.Fatal("tool result missing")
+	}
+	result := *completed.Tool.Result
+	encoded, err := json.Marshal(result)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(encoded), image) {
+		t.Fatal("bounded tool result still contains image bytes")
+	}
+	content, ok := result["content"].([]interface{})
+	if !ok || len(content) != 1 {
+		t.Fatalf("content = %#v, want only the text block", result["content"])
+	}
+}

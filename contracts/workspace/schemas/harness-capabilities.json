@@ -17,7 +17,6 @@
     "auth",
     "modelPicker",
     "wordPrediction",
-    "subagents",
     "hostTools",
     "resume",
     "compaction",
@@ -68,10 +67,6 @@
     "wordPrediction": {
       "type": "boolean",
       "description": "Harness can suggest composer ghost text."
-    },
-    "subagents": {
-      "type": "boolean",
-      "description": "Harness exposes child-agent state and transcripts."
     },
     "hostTools": {
       "type": "boolean",

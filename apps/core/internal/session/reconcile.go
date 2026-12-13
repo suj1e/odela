@@ -56,11 +56,13 @@ func (m *Manager) reconcile(ctx context.Context, live *liveSession) error {
 	if len(tree.Entries) > 0 {
 		live.setCursor(tree.Entries[len(tree.Entries)-1].Id)
 	}
-	history, err := live.adapter.ReadTranscript(ctx, live.currentRecord())
+	history, err := readAdapterHistory(ctx, live.adapter, live.currentRecord())
 	if err != nil {
 		return err
 	}
-	live.appendExternalMessages(history)
+	live.appendExternalMessages(history.Messages)
+	live.mergeHistoryTools(history.Tools)
+	live.mergeHistoryShells(history.Shells)
 	return nil
 }
 

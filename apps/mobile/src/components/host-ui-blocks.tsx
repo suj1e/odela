@@ -11,7 +11,7 @@ export function HostUiBlocks({
 }) {
   const statuses = placement === 'aboveEditor' ? Object.entries(hostUi.statuses ?? {}) : []
   const widgets = Object.entries(hostUi.widgets ?? {}).filter(
-    ([key, widget]) => key !== 'subagent-async' && widget.placement === placement,
+    ([, widget]) => widget.placement === placement,
   )
   if (statuses.length === 0 && widgets.length === 0) return null
 

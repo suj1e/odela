@@ -1,5 +1,4 @@
 {
-
   "session.new.title": "新建会话",
   "session.new.description": "选择 harness 和工作目录，core 会创建新的 native session。",
   "session.new.harness": "Harness",
@@ -11,18 +10,15 @@
   "session.new.cancel": "取消",
   "session.new.creating": "创建中…",
   "session.new.create": "创建会话",
-
   "session.remove.title": "移除会话",
   "session.remove.description": "移除「{{title}}」？",
   "session.remove.cancel": "取消",
   "session.remove.confirm": "移除",
-
   "session.rename.title": "重命名会话",
   "session.rename.label": "会话标题",
   "session.rename.placeholder": "会话标题",
   "session.rename.cancel": "取消",
   "session.rename.save": "保存",
-
   "session.ask.recommended": "推荐",
   "session.ask.other": "其他（自定义回答）",
   "session.ask.customPlaceholder": "输入回答",
@@ -30,9 +26,7 @@
   "session.ask.shortcutHint": "⌘↵ 提交，方向键切换选项",
   "session.ask.cancel": "取消",
   "session.ask.submit": "提交",
-
   "session.form.selectPlaceholder": "请选择",
-
   "session.validation.required": "必填",
   "session.validation.minLength_one": "至少 {{count}} 个字符",
   "session.validation.minLength_other": "至少 {{count}} 个字符",
@@ -49,7 +43,6 @@
   "session.validation.chooseOption": "请选择或填写答案",
   "session.validation.singleOption": "只能选择一个选项",
   "session.validation.invalidSelection": "选择无效",
-
   "session.goal.header": "目标",
   "session.goal.readFailed": "无法读取目标",
   "session.goal.actionFailed": "目标操作失败",
@@ -63,8 +56,6 @@
   "session.goal.budgetPlaceholder": "Token 预算（可选）",
   "session.goal.create": "创建目标",
   "session.goal.mode": "模式：{{mode}}",
-
-
   "session.btw.header": "侧问",
   "session.btw.dialogDescription": "提问不会写入主对话。",
   "session.btw.cancelAria": "取消侧问",
@@ -75,27 +66,6 @@
   "session.btw.readFailed": "无法读取侧问",
   "session.btw.askFailed": "侧问失败",
   "session.btw.cancelFailed": "取消侧问失败",
-
-  "session.subagents.cancelSuccess": "已取消子代理",
-  "session.subagents.steerSent": "已发送指令",
-  "session.subagents.actionFailed": "子代理操作失败",
-  "session.subagents.readFailed": "无法读取子代理",
-  "session.subagents.empty": "这个 session 还没有子代理",
-  "session.subagents.verb.ran": "已运行",
-  "session.subagents.verb.running": "运行中",
-  "session.subagents.verb.failed": "失败",
-  "session.subagents.verb.queued": "排队中",
-  "session.subagents.title": "子代理 {{agent}}：{{verb}}",
-  "session.subagents.steer": "指导",
-  "session.subagents.cancel": "取消",
-  "session.subagents.dialogTitle": "指导子代理",
-  "session.subagents.instructionLabel": "指令",
-  "session.subagents.instructionPlaceholder": "补充约束、调整方向或要求先汇报",
-  "session.subagents.send": "发送",
-  "session.subagents.tokens_one": "{{count}} token",
-  "session.subagents.tokens_other": "{{count}} tokens",
-  "session.subagents.context": "上下文 {{percent}}%",
-
   "session.details.action": "会话详情",
   "session.details.title": "会话详情",
   "session.details.loading": "正在读取会话统计…",
@@ -125,13 +95,11 @@
   "session.details.sessionFile": "会话文件",
   "session.details.sessionId": "会话 ID",
   "session.details.unavailable": "不可用",
-
   "session.export.action": "导出为 HTML",
   "session.export.success": "会话已导出",
   "session.export.failed": "无法导出会话。",
   "session.export.showInFolder": "在文件夹中显示",
   "session.export.open": "打开",
-
   "session.copyLastReply.action": "复制最后回复",
   "session.copyLastReply.copied": "已复制最后回复",
   "session.copyLastReply.empty": "还没有助手回复。",

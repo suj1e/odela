@@ -5,7 +5,7 @@ import {
   NOTIFICATION_IPC,
   type NotificationPreferences
 } from '../shared/notifications'
-import type { AppStatus, SessionExportResult, SessionSummary, SubagentMessagesResult } from '../shared/ipc'
+import type { AppStatus, SessionExportResult, SessionSummary } from '../shared/ipc'
 import { IPC } from '../shared/ipc'
 import type { WorkspaceSessionTree, WorkspaceSnapshot, WorkspaceUiAnswer } from '../shared/protocol'
 import type { PromptImage } from '../shared/protocol'
@@ -185,9 +185,10 @@ export function registerCoreIpc(
       sessionId: string,
       op: 'run' | 'abort',
       command?: string,
-      excludeFromContext?: boolean
+      excludeFromContext?: boolean,
+      requestId?: string
     ): Promise<Record<string, unknown>> =>
-      service().sessionShell(sessionId, op, command, excludeFromContext)
+      service().sessionShell(sessionId, op, command, excludeFromContext, requestId)
   )
   ipcMain.handle(
     IPC.coreSessionRefresh,
@@ -272,26 +273,6 @@ export function registerCoreIpc(
     IPC.corePredictWord,
     (_event, sessionId: string, text: string, cursor: number): Promise<string> =>
       service().predictWord(sessionId, text, cursor)
-  )
-  ipcMain.handle(
-    IPC.coreSubagentControl,
-    (
-      _event,
-      sessionId: string,
-      subagentId: string,
-      op: 'cancel' | 'steer',
-      message?: string
-    ): Promise<void> => service().subagentControl(sessionId, subagentId, op, message)
-  )
-  ipcMain.handle(
-    IPC.coreSubagentMessages,
-    (
-      _event,
-      sessionId: string,
-      subagentId: string,
-      sessionFile?: string
-    ): Promise<SubagentMessagesResult> =>
-      service().subagentMessages(sessionId, subagentId, sessionFile)
   )
   ipcMain.handle(
     IPC.coreSetThinking,

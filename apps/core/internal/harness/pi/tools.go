@@ -54,13 +54,24 @@ func (p *Process) handleToolEnd(frame *wireFrame) {
 		tool.StartedAt = p.now().UTC()
 	}
 	delete(p.toolIDs, frame.ToolCallId)
+	result := decodeObject(frame.Result)
 	var failureText string
 	if frame.IsError {
 		// Extract the real failure text before the size bound replaces an
 		// oversized payload with a truncation note.
-		failureText = toolErrorText(decodeObject(frame.Result), frame)
+		failureText = toolErrorText(result, frame)
 	}
-	result := normalizeToolPayload(frame.Result)
+	if result != nil {
+		unwrapMCPDoubleNesting(*result)
+		// Images are separate renderable payloads. Extract and strip them
+		// before bounding the result, otherwise a normal screenshot exceeds
+		// the tool-result byte budget and the image never reaches the client.
+		if images := media.ImagesFromContent((*result)["content"]); len(images) > 0 {
+			tool.Images = &images
+			(*result)["content"] = media.WithoutImages((*result)["content"])
+		}
+		boundToolPayload(*result)
+	}
 	tool.Status = protocol.ToolStatusCompleted
 	switch {
 	case p.aborting || p.lastStop == "aborted":
@@ -70,9 +81,6 @@ func (p *Process) handleToolEnd(frame *wireFrame) {
 		tool.Error = p.workspaceError(protocol.ErrorCodeInternal, failureText, false)
 	}
 	if result != nil {
-		if images := media.ImagesFromContent((*result)["content"]); len(images) > 0 {
-			tool.Images = &images
-		}
 		tool.Result = result
 	}
 	completed := p.now().UTC()
@@ -83,12 +91,6 @@ func (p *Process) handleToolEnd(frame *wireFrame) {
 		Tool:            tool,
 		Type:            protocol.EventTypeToolCompleted,
 	})
-	// Pi's subagent extension reports finished children inline on the tool
-	// result. This is observation only: no wait/close/fork controls and no
-	// child transcript handle.
-	if frame.ToolName == "subagent" && len(frame.Result) > 0 {
-		p.observeSyncSubagents(frame.ToolCallId, tool.Id, frame.Result)
-	}
 }
 
 func (p *Process) toolFromFrame(frame *wireFrame, status protocol.ToolStatus) protocol.Tool {

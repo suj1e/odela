@@ -216,7 +216,7 @@ required / url / questions / fields
 |---|---|---|---|
 | `notify` | 扩展通知；`notifyType` 为 info/warning/error | 立即 toast + 通知中心记录；不写 transcript | ○ |
 | `setStatus` | 按 `statusKey` 设置/清空状态栏文字 | composer 上方扩展状态条；按 key 维护 | ○ |
-| `setWidget` | 按 `widgetKey` 设置/清空 editor 上方或下方文本行 | composer 上方/下方 widget 区；`pi-subagents` 继续走专用结构化处理 | ○ |
+| `setWidget` | 按 `widgetKey` 设置/清空 editor 上方或下方文本行 | composer 上方/下方 widget 区 | ○ |
 | `setTitle` | 设置终端窗口/tab 标题 | TopBar 临时扩展标题覆盖；会话标题仍是 sidebar 与协议事实源 | ○ |
 | `set_editor_text` | 设置编辑器文字 | 安全回填 composer：空草稿直接写入；已有草稿显示可确认的建议，不静默覆盖 | ○ |
 | `extension_error` | 扩展错误 | 继续显示 error 卡 | ✅ |
@@ -226,7 +226,7 @@ required / url / questions / fields
 - 单向帧只产生 workspace 事件，不产生 `ui.requested` / `ui.resolved`，不阻塞 turn。
 - `notify`：只进通知中心，窗口不在前台时同时发系统通知；不在聊天区弹顶部 toast。不把原始 Pi 帧交给 renderer。相同 seq 去重，避免扩展刷屏。
 - `setStatus`：每个 `statusKey` 独立更新；`statusText` 为空/缺失时删除该 key，不残留旧文字。状态条只在有内容时出现。
-- `setWidget`：按 `widgetKey` 保存 `widgetLines` 与 `widgetPlacement`；空数组/缺失清除该 widget。通用 widget 使用官方字符串行，不引入第二套结构化 widget 协议。`pi-subagents` 不重复渲染原始 JSON。
+- `setWidget`：按 `widgetKey` 保存 `widgetLines` 与 `widgetPlacement`；空数组/缺失清除该 widget。通用 widget 使用官方字符串行，不引入第二套结构化 widget 协议。
 - `setTitle`：只覆盖 TopBar 的当前标题；不写 session name，不覆盖 sidebar 的会话标题。切换会话、会话重命名或进程关闭时清除覆盖。
 - `set_editor_text`：不能静默覆盖用户草稿。草稿为空时直接填入；草稿非空时显示“扩展请求填入文本”的 inline 建议，用户确认后才替换，并提供撤销/关闭。
 - 所有单向文本（notify/status/widget/title/editor text）先去掉 ANSI 转义，按纯文本显示；不写 transcript、不写日志。
@@ -237,7 +237,7 @@ required / url / questions / fields
 
 - notify：info/warning/error、重复消息、窗口后台、通知中心点击定位会话
 - status：多个 key、更新、清空、重连恢复、长文本截断
-- widget：above/below、多个 key、清空、长行/多行、ANSI、`pi-subagents` 不重复
+- widget：above/below、多个 key、清空、长行/多行、ANSI
 - title：覆盖、会话切换、重命名、清空、窗口标题不误写
 - editor text：空草稿、已有草稿、用户拒绝、用户确认、撤销
 - 脱敏：所有单向文本不进入 transcript、日志

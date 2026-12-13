@@ -3,9 +3,9 @@ import type {
   WorkspaceCompaction,
   WorkspaceEvent,
   WorkspaceMessage,
+  WorkspaceShellExecution,
   WorkspaceSlashCommand,
   WorkspaceSnapshot,
-  WorkspaceSubagent,
   WorkspaceTool,
   WorkspaceUiRequest
 } from '@shared/protocol'
@@ -35,7 +35,7 @@ export interface ChatState {
   snapshot: WorkspaceSnapshot | null
   messages: WorkspaceMessage[]
   tools: Record<string, WorkspaceTool>
-  subagents: WorkspaceSubagent[]
+  shells: WorkspaceShellExecution[]
   commandOutputs: CommandOutputState[]
   streaming: Record<string, StreamingMessage>
   thinkingStartedAt: Record<string, number>
@@ -53,7 +53,7 @@ export const emptyChatState: ChatState = {
   snapshot: null,
   messages: [],
   tools: {},
-  subagents: [],
+  shells: [],
   commandOutputs: [],
   streaming: {},
   thinkingStartedAt: {},
@@ -87,7 +87,7 @@ export function fromSnapshot(snapshot: WorkspaceSnapshot): ChatState {
     snapshot,
     messages: snapshot.messages ?? [],
     tools,
-    subagents: snapshot.subagents ?? [],
+    shells: snapshot.shells ?? [],
     commandOutputs: [],
     streaming: {},
     thinkingStartedAt: {},
@@ -233,15 +233,6 @@ export function applyEvent(state: ChatState, event: WorkspaceEvent): ChatState {
         ...state,
         uiRequests: state.uiRequests.filter((request) => request.id !== event.requestId)
       }
-
-    case 'subagent.updated': {
-      const index = state.subagents.findIndex((agent) => agent.id === event.subagent.id)
-      const subagents =
-        index === -1
-          ? [...state.subagents, event.subagent]
-          : state.subagents.map((agent, i) => (i === index ? event.subagent : agent))
-      return { ...state, subagents }
-    }
 
     case 'command.output': {
       if (/^\s*toolCommands\s*:/i.test(event.text.trimStart())) return state

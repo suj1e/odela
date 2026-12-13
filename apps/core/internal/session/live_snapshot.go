@@ -21,15 +21,15 @@ func (s *liveSession) snapshotLocked() protocol.SessionSnapshot {
 	}
 	record := s.record
 	record.LastSeq = s.seq
-	subagents := append([]protocol.Subagent(nil), s.subagents...)
 	commands := append([]protocol.SlashCommand(nil), s.commands...)
+	shells := append([]protocol.ShellExecution(nil), s.shells...)
 	snapshot := protocol.SessionSnapshot{
 		Session:    record,
 		Seq:        s.seq,
 		Messages:   append([]protocol.Message(nil), s.messages...),
 		Tools:      append([]protocol.Tool(nil), s.tools...),
-		Subagents:  &subagents,
 		Commands:   &commands,
+		Shells:     &shells,
 		UiRequests: append([]protocol.UiRequest(nil), s.uiRequests...),
 	}
 	if s.activeTurn != "" {
@@ -83,7 +83,6 @@ func workspaceCapabilities(c harness.Capabilities) protocol.HarnessCapabilities 
 		Auth:            c.Auth,
 		ModelPicker:     c.ModelPicker,
 		WordPrediction:  c.WordPrediction,
-		Subagents:       c.Subagents,
 		HostTools:       c.HostTools,
 		Resume:          c.Resume,
 		Compaction:      c.Compaction,

@@ -37,7 +37,6 @@
 | 请求卡 | shadcn `Item` / `Button` / 表单控件 + Radix | 审批、单选、文本输入、编辑器；消息流内卡片，不用 modal |
 | Queue strip | DOM 列表 + shadcn `Badge` | steer/follow-up chips |
 | Session tools | shadcn `Popover` / `Command` / `Checkbox` | 会话树、Compact、工作区信息 |
-| Subagents pane | 列表 + 原生滚动 | 从工具结果和 `pi-subagents` widget 观察子代理 |
 | Files pane | 文件树 + 编辑器 + diff 视图 | 文件树、编辑、diff、预览 |
 | Browser pane | main `WebContentsView` + renderer 标签/地址栏 | 标签、地址栏、导航、页面内容 |
 | Terminal pane | main 的 `TerminalHost` + `node-pty` + renderer 终端组件 | 终端 |
@@ -60,7 +59,6 @@
 | 完成/失败 | Electron `Notification` | `agent_end` + `agent_settled` → 结束运行行、Composer 反馈、通知 |
 | 会话树 | shadcn `Popover` / `Command` / `Checkbox` | `get_entries` / `get_tree` / `fork` / `clone` |
 | Compact | shadcn `Popover` / `Button` | Pi `compact` |
-| 子代理 | 列表 + 原生滚动 | `task` 工具结果 + `pi-subagents` 的 `setWidget` |
 | 登录 | shadcn `Button` / 表单 | Pi 没有 auth RPC；Settings 显示 CLI-only |
 | Working state | renderer + CSS / WAAPI | Composer 渐变描边/呼吸光；不是设置项 |
 
@@ -132,8 +130,8 @@
 
 | 能力 | odela | UI 组件 |
 |---|---|---|
-| `bash` RPC shell | ✅ 独立 Pi Shell tab；输出进入模型上下文 | Pi Shell |
-| `abort_bash` 停止 shell | ✅ Pi Shell 的 Stop | Pi Shell |
+| `bash` RPC shell | ✅ composer `!`；输出进入模型上下文 | Composer shell |
+| `abort_bash` 停止 shell | ✅ Composer shell 的 Stop | Composer shell |
 
 ### 3.9 Session
 
@@ -202,7 +200,7 @@
 | `summarization_retry_scheduled` | ○ 忽略 | — |
 | `summarization_retry_attempt_start` | ○ 忽略 | — |
 | `summarization_retry_finished` | ○ 忽略 | — |
-| `bash_execution_update` | ✅ Pi Shell 流式输出 | Pi Shell |
+| `bash_execution_update` | ✅ Composer shell 流式输出 | Composer shell |
 | `extension_error` | ✅ 显示 error | Transcript |
 
 ## 5. Pi UI 请求方法
@@ -216,7 +214,7 @@
 | `cancel` 取消 | — 取消是 `extension_ui_response.cancelled`，不是请求方法 | Request card（响应） |
 | `notify` 通知 | ✅ 桌面通知中心 + 后台系统通知；手机 toast | Notification center |
 | `setStatus` 状态栏 | ✅ composer 状态条 | Composer |
-| `setWidget` widget | ✅ above/below，`pi-subagents` 走专用区 | Composer |
+| `setWidget` widget | ✅ above/below | Composer |
 | `setTitle` 标题 | ✅ TopBar 扩展标题 | TopBar |
 | `set_editor_text` 编辑器文字 | ✅ 空草稿直接填入；非空显示替换建议 | Composer |
 | `ask` / `form` / `open_url` | — Pi 没有 | — |
@@ -254,7 +252,6 @@
 | 聊天记录 | `apps/desktop/src/renderer/src/features/chat/transcript/` |
 | 审批/输入 | `apps/desktop/src/renderer/src/features/chat/requests/` |
 | 会话工具 | `apps/desktop/src/renderer/src/features/chat/session-tools/` |
-| 子代理 | `apps/desktop/src/renderer/src/features/panes/subagents/` |
 | 设置 | `apps/desktop/src/renderer/src/features/settings/` |
 
 ## 9. 一句话

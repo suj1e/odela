@@ -2,6 +2,7 @@ package session
 
 import (
 	"strings"
+	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
@@ -89,10 +90,6 @@ func (s *liveSession) apply(event protocol.Event) {
 	case string(protocol.EventTypeToolCompleted):
 		if v, err := event.AsEventToolCompleted(); err == nil {
 			s.upsertTool(v.Tool)
-		}
-	case string(protocol.EventTypeSubagentUpdated):
-		if v, err := event.AsEventSubagentUpdated(); err == nil {
-			s.upsertSubagent(v.Subagent)
 		}
 	case string(protocol.EventTypeCommandsUpdated):
 		if v, err := event.AsEventCommandsUpdated(); err == nil {
@@ -192,16 +189,6 @@ func (s *liveSession) ensureStateLocked() *protocol.SessionState {
 	return s.state
 }
 
-func (s *liveSession) upsertSubagent(subagent protocol.Subagent) {
-	for i := range s.subagents {
-		if s.subagents[i].Id == subagent.Id {
-			s.subagents[i] = subagent
-			return
-		}
-	}
-	s.subagents = append(s.subagents, subagent)
-}
-
 func (s *liveSession) upsertTool(tool protocol.Tool) {
 	for i := range s.tools {
 		if s.tools[i].Id == tool.Id {
@@ -210,6 +197,86 @@ func (s *liveSession) upsertTool(tool protocol.Tool) {
 		}
 	}
 	s.tools = append(s.tools, tool)
+}
+
+// mergeHistoryTools fills tools reconstructed from the native file without
+// overwriting a newer live tool state. External clients may append a turn that
+// this process never saw as RPC events.
+func (s *liveSession) mergeHistoryTools(tools []protocol.Tool) {
+	if len(tools) == 0 {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	index := make(map[string]int, len(s.tools))
+	for i := range s.tools {
+		index[s.tools[i].Id] = i
+	}
+	for _, tool := range tools {
+		if i, ok := index[tool.Id]; ok {
+			existing := &s.tools[i]
+			if existing.Status == protocol.ToolStatusRunning && tool.Status != protocol.ToolStatusRunning {
+				existing.Status = tool.Status
+				existing.CompletedAt = tool.CompletedAt
+			}
+			if existing.Result == nil {
+				existing.Result = tool.Result
+			}
+			if existing.Images == nil {
+				existing.Images = tool.Images
+			}
+			if existing.Error == nil {
+				existing.Error = tool.Error
+			}
+			if existing.Input == nil {
+				existing.Input = tool.Input
+			}
+		} else {
+			index[tool.Id] = len(s.tools)
+			s.tools = append(s.tools, tool)
+		}
+	}
+}
+
+func (s *liveSession) addShellExecution(shell protocol.ShellExecution) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.shells {
+		if s.shells[i].Id == shell.Id {
+			s.shells[i] = shell
+			return
+		}
+	}
+	s.shells = append(s.shells, shell)
+}
+
+func (s *liveSession) mergeHistoryShells(shells []protocol.ShellExecution) {
+	if len(shells) == 0 {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, shell := range shells {
+		duplicate := false
+		for _, existing := range s.shells {
+			if existing.Id == shell.Id {
+				duplicate = true
+				break
+			}
+			// The live request id differs from Pi's synthesized native id;
+			// the same command/output close in time is the same execution.
+			delta := existing.CreatedAt.Sub(shell.CreatedAt)
+			if existing.Command == shell.Command &&
+				existing.Output == shell.Output &&
+				delta > -5*time.Second && delta < 5*time.Second {
+				duplicate = true
+				break
+			}
+		}
+		if !duplicate {
+			s.shells = append(s.shells, shell)
+		}
+	}
 }
 
 func (s *liveSession) addUIRequest(request protocol.UiRequest) {

@@ -15,8 +15,7 @@ const PANES: ControlPane[] = [
   { id: 'chat', kind: 'chat', title: 'Chat', focused: true, visible: true },
   { id: 'browser', kind: 'browser', title: 'Browser', focused: false, visible: false },
   { id: 'files', kind: 'files', title: 'Files', focused: false, visible: false },
-  { id: 'terminal', kind: 'terminal', title: 'Terminal', focused: false, visible: false },
-  { id: 'subagents', kind: 'subagents', title: 'Subagents', focused: false, visible: false }
+  { id: 'terminal', kind: 'terminal', title: 'Terminal', focused: false, visible: false }
 ]
 
 const PANE_NAMES: Record<string, PaneTarget> = {

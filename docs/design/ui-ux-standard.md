@@ -143,8 +143,6 @@
 | File | 每个文件由 Tab contribution 打开，多实例；文本实时编辑，PDF/DOCX 等由各自插件渲染；同一路径复用已有 tab，关闭未保存 tab 先确认 |
 | Browser | 每个顶层 tab 一个网页；单行 toolbar：后退/前进/刷新、地址栏、agent 状态、外部打开；无内部 tab strip |
 | Terminal | 每个顶层 tab 一个 xterm + node-pty 终端；无内部 tab strip |
-| Pi Shell | 独立 tab；命令输入、Run/Stop、流式输出、exit/truncated、full output；不是 PTY |
-| Subagents | 子代理状态、任务、当前工具、token/context |
 
 Files 在重新激活时自动刷新数据；Changes 是 Files 内的视图，不再占独立 tab；File/插件 tab 各自保留编辑状态；Browser / Terminal 保持当前页面和会话，不因切 tab 重载。关闭最后一个 tab 直接关闭右侧 dock，不创建空白 tab。
 
@@ -170,10 +168,8 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 | Stack Trace | `ToolResults` | `Trace` + 解析 app frames / internal frames + `CodeBlock` |
 | Test Results | `ToolResults` | `Trace` + suite 分组 + failed test CodeBlock；`testResults` 支持 `suite` |
 | Plan | `TodoCard` | `Trace` + `TraceCollapsible`；当前协议只有 phase 字符串，全部显示 pending |
-| Task | `TaskCard` | `Trace` + title + nested step rows；由 `SubagentCard` 的 child steps 使用 |
 | Queue | `TodoQueue` | 从 `todo` tool result 的 `details.phases` 渲染 pending / completed / abandoned 组 |
 | Message Queue | `ComposerQueueShelf` | Composer block-start shelf + per-item next/remove |
-| Subagent | `SubagentCard` / `SubagentsPane` | `TaskCard` + child transcript；消息内联绑定 `parentToolId`，side panel 保留全局列表 |
 | Checkpoint | `CheckpointBar` | `Marker` separator + `Button`；数据源是 `session.tree`，Restore 走 `session.navigate` |
 | Sources | `SourcesBlock` | 所有带 sources 的 assistant 消息；`Trace` + 可折叠 source links |
 | Inline Citation | `InlineCitation` | `Button secondary xs` + `HoverCard`；嵌在最后一条正文里 |
@@ -198,7 +194,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - 输入框空时按 ArrowUp/ArrowDown 在已发送的用户 prompt 历史中移动；ArrowUp 取更旧，ArrowDown 取更新或恢复原草稿。
 - assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示竖线光标；工具/thinking 等待、报错或输出结束后隐藏，避免和三点打字波同时出现。
 - assistant 正文 inline code 中指向本机文件的路径保持普通代码高亮；hover/focus 才出现下划线，点击新建或聚焦独立 File tab。相对路径按当前 session cwd 解析，绝对路径和 `~` 按本机解析；workspace 内外都可编辑保存。文件不存在、目录或普通代码不做链接；不自动弹出右栏。关闭未保存的 File tab 时先确认。
-- assistant 的 thinking、subagent、todo、tool trace 按 `parts` 出现顺序渲染；正文统一收在 trace 之后，避免新 thinking 被错误插到已折叠工具前面。
+- assistant 的 thinking、todo、tool trace 按 `parts` 出现顺序渲染；正文统一收在 trace 之后，避免新 thinking 被错误插到已折叠工具前面。
 - failed 工具/命令/子代理详情在输出完成后保留错误摘要，延迟 2 秒自动折叠详细内容；hover、focus、选中文本或手动展开会取消自动折叠。
 - 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在正文与引用之后显示三点“等待下一步”（单条光带从左到右扫过三点，不跳动），避免折叠块之间被误读为卡住。
 - 压缩用时间线内的 `CompactionNotice`：进行中显示 spinner，结束后显示 token 前后变化；点击用 `CompactionDialog` 查看 reason、method/action、summary、warning/error。
@@ -244,16 +240,16 @@ Test Results 使用真实 `tool.testResults`：
 - passed / skipped 行使用 Check / CircleDashed，skipped 标题加 `Skipped`。
 - 没有 suite 的旧数据仍按扁平列表渲染，不伪造 suite。
 
-### Pi Shell
+### Composer shell (!)
 
-Pi Shell 是 Pi-owned shell，不是 Terminal：
+Pi bash 从 composer 输入，不单独占右栏 tab：
 
-- 独立右栏 tab，用 `InputGroup` + `ScrollArea` + `Badge` + `Empty` + `Button` 组成，不使用 xterm。
-- 命令输入显式 Run；运行中只保留 Stop；一次只跑一条。
-- `excludeFromContext` 用 `Checkbox`/`Switch` 明示；运行中不可切换。
-- 输出按纯文本流式追加；ANSI 清理；上滚暂停跟随并显示 Jump to latest。
-- 有 full output path 时打开 Files；不把完整输出一次性塞进 DOM。
-- 不支持 stdin/交互式程序，不把 Pi Shell 伪装成终端。
+- 输入 `!command` 运行，输出默认进入 Pi 上下文；`!!command` 标记 `Excluded`，不进入上下文。
+- 运行中只保留 Stop；一次只跑一条；非交互式，不支持 stdin 或交互程序。
+- 输出以 `ShellRunCard` 流式追加在 transcript 底部；保留 exit code、cancelled、truncated、full output path。
+- 命令/输出不写日志；Pi 的 `bashExecution` 会进入 native session，重连后通过 snapshot `shells` 恢复为历史卡片。`In context` / `Excluded` 必须在卡片上可见。
+- 带附件时不允许 `!`；`session.shell` 能力缺失时 `!` 按普通文本处理。
+- 不把 Pi bash 伪装成 Terminal；交互式 shell 仍用右侧 `TerminalPane`。
 
 ### Terminal
 
@@ -266,17 +262,6 @@ Terminal pattern 分两层：
 - 交互式终端仍是右侧 `TerminalPane` 的 xterm，不复用 chat 的只读输出卡。
 - 不复制 demo 的 `data-terminal` part；真实输出来自 `Tool.partialResult/result`。
 
-### Task
-
-Task 使用可复用 `TaskCard`：
-
-- `TaskCard` 结构：`TraceCollapsible` + `TraceLine` 标题 + 嵌套 `Trace` steps。
-- 状态映射：running / done / error / pending，对应 Loader / CircleCheck / CircleAlert / Circle。
-- 当前真实 task steps 来自 subagent transcript 的 child tool parts；`SubagentCard` 把 child tool rows 作为 Task steps。
-- 没有 child tool 时使用 `currentTool` / intent 作为单步；不伪造未发生的步骤。
-- `WorkingRow` 继续作为没有 task 结构时的单行 running fallback。
-- 不复制 demo 的 `data-task` part；task 从 core subagent/transcript 数据构造。
-
 ### Suggestion
 
 Suggestion 使用真实 session suggestion，不复制 demo 的假回复：
@@ -286,24 +271,6 @@ Suggestion 使用真实 session suggestion，不复制 demo 的假回复：
 - 点击只把 suggestion 填入 composer 并聚焦，不自动发送；用户可以改完再发。
 - 数据来自 `sessionState.suggestions`；为空时用 slash command 目录生成 fallback。
 - 没有 Replay 或 scripted reply。
-
-### Subagent
-
-Subagent 同时支持 message 内联和右侧 pane：
-
-- 数据来自 `sessionSnapshot.subagents` 和 `subagent.updated` 事件。
-- core 为每个 subagent 提供归一化 `parentToolId`；`MessageBody` 用它把 subagent 绑定回主消息中的 tool part。
-- 绑定的 tool 不再进入普通 `ChainOfThought`，改渲染 `SubagentCard`。
-- 状态映射：
-  - running → 旋转 Loader + Running
-  - completed → CircleCheck + Ran
-  - failed / aborted → CircleAlert + Failed
-  - pending → Loader + Queued
-- 展开显示 task、currentTool / intent、tokens、context 百分比。
-- core 已接 `subagent.messages`；desktop 通过 `window.odela.core.subagentMessages` 读取 child transcript，card 展开时显示 assistant/user 文本记录。
-- message part 现在可带 `toolName` / `toolArgs`；card 把 child tool parts 渲染成工具行，bash 优先展示 `command`。
-- child tool 的最终输出只在 transcript 有对应文本时显示；不伪造不存在的 stdout。
-- 右侧 `SubagentsPane` 保留为全局 live 状态列表；内联 card 和 pane 共享同一份 normalized state。
 
 ### Stack Trace
 
@@ -519,11 +486,10 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - `InlineCitation.tsx`：正文末尾的来源 chip 与 HoverCard；`SourcesBlock` 只做无正文 fallback。
 - `MessageActions.tsx`：消息 footer 的复制动作；编辑、like/dislike/retry 未接入。
 - `TodoQueue.tsx`：从 `todo` tool details 读取真实任务状态，渲染 pending / completed / abandoned。
-- `TaskCard.tsx`：可复用的 task 标题 + 步骤卡；由 `SubagentCard` 使用。
-- `MessageBody.tsx`：消息 part → Message/Bubble/Tool/Thinking/Sources。
+- - `MessageBody.tsx`：消息 part → Message/Bubble/Tool/Thinking/Sources。
 - `ContextMeter.tsx`、`ThinkingBlock.tsx`、`ChainOfThought.tsx`、`ToolDetails.tsx`、`ToolResults.tsx`、`TodoCard.tsx`、`ComposerQueueShelf.tsx`、`CheckpointBar.tsx`、`SourcesBlock.tsx`、`SuggestionsBar.tsx`、`WorkingRow.tsx`、`ModelPicker.tsx`、`UiRequestCard.tsx`。
 - `FilesExplorerPane.tsx` / `PluginTabHost.tsx` / 插件 tab 实现 / `FileTree.tsx` / `FileEditor.tsx` / `ChangesPane.tsx` / `DiffView.tsx`。
-- `BrowserPane.tsx`、`TerminalPane.tsx`、`SubagentsPane.tsx`、`SettingsDialog.tsx`、`ReleaseHistory.tsx`、`OnboardingFlow.tsx`、`SpacesList.tsx`。
+- `BrowserPane.tsx`、`TerminalPane.tsx`、`SettingsDialog.tsx`、`ReleaseHistory.tsx`、`OnboardingFlow.tsx`、`SpacesList.tsx`。
 
 这些文件只能组合受保护组件、写业务状态和布局，不能复刻 primitive/focus trap/菜单关闭/滚动物理。
 

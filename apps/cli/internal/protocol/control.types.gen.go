@@ -204,11 +204,10 @@ func (e ControlStatusSessionsStatus) Valid() bool {
 
 // Defines values for PaneKind.
 const (
-	PaneKindBrowser   PaneKind = "browser"
-	PaneKindChat      PaneKind = "chat"
-	PaneKindFiles     PaneKind = "files"
-	PaneKindSubagents PaneKind = "subagents"
-	PaneKindTerminal  PaneKind = "terminal"
+	PaneKindBrowser  PaneKind = "browser"
+	PaneKindChat     PaneKind = "chat"
+	PaneKindFiles    PaneKind = "files"
+	PaneKindTerminal PaneKind = "terminal"
 )
 
 // Valid indicates whether the value is a known member of the PaneKind enum.
@@ -219,8 +218,6 @@ func (e PaneKind) Valid() bool {
 	case PaneKindChat:
 		return true
 	case PaneKindFiles:
-		return true
-	case PaneKindSubagents:
 		return true
 	case PaneKindTerminal:
 		return true

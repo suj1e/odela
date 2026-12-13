@@ -638,7 +638,6 @@ const (
 	SessionQueryLastAssistantText CommandSessionQueryOp = "last-assistant-text"
 	SessionQueryMessages          CommandSessionQueryOp = "messages"
 	SessionQueryStats             CommandSessionQueryOp = "stats"
-	SessionQuerySubagents         CommandSessionQueryOp = "subagents"
 	SessionQuerySwitch            CommandSessionQueryOp = "switch"
 )
 
@@ -658,8 +657,6 @@ func (e CommandSessionQueryOp) Valid() bool {
 	case SessionQueryMessages:
 		return true
 	case SessionQueryStats:
-		return true
-	case SessionQuerySubagents:
 		return true
 	case SessionQuerySwitch:
 		return true
@@ -785,54 +782,6 @@ const (
 func (e CommandSessionTreeType) Valid() bool {
 	switch e {
 	case CommandTypeSessionTree:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for CommandSubagentControlOp.
-const (
-	Cancel CommandSubagentControlOp = "cancel"
-	Steer  CommandSubagentControlOp = "steer"
-)
-
-// Valid indicates whether the value is a known member of the CommandSubagentControlOp enum.
-func (e CommandSubagentControlOp) Valid() bool {
-	switch e {
-	case Cancel:
-		return true
-	case Steer:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for CommandSubagentControlType.
-const (
-	CommandTypeSubagentControl CommandSubagentControlType = "subagent.control"
-)
-
-// Valid indicates whether the value is a known member of the CommandSubagentControlType enum.
-func (e CommandSubagentControlType) Valid() bool {
-	switch e {
-	case CommandTypeSubagentControl:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for CommandSubagentMessagesType.
-const (
-	CommandTypeSubagentMessages CommandSubagentMessagesType = "subagent.messages"
-)
-
-// Valid indicates whether the value is a known member of the CommandSubagentMessagesType enum.
-func (e CommandSubagentMessagesType) Valid() bool {
-	switch e {
-	case CommandTypeSubagentMessages:
 		return true
 	default:
 		return false
@@ -1376,21 +1325,6 @@ const (
 func (e EventShellUpdatedType) Valid() bool {
 	switch e {
 	case EventTypeShellUpdated:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for EventSubagentUpdatedType.
-const (
-	EventTypeSubagentUpdated EventSubagentUpdatedType = "subagent.updated"
-)
-
-// Valid indicates whether the value is a known member of the EventSubagentUpdatedType enum.
-func (e EventSubagentUpdatedType) Valid() bool {
-	switch e {
-	case EventTypeSubagentUpdated:
 		return true
 	default:
 		return false
@@ -1943,33 +1877,6 @@ func (e SessionStatus) Valid() bool {
 	case SessionStatusIdle:
 		return true
 	case SessionStatusWorking:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SubagentStatus.
-const (
-	SubagentStatusAborted   SubagentStatus = "aborted"
-	SubagentStatusCompleted SubagentStatus = "completed"
-	SubagentStatusFailed    SubagentStatus = "failed"
-	SubagentStatusPending   SubagentStatus = "pending"
-	SubagentStatusRunning   SubagentStatus = "running"
-)
-
-// Valid indicates whether the value is a known member of the SubagentStatus enum.
-func (e SubagentStatus) Valid() bool {
-	switch e {
-	case SubagentStatusAborted:
-		return true
-	case SubagentStatusCompleted:
-		return true
-	case SubagentStatusFailed:
-		return true
-	case SubagentStatusPending:
-		return true
-	case SubagentStatusRunning:
 		return true
 	default:
 		return false
@@ -2729,41 +2636,6 @@ type CommandSessionTree struct {
 // CommandSessionTreeType defines model for CommandSessionTree.Type.
 type CommandSessionTreeType string
 
-// CommandSubagentControl Cancel or steer a running harness subagent.
-type CommandSubagentControl struct {
-	Id      string                   `json:"id"`
-	Message *string                  `json:"message,omitempty"`
-	Op      CommandSubagentControlOp `json:"op"`
-
-	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
-	ProtocolVersion ProtocolVersion            `json:"protocolVersion"`
-	SessionId       string                     `json:"sessionId"`
-	SubagentId      string                     `json:"subagentId"`
-	Type            CommandSubagentControlType `json:"type"`
-}
-
-// CommandSubagentControlOp defines model for CommandSubagentControl.Op.
-type CommandSubagentControlOp string
-
-// CommandSubagentControlType defines model for CommandSubagentControl.Type.
-type CommandSubagentControlType string
-
-// CommandSubagentMessages Read a subagent transcript by its harness id and optional native session file.
-type CommandSubagentMessages struct {
-	FromByte *int   `json:"fromByte,omitempty"`
-	Id       string `json:"id"`
-
-	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
-	ProtocolVersion ProtocolVersion             `json:"protocolVersion"`
-	SessionFile     *string                     `json:"sessionFile,omitempty"`
-	SessionId       string                      `json:"sessionId"`
-	SubagentId      string                      `json:"subagentId"`
-	Type            CommandSubagentMessagesType `json:"type"`
-}
-
-// CommandSubagentMessagesType defines model for CommandSubagentMessages.Type.
-type CommandSubagentMessagesType string
-
 // CommandThinkingSet Select the reasoning effort used by the session.
 type CommandThinkingSet struct {
 	Id    string                  `json:"id"`
@@ -3122,7 +2994,7 @@ type EventSessionDeleted struct {
 // EventSessionDeletedType defines model for EventSessionDeleted.Type.
 type EventSessionDeletedType string
 
-// EventSessionSettled Nothing queued, background or subagent can wake the session.
+// EventSessionSettled Nothing queued or background can wake the session.
 type EventSessionSettled struct {
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 	ProtocolVersion ProtocolVersion           `json:"protocolVersion"`
@@ -3193,21 +3065,6 @@ type EventShellUpdated struct {
 
 // EventShellUpdatedType defines model for EventShellUpdated.Type.
 type EventShellUpdatedType string
-
-// EventSubagentUpdated A child agent was added or changed.
-type EventSubagentUpdated struct {
-	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
-	ProtocolVersion ProtocolVersion `json:"protocolVersion"`
-	Seq             int             `json:"seq"`
-	SessionId       string          `json:"sessionId"`
-
-	// Subagent Live normalized child-agent state.
-	Subagent Subagent                 `json:"subagent"`
-	Type     EventSubagentUpdatedType `json:"type"`
-}
-
-// EventSubagentUpdatedType defines model for EventSubagentUpdated.Type.
-type EventSubagentUpdatedType string
 
 // EventToolCompleted A tool call finished.
 type EventToolCompleted struct {
@@ -3458,9 +3315,6 @@ type HarnessCapabilities struct {
 	// Steer Harness accepts steering prompts while a turn is running.
 	Steer *bool `json:"steer,omitempty"`
 
-	// Subagents Harness exposes child-agent state and transcripts.
-	Subagents bool `json:"subagents"`
-
 	// WordPrediction Harness can suggest composer ghost text.
 	WordPrediction bool `json:"wordPrediction"`
 }
@@ -3695,12 +3549,12 @@ type SessionSnapshot struct {
 	// Session Session record owned by core.
 	Session Session `json:"session"`
 
+	// Shells Completed Pi bash executions restored from the native session.
+	Shells *[]ShellExecution `json:"shells,omitempty"`
+
 	// State Live harness state that is not part of the transcript, such as model, context usage and queues.
 	State *SessionState `json:"state,omitempty"`
-
-	// Subagents Live child agents; absent on old snapshots.
-	Subagents *[]Subagent `json:"subagents,omitempty"`
-	Tools     []Tool      `json:"tools"`
+	Tools []Tool        `json:"tools"`
 
 	// UiRequests Requests still waiting for an answer; resent so reconnect never loses a dialog.
 	UiRequests []UiRequest `json:"uiRequests"`
@@ -3768,6 +3622,19 @@ type SessionTree struct {
 	LeafId  *string        `json:"leafId,omitempty"`
 }
 
+// ShellExecution One completed Pi bash execution restored from native session history.
+type ShellExecution struct {
+	Cancelled          bool      `json:"cancelled"`
+	Command            string    `json:"command"`
+	CreatedAt          time.Time `json:"createdAt"`
+	ExcludeFromContext bool      `json:"excludeFromContext"`
+	ExitCode           *int      `json:"exitCode,omitempty"`
+	FullOutputPath     *string   `json:"fullOutputPath,omitempty"`
+	Id                 string    `json:"id"`
+	Output             string    `json:"output"`
+	Truncated          bool      `json:"truncated"`
+}
+
 // SlashCommand A harness-native slash command available in the composer.
 type SlashCommand struct {
 	Aliases     *[]string `json:"aliases,omitempty"`
@@ -3781,34 +3648,6 @@ type SlashCommand struct {
 		Usage       *string `json:"usage,omitempty"`
 	} `json:"subcommands,omitempty"`
 }
-
-// Subagent Live normalized child-agent state.
-type Subagent struct {
-	Agent             string  `json:"agent"`
-	AgentSource       *string `json:"agentSource,omitempty"`
-	Assignment        *string `json:"assignment,omitempty"`
-	ContextTokens     *int    `json:"contextTokens,omitempty"`
-	ContextWindow     *int    `json:"contextWindow,omitempty"`
-	CurrentTool       *string `json:"currentTool,omitempty"`
-	CurrentToolArgs   *string `json:"currentToolArgs,omitempty"`
-	CurrentToolIntent *string `json:"currentToolIntent,omitempty"`
-	Description       *string `json:"description,omitempty"`
-	Detached          *bool   `json:"detached,omitempty"`
-	Id                string  `json:"id"`
-	Index             *int    `json:"index,omitempty"`
-	ParentToolCallId  *string `json:"parentToolCallId,omitempty"`
-
-	// ParentToolId Workspace tool id of the tool call that launched this subagent.
-	ParentToolId *string        `json:"parentToolId,omitempty"`
-	SessionFile  *string        `json:"sessionFile,omitempty"`
-	Status       SubagentStatus `json:"status"`
-	Task         *string        `json:"task,omitempty"`
-	Tokens       *int           `json:"tokens,omitempty"`
-	UpdatedAt    time.Time      `json:"updatedAt"`
-}
-
-// SubagentStatus defines model for Subagent.Status.
-type SubagentStatus string
 
 // TodoPhase defines model for todo-phase.
 type TodoPhase struct {
@@ -4448,74 +4287,6 @@ func (t *Command) MergeCommandUiResponse(v CommandUiResponse) error {
 		return err
 	}
 	b, err = runtime.JSONMerge(b, []byte(`{"type":"ui.response"}`))
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsCommandSubagentMessages returns the union data inside the Command as a CommandSubagentMessages
-func (t Command) AsCommandSubagentMessages() (CommandSubagentMessages, error) {
-	var body CommandSubagentMessages
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromCommandSubagentMessages overwrites any union data inside the Command as the provided CommandSubagentMessages
-func (t *Command) FromCommandSubagentMessages(v CommandSubagentMessages) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.messages"}`))
-	t.union = b
-	return err
-}
-
-// MergeCommandSubagentMessages performs a merge with any union data inside the Command, using the provided CommandSubagentMessages
-func (t *Command) MergeCommandSubagentMessages(v CommandSubagentMessages) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.messages"}`))
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsCommandSubagentControl returns the union data inside the Command as a CommandSubagentControl
-func (t Command) AsCommandSubagentControl() (CommandSubagentControl, error) {
-	var body CommandSubagentControl
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromCommandSubagentControl overwrites any union data inside the Command as the provided CommandSubagentControl
-func (t *Command) FromCommandSubagentControl(v CommandSubagentControl) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.control"}`))
-	t.union = b
-	return err
-}
-
-// MergeCommandSubagentControl performs a merge with any union data inside the Command, using the provided CommandSubagentControl
-func (t *Command) MergeCommandSubagentControl(v CommandSubagentControl) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.control"}`))
 	if err != nil {
 		return err
 	}
@@ -5533,10 +5304,6 @@ func (t Command) ValueByDiscriminator() (interface{}, error) {
 		return t.AsCommandSessionTodos()
 	case "session.tree":
 		return t.AsCommandSessionTree()
-	case "subagent.control":
-		return t.AsCommandSubagentControl()
-	case "subagent.messages":
-		return t.AsCommandSubagentMessages()
 	case "thinking.set":
 		return t.AsCommandThinkingSet()
 	case "ui.response":
@@ -5959,40 +5726,6 @@ func (t *Event) MergeEventShellUpdated(v EventShellUpdated) error {
 		return err
 	}
 	b, err = runtime.JSONMerge(b, []byte(`{"type":"shell.updated"}`))
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsEventSubagentUpdated returns the union data inside the Event as a EventSubagentUpdated
-func (t Event) AsEventSubagentUpdated() (EventSubagentUpdated, error) {
-	var body EventSubagentUpdated
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromEventSubagentUpdated overwrites any union data inside the Event as the provided EventSubagentUpdated
-func (t *Event) FromEventSubagentUpdated(v EventSubagentUpdated) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.updated"}`))
-	t.union = b
-	return err
-}
-
-// MergeEventSubagentUpdated performs a merge with any union data inside the Event, using the provided EventSubagentUpdated
-func (t *Event) MergeEventSubagentUpdated(v EventSubagentUpdated) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"type":"subagent.updated"}`))
 	if err != nil {
 		return err
 	}
@@ -6600,8 +6333,6 @@ func (t Event) ValueByDiscriminator() (interface{}, error) {
 		return t.AsEventSessionUpdated()
 	case "shell.updated":
 		return t.AsEventShellUpdated()
-	case "subagent.updated":
-		return t.AsEventSubagentUpdated()
 	case "tool.completed":
 		return t.AsEventToolCompleted()
 	case "tool.started":

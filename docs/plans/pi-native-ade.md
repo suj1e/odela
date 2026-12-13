@@ -37,7 +37,7 @@
 
 - 左栏：New session、Plugins、按文件夹分组的会话；不再有 harness 选择、Agents/Projects tab 或搜索。
 - 中栏：transcript、运行行、composer；会话标题在顶栏。
-- 右栏：Browser、Files、Terminal、Subagents；Files 内含 Changes 视图。
+- 右栏：Browser、Files、Terminal；Files 内含 Changes 视图。
 - 顶栏：菜单、侧栏开关、会话标题、右栏开关；不放 History、项目名、harness、model、状态文案。
 - Settings：常规、Pi、外观、通知、对话显示、快捷键、技能、远程访问、更新；不放 Accounts。
 - 空状态：只显示真实可执行动作，不显示 Pi 不支持的入口。
@@ -108,7 +108,7 @@
 | 6 | Extension 标准交互 | 已确认（extension checklist 1–4） | ◐ | 仍缺 timeout、duplicate、敏感答案与契约清理 |
 | 7 | Extension 非阻塞 UI | 已确认（本轮全支持） | ○ | notify/status/widget/title/editor text 全接 |
 | 8 | 工具、附件与富输出 | ✅ 已确认 | ◐ | 通用工具卡、diff 打开 Files、附件回写 transcript、未知块降级 |
-| 9 | Pi Bash Shell | ✅ 已确认 | ◐ | RPC 已有；目标独立 Pi Shell tab、流式事件、excludeFromContext |
+| 9 | Pi Bash Shell | ✅ 已确认 | ✅ | RPC 已有；composer `!`、流式事件、excludeFromContext |
 | 10 | Session 数据与导出 | ✅ 已确认 | ◐ | Session details、HTML 导出、复制最后回复；get_messages 仅内部 |
 | 11 | 扩展、命令与 TUI-only 边界 | ✅ 已确认 | ◐ | 只通过 RPC / 插件 tab；TUI-only 标 terminal-only |
 | 12 | Pi 1.8 回归 | ✅ 已确认 | ○ | 用真实 Pi 1.8 fixture 做发布门禁 |
@@ -211,7 +211,7 @@
 |---|---|---|
 | 通知 | `notify` | toast + 通知中心；不写 transcript |
 | 状态 | `setStatus` | composer 上方扩展状态条；按 key 更新/清空 |
-| Widget | `setWidget` | composer 上方/下方通用 widget；`pi-subagents` 单独结构化 |
+| Widget | `setWidget` | composer 上方/下方通用 widget |
 | 标题 | `setTitle` | TopBar 临时扩展标题；会话标题仍是 sidebar 事实源 |
 | 回填 | `set_editor_text` | 空草稿直接填入；非空草稿显示建议，用户确认后替换 |
 | 错误 | `extension_error` | 错误卡 |
@@ -242,19 +242,19 @@
 
 | 能力 | RPC / 事件 | GUI |
 |---|---|---|
-| 执行 | `bash` | Pi shell 面板 |
-| 实时输出 | `bash_execution_update` | 流式输出 |
-| 停止 | `abort_bash` | 停止按钮 |
-| 最终结果 | bash response | exit code、truncated、full output |
+| 执行 | `bash` | composer `!` 卡片 |
+| 实时输出 | `bash_execution_update` | 卡片流式输出 |
+| 停止 | `abort_bash` | 卡片 Stop |
+| 最终结果 | bash response | exit code、truncated、full output、恢复后历史 |
 
 已定：
 
-- Pi Shell 是右侧独立 tab，不复用 Terminal，也不做 Terminal 的第二个模式。
-- `session.shell` 增加 `excludeFromContext`，透传到 Pi `bash`。
+- Pi bash 从 composer `!command` / `!!command` 进入，不单独占右栏 tab，也不做 Terminal 的第二个模式。
+- `session.shell` 增加 `excludeFromContext`，透传到 Pi `bash`；`!` 默认进入上下文，`!!` 标记排除。
 - 新增 workspace 流式事件（`session.shell.started` / `delta` / `completed` 或等价 `shell.updated`），不暴露 Pi 内部 bash id。
-- 面板包含命令输入、Run/Stop、流式输出、exit code、cancelled、truncated、full output 打开 Files。
+- 卡片包含 Stop、流式输出、exit code、cancelled、truncated、full output 打开 Files；native `bashExecution` 重连后恢复。
 - 非交互式：不支持 stdin/交互式程序；一次只跑一条；不自动执行。
-- 命令/输出不写日志，不写 transcript；in-context/excluded 必须有明确 badge。
+- 命令/输出不写日志；Pi 的 `bashExecution` 进入 native session，恢复时作为 shell 历史展示；in-context/excluded 必须有明确 badge。
 - 完成 UI 后，Terminal 仍是独立 PTY；两者语义和输入模型不同。
 
 ### 批次 10：Session 数据与导出
@@ -281,7 +281,7 @@
 | extension 命令 | `get_commands` + `prompt` | 原生命令菜单 |
 | extension 工具 | `tool_execution_*` | 通用卡片 |
 | `custom()` 全屏组件 | RPC 下 no-op | 不解析 TUI；标为 terminal-only |
-| `/subagents-fleet` | 插件自定义面板 | 只有插件 tab contribution 才原生打开；否则 terminal-only |
+| `/fleet` | 插件自定义面板 | 只有插件 tab contribution 才原生打开；否则 terminal-only |
 | `/mcp-adapter setup` | 插件管理向导 | 只有插件 tab contribution 才原生打开；否则 terminal-only |
 | 主题、终端按键、footer/header | TUI-only | 不做；app 自己拥有主题与布局 |
 

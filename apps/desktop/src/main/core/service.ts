@@ -1,6 +1,5 @@
 import { EventEmitter } from 'node:events'
 import type { ModelPickerResult } from '../../shared/chat'
-import type { SubagentMessagesResult } from '../../shared/ipc'
 import type {
   PromptImage,
   WorkspaceAuthAccount,
@@ -59,10 +58,14 @@ export class CoreService {
     }
   }
 
-  async request<T = unknown>(command: Parameters<CoreClient['request']>[0], timeoutMs?: number): Promise<T> {
+  async request<T = unknown>(
+    command: Parameters<CoreClient['request']>[0],
+    timeoutMs?: number,
+    requestId?: string
+  ): Promise<T> {
     const client = this.#client
     if (!client) throw new Error('core is not connected')
-    return client.request<T>(command, timeoutMs)
+    return client.request<T>(command, timeoutMs, requestId)
   }
 
   async snapshot(sessionId: string): Promise<WorkspaceSnapshot> {
@@ -173,34 +176,6 @@ export class CoreService {
     await this.request({ type: 'thinking.set', sessionId, level })
   }
 
-  async subagentControl(
-    sessionId: string,
-    subagentId: string,
-    op: 'cancel' | 'steer',
-    message?: string
-  ): Promise<void> {
-    await this.request({
-      type: 'subagent.control',
-      sessionId,
-      subagentId,
-      op,
-      ...(message ? { message } : {})
-    })
-  }
-
-  async subagentMessages(
-    sessionId: string,
-    subagentId: string,
-    sessionFile?: string
-  ): Promise<SubagentMessagesResult> {
-    return this.request<SubagentMessagesResult>({
-      type: 'subagent.messages',
-      sessionId,
-      subagentId,
-      ...(sessionFile ? { sessionFile } : {})
-    })
-  }
-
   async tree(sessionId: string): Promise<WorkspaceSessionTree> {
     return this.request<WorkspaceSessionTree>({ type: 'session.tree', sessionId })
   }
@@ -280,7 +255,8 @@ export class CoreService {
     sessionId: string,
     op: 'run' | 'abort',
     command?: string,
-    excludeFromContext?: boolean
+    excludeFromContext?: boolean,
+    requestId?: string
   ): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>(
       {
@@ -290,7 +266,8 @@ export class CoreService {
         ...(command ? { command } : {}),
         ...(excludeFromContext ? { excludeFromContext: true } : {})
       },
-      op === 'run' ? 0 : undefined
+      op === 'run' ? 0 : undefined,
+      requestId
     )
   }
 

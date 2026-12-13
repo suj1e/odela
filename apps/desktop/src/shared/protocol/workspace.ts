@@ -38,12 +38,12 @@ export interface components {
          * Command
          * @description Discriminated workspace command union.
          */
-        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-harness-list"] | components["schemas"]["command-workspace-dirs"] | components["schemas"]["command-workspace-mkdir"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-refresh"] | components["schemas"]["command-session-seen"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-session-archive"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-subagent-messages"] | components["schemas"]["command-subagent-control"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"] | components["schemas"]["command-session-control"] | components["schemas"]["command-session-query"] | components["schemas"]["command-session-shell"] | components["schemas"]["command-session-todos"] | components["schemas"]["command-host-tool-result"] | components["schemas"]["command-host-uri-result"];
+        Command: components["schemas"]["command-session-open"] | components["schemas"]["command-session-list"] | components["schemas"]["command-harness-list"] | components["schemas"]["command-workspace-dirs"] | components["schemas"]["command-workspace-mkdir"] | components["schemas"]["command-session-get"] | components["schemas"]["command-session-refresh"] | components["schemas"]["command-session-seen"] | components["schemas"]["command-session-rename"] | components["schemas"]["command-session-delete"] | components["schemas"]["command-session-archive"] | components["schemas"]["command-predict-word"] | components["schemas"]["command-prompt"] | components["schemas"]["command-abort"] | components["schemas"]["command-ui-response"] | components["schemas"]["command-model-set"] | components["schemas"]["command-model-picker"] | components["schemas"]["command-thinking-set"] | components["schemas"]["command-queue-remove"] | components["schemas"]["command-queue-promote"] | components["schemas"]["command-queue-clear"] | components["schemas"]["command-btw-ask"] | components["schemas"]["command-btw-cancel"] | components["schemas"]["command-btw-history"] | components["schemas"]["command-goal"] | components["schemas"]["command-auth-providers"] | components["schemas"]["command-auth-login"] | components["schemas"]["command-auth-accounts"] | components["schemas"]["command-auth-logout"] | components["schemas"]["command-session-entries"] | components["schemas"]["command-session-tree"] | components["schemas"]["command-session-branch"] | components["schemas"]["command-session-fork"] | components["schemas"]["command-session-navigate"] | components["schemas"]["command-session-label"] | components["schemas"]["command-session-compact"] | components["schemas"]["command-session-control"] | components["schemas"]["command-session-query"] | components["schemas"]["command-session-shell"] | components["schemas"]["command-session-todos"] | components["schemas"]["command-host-tool-result"] | components["schemas"]["command-host-uri-result"];
         /**
          * Event
          * @description Discriminated workspace event union, ordered by `seq`.
          */
-        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-ui-host"] | components["schemas"]["event-shell-updated"] | components["schemas"]["event-subagent-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-session-deleted"] | components["schemas"]["event-compaction"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
+        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-ui-host"] | components["schemas"]["event-shell-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-session-deleted"] | components["schemas"]["event-compaction"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
         /**
          * ProtocolVersion
          * @description Workspace protocol version carried by every command, response and event frame.
@@ -322,41 +322,6 @@ export interface components {
                 [key: string]: unknown;
             };
             answer?: components["schemas"]["ui-answer"];
-        };
-        /**
-         * CommandSubagentMessages
-         * @description Read a subagent transcript by its harness id and optional native session file.
-         */
-        "command-subagent-messages": {
-            id: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "subagent.messages";
-            protocolVersion: components["schemas"]["protocol-version"];
-            sessionId: string;
-            subagentId: string;
-            sessionFile?: string;
-            fromByte?: number;
-        };
-        /**
-         * CommandSubagentControl
-         * @description Cancel or steer a running harness subagent.
-         */
-        "command-subagent-control": {
-            id: string;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "subagent.control";
-            protocolVersion: components["schemas"]["protocol-version"];
-            sessionId: string;
-            subagentId: string;
-            /** @enum {string} */
-            op: "cancel" | "steer";
-            message?: string;
         };
         /**
          * CommandModelSet
@@ -713,7 +678,7 @@ export interface components {
             protocolVersion: components["schemas"]["protocol-version"];
             sessionId: string;
             /** @enum {string} */
-            op: "stats" | "context" | "export" | "handoff" | "messages" | "switch" | "last-assistant-text" | "branch-messages" | "subagents";
+            op: "stats" | "context" | "export" | "handoff" | "messages" | "switch" | "last-assistant-text" | "branch-messages";
             cursor?: string;
             limit?: number;
             outputPath?: string;
@@ -1171,8 +1136,6 @@ export interface components {
             modelPicker: boolean;
             /** @description Harness can suggest composer ghost text. */
             wordPrediction: boolean;
-            /** @description Harness exposes child-agent state and transcripts. */
-            subagents: boolean;
             /** @description Harness can call tools registered by the host. */
             hostTools: boolean;
             /** @description Harness can resume a native session file. */
@@ -1201,32 +1164,20 @@ export interface components {
             shell?: boolean;
         };
         /**
-         * Subagent
-         * @description Live normalized child-agent state.
+         * ShellExecution
+         * @description One completed Pi bash execution restored from native session history.
          */
-        subagent: {
+        "shell-execution": {
             id: string;
-            index?: number;
-            agent: string;
-            agentSource?: string;
-            /** @enum {string} */
-            status: "pending" | "running" | "completed" | "failed" | "aborted";
-            task?: string;
-            assignment?: string;
-            description?: string;
-            sessionFile?: string;
-            parentToolCallId?: string;
-            /** @description Workspace tool id of the tool call that launched this subagent. */
-            parentToolId?: string;
-            detached?: boolean;
-            currentTool?: string;
-            currentToolIntent?: string;
-            currentToolArgs?: string;
-            tokens?: number;
-            contextTokens?: number;
-            contextWindow?: number;
+            command: string;
+            output: string;
+            excludeFromContext: boolean;
+            cancelled: boolean;
+            truncated: boolean;
+            exitCode?: number;
+            fullOutputPath?: string;
             /** Format: date-time */
-            updatedAt: string;
+            createdAt: string;
         };
         /**
          * SlashCommand
@@ -1281,8 +1232,8 @@ export interface components {
             activeTurnId?: string;
             state?: components["schemas"]["session-state"];
             capabilities?: components["schemas"]["harness-capabilities"];
-            /** @description Live child agents; absent on old snapshots. */
-            subagents?: components["schemas"]["subagent"][];
+            /** @description Completed Pi bash executions restored from the native session. */
+            shells?: components["schemas"]["shell-execution"][];
             /** @description Harness-native slash command catalog. */
             commands?: components["schemas"]["slash-command"][];
             hostUi?: components["schemas"]["host-ui"];
@@ -1498,21 +1449,6 @@ export interface components {
             delta: string;
         };
         /**
-         * EventSubagentUpdated
-         * @description A child agent was added or changed.
-         */
-        "event-subagent-updated": {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "subagent.updated";
-            protocolVersion: components["schemas"]["protocol-version"];
-            seq: number;
-            sessionId: string;
-            subagent: components["schemas"]["subagent"];
-        };
-        /**
          * EventCommandsUpdated
          * @description The harness slash-command catalog changed.
          */
@@ -1726,7 +1662,7 @@ export interface components {
         };
         /**
          * EventSessionSettled
-         * @description Nothing queued, background or subagent can wake the session.
+         * @description Nothing queued or background can wake the session.
          */
         "event-session-settled": {
             /**

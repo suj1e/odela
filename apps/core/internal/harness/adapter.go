@@ -41,7 +41,6 @@ type Capabilities struct {
 	Auth            bool
 	ModelPicker     bool
 	WordPrediction  bool
-	Subagents       bool
 	HostTools       bool
 	Resume          bool
 	Compaction      bool
@@ -99,6 +98,21 @@ type Adapter interface {
 	ReadTranscript(ctx context.Context, record protocol.Session) ([]protocol.Message, error)
 }
 
+// History is the resumable workspace state rebuilt from a native session.
+// Tools are separate from messages because tool results are rendered as cards,
+// not as transcript messages.
+type History struct {
+	Messages []protocol.Message
+	Tools    []protocol.Tool
+	Shells   []protocol.ShellExecution
+}
+
+// HistoryReader is implemented by adapters that can rebuild tool cards as well
+// as transcript messages from their native session file.
+type HistoryReader interface {
+	ReadHistory(ctx context.Context, record protocol.Session) (History, error)
+}
+
 // Descriptor is implemented by adapters that should be offered to clients in
 // the harness picker. Test adapters intentionally do not implement it.
 type Descriptor interface {
@@ -112,11 +126,6 @@ type Summary struct {
 	Name      string             `json:"name"`
 	Installed bool               `json:"installed"`
 	Version   string             `json:"version,omitempty"`
-}
-
-// SubagentReader is implemented by harnesses that can read a child transcript.
-type SubagentReader interface {
-	SubagentMessages(ctx context.Context, subagentID, sessionFile string, fromByte int) ([]protocol.Message, int, error)
 }
 
 // WordPredictor is implemented by harnesses that can suggest the next word
@@ -205,11 +214,6 @@ type SessionTreeReader interface {
 	SessionFork(ctx context.Context, entryID string) error
 	SessionNavigate(ctx context.Context, entryID string, summarize bool, instructions string) error
 	SessionLabel(ctx context.Context, entryID, label string) error
-}
-
-// SubagentController cancels or steers one running subagent.
-type SubagentController interface {
-	ControlSubagent(ctx context.Context, subagentID, op, message string) error
 }
 
 // HostToolResponder returns execution results for host-owned tools.

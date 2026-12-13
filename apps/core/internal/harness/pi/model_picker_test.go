@@ -102,7 +102,7 @@ func TestCapabilitiesAdvertiseModelPicker(t *testing.T) {
 	if !capabilities.ModelPicker {
 		t.Fatal("Pi capabilities do not declare ModelPicker")
 	}
-	if capabilities.CommandOutput || capabilities.Subagents || capabilities.HostTools || capabilities.Branch {
+	if capabilities.CommandOutput || capabilities.HostTools || capabilities.Branch {
 		t.Fatalf("unexpected unsupported capability = %+v", capabilities)
 	}
 }

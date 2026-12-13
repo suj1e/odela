@@ -75,8 +75,6 @@ components:
         - $ref: ./schemas/command-prompt.json
         - $ref: ./schemas/command-abort.json
         - $ref: ./schemas/command-ui-response.json
-        - $ref: ./schemas/command-subagent-messages.json
-        - $ref: ./schemas/command-subagent-control.json
         - $ref: ./schemas/command-model-set.json
         - $ref: ./schemas/command-model-picker.json
         - $ref: ./schemas/command-thinking-set.json
@@ -122,8 +120,6 @@ components:
           prompt: ./schemas/command-prompt.json
           abort: ./schemas/command-abort.json
           ui.response: ./schemas/command-ui-response.json
-          subagent.messages: ./schemas/command-subagent-messages.json
-          subagent.control: ./schemas/command-subagent-control.json
           model.set: ./schemas/command-model-set.json
           model.picker: ./schemas/command-model-picker.json
           thinking.set: ./schemas/command-thinking-set.json
@@ -167,7 +163,6 @@ components:
         - $ref: ./schemas/event-ui-resolved.json
         - $ref: ./schemas/event-ui-host.json
         - $ref: ./schemas/event-shell-updated.json
-        - $ref: ./schemas/event-subagent-updated.json
         - $ref: ./schemas/event-commands-updated.json
         - $ref: ./schemas/event-command-output.json
         - $ref: ./schemas/event-command-completed.json
@@ -199,7 +194,6 @@ components:
           ui.resolved: ./schemas/event-ui-resolved.json
           ui.host: ./schemas/event-ui-host.json
           shell.updated: ./schemas/event-shell-updated.json
-          subagent.updated: ./schemas/event-subagent-updated.json
           commands.updated: ./schemas/event-commands-updated.json
           command.output: ./schemas/event-command-output.json
           command.completed: ./schemas/event-command-completed.json
