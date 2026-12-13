@@ -1,6 +1,6 @@
 # Pi RPC extension UI 完整清单
 
-状态：批次 1–8 决策已确认；0.1.42 已完成 extension UI 收口。批次 8 的自动化覆盖仍以测试矩阵为准。下文逐项表保留当时的决策/实现记录；当前代码状态以批次总表和《Pi RPC UI 用户测试》为准。
+状态：批次 1–8 决策已确认；桌面 extension UI 已完成并重做视觉/交互（0.1.66）。批次 8 的真实 Pi 1.10 E2E、桌面组件测试和移动端验收仍未闭环；下文逐项表保留决策记录。
 
 本页只讨论 Pi RPC 的 extension UI，不重复 Composer、工具卡、模型选择等普通 RPC 能力。普通 RPC 覆盖见 [`../subsystems/pi-rpc.md`](../subsystems/pi-rpc.md)，core 会话模型见 [`../subsystems/core.md`](../subsystems/core.md)。
 
@@ -14,24 +14,24 @@
 | 4 | 回包和安全语义 | ✅ 已确认 | ✅ |
 | 5 | 单向 host UI / widget | ✅ 已确认（全支持） | ✅ |
 | 6 | 桌面 UI | ✅ 已确认 | ✅ |
-| 7 | 移动 UI | ✅ 已确认 | ✅ |
-| 8 | 测试和可观测性 | ✅ 已确认 | ◐ 自动化覆盖 |
+| 7 | 移动 UI | ✅ 已确认 | ◐ 手工验收，自动化待补 |
+| 8 | 测试和可观测性 | ✅ 已确认 | ◐ 真实 E2E / 组件测试 |
 
 ## 0. 口径
 
-官方基线：Pi `1.8.0`。
+官方基线：Pi `1.10.0`。
 
-2026-12-08 核对最新版本：
+2026-12-13 核对最新版本：
 
-- npm：`@earendil-works/pi-coding-agent` 的 `latest` = `1.8.0`
-- GitHub：最新 Release `v1.8.0`（2026-12-03）
-- 本机：`pi --version` = `1.8.0`
+- npm：`@earendil-works/pi-coding-agent` 的 `latest` = `1.10.0`
+- GitHub：最新 Release `v1.10.0`（2026-12-11）
+- 本机：`pi --version` = `1.10.0`
 
 来源：
 
 - [RPC Extension UI](https://pi.dev/docs/latest/rpc-extension-ui)
 - [RPC types](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/modes/rpc/rpc-types.ts)
-- [Pi 1.8.0 Release](https://github.com/earendil-works/pi/releases/tag/v1.8.0)
+- [Pi 1.10.0 Release](https://github.com/earendil-works/pi/releases/tag/v1.10.0)
 
 - 传输：`pi --mode rpc` 的 stdin/stdout JSONL
 - 请求：`extension_ui_request`
@@ -40,7 +40,7 @@
 - 原始 Pi 帧不出 core；客户端只认 `contracts/workspace` 的 `ui.requested` / `ui.resolved`
 - 不做 TUI fallback，不伪造 Pi 没有的 UI 方法
 
-Pi 1.8.0 的真实 UI 方法是：
+Pi 1.10.0 的真实 UI 方法是：
 
 ```text
 双向 dialog：select / confirm / input / editor
@@ -121,7 +121,7 @@ required / url / questions / fields
 | 重复 requestId | core 覆盖同一 request | ✅ |
 | timeout | 字段已透传；目标：core 到点清 pending 并发 `ui.resolved(timeout)`，不写回 Pi；客户端显示倒计时 | ○ |
 | 重复/后到回答 | 目标：第一次有效回答生效；后到不写 Pi、不发事件 | ○ |
-| Pi cancel request | Pi 1.8 没有；删除 `ui.go` 的 `targetId` 分支 | — |
+| Pi cancel request | Pi 1.10 没有；删除 `ui.go` 的 `targetId` 分支 | — |
 
 ### 本批剩余待定
 
@@ -138,15 +138,15 @@ required / url / questions / fields
 | `title` | `request.title` | 透传 | ✅ |
 | `message` | `request.message` | `confirm` 的说明；非空才写入 | ✅ |
 | `options` | `request.options[]` | label/value 都用选项文字；单选 | ✅ |
-| `placeholder` | `request.placeholder` | 新增独立字段；输入框灰色提示，不作为真实值 | ○ |
-| `prefill` | `request.defaultValue` | 仅 `editor` 的初始编辑内容；workspace 内部归一字段 | ○ |
+| `placeholder` | `request.placeholder` | 新增独立字段；输入框灰色提示，不作为真实值 | ✅ |
+| `prefill` | `request.defaultValue` | 仅 `editor` 的初始编辑内容；workspace 内部归一字段 | ✅ |
 | `timeout` | `request.timeoutMs` | 透传；Pi 负责 resolve，core 负责清理 pending | ✅/○ |
 | `notifyType` | 待批次 5 | 单向；不进入双向请求 | ○ |
 | `statusKey` / `statusText` | 待批次 5 | 单向；不进入双向请求 | ○ |
 | `widgetKey` / `widgetLines` / `widgetPlacement` | 待批次 5 | 单向；不进入双向请求 | ○ |
-| `multiple` | — | Pi 1.8 没有；删除 | — |
+| `multiple` | — | Pi 1.10 没有；删除 | — |
 | `defaultValue`（Pi 字段） | — | Pi 没有；`editor.prefill` 归一后在 workspace 内使用 | — |
-| `secret` | — | Pi 1.8 没有；删除 | — |
+| `secret` | — | Pi 1.10 没有；删除 | — |
 | `targetId` | — | session tree 字段，不属于 extension UI | — |
 | `required` | — | Pi 没有；删除 | — |
 | `url` / `questions` / `fields` | — | Pi 没有 `open_url` / ask / form；删除 | — |
@@ -199,7 +199,7 @@ required / url / questions / fields
 | input/editor answer 写 transcript | 目标：不写；`ui.resolved` 不带 value | ○ |
 | input/editor answer 写日志 | 目标：不写 | ○ |
 | timeout 清理 | 目标：core 到点删除 pending、发 `ui.resolved(timeout)`、不写回 Pi | ○ |
-| secret 值脱敏 | Pi 1.8 没有 secret；不建立该字段 | — |
+| secret 值脱敏 | Pi 1.10 没有 secret；不建立该字段 | — |
 | 审批权限区分 | 同一用户；不引入独立 approval right | — |
 
 ### 本批已定
@@ -214,11 +214,11 @@ required / url / questions / fields
 
 | 方法 | Pi 语义 | GUI 目标 | 状态 |
 |---|---|---|---|
-| `notify` | 扩展通知；`notifyType` 为 info/warning/error | 立即 toast + 通知中心记录；不写 transcript | ○ |
-| `setStatus` | 按 `statusKey` 设置/清空状态栏文字 | composer 上方扩展状态条；按 key 维护 | ○ |
-| `setWidget` | 按 `widgetKey` 设置/清空 editor 上方或下方文本行 | composer 上方/下方 widget 区 | ○ |
-| `setTitle` | 设置终端窗口/tab 标题 | TopBar 临时扩展标题覆盖；会话标题仍是 sidebar 与协议事实源 | ○ |
-| `set_editor_text` | 设置编辑器文字 | 安全回填 composer：空草稿直接写入；已有草稿显示可确认的建议，不静默覆盖 | ○ |
+| `notify` | 扩展通知；`notifyType` 为 info/warning/error | 通知中心 + 后台系统通知；不写 transcript | ✅ |
+| `setStatus` | 按 `statusKey` 设置/清空状态栏文字 | composer 上方扩展状态胶囊；按 key 维护 | ✅ |
+| `setWidget` | 按 `widgetKey` 设置/清空 editor 上方或下方文本行 | composer 上方/下方 widget 区 | ✅ |
+| `setTitle` | 设置终端窗口/tab 标题 | TopBar 临时扩展标题覆盖；会话标题仍是 sidebar 与协议事实源 | ✅ |
+| `set_editor_text` | 设置编辑器文字 | 安全回填 composer：空草稿直接写入；已有草稿显示可确认的建议，不静默覆盖 | ✅ |
 | `extension_error` | 扩展错误 | 继续显示 error 卡 | ✅ |
 
 ### 实现原则
@@ -258,12 +258,12 @@ required / url / questions / fields
 | timeout | 显示 `Expires in Ns`；最后 5 秒 warning；到 0 禁用，等待 core `ui.resolved(timeout)` | 已定 |
 | composer | 请求 pending 时禁止发送，保留编辑、滚动和 Stop | 已定 |
 | 取消 | X / Esc 必须发 `cancelled`，不能只隐藏卡片 | 已定 |
-| secret / multiple | Pi 1.8 没有；删除 | — |
-| 旧组件 | 删除 `UiRequestDialog`、`AskQuestions`、`FormFields`、`open_url` / form / ask 分支；`ApprovalItem` 并入 `UiRequestCard` | 待实现 |
+| secret / multiple | Pi 1.10 没有；删除 | — |
+| 旧组件 | 删除 `UiRequestDialog`、`AskQuestions`、`FormFields`、`open_url` / form / ask 分支；`ApprovalItem` 并入 `UiRequestCard` | ✅ |
 | 通知 | 审批通知保留；窗口前台不重复弹 | ✅ |
 | 重连 | snapshot 里有 pending 时恢复同一张卡；后台不自动抢焦点 | 已定 |
 
-当前实现仍是 approval 内联、问题 modal；批次 6 的实现阶段按上表替换。不要继续扩展 `UiRequestDialog`。
+桌面已按上表替换为 `UiRequestCard`：四种方法统一内联，select 显式继续，timeout 进度条与过期禁用，editor 支持预览/替换/撤销。
 
 ## 8. 批次 7：移动 UI
 
@@ -330,14 +330,14 @@ Pi 的四种请求是 blocking dialog，不是普通工具卡；移动端采用 
 | 层 | 必测 | 现状 |
 |---|---|---|
 | 契约 | `ui.request` 只有 confirm/select/input/editor；无 secret / multiple / ask / form / open_url；`placeholder` 存在；`ui.answer` 只有 value / confirmed / cancelled | ○ |
-| Pi fixture | 1.8.0 真实的 confirm / select / input / editor / cancel / timeout 帧；不手写猜测字段 | ◐ 仅有 1.6 旧 fixture |
+| Pi fixture | 1.10.0 真实的 confirm / select / input / editor / cancel / timeout 帧；不可用手写猜测字段 | ✅ 已用真实 Pi 1.10 扩展捕获并回放 |
 | adapter | 字段映射、placeholder vs prefill、unknown method cancelled + 诊断、unknown answer fail closed | ◐ |
 | 回答 | 重复 response 只写一次 Pi；后到 no-op；first answer wins；多客户端并发 | ○ |
 | timeout | core 到点删除 pending、只发一次 `ui.resolved(timeout)`、不写回 Pi；snapshot 无残留 | ○ |
 | 隐私 | input/editor value 不写 `ui.resolved.answer`、transcript、日志；未知方法诊断不记 message/title | ○ |
 | 桌面 | `UiRequestCard` 四种方法、一次一个、`1 of N`、focus/Esc、composer 只禁发送、timeout、`ui.resolved` 切换下一个 | ○ 无组件测试 |
 | 移动 | sheet 四种方法、44pt、键盘、安全区、timeout、显式取消、错误重试、远端 resolved 关闭 | ◐ 仅手工 |
-| E2E | 用 Pi 1.8 官方 extension UI 示例跑 confirm/select/input/editor、cancel、timeout | ○ |
+| E2E | 用 Pi 1.10 官方 extension UI 示例跑 confirm/select/input/editor、cancel、timeout | ◐ RPC 捕获已完成；桌面/手机 UI E2E 待跑 |
 | 回归 | `just check`；Go/desktop 单测；mobile typecheck；不在 CI 里跑真实模型 | ◐ |
 
 执行顺序：契约生成 → Pi fixture/adapter → session snapshot → desktop 组件 → mobile 手工/typecheck → 官方扩展 E2E → `just check`。

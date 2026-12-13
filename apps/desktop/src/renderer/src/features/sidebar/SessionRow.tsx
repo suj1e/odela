@@ -4,6 +4,7 @@ import {
   Archive,
   Copy,
   Download,
+  GitBranch,
   Info,
   LoaderCircle,
   MoreVertical,
@@ -30,6 +31,7 @@ export function SessionRow({
   active,
   onSelect,
   onRename,
+  onFork,
   onArchive,
   onRemove,
   onDetails,
@@ -40,6 +42,7 @@ export function SessionRow({
   active: boolean
   onSelect: () => void
   onRename: () => void
+  onFork: () => void
   onArchive: () => void
   onRemove: () => void
   onDetails: () => void
@@ -112,6 +115,10 @@ export function SessionRow({
             <DropdownMenuItem onSelect={onRename}>
               <Pencil />
               {t('shell.session.rename')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onFork}>
+              <GitBranch />
+              {t('shell.session.fork')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={onDetails}>
               <Info />

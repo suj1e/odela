@@ -49,6 +49,8 @@ func (p *Process) handleFrame(frame *wireFrame) {
 		p.handleAutoRetryStart(frame)
 	case "auto_retry_end":
 		p.handleAutoRetryEnd(frame)
+	case "summarization_retry_scheduled", "summarization_retry_attempt_start", "summarization_retry_finished":
+		p.handleCompactionRetry(frame)
 	case "compaction_start", "auto_compaction_start", "manual_compaction_start":
 		p.handleCompactionStart(frame)
 	case "compaction_end", "auto_compaction_end", "manual_compaction_end":

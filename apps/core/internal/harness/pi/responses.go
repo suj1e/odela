@@ -14,9 +14,6 @@ func (p *Process) handleResponse(frame *wireFrame) {
 	if p.finishQueryResponse(frame) {
 		return
 	}
-	if p.finishActionResponse(frame) {
-		return
-	}
 	if p.finishBashResponse(frame) {
 		return
 	}
@@ -59,9 +56,7 @@ func (p *Process) handleResponse(frame *wireFrame) {
 		p.handleClearQueueResponse(frame)
 	case "compact":
 		p.finishCompactResponse(frame)
-	case "set_auto_compaction", "set_auto_retry", "abort_retry",
-		"set_steering_mode", "set_follow_up_mode",
-		"cycle_model", "cycle_thinking_level":
+	case "abort_retry", "cycle_thinking_level":
 		p.handleSessionControlResponse(frame)
 	case "abort":
 		if frame.Success {

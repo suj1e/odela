@@ -451,17 +451,8 @@ func (e CommandSessionCompactType) Valid() bool {
 
 // Defines values for CommandSessionControlOp.
 const (
-	SessionControlAbortRetry     CommandSessionControlOp = "abort-retry"
-	SessionControlAutoCompaction CommandSessionControlOp = "auto-compaction"
-	SessionControlAutoRetry      CommandSessionControlOp = "auto-retry"
-	SessionControlCacheWarming   CommandSessionControlOp = "cache-warming"
-	SessionControlCycleModel     CommandSessionControlOp = "cycle-model"
-	SessionControlCycleThinking  CommandSessionControlOp = "cycle-thinking"
-	SessionControlFastMode       CommandSessionControlOp = "fast-mode"
-	SessionControlFollowUpMode   CommandSessionControlOp = "follow-up-mode"
-	SessionControlInterruptMode  CommandSessionControlOp = "interrupt-mode"
-	SessionControlSlowMode       CommandSessionControlOp = "slow-mode"
-	SessionControlSteeringMode   CommandSessionControlOp = "steering-mode"
+	SessionControlAbortRetry    CommandSessionControlOp = "abort-retry"
+	SessionControlCycleThinking CommandSessionControlOp = "cycle-thinking"
 )
 
 // Valid indicates whether the value is a known member of the CommandSessionControlOp enum.
@@ -469,25 +460,7 @@ func (e CommandSessionControlOp) Valid() bool {
 	switch e {
 	case SessionControlAbortRetry:
 		return true
-	case SessionControlAutoCompaction:
-		return true
-	case SessionControlAutoRetry:
-		return true
-	case SessionControlCacheWarming:
-		return true
-	case SessionControlCycleModel:
-		return true
 	case SessionControlCycleThinking:
-		return true
-	case SessionControlFastMode:
-		return true
-	case SessionControlFollowUpMode:
-		return true
-	case SessionControlInterruptMode:
-		return true
-	case SessionControlSlowMode:
-		return true
-	case SessionControlSteeringMode:
 		return true
 	default:
 		return false
@@ -631,7 +604,6 @@ func (e CommandSessionOpenType) Valid() bool {
 
 // Defines values for CommandSessionQueryOp.
 const (
-	SessionQueryBranchMessages    CommandSessionQueryOp = "branch-messages"
 	SessionQueryContext           CommandSessionQueryOp = "context"
 	SessionQueryExport            CommandSessionQueryOp = "export"
 	SessionQueryHandoff           CommandSessionQueryOp = "handoff"
@@ -644,8 +616,6 @@ const (
 // Valid indicates whether the value is a known member of the CommandSessionQueryOp enum.
 func (e CommandSessionQueryOp) Valid() bool {
 	switch e {
-	case SessionQueryBranchMessages:
-		return true
 	case SessionQueryContext:
 		return true
 	case SessionQueryExport:
@@ -902,6 +872,27 @@ func (e CommandWorkspaceMkdirType) Valid() bool {
 	}
 }
 
+// Defines values for CompactionRetryPhase.
+const (
+	Attempt   CompactionRetryPhase = "attempt"
+	Finished  CompactionRetryPhase = "finished"
+	Scheduled CompactionRetryPhase = "scheduled"
+)
+
+// Valid indicates whether the value is a known member of the CompactionRetryPhase enum.
+func (e CompactionRetryPhase) Valid() bool {
+	switch e {
+	case Attempt:
+		return true
+	case Finished:
+		return true
+	case Scheduled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ErrorCode.
 const (
 	ErrorCodeBadRequest          ErrorCode = "bad_request"
@@ -1079,6 +1070,21 @@ func (e EventCompactionType) Valid() bool {
 	}
 }
 
+// Defines values for EventCompactionRetryType.
+const (
+	EventTypeCompactionRetry EventCompactionRetryType = "compaction.retry"
+)
+
+// Valid indicates whether the value is a known member of the EventCompactionRetryType enum.
+func (e EventCompactionRetryType) Valid() bool {
+	switch e {
+	case EventTypeCompactionRetry:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EventErrorType.
 const (
 	EventTypeError EventErrorType = "error"
@@ -1226,6 +1232,21 @@ const (
 func (e EventQueueUpdatedType) Valid() bool {
 	switch e {
 	case EventTypeQueueUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EventRetryType.
+const (
+	EventTypeRetryUpdated EventRetryType = "retry.updated"
+)
+
+// Valid indicates whether the value is a known member of the EventRetryType enum.
+func (e EventRetryType) Valid() bool {
+	switch e {
+	case EventTypeRetryUpdated:
 		return true
 	default:
 		return false
@@ -1624,17 +1645,8 @@ func (e GoalStateReason) Valid() bool {
 
 // Defines values for HarnessCapabilitiesRuntimeControls.
 const (
-	AbortRetry     HarnessCapabilitiesRuntimeControls = "abort-retry"
-	AutoCompaction HarnessCapabilitiesRuntimeControls = "auto-compaction"
-	AutoRetry      HarnessCapabilitiesRuntimeControls = "auto-retry"
-	CacheWarming   HarnessCapabilitiesRuntimeControls = "cache-warming"
-	CycleModel     HarnessCapabilitiesRuntimeControls = "cycle-model"
-	CycleThinking  HarnessCapabilitiesRuntimeControls = "cycle-thinking"
-	FastMode       HarnessCapabilitiesRuntimeControls = "fast-mode"
-	FollowUpMode   HarnessCapabilitiesRuntimeControls = "follow-up-mode"
-	InterruptMode  HarnessCapabilitiesRuntimeControls = "interrupt-mode"
-	SlowMode       HarnessCapabilitiesRuntimeControls = "slow-mode"
-	SteeringMode   HarnessCapabilitiesRuntimeControls = "steering-mode"
+	AbortRetry    HarnessCapabilitiesRuntimeControls = "abort-retry"
+	CycleThinking HarnessCapabilitiesRuntimeControls = "cycle-thinking"
 )
 
 // Valid indicates whether the value is a known member of the HarnessCapabilitiesRuntimeControls enum.
@@ -1642,25 +1654,7 @@ func (e HarnessCapabilitiesRuntimeControls) Valid() bool {
 	switch e {
 	case AbortRetry:
 		return true
-	case AutoCompaction:
-		return true
-	case AutoRetry:
-		return true
-	case CacheWarming:
-		return true
-	case CycleModel:
-		return true
 	case CycleThinking:
-		return true
-	case FastMode:
-		return true
-	case FollowUpMode:
-		return true
-	case InterruptMode:
-		return true
-	case SlowMode:
-		return true
-	case SteeringMode:
 		return true
 	default:
 		return false
@@ -1835,6 +1829,33 @@ func (e ProtocolVersion) Valid() bool {
 	}
 }
 
+// Defines values for RetryStateStatus.
+const (
+	RetryStateStatusCancelled RetryStateStatus = "cancelled"
+	RetryStateStatusFailed    RetryStateStatus = "failed"
+	RetryStateStatusRetrying  RetryStateStatus = "retrying"
+	RetryStateStatusSucceeded RetryStateStatus = "succeeded"
+	RetryStateStatusWaiting   RetryStateStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the RetryStateStatus enum.
+func (e RetryStateStatus) Valid() bool {
+	switch e {
+	case RetryStateStatusCancelled:
+		return true
+	case RetryStateStatusFailed:
+		return true
+	case RetryStateStatusRetrying:
+		return true
+	case RetryStateStatusSucceeded:
+		return true
+	case RetryStateStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SessionBlockedKind.
 const (
 	SessionBlockedKindAuth       SessionBlockedKind = "auth"
@@ -1933,19 +1954,19 @@ func (e ToolStatus) Valid() bool {
 
 // Defines values for ToolTestResultsStatus.
 const (
-	Failed  ToolTestResultsStatus = "failed"
-	Passed  ToolTestResultsStatus = "passed"
-	Skipped ToolTestResultsStatus = "skipped"
+	ToolTestResultsStatusFailed  ToolTestResultsStatus = "failed"
+	ToolTestResultsStatusPassed  ToolTestResultsStatus = "passed"
+	ToolTestResultsStatusSkipped ToolTestResultsStatus = "skipped"
 )
 
 // Valid indicates whether the value is a known member of the ToolTestResultsStatus enum.
 func (e ToolTestResultsStatus) Valid() bool {
 	switch e {
-	case Failed:
+	case ToolTestResultsStatusFailed:
 		return true
-	case Passed:
+	case ToolTestResultsStatusPassed:
 		return true
-	case Skipped:
+	case ToolTestResultsStatusSkipped:
 		return true
 	default:
 		return false
@@ -2385,12 +2406,10 @@ type CommandSessionCompact struct {
 // CommandSessionCompactType defines model for CommandSessionCompact.Type.
 type CommandSessionCompactType string
 
-// CommandSessionControl Change runtime controls such as queue modes, automatic retry/compaction, fast mode, cache warming, or cycle model/thinking.
+// CommandSessionControl Abort an active automatic retry or cycle the thinking level.
 type CommandSessionControl struct {
-	Enabled *bool                   `json:"enabled,omitempty"`
-	Id      string                  `json:"id"`
-	Mode    *string                 `json:"mode,omitempty"`
-	Op      CommandSessionControlOp `json:"op"`
+	Id string                  `json:"id"`
+	Op CommandSessionControlOp `json:"op"`
 
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 	ProtocolVersion ProtocolVersion           `json:"protocolVersion"`
@@ -2431,10 +2450,9 @@ type CommandSessionEntries struct {
 // CommandSessionEntriesType defines model for CommandSessionEntries.Type.
 type CommandSessionEntriesType string
 
-// CommandSessionFork Fork the session at an entry or the current leaf.
+// CommandSessionFork Clone the current Pi session branch into a new native session file.
 type CommandSessionFork struct {
-	EntryId *string `json:"entryId,omitempty"`
-	Id      string  `json:"id"`
+	Id string `json:"id"`
 
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 	ProtocolVersion ProtocolVersion        `json:"protocolVersion"`
@@ -2657,7 +2675,7 @@ type CommandThinkingSetType string
 type CommandUiResponse struct {
 	Action CommandUiResponseAction `json:"action"`
 
-	// Answer Method-specific answer to a workspace UI request. Pi 1.8 uses value, confirmed or cancelled only.
+	// Answer Method-specific answer to a workspace UI request. Pi 1.10 uses value, confirmed or cancelled only.
 	Answer *UiAnswer `json:"answer,omitempty"`
 	Id     string    `json:"id"`
 
@@ -2726,6 +2744,19 @@ type Compaction struct {
 	Warning              *string `json:"warning,omitempty"`
 	WillRetry            *bool   `json:"willRetry,omitempty"`
 }
+
+// CompactionRetry Summarization retry progress emitted while Pi compacts context.
+type CompactionRetry struct {
+	Attempt     *int                 `json:"attempt,omitempty"`
+	DelayMs     *int                 `json:"delayMs,omitempty"`
+	Error       *string              `json:"error,omitempty"`
+	MaxAttempts *int                 `json:"maxAttempts,omitempty"`
+	Message     *string              `json:"message,omitempty"`
+	Phase       CompactionRetryPhase `json:"phase"`
+}
+
+// CompactionRetryPhase defines model for CompactionRetry.Phase.
+type CompactionRetryPhase string
 
 // Error Stable, displayable workspace failure. Codes are public API and must not be renamed without a version bump.
 type Error struct {
@@ -2848,6 +2879,21 @@ type EventCompactionPhase string
 
 // EventCompactionType defines model for EventCompaction.Type.
 type EventCompactionType string
+
+// EventCompactionRetry Summarization retry progress during context compaction.
+type EventCompactionRetry struct {
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion `json:"protocolVersion"`
+
+	// Retry Summarization retry progress emitted while Pi compacts context.
+	Retry     CompactionRetry          `json:"retry"`
+	Seq       int                      `json:"seq"`
+	SessionId string                   `json:"sessionId"`
+	Type      EventCompactionRetryType `json:"type"`
+}
+
+// EventCompactionRetryType defines model for EventCompactionRetry.Type.
+type EventCompactionRetryType string
 
 // EventError Displayable failure in the session stream.
 type EventError struct {
@@ -2981,6 +3027,21 @@ type EventQueueUpdated struct {
 
 // EventQueueUpdatedType defines model for EventQueueUpdated.Type.
 type EventQueueUpdatedType string
+
+// EventRetry Automatic retry state changed for the active turn.
+type EventRetry struct {
+	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
+	ProtocolVersion ProtocolVersion `json:"protocolVersion"`
+
+	// Retry Structured automatic retry state for the active turn.
+	Retry     RetryState     `json:"retry"`
+	Seq       int            `json:"seq"`
+	SessionId string         `json:"sessionId"`
+	Type      EventRetryType `json:"type"`
+}
+
+// EventRetryType defines model for EventRetry.Type.
+type EventRetryType string
 
 // EventSessionDeleted A session was removed from the workspace.
 type EventSessionDeleted struct {
@@ -3185,7 +3246,7 @@ type EventUiRequested struct {
 	// ProtocolVersion Workspace protocol version carried by every command, response and event frame.
 	ProtocolVersion ProtocolVersion `json:"protocolVersion"`
 
-	// Request Question routed from Pi to a client. Pi 1.8 supports four dialog methods.
+	// Request Question routed from Pi to a client. Pi 1.10 supports four dialog methods.
 	Request   UiRequest            `json:"request"`
 	Seq       int                  `json:"seq"`
 	SessionId string               `json:"sessionId"`
@@ -3470,6 +3531,20 @@ type Response struct {
 	Result *map[string]interface{} `json:"result,omitempty"`
 }
 
+// RetryState Structured automatic retry state for the active turn.
+type RetryState struct {
+	Active      bool             `json:"active"`
+	Attempt     *int             `json:"attempt,omitempty"`
+	DelayMs     *int             `json:"delayMs,omitempty"`
+	Error       *string          `json:"error,omitempty"`
+	MaxAttempts *int             `json:"maxAttempts,omitempty"`
+	Message     *string          `json:"message,omitempty"`
+	Status      RetryStateStatus `json:"status"`
+}
+
+// RetryStateStatus defines model for RetryState.Status.
+type RetryStateStatus string
+
 // Session Session record owned by core.
 type Session struct {
 	// Archived Archived sessions stay stored but are hidden from the normal session list.
@@ -3591,6 +3666,9 @@ type SessionState struct {
 
 	// QueuedMessages Messages queued behind the active turn.
 	QueuedMessages *map[string]interface{} `json:"queuedMessages,omitempty"`
+
+	// Retry Structured automatic retry state for the active turn.
+	Retry *RetryState `json:"retry,omitempty"`
 
 	// SlowModeEnabled Slow mode is enabled for the active model.
 	SlowModeEnabled *bool `json:"slowModeEnabled,omitempty"`
@@ -3714,7 +3792,7 @@ type ToolStatus string
 // ToolTestResultsStatus defines model for Tool.TestResults.Status.
 type ToolTestResultsStatus string
 
-// UiAnswer Method-specific answer to a workspace UI request. Pi 1.8 uses value, confirmed or cancelled only.
+// UiAnswer Method-specific answer to a workspace UI request. Pi 1.10 uses value, confirmed or cancelled only.
 type UiAnswer struct {
 	union json.RawMessage
 }
@@ -3744,7 +3822,7 @@ type UiOption struct {
 	Value   string  `json:"value"`
 }
 
-// UiRequest Question routed from Pi to a client. Pi 1.8 supports four dialog methods.
+// UiRequest Question routed from Pi to a client. Pi 1.10 supports four dialog methods.
 type UiRequest struct {
 	CreatedAt time.Time `json:"createdAt"`
 
@@ -5939,6 +6017,74 @@ func (t *Event) MergeEventCompaction(v EventCompaction) error {
 	return err
 }
 
+// AsEventRetry returns the union data inside the Event as a EventRetry
+func (t Event) AsEventRetry() (EventRetry, error) {
+	var body EventRetry
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventRetry overwrites any union data inside the Event as the provided EventRetry
+func (t *Event) FromEventRetry(v EventRetry) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"retry.updated"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventRetry performs a merge with any union data inside the Event, using the provided EventRetry
+func (t *Event) MergeEventRetry(v EventRetry) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"retry.updated"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEventCompactionRetry returns the union data inside the Event as a EventCompactionRetry
+func (t Event) AsEventCompactionRetry() (EventCompactionRetry, error) {
+	var body EventCompactionRetry
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEventCompactionRetry overwrites any union data inside the Event as the provided EventCompactionRetry
+func (t *Event) FromEventCompactionRetry(v EventCompactionRetry) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"compaction.retry"}`))
+	t.union = b
+	return err
+}
+
+// MergeEventCompactionRetry performs a merge with any union data inside the Event, using the provided EventCompactionRetry
+func (t *Event) MergeEventCompactionRetry(v EventCompactionRetry) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"type":"compaction.retry"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsEventQueueUpdated returns the union data inside the Event as a EventQueueUpdated
 func (t Event) AsEventQueueUpdated() (EventQueueUpdated, error) {
 	var body EventQueueUpdated
@@ -6303,6 +6449,8 @@ func (t Event) ValueByDiscriminator() (interface{}, error) {
 		return t.AsEventCommandOutput()
 	case "commands.updated":
 		return t.AsEventCommandsUpdated()
+	case "compaction.retry":
+		return t.AsEventCompactionRetry()
 	case "compaction.updated":
 		return t.AsEventCompaction()
 	case "error":
@@ -6323,6 +6471,8 @@ func (t Event) ValueByDiscriminator() (interface{}, error) {
 		return t.AsEventMessageDelta()
 	case "queue.updated":
 		return t.AsEventQueueUpdated()
+	case "retry.updated":
+		return t.AsEventRetry()
 	case "session.deleted":
 		return t.AsEventSessionDeleted()
 	case "session.settled":

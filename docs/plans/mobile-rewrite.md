@@ -135,7 +135,7 @@ apps/mobile/
 - 审批：用 gluestack `Modal` 的 bottom sheet / FormControl / Radio / Input / Textarea；替换旧 `ui-request-sheet`，不引入 `@expo/ui`。
 - 保留真实工具、推理、图片、失败与取消状态；不伪造 UI。
 
-**出口**：prompt 流式、tool、reasoning、审批 select/confirm/input/editor、timeout、取消与失败重试全通过。Pi 1.8 没有 ask/form。
+**出口**：prompt 流式、tool、reasoning、审批 select/confirm/input/editor、timeout、取消与失败重试全通过。Pi 1.10 没有 ask/form。
 
 ### Wave 5：SQLite、WebSocket 与离线
 

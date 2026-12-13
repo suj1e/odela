@@ -65,6 +65,7 @@ type wireFrame struct {
 	FinalError   string `json:"finalError"`
 	ErrorMessage string `json:"errorMessage"`
 	Reason       string `json:"reason"`
+	Source       string `json:"source"`
 
 	// extension_error names the extension and hook that failed.
 	ExtensionPath string `json:"extensionPath"`
@@ -150,9 +151,8 @@ type getStateData struct {
 	ThinkingLevel string   `json:"thinkingLevel"`
 	IsStreaming   bool     `json:"isStreaming"`
 	IsCompacting  bool     `json:"isCompacting"`
-	// AutoCompactionEnabled is the only automatic toggle Pi reports in
-	// get_state; auto retry has no get_state field and is known only after a
-	// successful set_auto_retry.
+	// Pi still reports these fields; odela only exposes the live retry state
+	// and does not offer auto-compaction/retry controls.
 	AutoCompactionEnabled bool              `json:"autoCompactionEnabled"`
 	SteeringMode          string            `json:"steeringMode"`
 	FollowUpMode          string            `json:"followUpMode"`

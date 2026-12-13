@@ -54,8 +54,6 @@ func (p *Process) SessionQuery(ctx context.Context, cmd protocol.CommandSessionQ
 		out.SessionPath = cmd.SessionPath
 	case protocol.SessionQueryLastAssistantText:
 		out.Type = "get_last_assistant_text"
-	case protocol.SessionQueryBranchMessages:
-		out.Type = "get_fork_messages"
 	default:
 		return nil, ErrUnsupportedCommand
 	}

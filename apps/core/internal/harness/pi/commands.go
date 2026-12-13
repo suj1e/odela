@@ -13,10 +13,6 @@ import (
 type pendingCommand struct {
 	kind  string
 	value string
-	// enabled and mode preserve the requested runtime control so a confirmed
-	// response can update state without trusting a response Pi does not send.
-	enabled *bool
-	mode    *string
 }
 
 // Send encodes one workspace command into Pi frames.
@@ -106,17 +102,17 @@ func (p *Process) Send(ctx context.Context, cmd protocol.Command) error {
 		}
 		return p.write(outClearQueue{Type: "clear_queue", Id: value.Id})
 	case string(protocol.CommandTypeQueueRemove):
-		// Pi 1.6.0 only exposes whole-queue clearing; there is no per-message
+		// Pi 1.10.0 only exposes whole-queue clearing; there is no per-message
 		// remove, so fail loudly instead of silently dropping the request.
 		if _, err := cmd.AsCommandQueueRemove(); err != nil {
 			return err
 		}
-		return fmt.Errorf("%w: %s (Pi 1.6.0 can only clear the whole queue)", ErrUnsupportedCommand, disc)
+		return fmt.Errorf("%w: %s (Pi 1.10.0 can only clear the whole queue)", ErrUnsupportedCommand, disc)
 	case string(protocol.CommandTypeQueuePromote):
 		if _, err := cmd.AsCommandQueuePromote(); err != nil {
 			return err
 		}
-		return fmt.Errorf("%w: %s (Pi 1.6.0 can only clear the whole queue)", ErrUnsupportedCommand, disc)
+		return fmt.Errorf("%w: %s (Pi 1.10.0 can only clear the whole queue)", ErrUnsupportedCommand, disc)
 	default:
 		return fmt.Errorf("%w: %s", ErrUnsupportedCommand, disc)
 	}
@@ -235,34 +231,8 @@ func splitModelRef(value string) (string, string) {
 func (p *Process) sendSessionControl(cmd protocol.CommandSessionControl) error {
 	out := outSessionControl{Type: string(cmd.Op), Id: cmd.Id}
 	switch cmd.Op {
-	case protocol.SessionControlAutoCompaction:
-		if cmd.Enabled == nil {
-			return fmt.Errorf("pi: session.control %s requires enabled", cmd.Op)
-		}
-		out.Type = "set_auto_compaction"
-		out.Enabled = cmd.Enabled
-	case protocol.SessionControlAutoRetry:
-		if cmd.Enabled == nil {
-			return fmt.Errorf("pi: session.control %s requires enabled", cmd.Op)
-		}
-		out.Type = "set_auto_retry"
-		out.Enabled = cmd.Enabled
 	case protocol.SessionControlAbortRetry:
 		out.Type = "abort_retry"
-	case protocol.SessionControlSteeringMode:
-		if !validQueueMode(cmd.Mode) {
-			return fmt.Errorf("pi: session.control %s requires mode all or one-at-a-time", cmd.Op)
-		}
-		out.Type = "set_steering_mode"
-		out.Mode = cmd.Mode
-	case protocol.SessionControlFollowUpMode:
-		if !validQueueMode(cmd.Mode) {
-			return fmt.Errorf("pi: session.control %s requires mode all or one-at-a-time", cmd.Op)
-		}
-		out.Type = "set_follow_up_mode"
-		out.Mode = cmd.Mode
-	case protocol.SessionControlCycleModel:
-		out.Type = "cycle_model"
 	case protocol.SessionControlCycleThinking:
 		out.Type = "cycle_thinking_level"
 	default:
@@ -291,35 +261,12 @@ func (p *Process) trackControl(cmd protocol.CommandSessionControl) {
 	if cmd.Id == "" {
 		return
 	}
-	pending := pendingCommand{kind: "control", value: string(cmd.Op)}
-	if cmd.Enabled != nil {
-		enabled := *cmd.Enabled
-		pending.enabled = &enabled
-	}
-	if cmd.Mode != nil {
-		mode := *cmd.Mode
-		pending.mode = &mode
-	}
 	p.mu.Lock()
-	p.pendingCmds[cmd.Id] = pending
+	p.pendingCmds[cmd.Id] = pendingCommand{kind: "control", value: string(cmd.Op)}
 	p.mu.Unlock()
 }
 
-func validQueueMode(mode *string) bool {
-	if mode == nil {
-		return false
-	}
-	switch *mode {
-	case "all", "one-at-a-time":
-		return true
-	default:
-		return false
-	}
-}
-
 type outSessionControl struct {
-	Type    string  `json:"type"`
-	Id      string  `json:"id"`
-	Enabled *bool   `json:"enabled,omitempty"`
-	Mode    *string `json:"mode,omitempty"`
+	Type string `json:"type"`
+	Id   string `json:"id"`
 }

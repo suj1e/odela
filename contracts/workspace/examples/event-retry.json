@@ -1,0 +1,14 @@
+{
+  "type": "retry.updated",
+  "protocolVersion": "1",
+  "seq": 42,
+  "sessionId": "ses_1",
+  "retry": {
+    "active": true,
+    "status": "waiting",
+    "attempt": 1,
+    "maxAttempts": 3,
+    "delayMs": 2000,
+    "message": "529 overloaded"
+  }
+}

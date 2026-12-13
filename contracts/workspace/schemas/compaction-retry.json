@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:workspace/v1/compaction-retry.json",
+  "title": "CompactionRetry",
+  "description": "Summarization retry progress emitted while Pi compacts context.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["phase"],
+  "properties": {
+    "phase": {
+      "type": "string",
+      "enum": ["scheduled", "attempt", "finished"]
+    },
+    "attempt": { "type": "integer", "minimum": 1 },
+    "maxAttempts": { "type": "integer", "minimum": 1 },
+    "delayMs": { "type": "integer", "minimum": 0 },
+    "message": { "type": "string" },
+    "error": { "type": "string" }
+  }
+}

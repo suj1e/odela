@@ -211,7 +211,7 @@ type SessionTreeReader interface {
 	SessionEntries(ctx context.Context, since string) (protocol.SessionTree, error)
 	SessionTree(ctx context.Context) (protocol.SessionTree, error)
 	SessionBranch(ctx context.Context, entryID string) error
-	SessionFork(ctx context.Context, entryID string) error
+	SessionFork(ctx context.Context) error
 	SessionNavigate(ctx context.Context, entryID string, summarize bool, instructions string) error
 	SessionLabel(ctx context.Context, entryID, label string) error
 }

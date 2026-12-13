@@ -302,6 +302,71 @@ func TestPi180ExtensionUIFixture(t *testing.T) {
 	}
 }
 
+func TestPi110ExtensionUIFixture(t *testing.T) {
+	raw, err := os.ReadFile("testdata/pi-1.10.0-rpc-ui.jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	process := newProcess("session-test", nopReadCloser{}, nopWriteCloser{}, nil)
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		if strings.TrimSpace(line) != "" {
+			feed(t, process, line)
+		}
+	}
+	events := drain(process)
+	var requested []protocol.UiRequest
+	hostMethods := map[protocol.EventUiHostMethod]bool{}
+	for _, event := range events {
+		typ, err := event.Discriminator()
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch typ {
+		case "turn.started":
+		case "ui.requested":
+			request, err := event.AsEventUiRequested()
+			if err != nil {
+				t.Fatal(err)
+			}
+			requested = append(requested, request.Request)
+		case "ui.host":
+			host, err := event.AsEventUiHost()
+			if err != nil {
+				t.Fatal(err)
+			}
+			hostMethods[host.Method] = true
+		default:
+			t.Fatalf("unexpected fixture event %q", typ)
+		}
+	}
+	if len(requested) != 4 {
+		t.Fatalf("requested = %d, want 4", len(requested))
+	}
+	if requested[0].Method != protocol.UiMethodConfirm || requested[0].TimeoutMs == nil || *requested[0].TimeoutMs != 5000 {
+		t.Fatalf("confirm = %+v", requested[0])
+	}
+	if requested[1].Method != protocol.UiMethodSelect || requested[1].Options == nil || len(*requested[1].Options) != 2 {
+		t.Fatalf("select = %+v", requested[1])
+	}
+	if requested[2].Method != protocol.UiMethodInput || requested[2].Placeholder == nil || *requested[2].Placeholder != "type here" {
+		t.Fatalf("input = %+v", requested[2])
+	}
+	if requested[3].Method != protocol.UiMethodEditor || requested[3].DefaultValue == nil || *requested[3].DefaultValue != "Line 1\nLine 2" {
+		t.Fatalf("editor = %+v", requested[3])
+	}
+	for _, method := range []protocol.EventUiHostMethod{
+		protocol.UiHostNotify,
+		protocol.UiHostSetStatus,
+		protocol.UiHostSetWidget,
+		protocol.UiHostSetTitle,
+		protocol.UiHostSetEditorText,
+	} {
+		if !hostMethods[method] {
+			t.Fatalf("host methods missing %s: %v", method, hostMethods)
+		}
+	}
+}
+
 func TestUnknownUiMethodIsCancelled(t *testing.T) {
 	process, collector := newWritableProcess(t)
 	feed(t, process, `{"type":"extension_ui_request","id":"future-1","method":"futureDialog","title":"Future"}`)

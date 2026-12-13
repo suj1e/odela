@@ -43,7 +43,7 @@ export interface components {
          * Event
          * @description Discriminated workspace event union, ordered by `seq`.
          */
-        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-ui-host"] | components["schemas"]["event-shell-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-session-deleted"] | components["schemas"]["event-compaction"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
+        Event: components["schemas"]["event-session-snapshot"] | components["schemas"]["event-turn-started"] | components["schemas"]["event-turn-settled"] | components["schemas"]["event-message-delta"] | components["schemas"]["event-message-completed"] | components["schemas"]["event-tool-started"] | components["schemas"]["event-tool-updated"] | components["schemas"]["event-tool-completed"] | components["schemas"]["event-ui-requested"] | components["schemas"]["event-ui-resolved"] | components["schemas"]["event-ui-host"] | components["schemas"]["event-shell-updated"] | components["schemas"]["event-commands-updated"] | components["schemas"]["event-command-output"] | components["schemas"]["event-command-completed"] | components["schemas"]["event-session-updated"] | components["schemas"]["event-session-deleted"] | components["schemas"]["event-compaction"] | components["schemas"]["event-retry"] | components["schemas"]["event-compaction-retry"] | components["schemas"]["event-queue-updated"] | components["schemas"]["event-btw-record"] | components["schemas"]["event-btw-delta"] | components["schemas"]["event-goal-updated"] | components["schemas"]["event-session-settled"] | components["schemas"]["event-host-tool-requested"] | components["schemas"]["event-host-tool-cancelled"] | components["schemas"]["event-host-uri-requested"] | components["schemas"]["event-host-uri-cancelled"] | components["schemas"]["event-error"];
         /**
          * ProtocolVersion
          * @description Workspace protocol version carried by every command, response and event frame.
@@ -292,7 +292,7 @@ export interface components {
         };
         /**
          * UiAnswer
-         * @description Method-specific answer to a workspace UI request. Pi 1.8 uses value, confirmed or cancelled only.
+         * @description Method-specific answer to a workspace UI request. Pi 1.10 uses value, confirmed or cancelled only.
          */
         "ui-answer": {
             value: string;
@@ -585,7 +585,7 @@ export interface components {
         };
         /**
          * CommandSessionFork
-         * @description Fork the session at an entry or the current leaf.
+         * @description Clone the current Pi session branch into a new native session file.
          */
         "command-session-fork": {
             id: string;
@@ -596,7 +596,6 @@ export interface components {
             type: "session.fork";
             protocolVersion: components["schemas"]["protocol-version"];
             sessionId: string;
-            entryId?: string;
         };
         /**
          * CommandSessionNavigate
@@ -648,7 +647,7 @@ export interface components {
         };
         /**
          * CommandSessionControl
-         * @description Change runtime controls such as queue modes, automatic retry/compaction, fast mode, cache warming, or cycle model/thinking.
+         * @description Abort an active automatic retry or cycle the thinking level.
          */
         "command-session-control": {
             id: string;
@@ -660,9 +659,7 @@ export interface components {
             protocolVersion: components["schemas"]["protocol-version"];
             sessionId: string;
             /** @enum {string} */
-            op: "auto-compaction" | "auto-retry" | "abort-retry" | "fast-mode" | "slow-mode" | "steering-mode" | "follow-up-mode" | "interrupt-mode" | "cycle-model" | "cycle-thinking" | "cache-warming";
-            enabled?: boolean;
-            mode?: string;
+            op: "abort-retry" | "cycle-thinking";
         };
         /**
          * CommandSessionQuery
@@ -678,7 +675,7 @@ export interface components {
             protocolVersion: components["schemas"]["protocol-version"];
             sessionId: string;
             /** @enum {string} */
-            op: "stats" | "context" | "export" | "handoff" | "messages" | "switch" | "last-assistant-text" | "branch-messages";
+            op: "stats" | "context" | "export" | "handoff" | "messages" | "switch" | "last-assistant-text";
             cursor?: string;
             limit?: number;
             outputPath?: string;
@@ -1040,7 +1037,7 @@ export interface components {
         };
         /**
          * UiRequest
-         * @description Question routed from Pi to a client. Pi 1.8 supports four dialog methods.
+         * @description Question routed from Pi to a client. Pi 1.10 supports four dialog methods.
          */
         "ui-request": {
             id: string;
@@ -1063,6 +1060,20 @@ export interface components {
             timeoutMs?: number;
             /** Format: date-time */
             createdAt: string;
+        };
+        /**
+         * RetryState
+         * @description Structured automatic retry state for the active turn.
+         */
+        "retry-state": {
+            active: boolean;
+            /** @enum {string} */
+            status: "waiting" | "retrying" | "succeeded" | "failed" | "cancelled";
+            attempt?: number;
+            maxAttempts?: number;
+            delayMs?: number;
+            message?: string;
+            error?: string;
         };
         /**
          * SessionState
@@ -1108,6 +1119,7 @@ export interface components {
             slowModeEnabled?: boolean;
             /** @description Where the slow-mode setting lives, when supported. */
             slowModeScope?: string;
+            retry?: components["schemas"]["retry-state"];
         };
         /**
          * HarnessCapabilities
@@ -1159,7 +1171,7 @@ export interface components {
             /** @description Harness accepts session.control runtime mode changes. */
             runtimeControl?: boolean;
             /** @description Specific session.control operations the harness accepts. Clients hide controls not listed. */
-            runtimeControls?: ("auto-compaction" | "auto-retry" | "abort-retry" | "fast-mode" | "slow-mode" | "steering-mode" | "follow-up-mode" | "interrupt-mode" | "cycle-model" | "cycle-thinking" | "cache-warming")[];
+            runtimeControls?: ("abort-retry" | "cycle-thinking")[];
             /** @description Harness exposes a shell command that runs in its own context. */
             shell?: boolean;
         };
@@ -1550,6 +1562,49 @@ export interface components {
             /** @enum {string} */
             phase: "started" | "ended";
             compaction: components["schemas"]["compaction"];
+        };
+        /**
+         * EventRetry
+         * @description Automatic retry state changed for the active turn.
+         */
+        "event-retry": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "retry.updated";
+            protocolVersion: components["schemas"]["protocol-version"];
+            seq: number;
+            sessionId: string;
+            retry: components["schemas"]["retry-state"];
+        };
+        /**
+         * CompactionRetry
+         * @description Summarization retry progress emitted while Pi compacts context.
+         */
+        "compaction-retry": {
+            /** @enum {string} */
+            phase: "scheduled" | "attempt" | "finished";
+            attempt?: number;
+            maxAttempts?: number;
+            delayMs?: number;
+            message?: string;
+            error?: string;
+        };
+        /**
+         * EventCompactionRetry
+         * @description Summarization retry progress during context compaction.
+         */
+        "event-compaction-retry": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "compaction.retry";
+            protocolVersion: components["schemas"]["protocol-version"];
+            seq: number;
+            sessionId: string;
+            retry: components["schemas"]["compaction-retry"];
         };
         /**
          * EventQueueUpdated

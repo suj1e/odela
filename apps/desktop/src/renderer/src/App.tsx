@@ -65,6 +65,7 @@ export function App(): React.JSX.Element {
     exportSession,
     copyLastReply,
     renameSession,
+    forkSession,
     removeSession,
     removeProjectFolder
   } = useSessionActions({
@@ -312,6 +313,7 @@ export function App(): React.JSX.Element {
                 activeSessionId={pluginsOpen ? null : (activeSession?.id ?? null)}
                 onSelectSession={handleSelectSession}
                 onRenameSession={openRename}
+                onForkSession={(session) => void forkSession(session)}
                 onRemoveSession={openRemove}
                 onArchiveSession={(session) => {
                   void window.odela.core

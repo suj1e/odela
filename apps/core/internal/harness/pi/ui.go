@@ -41,7 +41,7 @@ func (p *Process) sendUIResponse(cmd protocol.CommandUiResponse) error {
 		answer = map[string]interface{}{"cancelled": true}
 	}
 	var payload *map[string]interface{}
-	// Free-form input/editor values may contain credentials even though Pi 1.8
+	// Free-form input/editor values may contain credentials even though Pi 1.10
 	// has no secret flag. Keep them out of the persisted/resolved event.
 	if answer != nil && request.Method != protocol.UiMethodInput && request.Method != protocol.UiMethodEditor {
 		payload = &answer

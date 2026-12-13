@@ -113,6 +113,9 @@
     "slowModeScope": {
       "type": "string",
       "description": "Where the slow-mode setting lives, when supported."
+    },
+    "retry": {
+      "$ref": "retry-state.json"
     }
   }
 }

@@ -45,6 +45,7 @@ export function SidebarProjects({
   activeSessionId,
   onSelectSession,
   onRenameSession,
+  onForkSession,
   onRemoveSession,
   onArchiveSession,
   onRemoveProject,
@@ -57,6 +58,7 @@ export function SidebarProjects({
   activeSessionId: string | null
   onSelectSession: (session: SessionSummary) => void
   onRenameSession: (session: SessionSummary) => void
+  onForkSession: (session: SessionSummary) => void
   onRemoveSession: (session: SessionSummary) => void
   onArchiveSession: (session: SessionSummary) => void
   onRemoveProject: (cwd: string) => void
@@ -120,6 +122,7 @@ export function SidebarProjects({
     activeSessionId,
     onSelectSession,
     onRenameSession,
+    onForkSession,
     onRemoveSession,
     onArchiveSession,
     onRemoveProject,
@@ -155,6 +158,7 @@ type ProjectRowProps = {
   onToggleGroup: (key: string, open: boolean) => void
   onSelectSession: (session: SessionSummary) => void
   onRenameSession: (session: SessionSummary) => void
+  onForkSession: (session: SessionSummary) => void
   onRemoveSession: (session: SessionSummary) => void
   onArchiveSession: (session: SessionSummary) => void
   onRemoveProject: (cwd: string) => void
@@ -222,6 +226,7 @@ function ProjectRow({
   onToggleGroup,
   onSelectSession,
   onRenameSession,
+  onForkSession,
   onRemoveSession,
   onArchiveSession,
   onRemoveProject,
@@ -339,6 +344,7 @@ function ProjectRow({
                     active={session.id === activeSessionId}
                     onSelect={() => onSelectSession(session)}
                     onRename={() => onRenameSession(session)}
+                    onFork={() => onForkSession(session)}
                     onArchive={() => onArchiveSession(session)}
                     onRemove={() => onRemoveSession(session)}
                     onDetails={() => onSessionDetails(session)}

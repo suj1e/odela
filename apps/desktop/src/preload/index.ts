@@ -165,14 +165,14 @@ const api: OmpApi = {
       ipcRenderer.invoke(IPC.coreNavigate, sessionId, entryId) as Promise<void>,
     branch: (sessionId: string, entryId: string) =>
       ipcRenderer.invoke(IPC.coreBranch, sessionId, entryId) as Promise<void>,
-    fork: (sessionId: string, entryId: string) =>
-      ipcRenderer.invoke(IPC.coreFork, sessionId, entryId) as Promise<void>,
+    fork: (sessionId: string) =>
+      ipcRenderer.invoke(IPC.coreFork, sessionId) as Promise<void>,
     label: (sessionId: string, entryId: string, label: string) =>
       ipcRenderer.invoke(IPC.coreLabel, sessionId, entryId, label) as Promise<void>,
     rename: (sessionId: string, title: string) =>
       ipcRenderer.invoke(IPC.coreRename, sessionId, title) as Promise<void>,
-    sessionControl: (sessionId: string, op: string, enabled?: boolean, mode?: string) =>
-      ipcRenderer.invoke(IPC.coreSessionControl, sessionId, op, enabled, mode) as Promise<void>,
+    sessionControl: (sessionId: string, op: 'abort-retry' | 'cycle-thinking') =>
+      ipcRenderer.invoke(IPC.coreSessionControl, sessionId, op) as Promise<void>,
     sessionShell: (
       sessionId: string,
       op: 'run' | 'abort',

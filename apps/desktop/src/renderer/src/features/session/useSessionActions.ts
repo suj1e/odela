@@ -44,6 +44,7 @@ export function useSessionActions({
   exportSession: (session: SessionSummary) => Promise<void>
   copyLastReply: (session: SessionSummary) => Promise<void>
   renameSession: () => Promise<void>
+  forkSession: (session: SessionSummary) => Promise<void>
   removeSession: () => Promise<void>
   removeProjectFolder: () => Promise<void>
 } {
@@ -150,6 +151,16 @@ export function useSessionActions({
     }
   }
 
+  async function forkSession(session: SessionSummary): Promise<void> {
+    try {
+      await window.odela.core.fork(session.id)
+      await refreshSessions()
+      toast.success(t('shell.session.forked'))
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('shell.toast.forkFailed'))
+    }
+  }
+
   async function removeSession(): Promise<void> {
     if (!removeTarget) return
     try {
@@ -208,6 +219,7 @@ export function useSessionActions({
     exportSession,
     copyLastReply,
     renameSession,
+    forkSession,
     removeSession,
     removeProjectFolder
   }

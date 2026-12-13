@@ -188,8 +188,8 @@ export class CoreService {
     await this.request({ type: 'session.branch', sessionId, entryId })
   }
 
-  async fork(sessionId: string, entryId: string): Promise<void> {
-    await this.request({ type: 'session.fork', sessionId, entryId })
+  async fork(sessionId: string): Promise<void> {
+    await this.request({ type: 'session.fork', sessionId })
   }
 
   async label(sessionId: string, entryId: string, label: string): Promise<void> {
@@ -203,17 +203,9 @@ export class CoreService {
 
   async sessionControl(
     sessionId: string,
-    op: string,
-    enabled?: boolean,
-    mode?: string
+    op: 'abort-retry' | 'cycle-thinking'
   ): Promise<void> {
-    await this.request({
-      type: 'session.control',
-      sessionId,
-      op,
-      ...(enabled !== undefined ? { enabled } : {}),
-      ...(mode ? { mode } : {})
-    })
+    await this.request({ type: 'session.control', sessionId, op })
   }
 
   async hostToolResult(

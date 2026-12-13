@@ -169,6 +169,8 @@ components:
         - $ref: ./schemas/event-session-updated.json
         - $ref: ./schemas/event-session-deleted.json
         - $ref: ./schemas/event-compaction.json
+        - $ref: ./schemas/event-retry.json
+        - $ref: ./schemas/event-compaction-retry.json
         - $ref: ./schemas/event-queue-updated.json
         - $ref: ./schemas/event-btw-record.json
         - $ref: ./schemas/event-btw-delta.json
@@ -200,6 +202,8 @@ components:
           session.updated: ./schemas/event-session-updated.json
           session.deleted: ./schemas/event-session-deleted.json
           compaction.updated: ./schemas/event-compaction.json
+          retry.updated: ./schemas/event-retry.json
+          compaction.retry: ./schemas/event-compaction-retry.json
           queue.updated: ./schemas/event-queue-updated.json
           btw.record: ./schemas/event-btw-record.json
           btw.delta: ./schemas/event-btw-delta.json

@@ -321,8 +321,8 @@ func (m *Manager) Goal(ctx context.Context, cmd protocol.CommandGoal) error {
 	return live.send(ctx, commandOf(cmd))
 }
 
-// SessionControl changes runtime modes such as queue scheduling, automatic
-// retry/compaction, fast mode or model/thinking cycles.
+// SessionControl aborts an active automatic retry or cycles thinking; Pi owns
+// the remaining runtime policies.
 func (m *Manager) SessionControl(ctx context.Context, cmd protocol.CommandSessionControl) error {
 	live, err := m.live(cmd.SessionId)
 	if err != nil {

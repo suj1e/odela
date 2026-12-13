@@ -7,7 +7,7 @@ import (
 	"github.com/suj1e/odela/apps/core/internal/protocol"
 )
 
-// wireCommand is one discoverable Pi command. Pi 1.6.0 returns name,
+// wireCommand is one discoverable Pi command. Pi 1.10.0 returns name,
 // description, source and sourceInfo; input hints, aliases and subcommands are
 // decoded when an extension-style command supplies them.
 type wireCommand struct {

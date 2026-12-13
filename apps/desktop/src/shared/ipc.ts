@@ -149,15 +149,10 @@ export interface OmpApi {
     tree: (sessionId: string) => Promise<WorkspaceSessionTree>
     navigate: (sessionId: string, entryId: string) => Promise<void>
     branch: (sessionId: string, entryId: string) => Promise<void>
-    fork: (sessionId: string, entryId: string) => Promise<void>
+    fork: (sessionId: string) => Promise<void>
     label: (sessionId: string, entryId: string, label: string) => Promise<void>
     rename: (sessionId: string, title: string) => Promise<void>
-    sessionControl: (
-      sessionId: string,
-      op: string,
-      enabled?: boolean,
-      mode?: string
-    ) => Promise<void>
+    sessionControl: (sessionId: string, op: 'abort-retry' | 'cycle-thinking') => Promise<void>
     setTodos: (
       sessionId: string,
       phases: Array<{ name: string; tasks: Array<{ content: string; status: 'pending' | 'in_progress' | 'completed' | 'abandoned'; blocker?: string }> }>
@@ -171,7 +166,7 @@ export interface OmpApi {
     ) => Promise<Record<string, unknown>>
     sessionQuery: (
       sessionId: string,
-      op: 'stats' | 'context' | 'export' | 'handoff' | 'messages' | 'switch' | 'last-assistant-text' | 'branch-messages',
+      op: 'stats' | 'context' | 'export' | 'handoff' | 'messages' | 'switch' | 'last-assistant-text',
       options?: {
         cursor?: string
         limit?: number

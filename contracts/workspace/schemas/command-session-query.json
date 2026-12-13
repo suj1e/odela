@@ -42,8 +42,7 @@
         "handoff",
         "messages",
         "switch",
-        "last-assistant-text",
-        "branch-messages"
+        "last-assistant-text"
       ],
       "x-enum-varnames": [
         "SessionQueryStats",
@@ -52,8 +51,7 @@
         "SessionQueryHandoff",
         "SessionQueryMessages",
         "SessionQuerySwitch",
-        "SessionQueryLastAssistantText",
-        "SessionQueryBranchMessages"
+        "SessionQueryLastAssistantText"
       ]
     },
     "cursor": {

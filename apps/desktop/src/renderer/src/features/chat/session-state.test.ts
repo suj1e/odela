@@ -105,6 +105,54 @@ describe('session state', () => {
     expect(ended.liveCompaction?.compaction.tokensAfter).toBe(20)
   })
 
+  it('tracks retry state and compaction retry progress', () => {
+    const waiting = applyEvent(fromSnapshot(snapshot), event({
+      type: 'retry.updated',
+      retry: {
+        active: true,
+        status: 'waiting',
+        attempt: 1,
+        maxAttempts: 3,
+        delayMs: 2000,
+        message: 'overloaded'
+      }
+    }))
+    expect(waiting.retry?.status).toBe('waiting')
+
+    const retrying = applyEvent(waiting, event({
+      type: 'compaction.retry',
+      retry: {
+        phase: 'scheduled',
+        attempt: 1,
+        maxAttempts: 3,
+        delayMs: 2000,
+        message: 'summary failed'
+      }
+    }))
+    expect(retrying.compactionRetry?.phase).toBe('scheduled')
+
+    const done = applyEvent(retrying, event({
+      type: 'retry.updated',
+      retry: { active: false, status: 'succeeded' }
+    }))
+    expect(done.retry).toBeNull()
+
+    const started = applyEvent(done, event({
+      type: 'compaction.updated',
+      phase: 'started',
+      compaction: { reason: 'threshold' }
+    }))
+    expect(started.compactionRetry).toBeNull()
+  })
+
+  it('hydrates retry state from a snapshot', () => {
+    const state = fromSnapshot({
+      ...snapshot,
+      state: { retry: { active: true, status: 'waiting', attempt: 2 } }
+    })
+    expect(state.retry?.attempt).toBe(2)
+  })
+
   it('tracks tool and UI request lifecycles', () => {
     const withTool = applyEvent(fromSnapshot(snapshot), event({
       type: 'tool.started',
