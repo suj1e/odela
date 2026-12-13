@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.65] - 2026-12-13
+
+- feat(pi): align composer shell and remove subagents (#216)
+
 ## [0.1.64] - 2026-12-12
 
 - feat(desktop): redesign context composition panel (#214)
