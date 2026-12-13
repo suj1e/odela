@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.66] - 2026-12-13
+
+- feat(pi): align 1.10 command and event contracts (#219)
+- feat(desktop): refine extension request surfaces (#218)
+
 ## [0.1.65] - 2026-12-13
 
 - feat(pi): align composer shell and remove subagents (#216)
