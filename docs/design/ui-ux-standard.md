@@ -425,15 +425,23 @@ Context 的百分比和总量来自 `sessionState.contextUsage`，明细不伪�
 
 Confirmation 统一为消息流内 `UiRequestCard`，不允许把 extension 请求做成第二个 modal 系统：
 
-- `confirm` / `select` / `input` / `editor` 都渲染在 transcript 末尾；`confirm` 用 `Item variant="outline" size="sm"` + `ItemActions`，其余用同卡片的选项、输入和编辑区。
-- 一次只显示 `uiRequests[0]`，顶部显示 `1 of N`；resolved 后显示下一个，不堆叠多张卡。
+- `confirm` / `select` / `input` / `editor` 都渲染在 transcript 末尾；卡片最大宽 640px，`confirm` 只有 Deny / Allow，`select` 选中后才启用「继续」，`input` / `editor` 使用显式 label + 提交 / 保存。
+- 一次只显示 `uiRequests[0]`，顶部显示 `1 / N`；resolved 后显示下一个，不堆叠多张卡。
 - 请求不是 Trace activity；它需要用户显式回答，不能折叠进 “Thought/Tool calls” 里。
 - 按钮调用 `core.respondUi`；请求在收到 `ui.resolved` 前仍然存在，core 负责 fail closed，不在 UI 层假装已批准。
 - 当前数据源是 `WorkspaceUiRequest`，不是外部 tool approval part；不新增客户端 SDK 依赖。
 - 取消必须显式发送 `cancelled`，不能只隐藏卡片；confirm 的 Enter 不批准，只有 Deny / Allow 明确点击才生效。
-- timeout 显示 `Expires in Ns`；最后 5 秒 warning；到 0 禁用所有操作，等待 core 的 `ui.resolved(timeout)`。
+- `select` 不默认选中；`1–9` / `↑↓` 选择，Enter 继续；未选中时主按钮禁用。选项只渲染 Pi 给的 label，不补 description / preview。
+- timeout 用紧凑 chip + 卡片底部 2px `Progress`；最后 5 秒 warning；到 0 禁用所有操作，等待 core 的 `ui.resolved(timeout)`。完整 `Expires in Ns` 进入 aria-label，不每秒 live announce。
 - 请求 pending 时 composer 只禁发送，保留编辑、滚动和 Stop。
-- 删除 `UiRequestDialog`、`AskQuestions`、`FormFields` 以及 ask / form / open_url 分支；Pi 1.8 没有这些请求。
+- 删除 `UiRequestDialog`、`AskQuestions`、`FormFields` 以及 ask / form / open_url 分支；Pi 1.10 没有这些请求。
+
+### Host UI
+
+- `setStatus` 只渲染一条 status 胶囊；多个 status 显示 `+N`，点击 Popover 列出原文。没有 status 时不占位。
+- `setWidget` 按原始行渲染 monospace 块，aboveEditor / belowEditor 各自定位；不把 widget 行解析成 Markdown，也不伪造进度。
+- `set_editor_text` 在空草稿时直接填入；非空草稿显示一条 `Sparkles` 建议 strip，`预览` 打开完整文本 Popover，`替换草稿` 才覆盖。替换后保留 Undo。
+- `notify` 走系统通知，`setTitle` 只改顶栏标题；两者都不额外制造 in-app toast。
 
 ### Checkpoint
 
@@ -482,7 +490,8 @@ Checkpoint 不照抄官网 demo 的 `data-checkpoint` message part：
 - `ChatComposer.tsx`：composer 状态、slash command、模型选择、建议、队列菜单。
 - `ChatDropSurface.tsx` / `ChatDropOverlay.tsx`：外部文件拖入的 Landing 欢迎页与整栏投放区。
 - `useComposerAttachments.ts` / `ComposerAttachmentTray.tsx`：附件分类、限制、预览、移除与发送前准备。
-- `UiRequestCard.tsx`：消息流内请求卡，统一处理 confirm / select / input / editor；替换 `ApprovalItem` 与 `UiRequestDialog`。
+- `UiRequestCard.tsx` + `UiRequestHeader/Options/Field/Footer.tsx` / `ui-request.ts`：消息流内请求卡，统一处理 confirm / select / input / editor、倒计时和键盘选择。
+- `HostUiBlocks.tsx` / `EditorTextSuggestion.tsx`：status / widget 与 composer 建议 strip；不复制 primitive。
 - `InlineCitation.tsx`：正文末尾的来源 chip 与 HoverCard；`SourcesBlock` 只做无正文 fallback。
 - `MessageActions.tsx`：消息 footer 的复制动作；编辑、like/dislike/retry 未接入。
 - `TodoQueue.tsx`：从 `todo` tool details 读取真实任务状态，渲染 pending / completed / abandoned。
