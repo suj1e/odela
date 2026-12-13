@@ -1,18 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CircleHelp, Clock3, ShieldCheck, X } from 'lucide-react'
 import type { WorkspaceUiAnswer, WorkspaceUiRequest } from '@shared/protocol'
 import { cn } from 'cn'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { Progress } from '@/components/ui/progress'
+import { UiRequestField } from './UiRequestField'
+import { UiRequestFooter } from './UiRequestFooter'
+import { UiRequestHeader } from './UiRequestHeader'
+import { UiRequestOptions } from './UiRequestOptions'
+import { secondsLeft, timeoutProgress } from './ui-request'
 
-function secondsLeft(request: WorkspaceUiRequest, now: number): number | null {
-  if (!request.timeoutMs || request.timeoutMs <= 0) return null
-  const deadline = Date.parse(request.createdAt) + request.timeoutMs
-  if (!Number.isFinite(deadline)) return null
-  return Math.max(0, Math.ceil((deadline - now) / 1000))
-}
+const EMPTY_OPTIONS: NonNullable<WorkspaceUiRequest['options']> = []
 
 export function UiRequestCard({
   request,
@@ -29,20 +26,29 @@ export function UiRequestCard({
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [now, setNow] = useState(() => Date.now())
-  const [value, setValue] = useState(request.method === 'editor' ? request.defaultValue ?? '' : '')
+  const [value, setValue] = useState(
+    request.method === 'editor' || request.method === 'input' ? request.defaultValue ?? '' : ''
+  )
   const [selected, setSelected] = useState<string | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
+
   const remaining = secondsLeft(request, now)
+  const progress = timeoutProgress(request, now)
   const expired = remaining === 0
+  const warning = remaining !== null && remaining > 0 && remaining <= 5
   const isConfirm = request.method === 'confirm'
   const isEditor = request.method === 'editor'
-  const canSubmit =
-    !expired &&
-    (isConfirm ||
-      (request.method === 'select' ? selected !== null : true))
+  const isSelect = request.method === 'select'
+  const options = request.options ?? EMPTY_OPTIONS
+  const canSubmit = !expired && (isConfirm || (isSelect ? selected !== null : true))
+  const titleId = `ui-request-${request.id}`
+  const messageId = `${titleId}-message`
+  const valueId = `${titleId}-value`
 
   useEffect(() => {
-    setValue(request.method === 'editor' ? request.defaultValue ?? '' : '')
+    setValue(
+      request.method === 'editor' || request.method === 'input' ? request.defaultValue ?? '' : ''
+    )
     setSelected(null)
     setNow(Date.now())
     if (request.method === 'input' || request.method === 'editor') return
@@ -55,7 +61,14 @@ export function UiRequestCard({
     return () => window.clearInterval(timer)
   }, [request.id, request.timeoutMs])
 
+  const submit = useCallback((): void => {
+    if (!canSubmit) return
+    onAnswer(isSelect ? { value: selected ?? '' } : { value })
+  }, [canSubmit, isSelect, onAnswer, selected, value])
+
   useEffect(() => {
+    const element = cardRef.current
+    if (!element) return
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.isComposing) return
       if (event.key === 'Escape') {
@@ -63,178 +76,147 @@ export function UiRequestCard({
         onCancel()
         return
       }
-      if (event.key !== 'Enter' || isConfirm || expired) return
+      if (expired) return
+      const target = event.target instanceof HTMLElement ? event.target : null
+
+      if (isSelect && options.length > 0 && target === element) {
+        if (/^[1-9]$/.test(event.key)) {
+          const option = options[Number(event.key) - 1]
+          if (option) {
+            event.preventDefault()
+            setSelected(option.value)
+          }
+          return
+        }
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault()
+          const currentIndex = options.findIndex((option) => option.value === selected)
+          const delta = event.key === 'ArrowDown' ? 1 : -1
+          const nextIndex =
+            currentIndex < 0
+              ? delta > 0
+                ? 0
+                : options.length - 1
+              : (currentIndex + delta + options.length) % options.length
+          setSelected(options[nextIndex]?.value ?? null)
+          return
+        }
+      }
+
+      if (target?.closest('button')) return
+      if (event.key !== 'Enter' || isConfirm) return
       if (isEditor && !(event.metaKey || event.ctrlKey)) return
       event.preventDefault()
-      if (!canSubmit) return
-      onAnswer(request.method === 'select' ? { value: selected ?? '' } : { value })
+      submit()
     }
-    const element = cardRef.current
-    if (!element) return
     element.addEventListener('keydown', onKeyDown)
     return () => element.removeEventListener('keydown', onKeyDown)
-  }, [canSubmit, expired, isConfirm, isEditor, onAnswer, onCancel, request.method, selected, value])
+  }, [expired, isConfirm, isEditor, isSelect, onCancel, options, selected, submit])
 
-  const options = request.options ?? []
-  const Icon = isConfirm ? ShieldCheck : CircleHelp
-  const timeoutLabel = useMemo(() => {
-    if (remaining === null) return null
-    return remaining > 0
-      ? t('chat.uiRequest.expiresIn', { seconds: remaining })
-      : t('chat.uiRequest.expired')
-  }, [remaining, t])
-
-  const submit = (): void => {
-    if (!canSubmit) return
-    onAnswer(request.method === 'select' ? { value: selected ?? '' } : { value })
-  }
+  const timerLabel =
+    remaining === null
+      ? null
+      : remaining > 0
+        ? t('chat.uiRequest.timer', { seconds: remaining })
+        : t('chat.uiRequest.expired')
+  const timerLabelFull =
+    remaining === null
+      ? null
+      : remaining > 0
+        ? t('chat.uiRequest.expiresIn', { seconds: remaining })
+        : t('chat.uiRequest.expiredHint')
+  const hint = expired
+    ? t('chat.uiRequest.expiredHint')
+    : isConfirm
+      ? t('chat.uiRequest.confirmHint')
+      : isSelect
+        ? selected === null
+          ? t('chat.uiRequest.selectOption')
+          : t('chat.uiRequest.selectHint')
+        : isEditor
+          ? t('chat.uiRequest.editorHint')
+          : t('chat.uiRequest.inputHint')
+  const primaryLabel = isSelect
+    ? t('chat.uiRequest.continue')
+    : isEditor
+      ? t('chat.actions.save')
+      : t('chat.actions.submit')
 
   return (
     <div
       ref={cardRef}
       tabIndex={-1}
       role="group"
-      aria-labelledby={`ui-request-${request.id}`}
-      className="my-2 rounded-xl border border-input surface-control p-3 outline-none"
+      aria-labelledby={titleId}
+      {...(request.message ? { 'aria-describedby': messageId } : {})}
+      className={cn(
+        'relative my-2 w-full max-w-[640px] overflow-hidden rounded-xl border border-border/80 surface-control outline-none',
+        'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-150'
+      )}
     >
-      <div className="flex items-start gap-2.5">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
-          <Icon className="size-4" aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-2">
-            <h3 id={`ui-request-${request.id}`} className="text-[13px] font-semibold leading-5">
-              {request.title}
-            </h3>
-            <div className="ml-auto flex shrink-0 items-center gap-2">
-              {total > 1 ? (
-                <span className="text-[10px] tabular-nums text-muted-foreground">
-                  {index + 1} / {total}
-                </span>
-              ) : null}
-              {timeoutLabel ? (
-                <span
-                  className={cn(
-                    'flex items-center gap-1 text-[10px] tabular-nums text-muted-foreground',
-                    remaining !== null && remaining <= 5 && remaining > 0 && 'text-destructive',
-                    expired && 'text-destructive'
-                  )}
-                >
-                  <Clock3 className="size-3" aria-hidden />
-                  {timeoutLabel}
-                </span>
-              ) : null}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t('chat.actions.cancel')}
-                title={t('chat.actions.cancel')}
-                disabled={expired}
-                onClick={onCancel}
-              >
-                <X />
-              </Button>
-            </div>
-          </div>
-          {request.message ? (
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">{request.message}</p>
-          ) : null}
+      <UiRequestHeader
+        request={request}
+        titleId={titleId}
+        total={total}
+        index={index}
+        timerLabel={timerLabel}
+        timerLabelFull={timerLabelFull}
+        warning={warning}
+        expired={expired}
+        onCancel={onCancel}
+      />
 
-          {request.method === 'select' ? (
-            <div className="mt-2 flex flex-col gap-1">
-              {options.map((option, optionIndex) => (
-                <button
-                  key={`${option.value}-${optionIndex}`}
-                  type="button"
-                  disabled={expired}
-                  aria-pressed={selected === option.value}
-                  className={cn(
-                    'flex min-h-8 items-center gap-2 rounded-lg border px-2.5 text-left text-xs transition-colors',
-                    selected === option.value
-                      ? 'border-primary bg-muted text-foreground'
-                      : 'border-border text-muted-foreground hover:border-input hover:text-foreground',
-                    expired && 'opacity-50'
-                  )}
-                  onClick={() => setSelected(option.value)}
-                >
-                  <span className="font-mono text-[9px] text-muted-foreground">
-                    {optionIndex + 1}
-                  </span>
-                  <span
-                    className={cn(
-                      'size-3 rounded-full border',
-                      selected === option.value ? 'border-primary bg-primary' : 'border-input'
-                    )}
-                    aria-hidden
-                  />
-                  <span>{option.label}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
+      <div className="px-3.5 pt-2">
+        {request.message ? (
+          <p id={messageId} className="text-[11.5px] leading-5 text-muted-foreground">
+            {request.message}
+          </p>
+        ) : null}
 
-          {request.method === 'input' ? (
-            <Input
-              className="mt-2 h-8 text-xs"
-              value={value}
-              placeholder={request.placeholder}
-              disabled={expired}
-              autoFocus
-              onChange={(event) => setValue(event.target.value)}
-            />
-          ) : null}
+        {isSelect ? (
+          <UiRequestOptions
+            titleId={titleId}
+            options={options}
+            selected={selected}
+            expired={expired}
+            onSelect={setSelected}
+          />
+        ) : null}
 
-          {isEditor ? (
-            <Textarea
-              className="mt-2 min-h-28 resize-y font-mono text-xs"
-              value={value}
-              disabled={expired}
-              autoFocus
-              onChange={(event) => setValue(event.target.value)}
-            />
-          ) : null}
-        </div>
+        <UiRequestField
+          method={request.method}
+          valueId={valueId}
+          value={value}
+          placeholder={request.placeholder}
+          expired={expired}
+          onChange={setValue}
+        />
       </div>
 
-      <div className="mt-3 flex items-center gap-2 border-t border-border pt-2.5">
-        <span className="text-[10px] text-muted-foreground">
-          {expired
-            ? t('chat.uiRequest.expiredHint')
-            : isConfirm
-              ? t('chat.uiRequest.confirmHint')
-              : isEditor
-                ? t('chat.uiRequest.editorHint')
-                : t('chat.uiRequest.inputHint')}
-        </span>
-        <div className="ml-auto flex items-center gap-2">
-          {isConfirm ? (
-            <>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={expired}
-                onClick={() => onAnswer({ confirmed: false })}
-              >
-                {t('chat.actions.deny')}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={expired}
-                onClick={() => onAnswer({ confirmed: true })}
-              >
-                {t('chat.actions.allow')}
-              </Button>
-            </>
-          ) : (
-            <Button type="button" size="sm" disabled={!canSubmit} onClick={submit}>
-              {isEditor ? t('chat.actions.save') : t('chat.actions.submit')}
-            </Button>
+      <UiRequestFooter
+        isConfirm={isConfirm}
+        expired={expired}
+        canSubmit={canSubmit}
+        hint={hint}
+        primaryLabel={primaryLabel}
+        onAnswer={onAnswer}
+        onPrimary={submit}
+        onCancel={onCancel}
+      />
+
+      {progress !== null ? (
+        <Progress
+          aria-hidden
+          value={progress}
+          className={cn(
+            'absolute inset-x-0 bottom-0 h-0.5 rounded-none bg-border/40',
+            warning || expired
+              ? '[&>[data-slot=progress-indicator]]:bg-destructive'
+              : '[&>[data-slot=progress-indicator]]:bg-[var(--brand-1)]'
           )}
-        </div>
-      </div>
+        />
+      ) : null}
+
       {expired ? (
         <span className="sr-only" role="status">
           {t('chat.uiRequest.expiredHint')}
