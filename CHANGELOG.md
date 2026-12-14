@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.67] - 2026-12-14
+
+- fix(desktop): target the installed app directory during update (#221)
+
 ## [0.1.66] - 2026-12-13
 
 - feat(pi): align 1.10 command and event contracts (#219)
