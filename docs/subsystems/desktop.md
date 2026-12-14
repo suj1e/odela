@@ -22,6 +22,7 @@
 - 令牌只在 main 与 core 之间流转；renderer 只看到 workspace 数据。
 - main 负责把 workspace 事件转成 renderer 可消费的 IPC 消息；renderer 不直接连 core。
 - main 的 control server 与 core IPC 是两套 socket，权限与生命周期独立。
+- main 写 `userData/logs/main.log`：renderer/GPU 退出、unresponsive、did-fail-load、display metrics、power resume/unlock 与窗口状态；renderer 崩溃时自动 reload（60 秒内最多 2 次）。日志只记事件与元数据，不记 URL 路径或用户内容；`just support` 会带上 `logs`。
 
 ## UI 形态
 
