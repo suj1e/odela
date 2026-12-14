@@ -195,11 +195,11 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - 消息内容与 composer 共用 `.chat-rail`：宽度取 `min(max(30vw, 60cqw), 860px, calc(100cqw - 32px))`，以 chat 列为容器连续变化；消息区使用双侧 scrollbar gutter，保证 composer 与消息 rail 同宽同左缘；消息内容不再加水平内边距，用户气泡右缘和输入框外框对齐。窄列保留至少 16px 边距，宽屏不超过 860px。空会话背景铺满整个 chat 列（含 composer 背后），只有内容与输入框落在 rail 内。
 - slash command 列表的最大高度为 `min(300px, 45dvh)`，长列表在面板内用滚轮/触控板滚动，不把整个 composer 顶出窗口。
 - 输入框空时按 ArrowUp/ArrowDown 在已发送的用户 prompt 历史中移动；ArrowUp 取更旧，ArrowDown 取更新或恢复原草稿。
-- assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示竖线光标；工具/thinking 等待、报错或输出结束后隐藏，避免和三点打字波同时出现。
+- assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示竖线光标；工具/thinking 等待、报错或输出结束后隐藏，避免和活动指示器同时出现。
 - assistant 正文 inline code 中指向本机文件的路径保持普通代码高亮；hover/focus 才出现下划线，点击新建或聚焦独立 File tab。相对路径按当前 session cwd 解析，绝对路径和 `~` 按本机解析；workspace 内外都可编辑保存。文件不存在、目录或普通代码不做链接；不自动弹出右栏。关闭未保存的 File tab 时先确认。
 - assistant 的 thinking、todo、tool trace 按 `parts` 出现顺序渲染；正文统一收在 trace 之后，避免新 thinking 被错误插到已折叠工具前面。
 - failed 工具/命令/子代理详情在输出完成后保留错误摘要，延迟 2 秒自动折叠详细内容；hover、focus、选中文本或手动展开会取消自动折叠。
-- 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在正文与引用之后显示三点“等待下一步”（单条光带从左到右扫过三点，不跳动），避免折叠块之间被误读为卡住。
+- 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在消息流末尾显示一个活动指示器：三个方块 + 单条光带从左到右扫过（不跳动、不缩放），避免折叠块之间被误读为卡住；同一时刻只出现一个。
 - 压缩用时间线内的 `CompactionNotice`：进行中显示 spinner，结束后显示 token 前后变化；点击用 `CompactionDialog` 查看 reason、method/action、summary、warning/error。Summarization retry 使用 scheduled / attempt / finished(失败/成功) 四态，成功后回正常压缩态。
 - 压缩历史从 session tree 的 `compaction` entry 重建，不把 summary 伪装成 assistant 消息。
 - 回复完成后若该条 assistant 消息起点不可见，滚到消息起点；目标包含 thinking/tool 卡片，不只定位正文。
