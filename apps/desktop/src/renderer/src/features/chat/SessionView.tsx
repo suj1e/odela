@@ -44,7 +44,7 @@ import { ReasoningShortcut } from './ReasoningShortcut'
 import { SessionLoading } from './SessionLoading'
 import { SessionEmptyBackdrop } from './SessionEmptyBackdrop'
 import { cleanSessionError } from './session-error'
-import { ChatActivity } from './ChatActivity'
+import { ChatActivityItem } from './ChatActivity'
 import { chatActivityPhase } from './activity-phase'
 import { useActivityPresence } from './useActivityPresence'
 import { CompactionNotice } from './CompactionNotice'
@@ -141,7 +141,7 @@ export function SessionView({
     (stream) => stream.activePart === 'thinking'
   )
   const hasRunningTool = Object.values(state.tools).some((tool) => tool.status === 'running')
-  const activity = chatActivityPhase({
+  const activityPhase = chatActivityPhase({
     running: state.running,
     error: Boolean(state.error),
     awaitingReply,
@@ -151,7 +151,7 @@ export function SessionView({
     hasActiveThinking,
     hasRunningTool
   })
-  const activityPresence = useActivityPresence(Boolean(activity))
+  const { presence: activityPresence, placement: activityPlacement } = useActivityPresence(activityPhase)
   const promptHistory = promptHistoryFromMessages(userMessages)
 
   const streamKey = Object.values(state.streaming)
@@ -398,6 +398,7 @@ export function SessionView({
                                   state.running && !state.error && streamingThinking
                                 )}
                                 showActions={!groupRunning && message.id === lastTextMessageId}
+                                activityState={message.id === activeAssistant?.message.id && activityPlacement === 'between-steps' ? activityPresence : undefined}
                                 thinkingDuration={thinkingDuration}
                                 sessionId={session.id}
                                 fileRoot={session.cwd} onOpenFile={onOpenFile}
@@ -439,7 +440,9 @@ export function SessionView({
                   <TodoCard phases={state.snapshot.state.todoPhases} />
                 </MessageScrollerItem>
               ) : null}
-              {activityPresence !== 'hidden' ? <ChatActivity state={activityPresence} /> : null}
+              {activityPlacement === 'pending-reply' && activityPresence !== 'hidden' ? (
+                <ChatActivityItem state={activityPresence} />
+              ) : null}
             </ChatViewport>
             <MessageScrollerButton aria-label={t('chat.session.scrollToEnd')}>
               <ArrowDown className="size-4" />

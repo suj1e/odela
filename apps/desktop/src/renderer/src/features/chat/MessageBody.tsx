@@ -17,6 +17,8 @@ import { InlineCitations } from './InlineCitation'
 import { MessageActions } from './MessageActions'
 import { TodoQueue, isTodoTool, todoPhasesFromTool, type TodoPhase } from './TodoQueue'
 import { SourcesBlock } from './SourcesBlock'
+import { ChatActivity } from './ChatActivity'
+import type { ActivityPresence } from './useActivityPresence'
 import { ThinkingBlock } from './ThinkingBlock'
 import { ChainOfThought } from './ChainOfThought'
 import { ToolSteps } from './ChainOfThought'
@@ -44,6 +46,7 @@ export function MessageBody({
   streamingText,
   streamingThinking = false,
   showActions = false,
+  activityState,
   thinkingDuration,
   sessionId,
   fileRoot,
@@ -55,6 +58,7 @@ export function MessageBody({
   streamingText: boolean
   streamingThinking?: boolean
   showActions?: boolean
+  activityState?: ActivityPresence
   thinkingDuration?: number
   sessionId: string
   fileRoot?: string
@@ -158,6 +162,7 @@ export function MessageBody({
       ) : null}
       {!user && sources.length > 0 ? <SourcesBlock sources={sources} /> : null}
       {user || showActions ? <MessageActions text={actionText} user={user} /> : null}
+      {activityState && activityState !== 'hidden' ? <ChatActivity state={activityState} className="my-1" /> : null}
     </>
   )
 }

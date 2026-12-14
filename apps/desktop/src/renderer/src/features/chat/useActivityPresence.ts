@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { ChatActivityPhase } from './activity-phase'
 
 export type ActivityPresence = 'hidden' | 'shown' | 'leaving'
 
@@ -7,22 +8,29 @@ const EXIT_MS = 140
 
 /**
  * Holds the activity line back until the wait is real, then keeps it mounted
- * for the fade-out. Short tool handoffs never flash a status line.
+ * for the fade-out. `placement` remembers the last phase so the line fades in
+ * the place it was shown instead of jumping between the message body and the
+ * stream end.
  */
-export function useActivityPresence(active: boolean): ActivityPresence {
-  const [phase, setPhase] = useState<ActivityPresence>('hidden')
+export function useActivityPresence(phase: ChatActivityPhase | null): {
+  presence: ActivityPresence
+  placement: ChatActivityPhase | null
+} {
+  const [presence, setPresence] = useState<ActivityPresence>('hidden')
+  const [placement, setPlacement] = useState<ChatActivityPhase | null>(phase)
 
   useEffect(() => {
-    if (active) {
-      if (phase === 'shown') return
-      const timer = window.setTimeout(() => setPhase('shown'), ENTER_DELAY_MS)
+    if (phase) {
+      setPlacement(phase)
+      if (presence === 'shown') return
+      const timer = window.setTimeout(() => setPresence('shown'), ENTER_DELAY_MS)
       return () => window.clearTimeout(timer)
     }
-    if (phase === 'hidden') return
-    setPhase('leaving')
-    const timer = window.setTimeout(() => setPhase('hidden'), EXIT_MS)
+    if (presence === 'hidden') return
+    setPresence('leaving')
+    const timer = window.setTimeout(() => setPresence('hidden'), EXIT_MS)
     return () => window.clearTimeout(timer)
-  }, [active, phase])
+  }, [phase, presence])
 
-  return phase
+  return { presence, placement }
 }
