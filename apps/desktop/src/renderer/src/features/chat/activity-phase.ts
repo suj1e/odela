@@ -19,14 +19,8 @@ export interface ChatActivityInput {
  */
 export function chatActivityPhase(input: ChatActivityInput): ChatActivityPhase | null {
   if (!input.running || input.error || input.uiRequestCount > 0) return null
+  if (input.hasActiveText || input.hasActiveThinking || input.hasRunningTool) return null
   if (input.awaitingReply) return 'pending-reply'
-  if (
-    input.hasAssistantMessage &&
-    !input.hasActiveText &&
-    !input.hasActiveThinking &&
-    !input.hasRunningTool
-  ) {
-    return 'between-steps'
-  }
+  if (input.hasAssistantMessage) return 'between-steps'
   return null
 }

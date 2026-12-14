@@ -199,7 +199,7 @@ Browser 是原生视图，位于 DOM 之上；全局弹层/模态时由 main 隐
 - assistant 正文 inline code 中指向本机文件的路径保持普通代码高亮；hover/focus 才出现下划线，点击新建或聚焦独立 File tab。相对路径按当前 session cwd 解析，绝对路径和 `~` 按本机解析；workspace 内外都可编辑保存。文件不存在、目录或普通代码不做链接；不自动弹出右栏。关闭未保存的 File tab 时先确认。
 - assistant 的 thinking、todo、tool trace 按 `parts` 出现顺序渲染；正文统一收在 trace 之后，避免新 thinking 被错误插到已折叠工具前面。
 - failed 工具/命令/子代理详情在输出完成后保留错误摘要，延迟 2 秒自动折叠详细内容；hover、focus、选中文本或手动展开会取消自动折叠。
-- 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在消息流末尾显示一行 muted `Working…` 文字 shimmer（等待 350ms 才出现），避免折叠块之间被误读为卡住；同一时刻只出现一个。
+- 工具/thinking 交接且没有活动 spinner、审批或流式文本时，在消息流末尾显示一行与工具行同节奏的状态（16px LoaderCircle + 14px muted `Working…` 文字 shimmer，等待 350ms 才出现），避免折叠块之间被误读为卡住；同一时刻只出现一个。
 - 压缩用时间线内的 `CompactionNotice`：进行中显示 spinner，结束后显示 token 前后变化；点击用 `CompactionDialog` 查看 reason、method/action、summary、warning/error。Summarization retry 使用 scheduled / attempt / finished(失败/成功) 四态，成功后回正常压缩态。
 - 压缩历史从 session tree 的 `compaction` entry 重建，不把 summary 伪装成 assistant 消息。
 - 回复完成后若该条 assistant 消息起点不可见，滚到消息起点；目标包含 thinking/tool 卡片，不只定位正文。

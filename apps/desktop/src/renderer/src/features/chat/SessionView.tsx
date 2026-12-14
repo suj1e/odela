@@ -201,8 +201,8 @@ export function SessionView({
       (item) =>
         item.message.role === 'assistant' && !awaitingAssistantIds.current.has(item.message.id)
     )
-    if (hasNewAssistant) setAwaitingReply(false)
-  }, [awaitingReply, messages, state.error])
+    if (hasNewAssistant || hasActiveText || hasActiveThinking) setAwaitingReply(false)
+  }, [awaitingReply, messages, state.error, hasActiveText, hasActiveThinking])
 
   useEffect(() => {
     if (awaitingReply) scrollToLatest()
@@ -439,11 +439,7 @@ export function SessionView({
                   <TodoCard phases={state.snapshot.state.todoPhases} />
                 </MessageScrollerItem>
               ) : null}
-              {activityPresence !== 'hidden' ? (
-                <MessageScrollerItem messageId="chat-activity" className="-mt-2">
-                  <ChatActivity state={activityPresence} />
-                </MessageScrollerItem>
-              ) : null}
+              {activityPresence !== 'hidden' ? <ChatActivity state={activityPresence} /> : null}
             </ChatViewport>
             <MessageScrollerButton aria-label={t('chat.session.scrollToEnd')}>
               <ArrowDown className="size-4" />
