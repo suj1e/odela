@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { dirname } from 'node:path'
 import { app } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { mainT } from '../i18n'
@@ -45,10 +46,16 @@ export class UpdaterService {
   readonly #manualUpdates: boolean
   readonly #onStatus: (state: UpdaterState) => void
   readonly #stopServices: () => Promise<void>
+  readonly #prepareForInstall: () => void
 
-  constructor(onStatus: (state: UpdaterState) => void, stopServices: () => Promise<void>) {
+  constructor(
+    onStatus: (state: UpdaterState) => void,
+    stopServices: () => Promise<void>,
+    prepareForInstall: () => void = () => {}
+  ) {
     this.#onStatus = onStatus
     this.#stopServices = stopServices
+    this.#prepareForInstall = prepareForInstall
     this.#manualUpdates = !canInstallUpdates()
     this.#state = {
       status: 'idle',
@@ -61,6 +68,13 @@ export class UpdaterService {
     // Differential downloads can reach ~100% and then fall back to a full
     // download, restarting the progress bar. One full download is predictable.
     autoUpdater.disableDifferentialDownload = true
+    if (process.platform === 'win32') {
+      // A custom install directory (for example D:\opt\odela) is not always
+      // recorded as InstallLocation. Pass it explicitly so the silent updater
+      // replaces that installation instead of falling back to a default path.
+      ;(autoUpdater as typeof autoUpdater & { installDirectory?: string }).installDirectory =
+        dirname(app.getPath('exe'))
+    }
 
     autoUpdater.on('checking-for-update', () => this.#set({ status: 'checking' }))
     autoUpdater.on('update-available', (info) =>
@@ -153,6 +167,9 @@ export class UpdaterService {
       return
     }
     logUpdater('info', `services stopped in ${Date.now() - started}ms; running installer`)
+    // Mark the app as quitting before electron-updater emits app.quit(). The
+    // tray close handler must not veto that quit while NSIS replaces files.
+    this.#prepareForInstall()
     autoUpdater.quitAndInstall(true, true)
   }
 
