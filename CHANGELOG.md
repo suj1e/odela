@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.68] - 2026-12-14
+
+- feat(desktop): unify chat activity indicator and restore composer breathing (#224)
+- docs: make harness adapter boundary first, Pi the first adapter (#223)
+
 ## [0.1.67] - 2026-12-14
 
 - fix(desktop): target the installed app directory during update (#221)
