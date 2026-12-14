@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.71] - 2026-12-14
+
+- fix(desktop): align chat activity spacing with message rhythm (#230)
+
 ## [0.1.70] - 2026-12-14
 
 - fix(desktop): hide chat activity during streams and align its layout (#228)
