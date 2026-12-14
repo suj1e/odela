@@ -60,7 +60,7 @@
 - Chat 行内数学启用 `singleDollarTextMath`；用户消息用 KaTeX 只渲染公式片段，其余文本保持原样。
 - 用户消息底部保留复制；assistant 每轮只在最后一段正文底部显示一个复制（常显，运行中不出现，复制该段正文）；不提供消息编辑按钮。
 - composer 空输入按 ArrowUp/ArrowDown 遍历当前会话已发送的用户 prompt 历史，ArrowDown 回到原草稿。
-- 会话加载用单环加载器；turn 运行但没有可见输出时，在消息流末尾只显示一行 muted `Working…` 文字 shimmer（等待 350ms 才出现，140ms 淡入淡出），不在流式文本、工具执行或审批等待时重复。
+- 会话加载用单环加载器；turn 运行但没有可见输出时，在消息流末尾只显示一行与工具行同节奏的状态（16px LoaderCircle + 14px muted `Working…` 文字 shimmer，等待 350ms 才出现，140ms 淡入淡出），不在流式文本、工具执行或审批等待时重复。
 - assistant 文本或 thinking 流式追加时，在最后一段流式文本末尾显示 1.5px 竖线光标；工具/thinking 等待、报错或输出结束后隐藏。
 - assistant trace 按 part 顺序渲染，正文在 trace 之后；活动指示器是消息流末尾的独立项，不挂在单条消息内部。
 - Assistant 回复完成时，若消息起点不可见则滚到该条 assistant 消息起点；目标包含 thinking/tool 卡片，不只定位正文。

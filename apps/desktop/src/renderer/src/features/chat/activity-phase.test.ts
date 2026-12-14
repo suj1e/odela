@@ -27,6 +27,12 @@ describe('chatActivityPhase', () => {
     expect(chatActivityPhase({ ...running, hasRunningTool: true })).toBeNull()
   })
 
+  it('hides while a stream is active even when the reply is still pending', () => {
+    expect(chatActivityPhase({ ...running, awaitingReply: true, hasActiveText: true })).toBeNull()
+    expect(chatActivityPhase({ ...running, awaitingReply: true, hasActiveThinking: true })).toBeNull()
+    expect(chatActivityPhase({ ...running, awaitingReply: true, hasRunningTool: true })).toBeNull()
+  })
+
   it('hides when not running, failed or blocked on a UI request', () => {
     expect(chatActivityPhase({ ...running, running: false })).toBeNull()
     expect(chatActivityPhase({ ...running, error: true })).toBeNull()
