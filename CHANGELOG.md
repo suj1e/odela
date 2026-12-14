@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.70] - 2026-12-14
+
+- fix(desktop): hide chat activity during streams and align its layout (#228)
+
 ## [0.1.69] - 2026-12-14
 
 - feat(desktop): use shimmering status line for chat activity (#226)
