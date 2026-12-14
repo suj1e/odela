@@ -2,7 +2,7 @@
 
 **把 agent 放回你的桌面。**
 
-odela 是一个 Pi-native 的本地 agent 工作台：在同一个窗口里运行 Pi，查看会话、改代码、开浏览器、跑终端。你的项目留在自己的机器上；模型请求只发送给你选择的 provider。
+odela 是一个本地 agent 工作台：把 agent 会话、代码、浏览器和终端放进同一个窗口。你的项目留在自己的机器上；模型请求只发送给你选择的 provider。
 
 [下载 odela](https://odela.beer/download) · [公开版本与更新](https://github.com/suj1e/odela-releases)
 
@@ -30,16 +30,16 @@ odela 没有把你的项目搬到服务器：
 
 你仍然可以使用云端模型——请求只会发送给你选择的 provider。差别在于，工作区始终是你的。
 
-## 专注 Pi
+## 从 Pi 开始
 
-odela 只为 Pi 做客户端：
+odela 不实现 agent。core 通过 harness adapter 接入，Pi 是第一个接入的 harness，也是当前随版本发布的唯一一个：
 
-- 启动时检测本机安装
+- 启动时检测本机 Pi 安装
 - 在设置里查看真实路径与版本
 - 一键运行官方安装方式
-- 新会话直接使用 Pi，不再有 harness 选择
+- 新会话直接使用 Pi；暂不提供 harness 切换
 
-odela 是薄壳：Pi 拥有自己的模型、工具和策略；odela 负责把它们放进一个真正可用的桌面。
+odela 是薄壳：harness 拥有自己的模型、工具和策略；odela 负责把它们放进一个真正可用的桌面。新增 harness 只加 adapter，客户端不重写。
 
 ## 一个窗口，完成整个任务
 

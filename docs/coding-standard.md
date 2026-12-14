@@ -21,7 +21,7 @@
 | 终端 | main 的 `TerminalHost` + `node-pty`；utility 隔离待做 | renderer 直接开 PTY、手写终端模拟器 |
 | 系统凭据 | Electron `safeStorage` 或系统凭据存储 | 明文令牌、自己加密 |
 | 文件监视 | `fs.watch` / `chokidar`（若已有） | 轮询整个工作区 |
-| Pi 协议 | 官方 RPC 客户端或生成的 wire 类型 | 手写 JSONL 解析、帧关联、分片重组 |
+| harness 协议 | 官方 RPC 客户端或生成的 wire 类型 | 手写 JSONL 解析、帧关联、分片重组 |
 | HTTP、JSON、日志（Go） | `net/http`、`encoding/json`、`log/slog` | 自写框架 |
 | 重试、退避、并发限制 | 标准库 + 仓库内已有工具 | 复制一套新实现 |
 

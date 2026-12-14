@@ -1,12 +1,14 @@
 # Pi-native ADE 设计（草案）
 
+> 定位更新：文中「Pi-native ADE」「产品只接 Pi」的表述已被 [ADR-0024](../decisions/0024-harness-adapter-first.md) 取代——Pi 是首个接入的 harness，不是产品本体。RPC 分批、extension UI 与能力边界仍然有效。
+
 状态：设计草案，按批评审；批次状态见下表。代码已有基线不等于讨论已确认。
 
-目标：把 odela 重新设计成 Pi-native ADE（Agentic Development Environment），产品只接 Pi，core 保留 harness adapter 边界，GUI 只使用 Pi RPC 能表达的能力和真实 extension UI。
+目标：把 odela 重新设计成围绕 harness 会话的 ADE（Agentic Development Environment），Pi 作为第一个接入的 harness；core 保留 harness adapter 边界，GUI 只使用 Pi RPC 能表达的能力和真实 extension UI。
 
 ## 1. 产品边界
 
-- 只注册 Pi adapter；保留 `HarnessAdapter`、capabilities、registry，未来新增 harness 不改桌面信息架构。
+- 当前只注册 Pi adapter（首个 harness）；保留 `HarnessAdapter`、capabilities、registry，未来新增 harness 不改桌面信息架构。
 - Pi 通过 `pi --mode rpc` 接入；不内嵌 Pi SDK，不解析或包装 Pi TUI。
 - 不显示 Pi 没有的能力：Goal、BTW、auth RPC、host tools、word prediction、`ask`/`form`/`open_url`。
 - Pi TUI-only 能力不做终端模拟；全屏插件面板优先原生实现，不能原生时明确标为终端专用。
@@ -113,7 +115,7 @@
 | 11 | 扩展、命令与 TUI-only 边界 | ✅ 已确认 | ◐ | 只通过 RPC / 插件 tab；TUI-only 标 terminal-only |
 | 12 | Pi 1.10 回归 | ✅ 已确认 | ◐ | 1.10 fixture 已补；真实扩展 E2E 仍待跑 |
 
-当前讨论顺序：extension UI checklist 批次 1–8 已确认；Pi-native 批次 8–12 已确认；讨论阶段完成，进入实施。
+当前讨论顺序：extension UI checklist 批次 1–8 已确认；Pi 接入批次 8–12 已确认；讨论阶段完成，进入实施。
 
 每批只讨论一个能力组；确认后更新本文档状态，再实现。状态：
 

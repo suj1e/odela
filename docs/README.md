@@ -13,7 +13,7 @@
 | 应用契约 | `subsystems/` |
 | mobile UI / 数据 / 存储 / 实时 | `subsystems/mobile.md` |
 | mobile 全量重构执行 | `plans/mobile-rewrite.md` |
-| Pi-native ADE 设计与 RPC 分批 | `plans/pi-native-ade.md` |
+| harness 接入设计与 RPC 分批（原 Pi-native ADE） | `plans/pi-native-ade.md` |
 | 桌面 UI/UX 标准 | `design/ui-ux-standard.md` |
 | 桌面平台行为、窗口、菜单、选择、外链与系统集成 | `design/desktop-standard.md` |
 | 插件协议、Tab contribution、安装 | `plugins.md` |
@@ -23,7 +23,8 @@
 | Pi RPC 覆盖 | `subsystems/pi-rpc.md` |
 | Pi extension UI 清单 | `plans/pi-extension-ui-checklist.md` |
 | Pi RPC UI 用户测试 | `plans/pi-rpc-ui-test.md` |
-| Pi-native ADE 决策 | `decisions/0017-pi-native-ade.md` |
+| Pi-native ADE 决策（定位被 0024 取代） | `decisions/0017-pi-native-ade.md` |
+| harness 边界与 Pi 首个接入 | `decisions/0024-harness-adapter-first.md` |
 | 方向性决策 | `decisions/` |
 | 跨端协议 | `../contracts/README.md` |
 | 编码规范与文件边界 | `coding-standard.md` |

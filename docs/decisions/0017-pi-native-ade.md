@@ -1,7 +1,9 @@
 # 0017 Pi-native ADE
 
 - 日期：2026-12-08
-- 状态：已采纳
+- 状态：已采纳；定位表述被 [0024](0024-harness-adapter-first.md) 取代，adapter 边界仍有效
+
+> 定位更新：Pi 是首个接入的 harness，不是产品本体；见 0024。
 
 ## 背景
 
