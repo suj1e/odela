@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.72] - 2026-12-14
+
+- feat(desktop): add main diagnostics logging for black screens (#232)
+
 ## [0.1.71] - 2026-12-14
 
 - fix(desktop): align chat activity spacing with message rhythm (#230)
