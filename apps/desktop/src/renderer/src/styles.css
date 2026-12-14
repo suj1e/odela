@@ -678,73 +678,29 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   to { transform: rotate(360deg); }
 }
 
-/* Chat activity: three square blocks with one light band sweeping left to
-   right. The container mask clips the band to the blocks, so it never spills
-   into the transcript; squares keep the mask a single repeating gradient. */
-.chat-activity {
-  --activity-block: 6px;
-  --activity-gap: 5px;
-  --activity-peak: color-mix(in oklab, var(--chart-1) 45%, white);
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--activity-gap);
-  height: var(--activity-block);
-  -webkit-mask: repeating-linear-gradient(
-    90deg,
-    #000 0 var(--activity-block),
-    transparent var(--activity-block) calc(var(--activity-block) + var(--activity-gap))
-  );
-  mask: repeating-linear-gradient(
-    90deg,
-    #000 0 var(--activity-block),
-    transparent var(--activity-block) calc(var(--activity-block) + var(--activity-gap))
-  );
+/* Chat activity: one muted status line, shimmered like running trace titles.
+   It appears only after a real wait, so fast tool handoffs never flash a row. */
+.chat-activity-line[data-state="shown"] {
+  animation: chat-activity-in 140ms ease-out both;
 }
 
-.dark .chat-activity {
-  --activity-peak: color-mix(in oklab, var(--chart-1) 60%, white);
+.chat-activity-line[data-state="leaving"] {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
 }
 
-.chat-activity > i {
-  display: block;
-  width: var(--activity-block);
-  height: var(--activity-block);
-  background: color-mix(in oklab, var(--chart-1) 38%, transparent);
-}
-
-.chat-activity-sweep {
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    color-mix(in oklab, var(--activity-peak) 45%, transparent) 42%,
-    var(--activity-peak) 50%,
-    color-mix(in oklab, var(--activity-peak) 45%, transparent) 58%,
-    transparent 100%
-  );
-  background-repeat: no-repeat;
-  background-size: 260% 100%;
-  background-position: 100% 0;
-  animation: chat-activity-sweep 1.4s linear infinite;
-}
-
-/* Move the background image, not the element: a composited transform child can
-   escape the parent mask while the animation runs. */
-@keyframes chat-activity-sweep {
-  0% { background-position: 100% 0; }
-  85%, 100% { background-position: 0% 0; }
+@keyframes chat-activity-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat-activity-sweep {
-    animation: none !important;
-    opacity: 0;
+  .chat-activity-line[data-state="shown"] {
+    animation: none;
   }
 
-  .chat-activity > i {
-    background: color-mix(in oklab, var(--chart-1) 55%, transparent);
+  .chat-activity-line[data-state="leaving"] {
+    transition: none;
   }
 }
 

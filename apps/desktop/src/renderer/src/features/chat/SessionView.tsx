@@ -46,6 +46,7 @@ import { SessionEmptyBackdrop } from './SessionEmptyBackdrop'
 import { cleanSessionError } from './session-error'
 import { ChatActivity } from './ChatActivity'
 import { chatActivityPhase } from './activity-phase'
+import { useActivityPresence } from './useActivityPresence'
 import { CompactionNotice } from './CompactionNotice'
 import { buildTimelineForMessages } from './timeline'
 import { useCompactionEntries } from './useCompactionEntries'
@@ -150,6 +151,7 @@ export function SessionView({
     hasActiveThinking,
     hasRunningTool
   })
+  const activityPresence = useActivityPresence(Boolean(activity))
   const promptHistory = promptHistoryFromMessages(userMessages)
 
   const streamKey = Object.values(state.streaming)
@@ -437,9 +439,9 @@ export function SessionView({
                   <TodoCard phases={state.snapshot.state.todoPhases} />
                 </MessageScrollerItem>
               ) : null}
-              {activity ? (
-                <MessageScrollerItem messageId="chat-activity">
-                  <ChatActivity />
+              {activityPresence !== 'hidden' ? (
+                <MessageScrollerItem messageId="chat-activity" className="-mt-2">
+                  <ChatActivity state={activityPresence} />
                 </MessageScrollerItem>
               ) : null}
             </ChatViewport>
