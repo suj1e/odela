@@ -1,5 +1,8 @@
-import { app, powerMonitor, screen, type BrowserWindow, type Display } from 'electron'
+import { mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { app, crashReporter, powerMonitor, screen, type BrowserWindow, type Display } from 'electron'
 import { createLogWriter } from '../log'
+import { DEFAULT_DIAGNOSTICS, readDiagnosticsConfig, type DiagnosticsConfig } from './config'
 import {
   MAX_RENDERER_RELOADS,
   RENDERER_RELOAD_WINDOW_MS,
@@ -8,7 +11,8 @@ import {
   urlOrigin
 } from './format'
 
-const log = createLogWriter('main.log')
+let config: DiagnosticsConfig = DEFAULT_DIAGNOSTICS
+let log: ReturnType<typeof createLogWriter> = () => {}
 
 let rendererReloads = 0
 let lastRendererReloadAt = 0
@@ -39,11 +43,81 @@ function windowSummary(window: BrowserWindow): Record<string, unknown> {
   }
 }
 
+function enableChromiumLog(): void {
+  const dir = join(app.getPath('userData'), 'diagnostics')
+  const file = join(dir, 'chromium.log')
+  try {
+    mkdirSync(dir, { recursive: true, mode: 0o700 })
+    if (statSync(file).size > 5 * 1024 * 1024) {
+      rmSync(`${file}.1`, { force: true })
+      renameSync(file, `${file}.1`)
+    }
+  } catch {
+    // first run or a missing/rotated log
+  }
+  app.commandLine.appendSwitch('enable-logging', 'file')
+  app.commandLine.appendSwitch('log-file', file)
+}
+
+function enableCrashDumps(): void {
+  crashReporter.start({
+    productName: 'odela',
+    uploadToServer: false,
+    compress: false
+  })
+  log('info', 'crash-dumps', { directory: app.getPath('crashDumps') })
+  const last = crashReporter.getLastCrashReport()
+  if (last) log('warn', 'previous-crash-report', { date: last.date, id: last.id })
+}
+
+interface GpuAttributes {
+  glRenderer?: string
+  glImplementationParts?: string
+  inProcessGpu?: boolean
+  sandboxed?: boolean
+  skiaBackendType?: string
+}
+
+interface GpuDevice {
+  active?: boolean
+  deviceString?: string
+}
+
+async function sampleGpu(): Promise<void> {
+  if (!config.mainLog) return
+  try {
+    const info = (await app.getGPUInfo('complete')) as {
+      auxAttributes?: GpuAttributes
+      gpuDevice?: GpuDevice[]
+    }
+    const attrs = info.auxAttributes ?? {}
+    log('info', 'gpu-steady', {
+      features: app.getGPUFeatureStatus(),
+      disableGpuSwitch: app.commandLine.hasSwitch('disable-gpu'),
+      glRenderer: attrs.glRenderer,
+      glImplementationParts: attrs.glImplementationParts,
+      inProcessGpu: attrs.inProcessGpu,
+      sandboxed: attrs.sandboxed,
+      skiaBackendType: attrs.skiaBackendType,
+      activeDevices: (info.gpuDevice ?? [])
+        .filter((device) => device.active)
+        .map((device) => device.deviceString)
+    })
+  } catch (error) {
+    log('warn', 'gpu-steady-failed', errorDetails(error))
+  }
+}
+
 /**
  * Main-process crashes kill the app before any window listener can run; the
  * monitor variant observes without changing Node's default crash behavior.
  */
 export function installProcessDiagnostics(): void {
+  config = readDiagnosticsConfig()
+  if (config.mainLog) log = createLogWriter('main.log')
+  if (config.chromiumLog) enableChromiumLog()
+  if (config.crashDumps) enableCrashDumps()
+
   log('info', 'process-start', {
     pid: process.pid,
     version: app.getVersion(),
@@ -51,26 +125,12 @@ export function installProcessDiagnostics(): void {
     chrome: process.versions.chrome,
     platform: process.platform,
     arch: process.arch,
-    system: process.getSystemVersion()
+    system: process.getSystemVersion(),
+    diagnostics: config
   })
   process.on('uncaughtExceptionMonitor', (error) => {
     log('error', 'uncaught-exception', errorDetails(error))
   })
-}
-
-export function installAppDiagnostics(): void {
-  log('info', 'app-ready', {
-    version: app.getVersion(),
-    packaged: app.isPackaged,
-    locale: app.getLocale(),
-    gpu: app.getGPUFeatureStatus()
-  })
-  log('info', 'displays', screen.getAllDisplays().map(displaySummary))
-  void app
-    .getGPUInfo('basic')
-    .then((info) => log('info', 'gpu-info', info))
-    .catch((error: unknown) => log('warn', 'gpu-info-failed', errorDetails(error)))
-
   app.on('child-process-gone', (_event, details) => {
     log('error', 'child-process-gone', details)
   })
@@ -79,6 +139,16 @@ export function installAppDiagnostics(): void {
     log('info', 'before-quit')
   })
   app.on('will-quit', () => log('info', 'will-quit'))
+}
+
+export function installAppDiagnostics(): void {
+  log('info', 'app-ready', {
+    version: app.getVersion(),
+    packaged: app.isPackaged,
+    locale: app.getLocale()
+  })
+  log('info', 'displays', screen.getAllDisplays().map(displaySummary))
+  setTimeout(() => void sampleGpu(), 2500)
 
   powerMonitor.on('suspend', () => log('info', 'power-suspend'))
   powerMonitor.on('resume', () => log('info', 'power-resume'))
