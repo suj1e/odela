@@ -169,7 +169,7 @@
   "chat.rail.preview": "用户消息 {{index}}",
   "chat.rail.jump": "跳到第 {{index}} 条用户消息",
   "chat.rail.item": "第 {{index}} 条用户消息 · 点击跳转",
-  "chat.activity.label": "正在工作",
+  "chat.activity.label": "正在处理",
   "chat.compaction.reasons.manual": "手动压缩",
   "chat.compaction.reasons.threshold": "上下文接近上限",
   "chat.compaction.reasons.overflow": "上下文溢出",
