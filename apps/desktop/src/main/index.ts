@@ -42,6 +42,7 @@ import { NotificationService } from './notifications'
 import { PluginService } from './plugins/service'
 import { registerPluginProtocol, registerPluginsIpc } from './plugins/ipc'
 import { installContextMenu } from './context-menu'
+import { installAppDiagnostics, installProcessDiagnostics, installWindowDiagnostics } from './diagnostics/install'
 import { installWindowLinks } from './links'
 import { installApplicationMenu } from './menu'
 import { destroyTray, installTray, refreshTray } from './tray'
@@ -78,6 +79,7 @@ protocol.registerSchemesAsPrivileged([
 
 const singleInstance = app.requestSingleInstanceLock()
 if (!singleInstance) app.quit()
+installProcessDiagnostics()
 
 // Keep the native window chrome on the renderer's canvas token.
 // Must stay in sync with --canvas in apps/desktop/src/renderer/src/styles.css.
@@ -291,6 +293,7 @@ function createWindow(): void {
     }
   })
   appliedChrome = { background, overlay: overlay ? overlayKey(overlay) : '' }
+  installWindowDiagnostics(mainWindow)
 
   trackWindowState(mainWindow)
   mainWindow.on('enter-full-screen', () => broadcastFullscreen(true))
@@ -325,6 +328,7 @@ function createWindow(): void {
 
 app.whenReady().then(async () => {
   if (!singleInstance) return
+  installAppDiagnostics()
   registerAppIpc(
     () => appStatus,
     setNativeTheme,
