@@ -369,11 +369,20 @@ app.whenReady().then(async () => {
   registerBackgroundProtocol(backgroundService)
   registerBrowserIpc(() => browserHost)
   registerTerminalIpc(() => terminalHost)
-  updaterService = new UpdaterService(broadcastUpdaterStatus, async () => {
-    // Both binaries live in resources/bin; a running copy blocks the installer.
-    await remoteService?.shutdown()
-    await coreService?.shutdown()
-  })
+  updaterService = new UpdaterService(
+    broadcastUpdaterStatus,
+    async () => {
+      // Both binaries live in resources/bin; a running copy blocks the installer.
+      await remoteService?.shutdown()
+      await coreService?.shutdown()
+    },
+    () => {
+      // electron-updater starts NSIS before app.quit(). Do not let the tray
+      // close handler keep the old executable locked while files are replaced.
+      quitting = true
+      destroyTray()
+    }
+  )
   registerUpdaterIpc(() => updaterService)
   remoteService = new RemoteService(broadcastRemoteInfo)
   registerRemoteIpc(() => remoteService)
