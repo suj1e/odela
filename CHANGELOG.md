@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.73] - 2026-12-14
+
+- feat(desktop): add configurable crash diagnostics (#234)
+
 ## [0.1.72] - 2026-12-14
 
 - feat(desktop): add main diagnostics logging for black screens (#232)
