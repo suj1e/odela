@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.69] - 2026-12-14
+
+- feat(desktop): use shimmering status line for chat activity (#226)
+
 ## [0.1.68] - 2026-12-14
 
 - feat(desktop): unify chat activity indicator and restore composer breathing (#224)
