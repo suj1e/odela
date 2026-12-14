@@ -514,9 +514,68 @@ code,
   padding-inline-end: 38px;
 }
 
-/* Agent work is represented at the composer edge, not as a chat status row. */
+/* Running composer: one gradient hairline plus a breathing outer glow. The
+   pseudo-element replaces the border instead of stacking on it, so the
+   composer never shows two shells. */
 .thinking-neon {
-  border-color: color-mix(in oklab, var(--chart-1) 45%, var(--border));
+  border-color: transparent;
+  animation: composer-breath 2.2s ease-in-out infinite;
+}
+
+.thinking-neon::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    115deg,
+    color-mix(in oklab, var(--chart-1) 28%, transparent),
+    var(--chart-1) 24%,
+    color-mix(in oklab, var(--chart-4) 80%, white) 48%,
+    var(--chart-1) 72%,
+    color-mix(in oklab, var(--chart-1) 28%, transparent)
+  );
+  background-size: 220% 100%;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: .7;
+  animation: composer-hairline 2.8s ease-in-out infinite;
+}
+
+@keyframes composer-breath {
+  0%, 100% {
+    box-shadow: 0 0 14px color-mix(in oklab, var(--chart-1) 10%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 24px color-mix(in oklab, var(--chart-1) 20%, transparent),
+      0 0 42px color-mix(in oklab, var(--chart-4) 16%, transparent);
+  }
+}
+
+@keyframes composer-hairline {
+  0%, 100% { background-position: 0% 50%; opacity: .55; }
+  50% { background-position: 100% 50%; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thinking-neon {
+    animation: none;
+    box-shadow: 0 0 12px color-mix(in oklab, var(--chart-1) 14%, transparent);
+  }
+
+  .thinking-neon::before {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 /* Composer focus: a thin brand-accent hairline instead of the 3px ring, so
@@ -619,101 +678,72 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
   to { transform: rotate(360deg); }
 }
 
-/* Sending a prompt: the typing wave appears until the first assistant part. */
-.session-typing-wave {
-  display: flex;
-  align-items: flex-end;
-  gap: 5px;
-  height: 14px;
-}
-
-.session-typing-wave i {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: linear-gradient(
-    160deg,
-    color-mix(in oklab, var(--chart-1) 35%, white),
-    var(--chart-1)
-  );
-  animation: session-typing-bounce 1.15s cubic-bezier(.4, 0, .4, 1) infinite;
-}
-
-.session-typing-wave i:nth-child(2) { animation-delay: .13s; }
-.session-typing-wave i:nth-child(3) { animation-delay: .26s; }
-
-@keyframes session-typing-bounce {
-  0%, 60%, 100% { transform: translateY(0) scale(.8); opacity: .45; }
-  25% { transform: translateY(-8px) scale(1); opacity: 1; }
-}
-
-/* Waiting for the next step: one light band sweeps across the three dots.
-   The dots keep their size and position; only the highlight moves. The
-   container mask clips the band to the dots, so it never spills into the
-   transcript. */
-.session-wait-dots {
-  --dot-size: 6px;
-  --dot-gap: 5px;
-  --wait-peak: color-mix(in oklab, var(--chart-1) 45%, white);
+/* Chat activity: three square blocks with one light band sweeping left to
+   right. The container mask clips the band to the blocks, so it never spills
+   into the transcript; squares keep the mask a single repeating gradient. */
+.chat-activity {
+  --activity-block: 6px;
+  --activity-gap: 5px;
+  --activity-peak: color-mix(in oklab, var(--chart-1) 45%, white);
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--dot-gap);
-  height: var(--dot-size);
-  -webkit-mask:
-    radial-gradient(circle calc(var(--dot-size) / 2) at calc(var(--dot-size) / 2) 50%, #000 96%, transparent 100%),
-    radial-gradient(circle calc(var(--dot-size) / 2) at calc(var(--dot-size) + var(--dot-gap) + var(--dot-size) / 2) 50%, #000 96%, transparent 100%),
-    radial-gradient(circle calc(var(--dot-size) / 2) at calc(2 * (var(--dot-size) + var(--dot-gap)) + var(--dot-size) / 2) 50%, #000 96%, transparent 100%);
-  mask:
-    radial-gradient(circle calc(var(--dot-size) / 2) at calc(var(--dot-size) / 2) 50%, #000 96%, transparent 100%),
-    radial-gradient(circle calc(var(--dot-size) / 2) at calc(var(--dot-size) + var(--dot-gap) + var(--dot-size) / 2) 50%, #000 96%, transparent 100%),
-    radial-gradient(circle calc(var(--dot-size) / 2) at calc(2 * (var(--dot-size) + var(--dot-gap)) + var(--dot-size) / 2) 50%, #000 96%, transparent 100%);
+  gap: var(--activity-gap);
+  height: var(--activity-block);
+  -webkit-mask: repeating-linear-gradient(
+    90deg,
+    #000 0 var(--activity-block),
+    transparent var(--activity-block) calc(var(--activity-block) + var(--activity-gap))
+  );
+  mask: repeating-linear-gradient(
+    90deg,
+    #000 0 var(--activity-block),
+    transparent var(--activity-block) calc(var(--activity-block) + var(--activity-gap))
+  );
 }
 
-.dark .session-wait-dots {
-  --wait-peak: color-mix(in oklab, var(--chart-1) 60%, white);
+.dark .chat-activity {
+  --activity-peak: color-mix(in oklab, var(--chart-1) 60%, white);
 }
 
-.session-wait-dots > i {
+.chat-activity > i {
   display: block;
-  width: var(--dot-size);
-  height: var(--dot-size);
-  border-radius: 9999px;
-  background: color-mix(in oklab, var(--chart-1) 30%, transparent);
+  width: var(--activity-block);
+  height: var(--activity-block);
+  background: color-mix(in oklab, var(--chart-1) 38%, transparent);
 }
 
-.session-wait-sweep {
+.chat-activity-sweep {
   position: absolute;
   inset: 0;
   background-image: linear-gradient(
     90deg,
     transparent 0%,
-    color-mix(in oklab, var(--wait-peak) 45%, transparent) 42%,
-    var(--wait-peak) 50%,
-    color-mix(in oklab, var(--wait-peak) 45%, transparent) 58%,
+    color-mix(in oklab, var(--activity-peak) 45%, transparent) 42%,
+    var(--activity-peak) 50%,
+    color-mix(in oklab, var(--activity-peak) 45%, transparent) 58%,
     transparent 100%
   );
   background-repeat: no-repeat;
   background-size: 260% 100%;
   background-position: 100% 0;
-  animation: session-wait-sweep 1.6s linear infinite;
+  animation: chat-activity-sweep 1.4s linear infinite;
 }
 
 /* Move the background image, not the element: a composited transform child can
    escape the parent mask while the animation runs. */
-@keyframes session-wait-sweep {
+@keyframes chat-activity-sweep {
   0% { background-position: 100% 0; }
-  60%, 100% { background-position: 0% 0; }
+  85%, 100% { background-position: 0% 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .session-wait-sweep {
+  .chat-activity-sweep {
     animation: none !important;
     opacity: 0;
   }
 
-  .session-wait-dots > i {
+  .chat-activity > i {
     background: color-mix(in oklab, var(--chart-1) 55%, transparent);
   }
 }
@@ -750,7 +780,6 @@ html[data-font-ligatures="on"] :is(pre, code, kbd, samp) {
 
 @media (prefers-reduced-motion: reduce) {
   .session-loader-core,
-  .session-typing-wave i,
   .session-stream-caret,
   [data-streaming-caret] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
   [data-streaming-caret] > :is(ul, ol):last-child > li:last-child::after {

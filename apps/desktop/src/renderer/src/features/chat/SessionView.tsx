@@ -44,7 +44,8 @@ import { ReasoningShortcut } from './ReasoningShortcut'
 import { SessionLoading } from './SessionLoading'
 import { SessionEmptyBackdrop } from './SessionEmptyBackdrop'
 import { cleanSessionError } from './session-error'
-import { TypingWave } from './TypingWave'
+import { ChatActivity } from './ChatActivity'
+import { chatActivityPhase } from './activity-phase'
 import { CompactionNotice } from './CompactionNotice'
 import { buildTimelineForMessages } from './timeline'
 import { useCompactionEntries } from './useCompactionEntries'
@@ -139,16 +140,16 @@ export function SessionView({
     (stream) => stream.activePart === 'thinking'
   )
   const hasRunningTool = Object.values(state.tools).some((tool) => tool.status === 'running')
-  const waitingForNextStep = Boolean(
-    state.running &&
-      !state.error &&
-      !awaitingReply &&
-      state.uiRequests.length === 0 &&
-      activeAssistant &&
-      !hasActiveText &&
-      !hasActiveThinking &&
-      !hasRunningTool
-  )
+  const activity = chatActivityPhase({
+    running: state.running,
+    error: Boolean(state.error),
+    awaitingReply,
+    uiRequestCount: state.uiRequests.length,
+    hasAssistantMessage: Boolean(activeAssistant),
+    hasActiveText,
+    hasActiveThinking,
+    hasRunningTool
+  })
   const promptHistory = promptHistoryFromMessages(userMessages)
 
   const streamKey = Object.values(state.streaming)
@@ -394,7 +395,6 @@ export function SessionView({
                                 streamingThinking={Boolean(
                                   state.running && !state.error && streamingThinking
                                 )}
-                                waitingForNextStep={waitingForNextStep && message.id === activeAssistant?.message.id}
                                 showActions={!groupRunning && message.id === lastTextMessageId}
                                 thinkingDuration={thinkingDuration}
                                 sessionId={session.id}
@@ -437,11 +437,9 @@ export function SessionView({
                   <TodoCard phases={state.snapshot.state.todoPhases} />
                 </MessageScrollerItem>
               ) : null}
-              {awaitingReply ? (
-                <MessageScrollerItem messageId="awaiting-reply">
-                  <div className="flex py-2">
-                    <TypingWave />
-                  </div>
+              {activity ? (
+                <MessageScrollerItem messageId="chat-activity">
+                  <ChatActivity />
                 </MessageScrollerItem>
               ) : null}
             </ChatViewport>

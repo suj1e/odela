@@ -22,7 +22,6 @@ import { ChainOfThought } from './ChainOfThought'
 import { ToolSteps } from './ChainOfThought'
 import { ChatTable } from './ChatTable'
 import { UserMessageText } from './UserMessageText'
-import { WaitingDots } from './WaitingDots'
 import { RichImage } from './RichImage'
 import { mathPlugin } from '@/lib/streamdown-math'
 import { useSettings } from '@/features/settings/SettingsContext'
@@ -44,7 +43,6 @@ export function MessageBody({
   running,
   streamingText,
   streamingThinking = false,
-  waitingForNextStep = false,
   showActions = false,
   thinkingDuration,
   sessionId,
@@ -56,7 +54,6 @@ export function MessageBody({
   running: boolean
   streamingText: boolean
   streamingThinking?: boolean
-  waitingForNextStep?: boolean
   showActions?: boolean
   thinkingDuration?: number
   sessionId: string
@@ -160,7 +157,6 @@ export function MessageBody({
         </BubbleGroup>
       ) : null}
       {!user && sources.length > 0 ? <SourcesBlock sources={sources} /> : null}
-      {waitingForNextStep ? <WaitingDots /> : null}
       {user || showActions ? <MessageActions text={actionText} user={user} /> : null}
     </>
   )
