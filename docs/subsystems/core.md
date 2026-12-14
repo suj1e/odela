@@ -2,10 +2,10 @@
 
 ## 职责边界
 
-- 网关与会话宿主：持有 Pi 子进程、session、事件流和 extension UI 请求。
+- 网关与会话宿主：持有 harness 子进程（当前 Pi）、session、事件流和 extension UI 请求。
 - 桌面窗口关闭后继续运行；desktop 只是本地客户端。
 - 对 desktop 走本机 IPC；对 mobile 走 relay 隧道。relay 只转发手机流量。
-- 把 Pi 的 RPC 协议归一成 workspace 模型；desktop / mobile 不接触 Pi 原始帧。
+- 把 harness 的 RPC 协议（当前 Pi）归一成 workspace 模型；desktop / mobile 不接触 harness 原始帧。
 - 不渲染 UI，不承担公网入口，不解析 relay 的传输细节。
 
 ## 宿主形态
@@ -34,19 +34,19 @@ G --> U[UI router]
 | session manager | session 记录、租约、启动/恢复/销毁、进程池 |
 | harness registry | `harnessId -> adapter`,版本与能力声明 |
 | adapter | 启动进程、编码命令、解码帧、映射 transcript |
-| event normalizer | 把 Pi 事件变成带 `seq` 的 workspace 事件 |
+| event normalizer | 把 harness 事件变成带 `seq` 的 workspace 事件 |
 | UI router | 把 extension UI 请求路由给 desktop/mobile，等待回答 |
 
 ## Harness adapter
 
-产品只注册 Pi，但保留 adapter 边界：
+adapter 是产品结构的一部分；当前只注册 Pi（第一个接入的 harness）：
 
 ```text
 harness/adapter.go  接口、能力、注册表
 harness/pi/         Pi adapter、fixtures、测试
 ```
 
-- 上层只认 `harness.Capabilities` 和 workspace 事件；不 import Pi 原始类型。
+- 上层只认 `harness.Capabilities` 和 workspace 事件；不 import 具体 harness 类型（当前是 Pi）。
 - 新增 harness 时只加 adapter 与 conformance 测试，不改 renderer 信息架构。
 - 测试使用 core 内部的 test harness，不注册到产品 core。
 - Pi 原生 JSONL 会话文件是事实源；core 不保存第二份对话副本。
@@ -65,7 +65,7 @@ harness/pi/         Pi adapter、fixtures、测试
 ## session 与状态
 
 - `session.snapshot` 是重连后的权威快照；`session.updated` 广播状态变化。
-- `connected` 单独表示 core 是否有活跃 Pi 进程；`connected=false` 不写成 `blocked`，也不改变业务状态。
+- `connected` 单独表示 core 是否有活跃 harness 进程；`connected=false` 不写成 `blocked`，也不改变业务状态。
 - 状态只使用 OSC 7501 Program Status Protocol：`idle`、`working`、`done`、`blocked`、`error`。
 - `blocked.kind` 只写 Pi extension UI 的 `permission` / `question` / `auth`；多个待处理请求处理完一个后仍有剩余时继续保持 `blocked`。
 - `done` / `error` 是未读结果，保留到显式 `session.seen`。`completionSeq` 每完成一轮工作递增，`seenSeq` 记录已确认的完成序号。
@@ -91,7 +91,7 @@ Pi 不提供的能力不生成 UI：goals、BTW、auth RPC、host tools、word p
 
 ## 错误与恢复
 
-- Pi 进程退出：session 标记断线，保留 native session 文件；desktop 可重试拉起。
+- harness 进程退出：session 标记断线，保留 native session 文件；desktop 可重试拉起。
 - extension 错误：转成 `error` 事件，同时保留可展示的消息。
 - extension UI 请求：没有可用 UI 时 fail closed，不默认批准。
 - session 文件不可写：明确报错，不伪造成功。
