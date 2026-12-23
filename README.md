@@ -29,17 +29,19 @@ MCP（odela mcp）+ skill ─┤
 - **真实对话与 QuestionCard**：用户消息进入 Bot 的 leader；Bot 的回复与提问经 odela MCP 发回，在对话流中展示；回答 QuestionCard 会标记已回答并送返 Bot。
 - **真实状态与断线重连**：状态来自 herdr-core 官方 `events.subscribe` 快照与事件中的 OSC 7501 五态（`idle` / `working` / `done` / `blocked` / `error`，或 `null`）；`working` 显示 Drafting，`blocked`/`error` 在列表行标出。断线后自动重连并重新拉取，不伪造状态。
 - **新建 / 删除 Bot**：新建默认随机名字与配色，可改，工作空间为 `~/odela-workspace/<名字>`；删除会停止并移除 `hc` 终端、删除记录与工作空间目录。首启自带默认 Bot `odela`（id 与名字均为 `odela`）。
-- **Settings**：显示 daemon 的真实配置（默认 agent、工作空间路径、版本信息）。
+- **Settings**：显示 daemon 的真实配置（默认 agent、工作空间路径、版本信息），含通知/托盘/快捷键/自动检查更新等桌面偏好。
+- **桌面体验补齐（R2）**：未读/已读与系统通知；托盘/关窗默认最小化到托盘/全局快捷键/单实例；附件（≤20MB/文件、≤10/消息）；头像选择（8 色 + 5 blob 图案）与 Bot 编辑（改名仅显示名）；全局搜索（Bot + 消息）；错误重试。
+- **应用内自动更新（R2-U / ADR-0026）**：electron-updater 对接 `suj1e/odela-releases`（github feed，`latest*.yml`/blockmap/mac zip、随包 `app-update.yml`）；Windows/Linux 运行期 `disableDifferentialDownload=true`；macOS ad-hoc 签名下进入 `manual-required` 提示前往下载页；版本从 **v0.1.75** 起。
 - **无界面使用**：CLI 与 MCP 共用同一套 daemon 能力；`odela mcp` 提供 8 个工具（`list_bots`、`get_bot`、`create_bot`、`delete_bot`、`get_messages`、`send_to_bot`、`send_to_user`、`ask_user`），配套 skill 见 [`apps/cli/skill/odela/SKILL.md`](apps/cli/skill/odela/SKILL.md)。
 
-> 附件上传将在本轮 R2 实装；应用内自动更新按 ADR-0026 在本轮 R2-U 启用 electron-updater（更新源 `suj1e/odela-releases`，版本从 **v0.1.75** 起；`v0.1.74` tag 冻结未发布、不含 updater）。
+> R2 体验补齐与 R2-U 自动更新已实现、待发布；`v0.1.74` tag 冻结未发布、不含 updater；下一次发布按流程升 **v0.1.75**（含 updater feed），剩余手测见 [`docs/status.md`](docs/status.md)。
 
 ## 入口
 
 | 入口 | 说明 |
 | --- | --- |
 | **桌面端** | Electron 45 + React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui + AI Elements；沿用 odela 图标资源 |
-| **CLI** | `odela`：`bots ls\|new\|suggest\|rm`、`send`、`messages`、`config`、`mcp` |
+| **CLI** | `odela`：`bots ls\|new\|edit\|suggest\|rm`、`send [--attach]`、`messages`、`read`、`search`、`config`、`mcp` |
 | **MCP + skill** | `odela mcp`（stdio，基于官方 Go SDK `github.com/modelcontextprotocol/go-sdk` v1.9.1）；skill 由用户配置到自己的 agent 上，odela 不注入配置 |
 
 ## 快速开始
@@ -48,7 +50,7 @@ MCP（odela mcp）+ skill ─┤
 
 从 `suj1e/odela-releases` 获取安装包（Windows x64 NSIS、macOS arm64 dmg、Linux x64 AppImage，附 `SHA256SUMS`）：
 
-- 发布页：<https://github.com/suj1e/odela-releases/releases>（**0.1.74 发布暂停**：`v0.1.74` tag 已冻结在旧 main、未发布；后续版本从 **v0.1.75** 起，待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布；relay/iOS 不在本轮）
+- 发布页：<https://github.com/suj1e/odela-releases/releases>（**0.1.74 发布暂停**：`v0.1.74` tag 已冻结在旧 main、未发布、不含 updater；下一次发布按流程升 **v0.1.75**（含 updater feed）；relay/iOS 不在本轮）
 - 版本、打包产物、校验与应用内自动更新（electron-updater、github feed、`latest*.yml`/blockmap/zip）的说明见 [`docs/release.md`](docs/release.md)
 
 前置条件：本机 `PATH` 中有 herdr-core 的 `hc` 与默认 agent `pi`（预览/开发时可用 `ODELA_HC` 指定 `hc` 路径）。
@@ -77,8 +79,10 @@ MCP（odela mcp）+ skill ─┤
 ```bash
 just check          # 唯一门禁：docs/layout/contracts/components/Go/desktop(typecheck+vitest)
 just build          # 构建 odelad、odela 与 desktop（apps/desktop/out）
-just e2e-m1         # 真实 hc+pi 端到端验收（隔离临时目录）
-just smoke-desktop  # 隐藏窗口 smoke 截图（不弹可见窗口）
+just e2e-m1         # M1 真实 hc+pi 端到端回归（隔离临时目录）
+just e2e-r2         # R3：R2 core/CLI 真实 hc+pi + 真实 desktop↔daemon 隐藏 smoke（隔离临时目录）
+just e2e-r2-desktop # R3：真实 desktop↔真实 daemon 隐藏 smoke（--hidden，不弹可见窗口）
+just smoke-desktop  # mock daemon 隐藏窗口 smoke 截图（不弹可见窗口）
 just package -- --platform windows/amd64     # 三平台打包（不发布）
 just release-check -- --platform windows/amd64
 ```
@@ -118,7 +122,7 @@ just release-check -- --platform windows/amd64
 
 ## 本轮计划与后续
 
-- **本轮（R2 体验补齐 + R2-U 自动更新 + R3 验收固化）**：未读/通知、托盘/快捷键、附件、头像与 Bot 编辑、搜索、重试细节；应用内自动更新按 ADR-0026 启用 electron-updater（`publish: github suj1e/odela-releases`，产出 `latest*.yml`/blockmap/mac zip；Windows/Linux `disableDifferentialDownload=true`；macOS ad-hoc 下 `manual-required` 提示前往下载页；版本从 **v0.1.75** 起，`v0.1.74` tag 冻结未发布）；真实 `hc`+pi 手测与隐藏 smoke 验收固化。详情见 [`docs/plans/odela-full-product-plan.md`](docs/plans/odela-full-product-plan.md)。
+- **本轮（R2 体验补齐 + R2-U 自动更新 + R3 验收固化）**：已实现（core #251、CLI #253、release #252、desktop #255、e2e #256、小修 #257/#258 已合并），R3 自动验收通过（`just e2e-m1` / `just e2e-r2` / `just e2e-r2-desktop` 与隐藏 smoke PASS），待发布；剩余手测：真实模型自主调用 MCP/skill、真实平台通知/托盘/快捷键、真实 updater 下载安装/升级/三平台 CI 打包。详情见 [`docs/plans/odela-full-product-plan.md`](docs/plans/odela-full-product-plan.md)。
 - **后续未排期**：odela-relay + 原生 Swift iOS App；`apps/relay`、`apps/mobile` 保持 README 占位，本轮不建工程（ADR-0027 暂缓）。
 
 ## 贡献与许可

@@ -14,9 +14,9 @@
 
 以下文件受 `apps/desktop/components.lock.json` 保护（sha256 必须一致；清单以校验脚本与当前 lock 为准）：
 
-- `apps/desktop/src/renderer/**/components/ui/**`（shadcn/AI Elements 生成的基础组件，当前 25 个文件）。
+- `apps/desktop/src/renderer/**/components/ui/**`（shadcn/AI Elements 生成的基础组件，当前 29 个文件）。
 - 官方组件依赖的生成文件：`src/renderer/src/lib/utils.ts`、`src/renderer/src/hooks/use-mobile.ts`，以及以后用到的官方 hooks / lib（如高亮相关文件；加入时由 `node scripts/check-components.mjs --write` 登记，并在 PR 展示 lock diff）。
-- 当前 lock 共 27 个文件（25 个 `components/ui/**` + `lib/utils.ts` + `hooks/use-mobile.ts`）。
+- 当前 lock 共 31 个文件（29 个 `components/ui/**` + `lib/utils.ts` + `hooks/use-mobile.ts`）。
 
 不在 `components.lock.json` 内的应用文件（可正常修改，但需遵守 Tailwind token / 不手搓 primitive 规则）：
 
@@ -35,7 +35,7 @@
 
 ## 当前状态
 
-`apps/desktop` 已按正式栈落地：受保护组件、`apps/desktop/components.lock.json`（27 个文件）与 `scripts/check-components.mjs` 校验均已就位，并纳入 `just check`（`just check-components`）。新增/改动组件的 PR 必须展示 lock diff 并跑 `just check-components`。
+`apps/desktop` 已按正式栈落地：受保护组件、`apps/desktop/components.lock.json`（31 个文件）与 `scripts/check-components.mjs` 校验均已就位，并纳入 `just check`（`just check-components`）。新增/改动组件的 PR 必须展示 lock diff 并跑 `just check-components`。
 
 ## AI Elements
 

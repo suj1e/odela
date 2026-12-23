@@ -164,7 +164,7 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 
 - 不采用 CopilotKit / AG-UI 前端（理由见第 6 节）。
 - 组件来源顺序保持仓库红线：AI Elements → shadcn/ui → Lucide；缺组件先停下来讨论，不自写 primitive。
-- `docs/design/component-policy.md` 为适合新 desktop 的版本（无 Pi/旧 pane 条款）；lock 口径见该页；`apps/desktop/components.lock.json` 保护 `components/ui/**`、`lib/utils.ts`、`hooks/use-mobile.ts` 等官方生成文件（当前 27 个文件，以脚本/当前 lock 为准）；`styles.css`（产品主题 token）与 `app.css`（布局/焦点中和）是非受保护 app 文件，不入 lock。
+- `docs/design/component-policy.md` 为适合新 desktop 的版本（无 Pi/旧 pane 条款）；lock 口径见该页；`apps/desktop/components.lock.json` 保护 `components/ui/**`、`lib/utils.ts`、`hooks/use-mobile.ts` 等官方生成文件（当前 31 个文件，以脚本/当前 lock 为准）；`styles.css`（产品主题 token）与 `app.css`（布局/焦点中和）是非受保护 app 文件，不入 lock。
 - 界面以正式 `apps/desktop` 为准；不写一次性手写 CSS，不直接拷贝任何手写 CSS 到 renderer。
 
 ### 头像 BlobAvatar（已定）

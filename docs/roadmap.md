@@ -7,9 +7,10 @@
 
 | 里程碑 | 主题 | 状态 |
 | --- | --- | --- |
-| M1 | 桌面核心：常驻 Bot + daemon + CLI/MCP + Electron 桌面 | 进行中（T0–T6 自动验收通过：`just e2e-m1` PASS；0.1.74 发布暂停（tag 冻结在旧 main，待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布）；手测项待补） |
-| M2 | 体验补齐：未读/通知、托盘/快捷键、附件、头像+编辑、搜索、重试细节（R2） | 进行中（core 数据面/契约 #251、CLI #253 已合并；desktop R2 实现进行中） |
-| 自动更新 | electron-updater + `suj1e/odela-releases` feed + 发布资产/流程改造（R2-U） | 进行中/发布侧已实现待发布（release updater feed/发布脚本已合并 #252；desktop updater UI 进行中；版本从 v0.1.75 起） |
+| M1 | 桌面核心：常驻 Bot + daemon + CLI/MCP + Electron 桌面 | 已完成（T0–T6 自动验收通过：`just e2e-m1` PASS；0.1.74 发布暂停（tag 冻结在旧 main、未发布），下一次发布按流程升 v0.1.75 含 updater feed） |
+| M2 | 体验补齐：未读/通知、托盘/快捷键、附件、头像+编辑、搜索、重试细节（R2） | 实现完成，待发布（core #251、CLI #253、desktop #255、e2e #256、小修 #257/#258 已合并；R3 自动验收通过） |
+| 自动更新 | electron-updater + `suj1e/odela-releases` feed + 发布资产/流程改造（R2-U） | 实现完成，待发布（release feed/发布脚本 #252、desktop updater UI #255、e2e #256 已合并；版本从 v0.1.75 起；剩余手测：真实 updater 下载安装/升级/三平台 CI 打包） |
+| R3 | 验收固化（真实 `hc`+pi/隐藏 smoke 入 just；真实模型与平台手测） | 自动验收通过：`just e2e-m1`/`just e2e-r2`/`just e2e-r2-desktop`、`just smoke-desktop` PASS；剩余手测项待补（真实模型调用 MCP/skill、真实平台通知/托盘/快捷键、真实 updater 安装/升级/打包） |
 | 后续 | odela-relay + iOS 原生 App | 未开始（已移出本轮，后续未排期；ADR-0027 暂缓） |
 
 ## M1 桌面核心

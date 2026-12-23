@@ -2,9 +2,9 @@
 
 | 目录 | 是什么 | 技术栈 | 状态 |
 | --- | --- | --- | --- |
-| `core` | odela 本地 daemon（`cmd/odelad`） | Go | M1 已实现 |
-| `cli` | `odela` CLI 与 `odela mcp`（`cmd/odela`） | Go | M1 已实现 |
-| `desktop` | 桌面客户端（Bot 列表 + 对话/QuestionCard） | Electron + React + TypeScript + Tailwind + shadcn/ui | M1 已实现 |
+| `core` | odela 本地 daemon（`cmd/odelad`） | Go | M1 + R2/R2-U 已实现（待发布） |
+| `cli` | `odela` CLI 与 `odela mcp`（`cmd/odela`） | Go | M1 + R2/R2-U 已实现（待发布） |
+| `desktop` | 桌面客户端（Bot 列表/搜索 + 对话/QuestionCard/附件/头像编辑/Settings/自动更新） | Electron + React + TypeScript + Tailwind + shadcn/ui | M1 + R2/R2-U 已实现（待发布） |
 | `mobile` | 手机端（原生 Swift，后续未排期） | Swift / SwiftUI | 本轮不建工程（占位） |
 | `relay` | 手机端跨网络中继（odela-relay，后续未排期） | Go | 本轮不建工程（占位） |
 
