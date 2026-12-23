@@ -121,7 +121,7 @@ func TestBotsLifecycleAndMessages(t *testing.T) {
 		t.Fatalf("messages.list after/limit 参数不符: %+v", call.Params)
 	}
 
-	code, out, _ = run(t, "messages", "work", "--after", "msg-missing")
+	code, out, _ = run(t, "messages", "work", "--after", "m_000000000000")
 	if code != 0 || !strings.Contains(out, `"messages": []`) {
 		t.Fatalf("after 游标不存在应返回空数组: code=%d out=%s", code, out)
 	}

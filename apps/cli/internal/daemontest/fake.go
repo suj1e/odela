@@ -2,7 +2,6 @@ package daemontest
 
 import (
 	"encoding/json"
-	"fmt"
 	"regexp"
 	"sort"
 	"strings"
@@ -17,8 +16,10 @@ const (
 )
 
 var (
-	botRefPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
-	colorPattern  = regexp.MustCompile(`^#[0-9a-f]{6}$`)
+	botRefPattern       = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
+	colorPattern        = regexp.MustCompile(`^#[0-9a-f]{6}$`)
+	attachmentIDPattern = regexp.MustCompile(`^a_[0-9a-f]{12}$`)
+	avatarPattern       = regexp.MustCompile(`^blob-[0-4]$`)
 )
 
 // Call 记录一次 fake daemon 收到的调用。
@@ -27,20 +28,29 @@ type Call struct {
 	Params map[string]any
 }
 
-// FakeDaemon 是按 contracts/jsonrpc.md 契约实现的内存版 fake daemon，
+// FakeDaemon 是按 contracts/openrpc.json 契约实现的内存版 fake daemon，
 // 供 CLI/MCP 测试断言参数、错误 data.kind 与闭环语义。
 type FakeDaemon struct {
-	mu            sync.Mutex
-	calls         []Call
-	bots          []map[string]any
-	messages      map[string][]map[string]any
-	seq           int
-	failSendToBot bool
+	mu             sync.Mutex
+	calls          []Call
+	bots           []map[string]any
+	messages       map[string][]map[string]any
+	attachments    map[string]map[string]any
+	attachmentData map[string][]byte
+	attachmentBot  map[string]string
+	seq            int
+	attSeq         int
+	failSendToBot  bool
 }
 
 // NewFakeDaemon 创建空的 fake daemon 状态。
 func NewFakeDaemon() *FakeDaemon {
-	return &FakeDaemon{messages: map[string][]map[string]any{}}
+	return &FakeDaemon{
+		messages:       map[string][]map[string]any{},
+		attachments:    map[string]map[string]any{},
+		attachmentData: map[string][]byte{},
+		attachmentBot:  map[string]string{},
+	}
 }
 
 // SetFailSendToBot 让 messages.sendToBot 模拟 hc send 失败（追加 system 提示、delivered=false）。
@@ -101,6 +111,8 @@ func (d *FakeDaemon) dispatch(method string, params map[string]any) (any, *RPCEr
 		return d.suggestBot(params)
 	case "bots.create":
 		return d.createBot(params)
+	case "bots.update":
+		return d.updateBot(params)
 	case "bots.delete":
 		bot, rpcErr := d.resolveBotLocked(str(params["id"]))
 		if rpcErr != nil {
@@ -121,6 +133,20 @@ func (d *FakeDaemon) dispatch(method string, params map[string]any) (any, *RPCEr
 		return d.sendMessage(params, "bot", "text", nil)
 	case "messages.askUser":
 		return d.askUser(params)
+	case "messages.answer":
+		return d.answer(params)
+	case "messages.markRead":
+		return d.markRead(params)
+	case "messages.context":
+		return d.context(params)
+	case "search.query":
+		return d.search(params)
+	case "attachments.import":
+		return d.importAttachment(params)
+	case "attachments.read":
+		return d.readAttachment(params)
+	case "attachments.discard":
+		return d.discardAttachment(params)
 	default:
 		return nil, rpcError(-32601, "method_not_found", "method not found: "+method)
 	}
@@ -169,69 +195,6 @@ func (d *FakeDaemon) resolveBotLocked(ref string) (map[string]any, *RPCError) {
 		return nil, invalidParams("bot reference is ambiguous: " + ref)
 	}
 	return nil, rpcError(-32001, "bot_not_found", "bot not found: "+ref)
-}
-
-func (d *FakeDaemon) suggestBot(params map[string]any) (any, *RPCError) {
-	color := str(params["color"])
-	if color != "" && !colorPattern.MatchString(color) {
-		return nil, rpcError(-32004, "invalid_color", "invalid color: "+color)
-	}
-	if color == "" {
-		color = fakeDefaultColor
-	}
-	name := fmt.Sprintf("suggest-%d", len(d.bots)+1)
-	return map[string]any{
-		"name":      name,
-		"color":     color,
-		"workspace": fakeWorkspaceRoot + "/" + name,
-	}, nil
-}
-
-func (d *FakeDaemon) createBot(params map[string]any) (any, *RPCError) {
-	d.seq++
-	name := str(params["name"])
-	if name == "" {
-		name = fmt.Sprintf("bot-%d", d.seq)
-	}
-	if !botRefPattern.MatchString(name) {
-		return nil, rpcError(-32003, "invalid_bot_name", "invalid bot name: "+name)
-	}
-	color := str(params["color"])
-	if color == "" {
-		color = fakeDefaultColor
-	}
-	if !colorPattern.MatchString(color) {
-		return nil, rpcError(-32004, "invalid_color", "invalid color: "+color)
-	}
-	id := fmt.Sprintf("bot-%d", d.seq)
-	if name == "odela" {
-		id = "odela"
-	}
-	bot := map[string]any{
-		"id":           id,
-		"name":         name,
-		"color":        color,
-		"workspace":    fakeWorkspaceRoot + "/" + name,
-		"agent":        fakeDefaultAgent,
-		"terminal_ref": fmt.Sprintf("t%d", d.seq),
-		"created_at":   fmt.Sprintf("2026-01-01T00:00:%02d.000Z", d.seq),
-		"status":       nil,
-		"last_message": nil,
-	}
-	d.bots = append(d.bots, bot)
-	d.messages[str(bot["id"])] = nil
-	return map[string]any{"bot": bot}, nil
-}
-
-func (d *FakeDaemon) deleteBot(id string) (any, *RPCError) {
-	for i, bot := range d.bots {
-		if str(bot["id"]) == id {
-			d.bots = append(d.bots[:i], d.bots[i+1:]...)
-			delete(d.messages, id)
-			return map[string]any{"deleted": true, "id": id}, nil
-		}
-	}
-	return nil, rpcError(-32001, "bot_not_found", "bot not found: "+id)
 }
 
 func rpcError(code int, kind, message string) *RPCError {

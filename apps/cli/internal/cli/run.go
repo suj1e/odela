@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/suj1e/odela/apps/cli/internal/attach"
 	"github.com/suj1e/odela/apps/cli/internal/mcp"
 	"github.com/suj1e/odela/apps/cli/internal/rpc"
 	appVersion "github.com/suj1e/odela/apps/cli/internal/version"
@@ -18,11 +19,14 @@ const usageText = `odela — odela 本地 CLI / MCP
 用法:
   odela --version
   odela [--socket PATH] [--data-dir DIR] bots ls
-  odela [--socket PATH] [--data-dir DIR] bots new [--name NAME]
+  odela [--socket PATH] [--data-dir DIR] bots new [--name NAME] [--color COLOR] [--avatar AVATAR]
+  odela [--socket PATH] [--data-dir DIR] bots edit <bot> [--name NAME] [--color COLOR] [--avatar AVATAR]
   odela [--socket PATH] [--data-dir DIR] bots suggest [--color COLOR]
   odela [--socket PATH] [--data-dir DIR] bots rm <bot>
-  odela [--socket PATH] [--data-dir DIR] send <bot> <text>
+  odela [--socket PATH] [--data-dir DIR] send <bot> [text] [--attach PATH]...
   odela [--socket PATH] [--data-dir DIR] messages <bot> [--after ID] [--limit N]
+  odela [--socket PATH] [--data-dir DIR] read <bot> [--up-to MESSAGE_ID]
+  odela [--socket PATH] [--data-dir DIR] search <query> [--bot BOT] [--limit N]
   odela [--socket PATH] [--data-dir DIR] config
   odela [--socket PATH] [--data-dir DIR] mcp
 
@@ -84,6 +88,10 @@ func dispatch(ctx context.Context, args []string, client *rpc.Client, stdin io.R
 		return runSend(ctx, args[1:], client, stdout)
 	case "messages":
 		return runMessages(ctx, args[1:], client, stdout)
+	case "read":
+		return runRead(ctx, args[1:], client, stdout)
+	case "search":
+		return runSearch(ctx, args[1:], client, stdout)
 	case "config":
 		if len(args) > 1 {
 			return 2, fmt.Errorf("config 不接受额外参数")
@@ -125,7 +133,29 @@ func runBots(ctx context.Context, args []string, client *rpc.Client, stdout io.W
 		if opts.name != "" {
 			params["name"] = opts.name
 		}
+		if opts.color != "" {
+			params["color"] = opts.color
+		}
+		if opts.avatar != "" {
+			params["avatar"] = opts.avatar
+		}
 		return callAndPrint(ctx, client, "bots.create", params, stdout)
+	case "edit":
+		opts, err := parseBotsEdit(args[1:])
+		if err != nil {
+			return 2, err
+		}
+		params := map[string]any{"id": opts.bot}
+		if opts.hasName {
+			params["name"] = opts.name
+		}
+		if opts.hasColor {
+			params["color"] = opts.color
+		}
+		if opts.hasAvat {
+			params["avatar"] = opts.avatar
+		}
+		return callAndPrint(ctx, client, "bots.update", params, stdout)
 	case "suggest":
 		opts, err := parseBotsSuggest(args[1:])
 		if err != nil {
@@ -147,11 +177,50 @@ func runBots(ctx context.Context, args []string, client *rpc.Client, stdout io.W
 }
 
 func runSend(ctx context.Context, args []string, client *rpc.Client, stdout io.Writer) (int, error) {
-	if len(args) != 2 {
-		return 2, fmt.Errorf("用法: odela send <bot> <text>")
+	opts, err := parseSend(args)
+	if err != nil {
+		return 2, err
 	}
-	params := map[string]any{"botId": args[0], "text": args[1]}
-	return callAndPrint(ctx, client, "messages.sendToBot", params, stdout)
+	ids, cleanup, err := attach.ImportPaths(ctx, client, opts.bot, opts.attachments)
+	if err != nil {
+		return 1, err
+	}
+	params := map[string]any{"botId": opts.bot, "text": opts.text}
+	if len(ids) > 0 {
+		params["attachments"] = ids
+	}
+	code, err := callAndPrint(ctx, client, "messages.sendToBot", params, stdout)
+	if err != nil && len(ids) > 0 {
+		cleanup()
+	}
+	return code, err
+}
+
+func runRead(ctx context.Context, args []string, client *rpc.Client, stdout io.Writer) (int, error) {
+	opts, err := parseRead(args)
+	if err != nil {
+		return 2, err
+	}
+	params := map[string]any{"botId": opts.bot}
+	if opts.upTo != "" {
+		params["upToMessageId"] = opts.upTo
+	}
+	return callAndPrint(ctx, client, "messages.markRead", params, stdout)
+}
+
+func runSearch(ctx context.Context, args []string, client *rpc.Client, stdout io.Writer) (int, error) {
+	opts, err := parseSearch(args)
+	if err != nil {
+		return 2, err
+	}
+	params := map[string]any{"query": opts.query}
+	if opts.bot != "" {
+		params["botId"] = opts.bot
+	}
+	if opts.limit > 0 {
+		params["limit"] = opts.limit
+	}
+	return callAndPrint(ctx, client, "search.query", params, stdout)
 }
 
 func runMessages(ctx context.Context, args []string, client *rpc.Client, stdout io.Writer) (int, error) {

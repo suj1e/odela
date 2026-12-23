@@ -16,10 +16,12 @@ const (
 	longCallTimeout = 120 * time.Second
 )
 
-// longCallMethods 是可能等待 hc send（最多 ~75s）的 daemon 方法。
+// longCallMethods 是可能等待 hc send（最多 ~75s）或复制大附件的 daemon 方法。
 var longCallMethods = map[string]bool{
-	"messages.sendToBot": true,
-	"messages.answer":    true,
+	"messages.sendToBot":  true,
+	"messages.answer":     true,
+	"attachments.import":  true,
+	"attachments.discard": true,
 }
 
 type deadlineSetter interface {
@@ -34,7 +36,24 @@ type Error struct {
 }
 
 func (e *Error) Error() string {
+	if kind := e.Kind(); kind != "" {
+		return fmt.Sprintf("daemon 错误 %d (%s): %s", e.Code, kind, e.Message)
+	}
 	return fmt.Sprintf("daemon 错误 %d: %s", e.Code, e.Message)
+}
+
+// Kind 返回契约错误 data.kind（用于错误映射与断言，不依赖 message 文本）。
+func (e *Error) Kind() string {
+	if len(e.Data) == 0 {
+		return ""
+	}
+	var data struct {
+		Kind string `json:"kind"`
+	}
+	if err := json.Unmarshal(e.Data, &data); err != nil {
+		return ""
+	}
+	return data.Kind
 }
 
 // Client 每次调用新建一条本地连接，只做 JSON-RPC 请求/响应编解码。

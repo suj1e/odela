@@ -87,7 +87,7 @@ func resolve(t *testing.T, root string, doc openrpcSchemaDoc, schema map[string]
 }
 
 func constraintEqual(key string, canonical, actual any) bool {
-	if key == "minimum" || key == "maximum" || key == "default" || key == "minLength" || key == "maxItems" {
+	if key == "minimum" || key == "maximum" || key == "default" || key == "minLength" || key == "minItems" || key == "maxItems" {
 		c, cok := toFloat(canonical)
 		a, aok := toFloat(actual)
 		if cok || aok {
@@ -113,7 +113,7 @@ func toFloat(v any) (float64, bool) {
 // assertConstraintParity 校验 MCP 工具 schema 与 canonical 参数 schema 的关键约束一致。
 func assertConstraintParity(t *testing.T, label string, canonical, actual map[string]any) {
 	t.Helper()
-	for _, key := range []string{"type", "pattern", "minLength", "maxItems", "minimum", "maximum", "default"} {
+	for _, key := range []string{"type", "pattern", "minLength", "maxItems", "minimum", "maximum", "default", "enum"} {
 		if !constraintEqual(key, canonical[key], actual[key]) {
 			t.Fatalf("%s.%s = %v，canonical 为 %v", label, key, actual[key], canonical[key])
 		}
@@ -137,30 +137,27 @@ func TestToolSchemasAlignWithOpenRPC(t *testing.T) {
 		t.Fatalf("MCP 应保持 8 个工具，得到 %d", len(defs))
 	}
 
-	// tool -> method + canonical 参数名 -> MCP 属性名；envOptional 为可用 ODELA_BOT_ID 省略的参数。
+	// tool -> method + canonical 参数名 -> MCP 属性名；envOptional 为可用 ODELA_BOT_ID 省略的参数；
+	// pathParams 的 MCP 侧是本机路径列表（import 后变附件 id），只比较 array/maxItems。
 	type mapping struct {
 		tool        string
 		method      string
 		params      map[string]string
 		envOptional map[string]bool
+		pathParams  map[string]bool
+		omit        map[string]bool
 	}
 	mappings := []mapping{
-		{"list_bots", "bots.list", map[string]string{}, nil},
-		{"get_bot", "bots.get", map[string]string{"id": "bot"}, nil},
-		{"create_bot", "bots.create", map[string]string{"name": "name", "color": "color"}, nil},
-		{"delete_bot", "bots.delete", map[string]string{"id": "bot"}, nil},
-		{"get_messages", "messages.list", map[string]string{"botId": "bot", "after": "after", "limit": "limit"}, map[string]bool{"bot": true}},
-		{"send_to_bot", "messages.sendToBot", map[string]string{"botId": "bot", "text": "text"}, nil},
-		{"send_to_user", "messages.sendToUser", map[string]string{"botId": "bot", "text": "text"}, map[string]bool{"bot": true}},
-		{"ask_user", "messages.askUser", map[string]string{"botId": "bot", "text": "question", "options": "options"}, map[string]bool{"bot": true}},
+		{"list_bots", "bots.list", map[string]string{}, nil, nil, nil},
+		{"get_bot", "bots.get", map[string]string{"id": "bot"}, nil, nil, nil},
+		{"create_bot", "bots.create", map[string]string{"name": "name", "color": "color", "avatar": "avatar"}, nil, nil, nil},
+		{"delete_bot", "bots.delete", map[string]string{"id": "bot"}, nil, nil, nil},
+		{"get_messages", "messages.list", map[string]string{"botId": "bot", "after": "after", "limit": "limit"}, map[string]bool{"bot": true}, nil, nil},
+		{"send_to_bot", "messages.sendToBot", map[string]string{"botId": "bot", "text": "text"}, nil, nil, map[string]bool{"attachments": true}},
+		{"send_to_user", "messages.sendToUser", map[string]string{"botId": "bot", "text": "text", "attachments": "attachments"}, map[string]bool{"bot": true}, map[string]bool{"attachments": true}, nil},
+		{"ask_user", "messages.askUser", map[string]string{"botId": "bot", "text": "question", "options": "options", "attachments": "attachments"}, map[string]bool{"bot": true}, map[string]bool{"attachments": true}, nil},
 	}
 
-	// M2 新增可选参数尚未在 MCP 工具 schema 中暴露；cli worker 在 feat/m2-cli 适配。
-	pendingParams := map[string]bool{"avatar": true, "attachments": true}
-	pendingRequired := map[string]map[string]bool{
-		"send_to_bot":  {"text": true},
-		"send_to_user": {"text": true},
-	}
 	for _, m := range mappings {
 		def, ok := defs[m.tool]
 		if !ok {
@@ -191,7 +188,7 @@ func TestToolSchemasAlignWithOpenRPC(t *testing.T) {
 			t.Fatalf("openrpc.json 缺少方法 %s", m.method)
 		}
 		for _, param := range method.Params {
-			if pendingParams[param.Name] {
+			if m.omit[param.Name] {
 				continue
 			}
 			mcpName, ok := m.params[param.Name]
@@ -204,17 +201,22 @@ func TestToolSchemasAlignWithOpenRPC(t *testing.T) {
 				t.Fatalf("工具 %s 缺少属性 %s（对应 %s.%s）", m.tool, mcpName, m.method, param.Name)
 			}
 			wantRequired := param.Required && !m.envOptional[mcpName]
-			if pendingRequired[m.tool][param.Name] {
-				wantRequired = true
-			}
 			if required[mcpName] != wantRequired {
 				t.Fatalf("工具 %s 属性 %s required=%v，期望 %v", m.tool, mcpName, required[mcpName], wantRequired)
 			}
-			if pendingRequired[m.tool][param.Name] {
-				continue // contract text became optional/empty-allowed; MCP update lands in feat/m2-cli
-			}
 			canonical := resolve(t, root, doc, param.Schema)
 			actual, _ := prop.(map[string]any)
+			if m.pathParams[mcpName] {
+				if canonical["type"] != actual["type"] || canonical["type"] != "array" {
+					t.Fatalf("%s.%s type 应对齐 array: canonical=%v actual=%v", m.tool, mcpName, canonical, actual)
+				}
+				for _, key := range []string{"minItems", "maxItems"} {
+					if !constraintEqual(key, canonical[key], actual[key]) {
+						t.Fatalf("%s.%s %s=%v，canonical 为 %v", m.tool, mcpName, key, actual[key], canonical[key])
+					}
+				}
+				continue
+			}
 			assertConstraintParity(t, m.tool+"."+mcpName, canonical, actual)
 		}
 		for name := range props {

@@ -3,7 +3,6 @@ package cli
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 )
 
@@ -48,25 +47,103 @@ func extractGlobalOptions(args []string) (globalOptions, error) {
 	return opts, nil
 }
 
+// flagValue 读取 --name value / --name=value 形式的参数值。
+func flagValue(args []string, i int, name string) (value string, next int, matched bool, err error) {
+	arg := args[i]
+	if arg == "--"+name {
+		if i+1 >= len(args) {
+			return "", i, true, fmt.Errorf("--%s 缺少值", name)
+		}
+		return args[i+1], i + 1, true, nil
+	}
+	if prefix := "--" + name + "="; strings.HasPrefix(arg, prefix) {
+		return strings.TrimPrefix(arg, prefix), i, true, nil
+	}
+	return "", i, false, nil
+}
+
 type botsNewOptions struct {
-	name string
+	name   string
+	color  string
+	avatar string
 }
 
 func parseBotsNew(args []string) (botsNewOptions, error) {
 	opts := botsNewOptions{}
 	for i := 0; i < len(args); i++ {
-		switch {
-		case args[i] == "--name":
-			if i+1 >= len(args) {
-				return opts, fmt.Errorf("--name 缺少值")
+		if v, next, ok, err := flagValue(args, i, "name"); ok {
+			if err != nil {
+				return opts, err
 			}
-			opts.name = args[i+1]
-			i++
-		case strings.HasPrefix(args[i], "--name="):
-			opts.name = strings.TrimPrefix(args[i], "--name=")
-		default:
+			opts.name, i = v, next
+			continue
+		}
+		if v, next, ok, err := flagValue(args, i, "color"); ok {
+			if err != nil {
+				return opts, err
+			}
+			opts.color, i = v, next
+			continue
+		}
+		if v, next, ok, err := flagValue(args, i, "avatar"); ok {
+			if err != nil {
+				return opts, err
+			}
+			opts.avatar, i = v, next
+			continue
+		}
+		return opts, fmt.Errorf("未知参数: %s", args[i])
+	}
+	return opts, nil
+}
+
+type botsEditOptions struct {
+	bot      string
+	name     string
+	color    string
+	avatar   string
+	hasName  bool
+	hasColor bool
+	hasAvat  bool
+}
+
+func parseBotsEdit(args []string) (botsEditOptions, error) {
+	opts := botsEditOptions{}
+	for i := 0; i < len(args); i++ {
+		if v, next, ok, err := flagValue(args, i, "name"); ok {
+			if err != nil {
+				return opts, err
+			}
+			opts.name, opts.hasName, i = v, true, next
+			continue
+		}
+		if v, next, ok, err := flagValue(args, i, "color"); ok {
+			if err != nil {
+				return opts, err
+			}
+			opts.color, opts.hasColor, i = v, true, next
+			continue
+		}
+		if v, next, ok, err := flagValue(args, i, "avatar"); ok {
+			if err != nil {
+				return opts, err
+			}
+			opts.avatar, opts.hasAvat, i = v, true, next
+			continue
+		}
+		if strings.HasPrefix(args[i], "--") {
 			return opts, fmt.Errorf("未知参数: %s", args[i])
 		}
+		if opts.bot != "" {
+			return opts, fmt.Errorf("多余的参数: %s", args[i])
+		}
+		opts.bot = args[i]
+	}
+	if opts.bot == "" {
+		return opts, fmt.Errorf("用法: odela bots edit <bot> [--name NAME] [--color COLOR] [--avatar AVATAR]")
+	}
+	if !opts.hasName && !opts.hasColor && !opts.hasAvat {
+		return opts, fmt.Errorf("bots edit 至少需要 --name、--color 或 --avatar 之一")
 	}
 	return opts, nil
 }
@@ -78,66 +155,14 @@ type botsSuggestOptions struct {
 func parseBotsSuggest(args []string) (botsSuggestOptions, error) {
 	opts := botsSuggestOptions{}
 	for i := 0; i < len(args); i++ {
-		switch {
-		case args[i] == "--color":
-			if i+1 >= len(args) {
-				return opts, fmt.Errorf("--color 缺少颜色值")
+		if v, next, ok, err := flagValue(args, i, "color"); ok {
+			if err != nil {
+				return opts, err
 			}
-			opts.color = args[i+1]
-			i++
-		case strings.HasPrefix(args[i], "--color="):
-			opts.color = strings.TrimPrefix(args[i], "--color=")
-		default:
-			return opts, fmt.Errorf("未知参数: %s", args[i])
+			opts.color, i = v, next
+			continue
 		}
-	}
-	return opts, nil
-}
-
-type messagesOptions struct {
-	bot   string
-	after string
-	limit int
-}
-
-func parseMessages(args []string) (messagesOptions, error) {
-	opts := messagesOptions{}
-	for i := 0; i < len(args); i++ {
-		switch {
-		case args[i] == "--after":
-			if i+1 >= len(args) {
-				return opts, fmt.Errorf("--after 缺少消息 id")
-			}
-			opts.after = args[i+1]
-			i++
-		case strings.HasPrefix(args[i], "--after="):
-			opts.after = strings.TrimPrefix(args[i], "--after=")
-		case args[i] == "--limit":
-			if i+1 >= len(args) {
-				return opts, fmt.Errorf("--limit 缺少数值")
-			}
-			n, err := strconv.Atoi(args[i+1])
-			if err != nil || n <= 0 {
-				return opts, fmt.Errorf("--limit 需为正整数: %s", args[i+1])
-			}
-			opts.limit = n
-			i++
-		case strings.HasPrefix(args[i], "--limit="):
-			raw := strings.TrimPrefix(args[i], "--limit=")
-			n, err := strconv.Atoi(raw)
-			if err != nil || n <= 0 {
-				return opts, fmt.Errorf("--limit 需为正整数: %s", raw)
-			}
-			opts.limit = n
-		default:
-			if opts.bot != "" {
-				return opts, fmt.Errorf("多余的参数: %s", args[i])
-			}
-			opts.bot = args[i]
-		}
-	}
-	if opts.bot == "" {
-		return opts, fmt.Errorf("缺少 Bot 参数")
+		return opts, fmt.Errorf("未知参数: %s", args[i])
 	}
 	return opts, nil
 }

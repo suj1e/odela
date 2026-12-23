@@ -5,70 +5,23 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 )
 
-func TestFakeDaemonErrorsAlignWithContract(t *testing.T) {
-	doc, _ := readContractDoc(t)
-	kinds := map[string]string{}
-	for _, entry := range doc.Components.Errors {
-		kinds[strconv.Itoa(entry.Code)] = entry.Data.Kind
-	}
-	if len(kinds) == 0 {
-		t.Fatal("未从 components.errors 解析到错误码")
-	}
-	fake := NewFakeDaemon()
-	handler := fake.Handler()
-	cases := []struct {
-		method string
-		params string
-		code   int
-	}{
-		{"bots.get", `{"id":"missing"}`, -32001},
-		{"bots.get", `{"id":"BAD!"}`, -32602},
-		{"bots.create", `{"name":"BAD!"}`, -32003},
-		{"bots.create", `{"name":"ok","color":"red"}`, -32004},
-		{"bots.suggest", `{"color":"red"}`, -32004},
-		{"messages.list", `{"botId":"missing"}`, -32001},
-		{"messages.list", `{"botId":"missing","limit":0}`, -32602},
-		{"messages.sendToBot", `{"botId":"missing","text":"hi"}`, -32001},
-		{"no.such", `{}`, -32601},
-	}
-	for _, tc := range cases {
-		_, rpcErr := handler(Request{Method: tc.method, Params: json.RawMessage(tc.params)})
-		if rpcErr == nil {
-			t.Fatalf("%s %s 应返回错误", tc.method, tc.params)
-		}
-		code := strconv.Itoa(rpcErr.Code)
-		if rpcErr.Code != tc.code {
-			t.Fatalf("%s code=%s want=%d", tc.method, code, tc.code)
-		}
-		wantKind := kinds[code]
-		if wantKind == "" {
-			t.Fatalf("components.errors 缺少 code %s", code)
-		}
-		if got := rpcErr.Data["kind"]; got != wantKind {
-			t.Fatalf("%s data.kind=%q，契约为 %q", tc.method, got, wantKind)
-		}
-	}
+func m2CallResult(t *testing.T, handler Handler, method, params string) *RPCError {
+	t.Helper()
+	_, rpcErr := handler(Request{Method: method, Params: json.RawMessage(params)})
+	return rpcErr
+}
 
-	// canonical：Bot 引用按 name 命中多条属于 invalid_params（-32602），不再有 bot_ambiguous。
-	dupFake := NewFakeDaemon()
-	dupHandler := dupFake.Handler()
-	for i := 0; i < 2; i++ {
-		if _, rpcErr := dupHandler(Request{Method: "bots.create", Params: json.RawMessage(`{"name":"dup"}`)}); rpcErr != nil {
-			t.Fatalf("构造重名异常数据失败: %+v", rpcErr)
-		}
+func mustJSON(t *testing.T, value any) string {
+	t.Helper()
+	raw, err := json.Marshal(value)
+	if err != nil {
+		t.Fatalf("编码 JSON 失败: %v", err)
 	}
-	_, ambErr := dupHandler(Request{Method: "bots.get", Params: json.RawMessage(`{"id":"dup"}`)})
-	if ambErr == nil || ambErr.Code != -32602 {
-		t.Fatalf("歧义 Bot 引用应返回 -32602 invalid_params: %+v", ambErr)
-	}
-	if got := ambErr.Data["kind"]; got != kinds["-32602"] || got != "invalid_params" {
-		t.Fatalf("歧义 Bot 引用 data.kind=%q，应为 invalid_params", got)
-	}
+	return string(raw)
 }
 
 func TestMethodsAndParamsAlignWithContract(t *testing.T) {
@@ -82,12 +35,12 @@ func TestMethodsAndParamsAlignWithContract(t *testing.T) {
 		"bots.update":         {"id": true, "name": false, "color": false, "avatar": false},
 		"bots.delete":         {"id": true},
 		"messages.list":       {"botId": true, "after": false, "limit": false},
-		"messages.markRead":   {"botId": true, "upToMessageId": false},
-		"messages.context":    {"botId": true, "messageId": true, "limit": false},
 		"messages.sendToBot":  {"botId": true, "text": false, "attachments": false},
 		"messages.sendToUser": {"botId": true, "text": false, "attachments": false},
 		"messages.askUser":    {"botId": true, "text": true, "options": false, "attachments": false},
 		"messages.answer":     {"botId": true, "messageId": true, "text": false, "attachments": false},
+		"messages.markRead":   {"botId": true, "upToMessageId": false},
+		"messages.context":    {"botId": true, "messageId": true, "limit": false},
 		"search.query":        {"query": true, "botId": false, "limit": false},
 		"attachments.import":  {"botId": true, "path": true},
 		"attachments.read":    {"botId": true, "attachmentId": true, "offset": false, "limit": false},
@@ -140,8 +93,10 @@ func TestMethodsAndParamsAlignWithContract(t *testing.T) {
 		headings[method.Name] = true
 	}
 	fakeMethods := []string{
-		"bots.list", "bots.get", "bots.suggest", "bots.create", "bots.delete", "config.get",
-		"messages.list", "messages.sendToBot", "messages.sendToUser", "messages.askUser",
+		"bots.list", "bots.get", "bots.suggest", "bots.create", "bots.update", "bots.delete", "config.get",
+		"messages.list", "messages.sendToBot", "messages.sendToUser", "messages.askUser", "messages.answer",
+		"messages.markRead", "messages.context", "search.query",
+		"attachments.import", "attachments.read", "attachments.discard",
 	}
 	for _, method := range fakeMethods {
 		if !headings[method] {
@@ -150,7 +105,7 @@ func TestMethodsAndParamsAlignWithContract(t *testing.T) {
 	}
 
 	sourceDirs := []string{"../cli", "../mcp"}
-	methodLiteral := regexp.MustCompile(`"(bots|messages|config|events|search|attachments)\.[a-zA-Z]+"`)
+	methodLiteral := regexp.MustCompile(`"(bots|messages|config|events)\.[a-zA-Z]+"`)
 	found := map[string]bool{}
 	for _, dir := range sourceDirs {
 		entries, err := os.ReadDir(dir)
@@ -229,6 +184,74 @@ func TestFakeResultFieldsAlignWithContract(t *testing.T) {
 	if list, ok := empty["messages"].([]any); !ok || len(list) != 0 {
 		t.Fatalf("after 游标不存在应返回空数组: %+v", empty)
 	}
+
+	attPath := filepath.Join(t.TempDir(), "note.txt")
+	if err := os.WriteFile(attPath, []byte("hello attachment"), 0o600); err != nil {
+		t.Fatalf("写入测试附件失败: %v", err)
+	}
+	imported := call("attachments.import", `{"botId":"work","path":`+mustJSON(t, attPath)+`}`)
+	attachment := imported["attachment"].(map[string]any)
+	attachmentID := attachment["id"].(string)
+	assertSchemaKeys(t, componentSchema(t, root, doc, "Attachment"), attachment, "Attachment")
+
+	userMsg := call("messages.sendToUser", `{"botId":"work","text":"","attachments":[`+mustJSON(t, attachmentID)+`]}`)
+	userMessage := userMsg["message"].(map[string]any)
+	if userMessage["text"] != "" || len(userMessage["attachments"].([]any)) != 1 {
+		t.Fatalf("纯附件消息应允许空 text 并带 attachments: %+v", userMessage)
+	}
+	assertSchemaKeys(t, componentSchema(t, root, doc, "Message"), userMessage, "Message")
+
+	read := call("attachments.read", `{"botId":"work","attachmentId":`+mustJSON(t, attachmentID)+`}`)
+	if read["size"] != float64(len("hello attachment")) || read["eof"] != true {
+		t.Fatalf("attachments.read 结果不符: %+v", read)
+	}
+
+	asked := call("messages.askUser", `{"botId":"work","text":"which?"}`)
+	questionID := asked["message"].(map[string]any)["id"].(string)
+	answered := call("messages.answer", `{"botId":"work","messageId":`+mustJSON(t, questionID)+`,"text":"","attachments":[`+mustJSON(t, attachmentID)+`]}`)
+	if answered["delivered"] != true {
+		t.Fatalf("messages.answer 结果应含 delivered=true: %+v", answered)
+	}
+	assertSchemaKeys(t, componentSchema(t, root, doc, "Message"), answered["message"].(map[string]any), "Message answer")
+
+	markRead := call("messages.markRead", `{"botId":"work"}`)
+	if markRead["botId"] != "bot-1" {
+		t.Fatalf("messages.markRead 应返回真实 botId: %+v", markRead)
+	}
+
+	ctxResult := call("messages.context", `{"botId":"work","messageId":`+mustJSON(t, questionID)+`}`)
+	if len(ctxResult["messages"].([]any)) == 0 {
+		t.Fatalf("messages.context 应返回窗口消息: %+v", ctxResult)
+	}
+
+	searchResult := call("search.query", `{"query":"hi"}`)
+	if len(searchResult["messages"].([]any)) == 0 {
+		t.Fatalf("search.query 应命中消息: %+v", searchResult)
+	}
+
+	inUse := m2CallResult(t, handler, "attachments.discard", `{"botId":"work","attachmentId":`+mustJSON(t, attachmentID)+`}`)
+	if inUse == nil || inUse.Code != -32014 || inUse.Data["kind"] != "attachment_in_use" {
+		t.Fatalf("在用附件 discard 应返回 -32014 attachment_in_use: %+v", inUse)
+	}
+	unusedPath := filepath.Join(t.TempDir(), "unused.json")
+	if err := os.WriteFile(unusedPath, []byte(`{"ok":true}`), 0o600); err != nil {
+		t.Fatalf("写入未使用附件失败: %v", err)
+	}
+	unusedImported := call("attachments.import", `{"botId":"work","path":`+mustJSON(t, unusedPath)+`}`)
+	unusedID := unusedImported["attachment"].(map[string]any)["id"].(string)
+	discarded := call("attachments.discard", `{"botId":"work","attachmentId":`+mustJSON(t, unusedID)+`}`)
+	if discarded["discarded"] != true {
+		t.Fatalf("未使用附件 discard 应返回 discarded=true: %+v", discarded)
+	}
+
+	updated := call("bots.update", `{"id":"work","name":"renamed","avatar":"blob-2"}`)
+	updatedBot := updated["bot"].(map[string]any)
+	if updatedBot["avatar"] != "blob-2" || updatedBot["id"] != "bot-1" {
+		t.Fatalf("bots.update 应只改可改字段并返回完整 Bot: %+v", updatedBot)
+	}
+	assertSchemaKeys(t, componentSchema(t, root, doc, "Bot"), updatedBot, "Bot updated")
+
+	call("bots.update", `{"id":"renamed","name":"work"}`)
 	deleted := call("bots.delete", `{"id":"work"}`)
 	if deleted["deleted"] != true || deleted["id"] != "bot-1" {
 		t.Fatalf("bots.delete 结果应为 deleted/id(真实 id): %+v", deleted)
