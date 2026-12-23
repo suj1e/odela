@@ -14,7 +14,7 @@ describe('findDaemonBinary', () => {
     const resources = join(dir, 'resources')
     mkdirSync(join(resources, 'bin'), { recursive: true })
     const target = join(resources, 'bin', 'odelad')
-    writeFileSync(target, '')
+    writeFileSync(target, '', { mode: 0o755 })
     const found = findDaemonBinary({
       isPackaged: true,
       resourcesPath: resources,
@@ -32,7 +32,7 @@ describe('findDaemonBinary', () => {
     mkdirSync(appDir, { recursive: true })
     mkdirSync(pathDir, { recursive: true })
     const inPath = join(pathDir, 'odelad')
-    writeFileSync(inPath, '')
+    writeFileSync(inPath, '', { mode: 0o755 })
     expect(
       findDaemonBinary({
         isPackaged: false,
@@ -43,7 +43,7 @@ describe('findDaemonBinary', () => {
       }),
     ).toBe(inPath)
     const sameDir = join(appDir, 'odelad')
-    writeFileSync(sameDir, '')
+    writeFileSync(sameDir, '', { mode: 0o755 })
     expect(
       findDaemonBinary({
         isPackaged: false,
