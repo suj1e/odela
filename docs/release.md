@@ -1,6 +1,6 @@
 # 发布
 
-> 适用于新 odela（`apps/core` + `apps/cli` + `apps/desktop`）的 0.1.x 发布。旧 0.1.73 的 odela-core/relay/旧桌面结构不再存在于本分支。
+> 适用于当前 odela（`apps/core` + `apps/cli` + `apps/desktop`）的 0.1.x 发布；0.1.74 为首个新结构版本，旧运行时/配置/数据不继承。
 
 ## 决定：0.1.74 不做应用内自动更新
 

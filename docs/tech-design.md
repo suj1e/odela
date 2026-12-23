@@ -41,8 +41,7 @@ Agent 侧 odela MCP（odela mcp） ───────────┤
 ## 未定
 
 - daemon 开机自启各平台实现与 socket 路径规范细节。
-- `messages.answer` 与 `send_to_bot` 的最终签名细节（以 `contracts/openrpc.json` 为准）。
 - odela-relay 协议与 iOS 客户端（后续里程碑）。
-- 桌面签名/公证（不在 M1）；后续版本升级方式（M1 无应用内自动更新）。
+- 桌面签名/公证（不在 M1）；后续版本升级方式（0.1.74 无应用内自动更新）。
 
 未定项定了先写 ADR，再更新本页与相关设计文档。

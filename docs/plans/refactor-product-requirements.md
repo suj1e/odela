@@ -1,6 +1,6 @@
 # odela 产品需求（重构）
 
-状态：需求草案 v0，与用户对齐中；未进入实现。
+状态：M1 已实现并对齐；后续变更按 `docs/scope.md` 流程。
 
 ## 一句话
 
@@ -48,7 +48,7 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 
 | 入口 | 首版 | 说明 |
 | --- | --- | --- |
-| 桌面（Electron + React + TypeScript） | 做 | 左栏 Bot 列表（头像/颜色 + 名字 + 最近一条消息摘要）；右栏选中 Bot 的对话流与输入框；新建/删除 Bot；视觉与交互按正式 `apps/desktop` 实现（旧原型已删除） |
+| 桌面（Electron + React + TypeScript） | 做 | 左栏 Bot 列表（头像/颜色 + 名字 + 最近一条消息摘要）；右栏选中 Bot 的对话流与输入框；新建/删除 Bot |
 | CLI | 做 | 与 MCP 共用同一套本地 daemon 能力 |
 | MCP + skill | 做 | odela 产品的无界面入口；skill/MCP 由用户预先配置到 agent 上，odela 不注入 |
 | iOS（原生 Swift） | 后续 | 经 odela-relay 连接；先只做桌面端 |

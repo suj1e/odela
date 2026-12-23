@@ -1,13 +1,13 @@
 # odela M1 实施计划（桌面核心）
 
-状态：T0 已执行，M1 实现与验收进行中；需求见 [`refactor-product-requirements.md`](refactor-product-requirements.md)，技术设计见 [`odela-tech-design.md`](odela-tech-design.md)。
+状态：M1 已实现；T6 自动验收通过（`just e2e-m1`）；0.1.74 发布进行中，待补手测：真实模型自主调用 MCP/skill、真实 desktop↔daemon 隐藏 smoke；需求见 [`refactor-product-requirements.md`](refactor-product-requirements.md)，技术设计见 [`odela-tech-design.md`](odela-tech-design.md)。
 
 ## 1. 原则与已定决策
 
-- **原地重构，直接删旧，不做兼容/共存/shim**。旧 odela 代码在 `main`（v0.1.73）保留，需要时查 git 历史；本分支不保留旧运行时、旧配置、旧协议。
+- **原地重构，直接删旧，不做兼容/共存/shim**；旧实现历史见 git。
 - **新结构按新 odela 建立**（见第 3 节）。
-- 唯一门禁仍是 `just check`，随重构更新为检验新产品事实。
-- 只改文档阶段不 commit；删除与实现动作在用户批准本计划后进行。
+- 唯一门禁 `just check` 检验新产品事实。
+- 已完成 T0 清理与重建；当前保持本计划与 `just check` 一致。
 - AG-UI 评估：**M1 不采用**，只借鉴 interrupt/技法与消息标识；详见 [`odela-tech-design.md`](odela-tech-design.md) 第 6 节。
 
 ## 2. 删除清单与顺序（先列清单，批准后再动）
@@ -31,7 +31,7 @@
 | `apps/relay/` | **保留目录**，删内部旧实现，只留 `README.md` 占位 | 后续里程碑 odela-relay 重建 |
 | `contracts/` | **保留目录**，删旧 OpenAPI/Schema/生成类型，重建为新契约 | 新 JSON-RPC 方法、事件、消息行/meta 存储格式契约 |
 | `docs/subsystems/`、`docs/milestones/`、`docs/design/` | 删或重写（M1 先删） | 描述旧产品（panes、Pi adapter、移动端、组件/pane 设计系统）；保留并重写 `docs/design/component-policy.md` 与 `docs/design/ui-ux-standard.md`（去 Pi/旧 pane/session 条款，保留组件来源、受保护目录与 hash 校验、通用 UI/UX 门禁） |
-| `docs/plans/pi-native-ade.md`、`pi-extension-ui-checklist.md`、`pi-rpc-ui-test.md`、`mobile-rewrite.md` | 删 | 旧产品计划，已不服务 |
+| 旧产品计划文档（Pi/旧桌面/移动旧计划） | 删 | 旧产品计划，已不服务；历史见 git |
 | `docs/decisions/`（0015/0017/0023/0024 等） | 视需要保留少量仍有约束力的，其余删 | 避免旧结论误导；历史在 git |
 | `docs/scope.md`、`docs/roadmap.md`、`docs/tech-design.md`、`docs/status.md` | 重写为新 odela 版本 | 旧事实全部失效 |
 | `scripts/check-contracts.mjs`、`contracts.mjs`、`check-capabilities.mjs`、`check-surfaces.mjs`、`check-retired-desktop.mjs`、`check-components.mjs`、`check-doc-state.mjs` 中旧断言、`check-docs.mjs` 旧必需文件清单 | 删/重写 | 旧产品事实校验；保留/重写为新产品可机检项 |
@@ -133,7 +133,7 @@ contracts/         # 新契约：contracts/openrpc.json（OpenRPC 1.3）+ schema
 
 ## 6. 风险与未决
 
-- **门禁/文档重写范围**：旧 `scripts/` 与 docs 断言量大，T0 可能工作量不小；先按删除清单落地，跑到绿。
+- **门禁/文档重写范围**：旧 `scripts/` 与 docs 已重写；后续保持 `just check` 绿。
 - **真实 agent 侧约定**：sender 行为依赖用户给 agent 配好的 odela skill/MCP；M1 需提供 skill 文档与最小行为约定，否则 T6 要手工配置。
 - **hc send 在 blocked 状态会拒绝**：官方 `terminal.send` 错误保留 `data.kind`，失败追加 `role=system` 可见提示（`delivered=false`/`notice`），不静默。
 - **Desktop UI 基线**：已定 ADR-0025（Electron + React + TS + Tailwind 4 + shadcn/ui + AI Elements + Lucide；不用 CopilotKit；不写一次性手写 CSS）。

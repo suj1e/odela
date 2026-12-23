@@ -7,7 +7,7 @@
 - 首启默认 Bot 的 id/name 均为 `odela`（工作目录 `~/odela-workspace/odela`）；例：`odela send odela "hi"`。
 - 全局参数：`--socket PATH`、`--data-dir DIR`、`--version`、`--help`；环境变量 `ODELA_SOCKET`、`ODELA_HOME`、`ODELA_BOT_ID`。
 - 默认 socket：Unix `<ODELA_HOME>/odela.sock`（默认 `~/.odela/odela.sock`），Windows `\\.\pipe\odela`。
-- 调用超时默认 30s：Unix 用 `SetDeadline`；Windows named pipe 的 `SetDeadline` 为 no-op，以 ctx 取消/超时关闭连接兜底（CloseHandle 唤醒阻塞读）；Windows named pipe 真机联调待 core 集成时冒烟。
+- 调用超时默认 30s：Unix 用 `SetDeadline`；Windows named pipe 的 `SetDeadline` 为 no-op，以 ctx 取消/超时关闭连接兜底（CloseHandle 唤醒阻塞读）；Windows 真机路径由 `just e2e-m1` 覆盖。
 - MCP 工具（8 个，`odela mcp`）：`list_bots`、`get_bot`、`create_bot`、`delete_bot`、`get_messages`、`send_to_bot`、`send_to_user`、`ask_user`；`send_to_user` / `ask_user` / `get_messages` 省略 `bot` 时按 `ODELA_BOT_ID` 自动归属。
 
 ## MCP 实现：官方 Go SDK
