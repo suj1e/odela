@@ -2,7 +2,7 @@
 
 > 适用于当前 odela（`apps/core` + `apps/cli` + `apps/desktop`）的 0.1.x 发布；0.1.74 为首个新结构版本，旧运行时/配置/数据不继承。
 >
-> **状态：0.1.74 发布暂停。** `v0.1.74` tag 已冻结在旧 main、尚未发布；等本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再处理（不移动/删除 tag、不重用版本号；发布流程暂缓）。后续版本从 **v0.1.75** 起；解冻前不要把 `apps/desktop/package.json` 的 version 提前改成新版本（否则 main CI 成功会触发 `tag-release` 自动打 tag/触发 release）。
+> **状态：v0.1.75 已发布（2026-12-23）。** Release：<https://github.com/suj1e/odela-releases/releases/tag/v0.1.75>（public 非 draft，11 资产：win `exe`+blockmap+`latest.yml`、mac `dmg`+`zip`+blockmaps+`latest-mac.yml`、linux `AppImage`+`latest-linux.yml`、`SHA256SUMS`；tag `v0.1.75`=`8505f1c` → main `84b2cb5`）。旧 `v0.1.74` tag 冻结保留、未发布（不含 updater）；0.1.74/0.1.73 用户需手动安装 v0.1.75 一次，之后可应用内自动更新。
 
 ## 应用内自动更新（electron-updater）
 
