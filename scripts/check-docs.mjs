@@ -44,6 +44,7 @@ const required = [
   "docs/plans/odela-tech-design.md",
   "docs/plans/odela-m1-implementation-plan.md",
   "docs/plans/odela-full-product-plan.md",
+  "docs/plans/odela-m2-contract-delta.md",
   ".github/PULL_REQUEST_TEMPLATE.md",
   ".github/ISSUE_TEMPLATE/bug.yml",
   ".github/ISSUE_TEMPLATE/feature.yml",
