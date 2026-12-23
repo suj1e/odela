@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:schemas:meta.schema.json",
+  "title": "BotMeta",
+  "description": "Storage format of <ODELA_HOME>/bots/<bot-id>/meta.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "color",
+    "workspace",
+    "agent",
+    "terminal_ref",
+    "created_at"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId"
+    },
+    "name": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botName"
+    },
+    "color": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/color"
+    },
+    "workspace": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/absolutePath"
+    },
+    "agent": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Agent executable used when launching this Bot's terminal."
+    },
+    "terminal_ref": {
+      "type": "string",
+      "description": "hc terminal address returned by terminal.run; empty string before a terminal was launched."
+    },
+    "created_at": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+    }
+  }
+}

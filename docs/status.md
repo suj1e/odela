@@ -1,23 +1,26 @@
 # 状态
 
-当前阶段：新 odela 重构，分支 `refactor/bot`；T0 清理与门禁已完成，T1+ 尚未开始。里程碑见 [`roadmap.md`](roadmap.md)，M1 步骤见 [`plans/odela-m1-implementation-plan.md`](plans/odela-m1-implementation-plan.md)。
+当前阶段：新 odela 重构，分支 `refactor/bot`；M1 实现落盘，T6 自动验收（`just e2e-m1`，真实 `hc`+pi）已通过，0.1.74 发布进行中；待补手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。里程碑见 [`roadmap.md`](roadmap.md)，M1 步骤与验收见 [`plans/odela-m1-implementation-plan.md`](plans/odela-m1-implementation-plan.md)。
 
 | 项 | 状态 |
 | --- | --- |
-| T0 清理与门禁 | 完成：旧实现/旧文档/旧脚本已删除，根文档与新结构文档已重写，`just check` 在空结构下可跑通 |
-| apps/core | 占位 README；T1 重建 Go module（`odelad`） |
-| apps/cli | 占位 README；T1 重建 Go module（`odela` + `odela mcp`） |
-| apps/desktop | 占位 README；T5 重建 Electron + React + Tailwind + shadcn/ui |
-| apps/mobile、apps/relay | 占位 README；后续里程碑 |
-| contracts | 占位 README；T1 重建初版契约 |
+| T0 清理与门禁 | 完成：旧实现/旧文档/旧脚本已删除，根文档与新结构文档已重写；`just check` 门禁已重建 |
+| apps/core | 已重建为 Go module：`cmd/odelad` daemon（Bot 注册表/JSONL 存储、`hc connect` 官方 JSON-RPC 集成、本地 socket JSON-RPC/事件流）；Go 测试纳入 `just check` 通过 |
+| apps/cli | 已重建为 Go module：`cmd/odela` CLI 子命令 + `odela mcp`（官方 Go SDK v1.9.1）与 `skill/odela/SKILL.md`；在 `just check` 下通过 |
+| apps/desktop | 已重建：Electron 45 + React 19 + TS + Tailwind 4 + shadcn/ui（Radix，`radix-vega`）+ AI Elements patterns（ADR-0025）；`check-components`（lock 27 文件）、typecheck、vitest 纳入 `just check` 通过；隐藏窗口 smoke 脚本已接入（验收进行中） |
+| apps/mobile、apps/relay | 仅 README 占位；后续里程碑（Swift / odela-relay） |
+| contracts | 已重建：`openrpc.json`（OpenRPC 1.3.2）+ `schemas/`（JSON Schema 2020-12）+ `meta/`（官方 meta 存档）+ `examples/`；`check-contracts` 已纳入 `just check` |
 | desktop 原型 | `prototype/odela-desktop/` 保留作 M1 视觉/交互基准，不进产品包 |
-| 文档与规则 | 已重写为新 odela 事实；旧实现与旧决策历史见 git |
-| 门禁 | `just check` = check-docs + check-layout + check-go（Go module 未初始化时跳过） |
+| 文档与规则 | 已更新为新 odela 事实（需求/技术设计/M1 计划/组件与 UI 规则/ADR-0025）；旧实现与旧决策历史见 git |
+| 门禁 | `just check` = check-docs + check-layout + check-contracts + check-components + check-go + check-desktop（typecheck + vitest） |
+| 真实端到端验收（T6） | 自动验收通过：`just e2e-m1`（真实 `odelad` + `hc` + pi + CLI/MCP，隔离临时目录，实跑两次 PASS），覆盖启动/默认 Bot/CLI/MCP send_to_user+ask_user/answer/新建删除/重启持久/事件；待手测：真实模型自主调用 MCP/skill、真实 desktop↔daemon 隐藏 smoke |
+| 0.1.74 打包发布 | 进行中：三平台安装包 + release 流水线在验证；决定无应用内自动更新（见 `release.md`） |
 
 ## 事实来源
 
 - 分支与提交：`git`
-- 命令入口：`justfile`
+- 命令入口：`justfile`（`just check` 为唯一门禁）
 - 设计：[`plans/odela-tech-design.md`](plans/odela-tech-design.md)、[`plans/refactor-product-requirements.md`](plans/refactor-product-requirements.md)
+- 发布：[`release.md`](release.md)
 
 本页只在阶段或产品能力变化时更新。

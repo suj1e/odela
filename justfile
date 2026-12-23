@@ -9,8 +9,8 @@ doctor:
     @just --version
     @gh --version | head -1 || true
 
-# 唯一门禁：文档、布局、Go（T0 无 Go module 时跳过）
-check: check-docs check-layout check-go
+# 唯一门禁：文档、布局、组件 lock、Go 测试、desktop typecheck/vitest
+check: check-docs check-layout check-contracts check-components check-go check-desktop
 
 # 必需文件、相对链接、AGENTS.md 行数、ADR 命名
 check-docs:
@@ -20,38 +20,71 @@ check-docs:
 check-layout:
     node scripts/check-layout.mjs
 
-# 各 Go module 的 vet/test（T1 初始化 apps/core 与 apps/cli）
+# 各 Go module 的 vet/test
 check-go:
     node scripts/check-go.mjs
+
+# OpenRPC 1.3 meta-schema + JSON Schema 2020-12 + examples 校验
+check-contracts:
+    node scripts/check-contracts.mjs
+
+# 受保护 shadcn/AI Elements 组件 hash 校验
+check-components:
+    node scripts/check-components.mjs
+
+# desktop TypeScript 类型检查 + vitest 单测
+check-desktop: typecheck test-desktop
+
+typecheck:
+    pnpm --dir apps/desktop typecheck
 
 # 格式化 Go module（T1 接入后生效）
 fmt:
     @if [ -f apps/core/go.mod ]; then cd apps/core && go fmt ./...; else echo "fmt: apps/core 尚未初始化（T1）"; fi
     @if [ -f apps/cli/go.mod ]; then cd apps/cli && go fmt ./...; else echo "fmt: apps/cli 尚未初始化（T1）"; fi
 
-# 构建 daemon + CLI + desktop（T1/T5 接入）
-build:
-    @echo "build: 尚未实现（T1 接入 odelad/odela，T5 接入 desktop）"
+# 构建 Go 二进制（build/bin/odelad、odela）与 desktop（apps/desktop/out）
+build: build-go build-desktop
 
-# 运行 odela daemon（T1 接入）
+build-go:
+    mkdir -p build/bin
+    cd apps/core && go build -o ../../build/bin/odelad$(go env GOEXE) ./cmd/odelad
+    cd apps/cli && go build -o ../../build/bin/odela$(go env GOEXE) ./cmd/odela
+
+build-desktop:
+    pnpm --dir apps/desktop build
+
+# 三平台打包（windows/amd64、darwin/arm64、linux/amd64）；不发布、无 updater feed
+# 例：just package -- --platform windows/amd64
+package *args:
+    node scripts/package.mjs {{args}}
+
+# 校验版本、安装包、随包二进制与 SHA256SUMS；不构建、不上传
+# 例：just release-check -- --platform windows/amd64
+release-check *args:
+    node scripts/release-check.mjs {{args}}
+
+# 运行 odela daemon（本地开发）
 dev-daemon:
-    @echo "dev-daemon: 尚未实现（T1 落地 apps/core）"
+    cd apps/core && go run ./cmd/odelad serve
 
-# 启动 desktop 开发模式（T5 接入）
+# 启动 desktop 开发模式
 dev-desktop:
-    @echo "dev-desktop: 尚未实现（T5 落地 apps/desktop）"
+    pnpm --dir apps/desktop dev
 
-# Go 单测 + desktop 单测（T1/T5 接入）
-test:
-    @echo "test: 尚未实现（T1 接入 Go 单测，T5 接入 desktop 单测）"
+# Go 单测 + desktop 单测
+test: check-go test-desktop
 
-# M1 端到端验收脚本（T6 接入）
+test-desktop:
+    pnpm --dir apps/desktop test
+
+# M1 端到端验收：隔离临时目录 + 真实 hc/pi（不显示窗口、结束清理）
 e2e-m1:
-    @echo "e2e-m1: 尚未实现（T6 接入真实 hc/pi 验收清单与脚本）"
+    node scripts/e2e-m1.mjs
 
-# desktop 打包冒烟与截图（T5 接入）
+# desktop 隐藏窗口冒烟与截图（--hidden，不显示可见窗口）
 smoke-desktop:
-    @echo "smoke-desktop: 尚未实现（T5 落地 apps/desktop 后接入）"
+    pnpm --dir apps/desktop smoke
 
 # 当前分支与最近提交
 status:

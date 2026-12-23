@@ -6,20 +6,20 @@
 
 | 里程碑 | 主题 | 状态 |
 | --- | --- | --- |
-| M1 | 桌面核心：常驻 Bot + daemon + CLI/MCP + Electron 桌面 | 进行中（T0 完成，T1+ 待执行） |
+| M1 | 桌面核心：常驻 Bot + daemon + CLI/MCP + Electron 桌面 | 进行中（T0–T6 自动验收通过：`just e2e-m1` PASS；0.1.74 发布进行中；手测项待补） |
 | M2 | 体验补齐：通知、未读、附件、头像选择、打包分发等 | 未开始 |
 | 后续 | odela-relay + iOS 原生 App | 未开始 |
 
 ## M1 桌面核心
 
-- odela 独立 daemon（`apps/core`，二进制 `odelad`）、default Bot 拉起、JSONL 存储。
+- odela 独立 daemon（`apps/core`，二进制 `odelad`）、`odela` Bot 拉起、JSONL 存储。
 - CLI + MCP/skill 最小工具集（`apps/cli`）。
-- 桌面端 Electron + React（`apps/desktop`）：Bot 列表、对话流、发送、新建/删除、QuestionCard。
+- 桌面端 Electron + React（`apps/desktop`）：Bot 列表、对话流、发送、新建/删除、QuestionCard；打包产出三平台安装包 0.1.74，无应用内自动更新。
 - 验收标准见需求文档 [`plans/refactor-product-requirements.md`](plans/refactor-product-requirements.md)「验收标准（M1）」。
 
 ## M2 体验补齐
 
-通知、未读、附件、头像选择、打包分发等，按需拆分；启动时再写计划。
+通知、未读、附件、头像选择等，按需拆分；启动时再写计划。
 
 ## 后续
 

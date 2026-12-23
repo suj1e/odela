@@ -1,0 +1,78 @@
+# odela 桌面打包配置。
+# 版本源：apps/desktop/package.json；Go 二进制由 scripts/package.mjs 带版本构建后
+# 暂存到 build/bin，再经 extraResources 放进安装包 resources/bin。
+# 0.1.74 不做应用内自动更新：不配置 publish / updater feed（见 docs/release.md）。
+# 图标沿用 main 分支旧 odela 资源（apps/desktop/resources/**），不换新图标。
+appId: com.odela.desktop
+productName: odela
+copyright: Copyright © 2026 odela
+
+# 新桌面无原生 Node 模块；避免 electron-builder 触发 node-gyp 重编译。
+npmRebuild: false
+
+directories:
+  output: ../../build/desktop
+  buildResources: resources
+
+# 先排除全部文件再只放 out/** 与 package.json：electron-builder 会把生产依赖
+# 收进 asar，前置 !**/* 也让 node_modules 收集器排除依赖（asar 仅 out/** + package.json）。
+files:
+  - "!**/*"
+  - out/**/*
+  - "!out/smoke/**"
+  - package.json
+  - "!**/*.map"
+
+extraResources:
+  - from: build/bin
+    to: bin
+  - from: ../../CHANGELOG.md
+    to: CHANGELOG.md
+  - from: resources/icon.ico
+    to: icon.ico
+  - from: resources/icon-linux.png
+    to: icon-linux.png
+
+asar: true
+
+mac:
+  artifactName: "${productName}-${version}-mac-${arch}.${ext}"
+  icon: icon.icon
+  category: public.app-category.developer-tools
+  # M1 仅 ad-hoc 签名、不公证；不引入 Developer ID / notarization secret。
+  identity: "-"
+  hardenedRuntime: false
+  target:
+    - dmg
+
+dmg:
+  title: odela
+
+win:
+  icon: icon.ico
+  artifactName: "${productName}-${version}-win-${arch}.${ext}"
+  target:
+    - nsis
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  shortcutName: odela
+  deleteAppDataOnUninstall: false
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
+  installerHeaderIcon: resources/icon.ico
+  # 0.1.74 无应用内自动更新：不生成 .blockmap 差分更新元数据。
+  differentialPackage: false
+  include: ../../scripts/nsis/installer.nsh
+
+linux:
+  icon: icon-linux.png
+  artifactName: "${productName}-${version}-linux-${arch}.${ext}"
+  category: Development
+  executableName: odela
+  maintainer: odela <release@odela.beer>
+  synopsis: odela desktop
+  target:
+    - AppImage

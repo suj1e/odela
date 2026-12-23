@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "algorithm": "sha256",
+  "generatedBy": "node scripts/check-components.mjs --write",
+  "sources": {
+    "shadcn": "https://ui.shadcn.com",
+    "aiElements": "https://ui.shadcn.com/docs/ai-elements",
+    "preset": "radix-vega",
+    "iconLibrary": "lucide"
+  },
+  "protected": [
+    "apps/desktop/src/renderer/src/components/ui"
+  ],
+  "protectedFiles": [
+    "apps/desktop/src/renderer/src/lib/utils.ts",
+    "apps/desktop/src/renderer/src/hooks/use-mobile.ts"
+  ],
+  "files": {
+    "apps/desktop/src/renderer/src/components/ui/alert-dialog.tsx": "sha256:dcdcb79d7a95d52b632d627a68a4cd099b329d0013c509e1d83c1cdd8d12d9c7",
+    "apps/desktop/src/renderer/src/components/ui/alert.tsx": "sha256:ef4eea2e5a0dadf8e9a9fcf45c1e5913d4e63325e2c4c268426294abebace562",
+    "apps/desktop/src/renderer/src/components/ui/badge.tsx": "sha256:59953420d01d23d172b4e32583426db153ff09226e2d460d53526b9f25282801",
+    "apps/desktop/src/renderer/src/components/ui/bubble.tsx": "sha256:df1e461e33e835b7f69296939c2325e8cd76941b5ec69375d80d639793c5c4e2",
+    "apps/desktop/src/renderer/src/components/ui/button.tsx": "sha256:a622dd4b58b7259fc315cc006b755cad1dc1627f608bd04cd5c0f745f67cdab8",
+    "apps/desktop/src/renderer/src/components/ui/dialog.tsx": "sha256:fb09be501fccd37b7960d03aefaa61a96c6e0074056151b8559f6068e5c4493b",
+    "apps/desktop/src/renderer/src/components/ui/empty.tsx": "sha256:2088b7fb1911caade567543a16d7c7fd1acfe3413659ea1c805c6fdaae2a2191",
+    "apps/desktop/src/renderer/src/components/ui/field.tsx": "sha256:80a9e67e4ee032cf70761f266897ecbb8d3feb5039095ba8f52b26e0c3631343",
+    "apps/desktop/src/renderer/src/components/ui/input-group.tsx": "sha256:c3b2371fb8994365ca7572f93262300be5fba816d5383a0160a4a7a8af0f0559",
+    "apps/desktop/src/renderer/src/components/ui/input.tsx": "sha256:09f8799039f5ffcd3aba2130f59e8e8ef6447e01bd911a7f9010450d9d30f5e1",
+    "apps/desktop/src/renderer/src/components/ui/item.tsx": "sha256:a2c83a1115e5443857bfc1ab76810fc115641b6069f50bbb50896a49c94a385d",
+    "apps/desktop/src/renderer/src/components/ui/label.tsx": "sha256:b823de7355666bd6a6a2cf88a6630e436d021b38fdbef5b749fac0921b86f44d",
+    "apps/desktop/src/renderer/src/components/ui/marker.tsx": "sha256:036277635df058b8dc6e6dbe5cb738bc595e5035b885be42c60f904263725424",
+    "apps/desktop/src/renderer/src/components/ui/message-scroller.tsx": "sha256:928d59a0fae65824fcb807d9e640ade0adeeb54c7d2d5ca4dafb8fd3d458cd15",
+    "apps/desktop/src/renderer/src/components/ui/message.tsx": "sha256:64e9ae0f9d1e268b0ed7b738a53d374d273fe1e7e2dd7b35ad7417e50a9bbe6c",
+    "apps/desktop/src/renderer/src/components/ui/separator.tsx": "sha256:b5b5460e5337c2d5f361c1512001615b2e5eacb38c7449a4418bb9ddb47c4bba",
+    "apps/desktop/src/renderer/src/components/ui/sheet.tsx": "sha256:e28e831fa1edf875a44461c2e655564fbe8d56ecca3660350cb3bc3dfbd08249",
+    "apps/desktop/src/renderer/src/components/ui/sidebar.tsx": "sha256:6aeba096fc66c437556e892b89db3b8fd73d584b51f954cbc2bb4dc60f590698",
+    "apps/desktop/src/renderer/src/components/ui/skeleton.tsx": "sha256:4c2af7fa9c645358a0fb188779deab6f0b981733b62befc25e18aaebea1350dc",
+    "apps/desktop/src/renderer/src/components/ui/sonner.tsx": "sha256:0c729f9f1ada0b0bedd9296710cc257dc43559fa6b8cc40f010d129e8ff85fdd",
+    "apps/desktop/src/renderer/src/components/ui/spinner.tsx": "sha256:6916679a40ad1c7624520de5eaa7b337635e81f9a76413201267f8619844646f",
+    "apps/desktop/src/renderer/src/components/ui/textarea.tsx": "sha256:6d096ef81ee782d94696d0ddad1c926e530d952b54b9ff9e8b837d8bbeea8d00",
+    "apps/desktop/src/renderer/src/components/ui/toggle-group.tsx": "sha256:82f53133f90bad7ece58b0ccd1b61e75cc03f149f01da4cec0ef0e5cea00b1c6",
+    "apps/desktop/src/renderer/src/components/ui/toggle.tsx": "sha256:f5c04bd14681057488ec30ea9b8fd078d77a201c5a3338d671dcdfddc3fe21b9",
+    "apps/desktop/src/renderer/src/components/ui/tooltip.tsx": "sha256:fc4380a53b7c847ff3d692c320f8d889eaaf3d6878dcba1da926ec4ab3a7c037",
+    "apps/desktop/src/renderer/src/lib/utils.ts": "sha256:14300d758170c270c75b057f38fedb3793a5920ea872f0477e29fb131185e8a7",
+    "apps/desktop/src/renderer/src/hooks/use-mobile.ts": "sha256:ad0936f84f1df79d3697bfbff9c18f8ad58431c1cbaf2359c6a853b0fcc9f28b"
+  }
+}

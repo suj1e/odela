@@ -1,0 +1,9 @@
+{
+  "id": "odela",
+  "name": "odela",
+  "color": "#3ecf9a",
+  "workspace": "/home/me/odela-workspace/odela",
+  "agent": "pi",
+  "terminal_ref": "t7",
+  "created_at": "2026-12-23T08:00:00.000Z"
+}

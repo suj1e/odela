@@ -21,7 +21,7 @@
 - **左栏**：搜索、新建 Bot、Bot 列表（头像/颜色、名字、最近一条消息摘要）、删除、设置入口。
 - **右栏**：选中 Bot 的对话流（日期分隔、消息气泡、QuestionCard）+ Composer（`+` 附件首版占位）。
 - **弹窗**：新建 Bot（随机名字/配色，可改，显示目录预览）、删除确认（提示停终端 + 删消息 + 删目录）、设置（默认 agent、工作空间路径、关于）。
-- **typing/working 指示**：由 `bot.status`（`hc get` 的 OSC 7501 状态）驱动，不用假定时器，不解析终端输出。
+- **typing/working 指示**：由 `bot.status`（`hc` 官方 `events.subscribe` 快照/事件里的 `Terminal.status.state`，OSC 7501 五态或 `null`）驱动，不做 `hc get` 定时轮询、不用假定时器，不解析终端输出。`working` 显示 Drafting，`blocked`/`error` 在列表行尾用状态 badged，其余无指示。
 - **视觉 token**：颜色、间距、圆角、阴影一律走 Tailwind token / 主题变量，不写一次性魔法值；不套大圆角卡片套卡片，阴影只用于浮层。
 
 ## 3. 状态与数据真实性
@@ -64,6 +64,6 @@
 
 ## 7. 验证
 
-- `just check`：文档/布局/Go 检查；T5 接入 desktop typecheck、单测与组件 hash 校验。
-- T5 验收：`just dev-desktop` 走查、`just smoke-desktop` 生成截图。
+- `just check`：文档/布局/契约（check-contracts）/组件 lock/Go 测试/desktop typecheck+vitest 全部接入。
+- T5 验收：`just dev-desktop` 走查、`just smoke-desktop`（隐藏窗口：`--hidden` / `ODELA_SMOKE_HIDDEN=1`、`show:false`、子进程 `windowsHide:true`，不弹可见窗口）生成截图。
 - 关键交互（发送、新建/删除 Bot、QuestionCard 回答、重连恢复）要按需求文档的 M1 验收标准走查。

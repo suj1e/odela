@@ -12,23 +12,30 @@
 
 ## 目录与冻结
 
-以下目录是受保护目录，文件内容必须与 `apps/desktop/components.lock.json` 完全一致：
+以下文件受 `apps/desktop/components.lock.json` 保护（sha256 必须一致；清单以校验脚本与当前 lock 为准）：
 
-- `apps/desktop/src/renderer/**/components/ui/**`
-- 官方组件依赖的 `hooks/use-highlighted-code.ts`、`lib/highlighter.tsx`、`lib/utils.ts` 与 preset 样式文件也纳入 lock 校验。
+- `apps/desktop/src/renderer/**/components/ui/**`（shadcn/AI Elements 生成的基础组件，当前 25 个文件）。
+- 官方组件依赖的生成文件：`src/renderer/src/lib/utils.ts`、`src/renderer/src/hooks/use-mobile.ts`，以及以后用到的官方 hooks / lib（如高亮相关文件；加入时由 `node scripts/check-components.mjs --write` 登记，并在 PR 展示 lock diff）。
+- 当前 lock 共 27 个文件（25 个 `components/ui/**` + `lib/utils.ts` + `hooks/use-mobile.ts`）。
+
+不在 `components.lock.json` 内的应用文件（可正常修改，但需遵守 Tailwind token / 不手搓 primitive 规则）：
+
+- `apps/desktop/src/renderer/src/styles.css`：产品主题 token（颜色/字体等 CSS 变量）。
+- `apps/desktop/src/renderer/src/app.css`：布局变量、细滚动条、reduced-motion 与焦点中和规则（unlayered 覆盖受保护组件默认 ring，仅保留控件自身 1px 边框/淡背景）。
+- shadcn 官方 preset 基础样式不拷入仓库，由依赖锁定：`shadcn/tailwind.css`、`tw-animate-css` 等通过 `pnpm-lock.yaml` 固定版本。
 
 规则：
 
-- 只允许通过 shadcn 官方 CLI 或 AI Elements 页面给出的安装/复制方式新增或更新。
+- 只允许通过 shadcn 官方 CLI 或 AI Elements 页面给出的安装/复制方式新增或更新受保护文件。
 - 禁止手改受保护文件，包括改样式、改 class、改导出、改内部逻辑、删组件。
 - 禁止在 features 层复刻受保护目录里已有的组件；特性目录只做 composition、业务状态与布局。
 - 需要视觉差异时，通过外层 composition、现有 variants、CSS token 和主题实现；不要 fork 组件。
 - `components/ui` 内不出现 `// custom`、临时覆盖或本地分叉。
-- 图标：通用图标来自 Lucide；不新增图标包。
+- 图标：通用图标来自 Lucide；不新增图标包。Bot 的 BlobAvatar 头像为产品自有插画（非 UI primitive），由名字确定性 SVG 生成、颜色来自 daemon（`bot.color` / `bots.suggest`）。
 
-## 重建状态（T0）
+## 重建状态（已恢复）
 
-旧 desktop 与其 `components.lock.json` / `check-components.mjs` 已在 T0 删除；受保护目录、lock 与 hash 校验在 T5 重建到新 desktop（T5 验收包含重建 lock 与 hash 校验脚本）。在 T5 落地前不新增手写 primitive 或替代组件。
+T0 删除了旧 desktop 与旧 lock；**T5 已重建新 desktop 的受保护组件、`apps/desktop/components.lock.json`（27 个文件）与 `scripts/check-components.mjs` 校验，并已纳入 `just check`**（`just check-components`）。新增/改动组件的 PR 必须展示 lock diff 并跑 `just check-components`。
 
 ## AI Elements
 
@@ -39,7 +46,7 @@
 - AI Elements 没有 sidebar、Bot 列表、对话布局、窗口 chrome；这些用 shadcn/ui 基础组件组合，不拿 AI Elements 硬套。
 - desktop preset 为 `radix-vega`（ADR-0025）；preset CSS 与基础组件按官方来源更新，不手改。
 
-## 安装与 lock（T5 恢复）
+## 安装与 lock
 
 从 `apps/desktop` 使用官方 CLI：
 

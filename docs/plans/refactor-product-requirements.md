@@ -58,10 +58,10 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 
 ### Bot 生命周期
 
-- 首次启动自动创建 `default` Bot，目录 `~/odela-workspace/default`，由 `hc` 拉起 agent 终端（默认 pi）。
+- 首次启动自动创建 `odela` Bot（id 与名字均为 `odela`），目录 `~/odela-workspace/odela`，由 `hc` 拉起 agent 终端（默认 pi）。
 - 新建 Bot：默认随机生成名字（可改），目录 `~/odela-workspace/<名字>`，由 `hc` 拉起 agent 终端（默认 pi）。
 - 删除 Bot：停止并关闭对应 `hc` 终端、删除 odela 记录、删除该 Bot 目录。
-- Bot 默认 agent 为 pi；与 herdr-core 集成只依赖 `hc` CLI，不绑定具体 agent。
+- Bot 默认 agent 为 pi；与 herdr-core 集成只走官方 `hc` API（`hc connect` JSON-RPC：`terminal.run/send/get/list/kill/rm` + `events.subscribe`），不绑定具体 agent，不解析 CLI 输出。
 
 ### 消息
 
@@ -73,10 +73,12 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 
 ### 桌面端（Electron + React）
 
-- 渲染层：Electron + React + TypeScript，以 `prototype/odela-desktop/` 的布局与交互为基准；渲染进程不碰 Node，经 preload 与 main 通信。
+- 渲染层：Electron + React + TypeScript + Tailwind 4 + shadcn/ui（Radix）+ AI Elements patterns（ADR-0025）；渲染进程不碰 Node，经 preload 与 main 通信。
 - 左栏：搜索、新建 Bot、Bot 列表（头像/颜色、名字、最近消息摘要）、删除、设置入口。
 - 右栏：选中 Bot 的对话流（日期分隔、消息气泡、QuestionCard）+ Composer（`+` 附件首版占位）。
 - 新建 Bot 弹窗（随机名字/配色，可改，显示目录）、删除确认（提示停终端 + 删消息 + 删目录）、设置（默认 agent、工作空间路径、关于）。
+- 应用图标沿用旧 odela 图标资源（`resources/` 与 renderer 的 `odela-icon.png`）。
+- 打包产出 **0.1.74**（三平台安装包），**无应用内自动更新**（更新检查/下载后续再做）。
 
 ### CLI / MCP + skill
 
@@ -105,6 +107,12 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 - 只存经过 odela 通道的消息与 Bot 元数据。
 - 不存：终端屏幕、agent 会话、workspace 文件内容、审批状态表。
 
+## 契约标准
+
+- **单一事实源**：`contracts/openrpc.json` 为 OpenRPC 1.3（`1.3.2`）机器可读契约（方法、参数/结果 schema 引用、错误码、事件扩展 `x-odela-events`）；数据类型在 `contracts/schemas/`，为 JSON Schema 2020-12（`$schema` 固定）。
+- **官方 meta 校验**：`contracts/meta/` 固定存档 OpenRPC 1.3 meta-schema 与 JSON Schema meta-schema；用 Ajv 8 + ajv-formats + 官方 meta 校验（`node scripts/check-contracts.mjs`）校验所有 schema、examples 与 OpenRPC 文档；`check-contracts` 已纳入 `just check` 契约门禁。
+- **M1 不做代码生成**：Go（core/cli）与 desktop `shared` 类型手工维护，并用对齐测试校验与契约一致；改接口/事件/存储格式必须同 PR 更新 `contracts/`、实现与文档。
+
 ## 服务形态
 
 - odela 是**独立本地 daemon**（Go）：登录后常驻；桌面、CLI、MCP 以及后续手机都连它；桌面关闭不影响 Bot 与 daemon。daemon（`apps/core`，二进制 `odelad`）与 CLI/MCP（`apps/cli`，二进制 `odela`）为两个 Go module。
@@ -124,14 +132,14 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 
 ## 里程碑
 
-- **M1 桌面核心**：odela 独立 daemon、default Bot 拉起、桌面端 Electron + React（Bot 列表/对话/发送/新建/删除/QuestionCard）、JSONL 存储、CLI + MCP/skill 最小工具集。
-- **M2 体验补齐**：通知、未读、附件、头像选择、打包分发等（按需拆）。
+- **M1 桌面核心**：odela 独立 daemon、`odela` Bot 拉起、桌面端 Electron + React（Bot 列表/对话/发送/新建/删除/QuestionCard）、JSONL 存储、CLI + MCP/skill 最小工具集、三平台打包产出 **0.1.74**（无应用内自动更新）。
+- **M2 体验补齐**：通知、未读、附件、头像选择等（按需拆）。
 - **后续**：odela-relay + iOS 原生 App（列表、对话、回复）。
 
 ## 验收标准（M1）
 
-1. 启动 odela daemon → 自动存在 `default` Bot，目录 `~/odela-workspace/default`，其 agent 终端（默认 pi）由 `hc` 拉起并在跑。
-2. 桌面端给 `default` Bot 发消息 → 消息写入时间线并到达 leader → leader 派 sender 经 odela MCP 回复 → 桌面对话流显示回复。
+1. 启动 odela daemon → 自动存在 `odela` Bot（id 与名字均为 `odela`），目录 `~/odela-workspace/odela`，其 agent 终端（默认 pi）由 `hc` 拉起并在跑。
+2. 桌面端给 `odela` Bot 发消息 → 消息写入时间线并到达 leader → leader 派 sender 经 odela MCP 回复 → 桌面对话流显示回复。
 3. 提问卡片场景：sender 经 `ask_user` 发问题（带选项），用户点选/回复 QuestionCard，回答标记 answered 并作为用户消息经 `hc send` 回到 leader。
 4. 新建 Bot：随机名字、目录 `~/odela-workspace/<名字>`、agent 终端（默认 pi）拉起，能正常对话。
 5. 删除 Bot：终端停止关闭、odela 记录与目录都被删除。
@@ -144,6 +152,7 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 - MCP/skill 具体工具签名与 skill 文本由谁维护、放哪。
 - 随机名字生成规则、头像/颜色默认与可选范围。
 - 桌面端窗口/菜单/快捷键等平台行为与打包发布方式。
+- 打包版本决定：M1 产出 0.1.74，无应用内自动更新。
 - odela-relay 协议与是否复用现有仓库 relay 资产（后续里程碑再说）。
 - 现有 odela 仓库哪些资产可复用（Electron 桌面、Go core、CLI、relay 等）在需求定稿后单独评估，不作为需求推导前提。
 

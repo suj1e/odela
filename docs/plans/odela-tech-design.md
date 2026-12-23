@@ -11,16 +11,16 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
                                             ▼
                                      odela daemon（apps/core，二进制 odelad）
                                      ├─ Bot 元数据 + 消息时间线（JSONL，~/.odela/）
-                                     └─ hc CLI ──> herdr-core ──> Bot 常驻终端（默认 agent：pi）
+                                     └─ hc 官方 API（`hc connect` JSON-RPC）──> herdr-core ──> Bot 常驻终端（默认 agent：pi）
 ```
 
 - **两个 Go module（仓库规范：不跨 app 引用 Go 源码）**：
   - `apps/core` → daemon 二进制 `odela daemon`（暂名 `odelad`）：socket 服务、Bot 注册表/存储、`hc` 集成。
   - `apps/cli` → `odela` CLI 与 `odela mcp`（stdio MCP bridge）：只做参数/协议转本地 socket，不含业务逻辑。
 - 都只通过本地 socket JSON-RPC 2.0 + NDJSON 事件流与 daemon 交互；CLI 在 daemon 未运行时可按需拉起。
-- **不依赖具体 agent**：只集成 herdr-core 的 `hc` CLI；Bot 里跑什么 agent 是启动配置，默认 pi。
+- **不依赖具体 agent**：只集成 herdr-core 的官方 `hc` API；Bot 里跑什么 agent 是启动配置，默认 pi。
 - **不解析输出**：odela 不读终端屏幕、不解析 agent/herdr-core 的输出文本，不存 agent 会话。
-- **契约**：JSON-RPC 方法/事件、消息行、meta 等契约放 `contracts/`，Go 与 desktop shared 类型按它对齐。
+- **契约**：方法/事件/消息行/meta 等契约以 `contracts/openrpc.json`（OpenRPC 1.3）+ `contracts/schemas/`（JSON Schema 2020-12）为单一事实源，Go 与 desktop shared 类型手工对齐并用对齐测试校验。
 
 ## 2. core
 
@@ -43,20 +43,31 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 | `messages.sendToUser {botId, text}` | Bot sender → 用户：写时间线 + 推送 |
 | `messages.askUser {botId, text, options?}` | Bot sender → 用户提问：写 `kind=question` 消息 + 推送 |
 | `messages.answer {botId, messageId, text}` | 记录 QuestionCard 回答：标 `answered`，回答作为用户消息写入并 `hc send` |
-| `events.subscribe` | NDJSON 事件流：`message.created`、`bot.created`、`bot.deleted`、`bot.status`（来自 `hc get` 的 OSC 7501 状态） |
+| `events.subscribe` | NDJSON 事件流：`message.created`、`bot.created`、`bot.deleted`、`bot.status`（来自 `hc` `events.subscribe` 快照/事件里的 OSC 7501 状态） |
 
 - MCP 工具与 CLI 命令映射同一套方法：`list_bots`、`get_bot`、`create_bot`、`delete_bot`、`get_messages`、`send_to_bot`、`send_to_user`、`ask_user`。
 - 传输：Unix domain socket（macOS/Linux）/ named pipe（Windows）；事件流 NDJSON。
 - Bot 身份识别：`hc` 拉起 Bot 时注入 `ODELA_BOT_ID` 与 `ODELA_SOCKET`（本地 socket 路径）；Bot 侧调 `send_to_user`/`ask_user` 不传 botId 时按环境自动归属。
+- **契约标准化**：`contracts/openrpc.json` 是 OpenRPC 1.3 机器可读单一事实源（12 个方法、参数/结果 schema 引用、错误码、事件扩展 `x-odela-events`）；`contracts/schemas/` 为标准 JSON Schema 2020-12（primitives/config/meta/message/messages/bot/events/jsonrpc），`contracts/meta/` 固定版本存档官方 OpenRPC / JSON Schema meta-schema；用 Ajv 8 + ajv-formats 与官方 meta 校验（`node scripts/check-contracts.mjs`）校验所有 schema 与 examples。**M1 不做代码生成**：Go 与 desktop `shared` 类型手工维护 + 对齐测试校验。
 
-### 2.3 与 herdr-core 的集成（只用 `hc` CLI）
+### 2.3 与 herdr-core 的集成（只用 `hc` 官方 API）
 
-- **拉起**：`hc run --bg --name <bot> --cwd ~/odela-workspace/<bot> pi`（带 `ODELA_BOT_ID` 等 env）；从 `hc` 的 JSON 输出取终端地址写入 `meta.json.terminal_ref`。
-- **送用户消息**：`hc send <terminal_ref> <text>`；失败时在时间线写系统提示（可见的失败），不静默。
-- **状态（可选）**：`hc get <terminal_ref>` 的 `status.state`（idle/working/done/blocked/error）用于 typing/working 指示；不读屏幕。
-- **删除**：`hc kill <terminal_ref>` → `hc rm <terminal_ref>` → 删 `~/.odela/bots/<id>/` → 删 `~/odela-workspace/<bot>`。
-- **启动对账**：确保 `default` Bot 存在；对每个 Bot 检查终端是否存活，不存活则重新拉起。
+只走 herdr-core 的官方 CLI API：`hc connect` 的 JSON-RPC 2.0（schema 由 `hc schema` 给出，行分隔）；必要时也可用等价的官方 `hc` CLI 命令。**不解析 CLI 文本输出、不读终端屏幕、不直连 herdr-core 的内部 socket/数据库、不用 PowerShell 或额外 env 包装启动 agent**。
+
+- **连接模型**：一个长驻的请求连接 + 一个独立的 `events.subscribe` 连接；不按请求 fork 进程。请求超时默认 10s（`terminal.send` 75s，因为 hc 会等草稿/就绪）；断线/失败指数退避重连。
+- **拉起 Bot（`terminal.run`）**：
+  - `argv` 直接是 agent（如 `["pi"]`），不包 shell/PowerShell；`cwd` = `~/odela-workspace/<bot>`；`name` = Bot 名。
+  - `env` 只注入 `ODELA_BOT_ID` 与 `ODELA_SOCKET`；
+  - `labels` 标记 `odela=managed` 与 `odela.bot=<bot id>`（用于 `terminal.list` 与事件过滤）；
+  - `no_parent` / `outlive_parent`（脱离父进程、父死子活）、`no_notify`，`keep=false`（不由 hc 恢复）；
+  - 从 `terminal.run` 结果的 `address` 写入 `meta.json.terminal_ref`。
+- **送用户消息（`terminal.send`）**：文本写入时间线后调用；保留官方错误 `data.kind`（如 `blocked`、`not_found`、`finished`）；失败（含 blocked 拒收）不使 RPC 失败，而是追加并推送 `role=system, kind=text` 可见提示，结果带 `delivered=false`/`notice`，不静默。
+- **状态（OSC 7501）**：只取官方 `Terminal.status.state`（`idle` / `working` / `done` / `blocked` / `error` 五态）或 `null`；无状态报告/终端不可用时为 `null` + `reason`（`no_status` / `terminal_missing`），不设第六态。来源是 `events.subscribe` 的初始快照与后续事件，**不作为定时轮询 `hc get`**；不读屏幕、不靠屏幕文本猜。
+- **删除（`terminal.kill` → `terminal.rm`）**：先停并移除终端（若终端已不存在则容忍），再删 `~/.odela/bots/<id>/` 与 `~/odela-workspace/<bot>`。
+- **启动对账**：确保 `odela` Bot（id 与名字均为 `odela`，目录 `~/odela-workspace/odela`，不做 default 兼容）存在；用 `terminal.list`（按 `odela=managed` labels）对账，缺失/已结束终端的 Bot 重新 `terminal.run` 并更新 `terminal_ref`；按 `events.subscribe` 初始快照校准存活状态。
+- **官方事件流（`events.subscribe`）**：按 `odela=managed` 过滤订阅；初始返回 `snapshot`（`terminals`）+ 后续事件 `status` / `created` / `lost` / `restarted` / `finished` / `removed`。heartbeat 空闲超时 45s、`missed` 标记或连接退出则指数退避重连（100ms 起，上限 2s），重连后以新快照为官方对账点。只消费 odela 需要的字段，**忽略 `title` / `turn` 等其余字段**。
 - **目录命名**：`~/odela-workspace/<名字>`；名字校验（禁止路径分隔符等非法字符、禁止重名，重名加后缀）；新建默认随机名。
+- **测试**：unit/e2e 用 **fake hc 服务器**（`apps/core/internal/fakehc`，实现官方 `hc connect` JSON-RPC 协议与事件流）；真实 `hc` + 本机 pi 另做冒烟测试，不进入 `just check` 的默认依赖。
 
 ### 2.4 存储（JSONL，daemon 单写者）
 
@@ -77,7 +88,7 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 - **进程结构**：Electron main 持有到 daemon 的本地 socket 连接；preload 经 `contextBridge` 暴露窄 IPC；renderer（React + TypeScript）不碰 Node/Electron API。
 - **连接与状态**：启动拉全量（`bots.list` + 选中 Bot 的 `messages.list`），再 `events.subscribe` 增量更新；断线重连后重新拉取；写操作乐观更新、以 daemon 回执为准。
 - **界面基准**：`prototype/odela-desktop/`（侧栏、对话流、QuestionCard、Composer、新建/删除/设置弹窗）。
-- **typing/working 指示**：由 `bot.status`（`hc get` 状态）驱动，不用假定时器、不解析输出。
+- **typing/working 指示**：由 `bot.status`（`hc` `events.subscribe` 快照/事件里的 `Terminal.status.state`，OSC 7501 五态或 `null`）驱动，不做 `hc get` 轮询、不用假定时器、不解析输出。`working` 显示 Drafting，`blocked`/`error` 在列表行尾用状态 badged。
 - **附件 `+`**：首版占位（提示 M2），不实现上传。
 - **窗口生命周期**：关闭窗口即退出 desktop 进程；daemon 与 Bot 终端继续运行；托盘/开机自启后续再定。
 - **原型演示逻辑**（自动回复、内置种子 Bot、重置演示数据）只属于原型，不进入正式实现。
@@ -85,7 +96,7 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 ## 4. CLI / MCP / skill
 
 - CLI 子命令在 `apps/cli`：`odela bots ls|new|rm`、`odela send <bot> "..."`、`odela messages <bot>`、`odela mcp`；只调 daemon API。
-- `odela mcp`：stdio MCP server，转调 daemon；skill 为随产品发布的 Markdown 说明，由用户自行配置到 agent 上（odela 不注入配置）。
+- `odela mcp`：stdio MCP server，用**官方 Go SDK `github.com/modelcontextprotocol/go-sdk` v1.9.1**，转调 daemon；skill 为随产品发布的 Markdown 说明（`apps/cli/skill/odela/SKILL.md`），由用户自行配置到 agent 上（odela 不注入配置）。
 
 ## 5. 明确不做
 
@@ -135,7 +146,7 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 - **接 odela 的改造成本高、不契合**：odela daemon 不是 AG-UI run endpoint，而是本地 socket JSON-RPC + NDJSON 的多 Bot 管理/消息时间线。若用 CopilotChat：要么在 Electron main 里再跑一个 Node Copilot Runtime 并把 odela 消息/QuestionCard 翻译成 AG-UI run 事件（双向适配 + 额外进程），要么放弃现有 daemon协议；多 Bot（列表/摘要/切换）也不是 CopilotKit 的现成模型（它围绕单 agent 会话），其预置样式与 odela 原型布局（左栏 Bot 列表+状态摘要、右栏对话、QuestionCard）相冲，且与仓库“AI Elements + shadcn/ui”红线冲突。
 - **结论**：odela desktop 不引入 CopilotKit/AG-UI 依赖，不复用其 chat 组件；只借鉴其“chat UI 分 slots（messageView/input/welcome）+ provider 注入”的组件组织思路。UI 自己按第 7 节栈实现。
 
-## 7. UI 栈与组件来源（提议，待用户确认）
+## 7. UI 栈与组件来源（已定：ADR-0025）
 
 对应决策记录：[ADR-0025](../decisions/0025-desktop-ui-stack.md)。
 
@@ -153,8 +164,14 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 
 - 不采用 CopilotKit / AG-UI 前端（理由见第 6 节）。
 - 组件来源顺序保持仓库红线：AI Elements → shadcn/ui → Lucide；缺组件先停下来讨论，不自写 primitive。
-- `docs/design/component-policy.md` 重写为适合新 desktop 的版本（去除 Pi 品牌/旧 pane/session 条款，保留来源顺序、受保护目录与 hash 校验）；`apps/desktop/components.lock.json` 重建。
+- `docs/design/component-policy.md` 为适合新 desktop 的版本（无 Pi/旧 pane 条款）；lock 口径见该页；`apps/desktop/components.lock.json` 保护 `components/ui/**`、`lib/utils.ts`、`hooks/use-mobile.ts` 等官方生成文件（当前 27 个文件，以脚本/当前 lock 为准）；`styles.css`（产品主题 token）与 `app.css`（布局/焦点中和）是非受保护 app 文件，不入 lock。
 - 原型 `prototype/odela-desktop/` 仅作视觉/交互参考，不直接 import 或拷贝其手写 CSS 到正式 renderer。
+
+### 头像 BlobAvatar（已定）
+
+- BlobAvatar 是**产品自有视觉插画**（非 UI primitive/非手搓控件），不引入头像库；实现为确定性 SVG（名称 → FNV-1a 哈希 → 路径/旋转/眼睛参数）。
+- 颜色来自 daemon：新建时 `bots.suggest` / Bot 的 `color`；形状由 Bot 名字确定性派生（同一名字始终同一形状）。
+- 评审只看与 bot 数据的一致性及可读性（在列表 28–40px、聊天/预览 72px 下可辨认），不按「图标库/组件来源」约束。
 
 ### mobile（后续里程碑）
 
@@ -163,8 +180,8 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 
 ## 8. 未决
 
-- MCP 工具参数细节与 skill 文本归属/位置。
-- daemon 开机自启实现（各平台）与 socket 路径规范。
-- 头像 blob 的生成规则（原型为颜色 + 由名字派生的 blob 形状）是否直接沿用。
-- 现有仓库资产复用（Electron 桌面、Go CLI、relay）在需求定稿后单独评估。
+- daemon 开机自启实现（各平台）与 socket 路径规范细节（`ODELA_SOCKET` 已可覆盖）。
+- `messages.answer` 与 `send_to_bot` 的最终签名细节（以 `contracts/openrpc.json` 当前版本为准，变化需同 PR 更新）。
+- MCP 工具参数细节与 skill 文本的后续维护归属。
 - odela-relay 协议与 iOS 客户端（后续里程碑）。
+- 后续版本更新策略（M1 打包产出版本 0.1.74，无应用内自动更新）。

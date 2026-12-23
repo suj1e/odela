@@ -1,0 +1,66 @@
+name: tag-release
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Tag the verified package version
+        shell: bash
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::error::RELEASE_TOKEN is required to push tags that trigger the release workflow"
+            exit 1
+          fi
+          git fetch --tags --force
+          version="$(node -p "require('./apps/desktop/package.json').version")"
+          if ! [[ "$version" =~ ^0\.1\.[0-9]+$ ]]; then
+            echo "::error::Unsupported release version: $version"
+            exit 1
+          fi
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists; nothing to do"
+            exit 0
+          fi
+          latest="$(git tag --list 'v0.1.*' | sort -V | tail -n 1)"
+          if [ -n "$latest" ]; then
+            newest="$(printf '%s\n%s\n' "${latest#v}" "$version" | sort -V | tail -n 1)"
+            if [ "$newest" != "$version" ]; then
+              echo "package version $version is not newer than $latest; no tag"
+              exit 0
+            fi
+          fi
+          git config user.name "odela-release[bot]"
+          git config user.email "release@users.noreply.github.com"
+          git tag -a "$tag" -m "odela $version"
+          git push origin "$tag"

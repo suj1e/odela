@@ -41,7 +41,7 @@ just --list
 just check
 ```
 
-当前只有文档与空目录骨架；`build`、`dev-daemon`、`dev-desktop`、`test`、`e2e-m1`、`smoke-desktop` 为占位 recipe，T1–T6 逐步接入。
+当前 M1 实现已落盘，`just e2e-m1` 自动验收通过（真实 `hc`+pi）；`build`、`dev-daemon`、`dev-desktop`、`test`、`smoke-desktop`、`e2e-m1` 已接入；0.1.74 发布进行中，真实模型自主调用 MCP/skill 与真实 desktop↔daemon 隐藏 smoke 待手测。
 
 ## 许可
 

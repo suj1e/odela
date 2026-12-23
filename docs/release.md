@@ -1,112 +1,159 @@
 # 发布
 
-> 状态：旧 v0.1.x 发布流程记录，T0 保留；新 odela 结构的发布流程后续按计划更新。
+> 适用于新 odela（`apps/core` + `apps/cli` + `apps/desktop`）的 0.1.x 发布。旧 0.1.73 的 odela-core/relay/旧桌面结构不再存在于本分支。
 
-## 发布链
+## 决定：0.1.74 不做应用内自动更新
+
+- 0.1.74 不配置 electron-builder `publish`，不生成/上传 `latest*.yml`、`.blockmap` 或 `app-update.yml`，应用内不检查/下载更新。
+- 公开下载只走 `suj1e/odela-releases` 的 GitHub Release 资产：三平台安装包 + `SHA256SUMS`。
+- 自动更新、更新通知与下载页联动在 M2 再评估；届时另开决策并同步修改本页与 `electron-builder.yml`。
+
+## 仓库与权限
 
 | 仓库 | 可见性 | 职责 |
 | --- | --- | --- |
 | `suj1e/odela` | private | 源码、CI、构建、tag |
-| `suj1e/odela-releases` | public | 安装包、更新元数据、release notes、校验值 |
-| `suj1e/odela-website` | public | Astro + Starlight 站点、下载页 |
+| `suj1e/odela-releases` | public | 安装包、`SHA256SUMS`、release notes |
+| `suj1e/odela-website` | public | 下载页/文档站点 |
 
 - 源码仓库不创建公开 Release；公开下载只来自 `suj1e/odela-releases`。
 - 两个仓库使用同一个 tag：`v0.1.N`。
-- macOS / Windows / Linux 产物都由 `.github/workflows/release.yml` 对应 runner 打包并汇总发布。
 
 ## 版本规则
 
-- 当前版本段：`0.1.x`
-- 首个版本：`0.1.0`
-- 后续每次正式发布：`0.1.1`、`0.1.2`……`0.1.1523`
-- `0.2.0` 留给 breaking change；当前阶段不自动进入 `0.2`
-- patch 只递增，不重用 tag；失败重试复用未发布的版本，已发布版本只往后加
-- `apps/desktop/package.json` 是版本源；tag 必须等于 `v${version}`
-- CLI 的 `main.version` 由 `scripts/package.mjs` 注入，不单独维护
+- 当前版本段：`0.1.x`；首个版本 `0.1.0`；之后每次正式发布递增 patch（`0.1.(N+1)`）。`0.2.0` 留给 breaking change，当前阶段不自动进入 `0.2`。
+- 唯一版本源：`apps/desktop/package.json` 的 `version`；tag 必须严格等于 `v${version}`。
+- patch 只递增，不重用 tag/版本号；失败重试复用尚未发布的版本，已发布版本只往后加。
+- Go 二进制版本由 `scripts/package.mjs` 通过 `-ldflags -X` 注入，不单独维护：
+  - `odelad`：`-X main.version=<version>`，`odelad --version` 输出 `odelad <version>`；
+  - `odela`：`-X github.com/suj1e/odela/apps/cli/internal/version.Version=<version>`，`odela --version` 输出 `odela <version>`，MCP `serverInfo.version` 同源。
+- 桌面 `app.getVersion()` 来自 `apps/desktop/package.json`。
+
+## 产物与安装包布局
+
+| 平台 | 安装包 | electron-builder 目标 |
+| --- | --- | --- |
+| Windows x64 | `odela-<version>-win-x64.exe` | NSIS |
+| macOS arm64 | `odela-<version>-mac-arm64.dmg` | dmg |
+| Linux x64 | `odela-<version>-linux-x64.AppImage` | AppImage |
+
+每个平台产物都随带：
+
+- `resources/bin/odelad(.exe)`：daemon（`apps/core/cmd/odelad`）；
+- `resources/bin/odela(.exe)`：CLI 与 `odela mcp`（`apps/cli/cmd/odela`）；
+- `resources/app.asar`：只包含 `out/**` 与 `package.json`，不含 `src/`、测试、原型、`node_modules`；
+- `resources/icon.ico`、`resources/icon-linux.png`、`resources/CHANGELOG.md`：沿用旧 odela 图标资源，供桌面 main 从 `resourcesPath` 读取窗口/运行时图标（`apps/desktop/src/main/app-icon.ts`）。
+
+打包图标沿用旧 `main` 的 `apps/desktop/resources/` 资源，不换新图标：macOS 用 `icon.icon`（`dmg.title: odela`、ad-hoc `identity: "-"`），Windows 用 `icon.ico`（同时用于 exe 与 NSIS 安装器/快捷方式图标），Linux 用 `icon-linux.png`；`directories.buildResources` 指向 `resources`。
+
+桌面 main 查找 daemon 的约定（`apps/desktop/src/main/daemon-launcher.ts`）：打包后先查 `process.resourcesPath/bin/odelad(.exe)`（即 `resources/bin/`），再查应用可执行文件同目录，最后查 `PATH`。开发态未打包时查可执行文件同目录与 `PATH`。
+
+安装目录不包含：`prototype/`、测试文件、dev mock、源码、`node_modules`。
+
+## 签名现状
+
+- macOS：ad-hoc 签名，未公证；首次打开需在「系统设置 → 隐私与安全性」允许。
+- Windows / Linux：未签名；Windows SmartScreen 会提示。
+- 不引入签名/公证 secret；不打印任何密钥。
 
 ## 自动化流程
 
-### 1. prepare-release
+### 1. `ci`
 
-`.github/workflows/prepare-release.yml`，手动触发：
+`.github/workflows/ci.yml`，PR 与 push `main` 触发：
 
-1. 读取远程最大的 `v0.1.N`
-2. 计算 `0.1.(N+1)`
-3. 更新 `apps/desktop/package.json` 和 `CHANGELOG.md`
-4. 创建 `release/v0.1.N+1` 分支和 PR
+- pnpm 版本与 `apps/desktop/package.json` 的 `packageManager` 对齐（当前 `pnpm@11.29.1`）；
+- 安装 desktop 依赖（`pnpm --dir apps/desktop install --frozen-lockfile`）；
+- 运行唯一门禁 `just check` 与 `just build`。
 
-没有任何 `v0.1.x` tag 时该 workflow 会失败；首个 `0.1.0` 由 tag-release 在首次 main CI 成功后创建。
+### 2. `prepare-release`
 
-### 2. tag-release
+`.github/workflows/prepare-release.yml`，手动 `workflow_dispatch`：
 
-`.github/workflows/tag-release.yml`，由 main 的 CI 成功后触发：
+1. 读取远程最大的 `v0.1.N`，计算 `0.1.(N+1)`；
+2. 更新 `apps/desktop/package.json` 的 `version` 与 `CHANGELOG.md`（插入新版本小节）；
+3. 创建 `release/v0.1.(N+1)` 分支和 PR（用 `RELEASE_TOKEN`）。
 
-1. 读取 checkout commit 的 package version
-2. 如果 `v${version}` 不存在且版本大于最新 tag，创建 annotated tag
-3. 用 `RELEASE_TOKEN` push tag
+远程没有任何 `v0.1.x` tag 时该 workflow 失败；首个 `0.1.0` 由 `tag-release` 在首次 main CI 成功后创建。
 
-push tag 会触发 release workflow。
+### 3. `tag-release`
 
-### 3. release
+`.github/workflows/tag-release.yml`，由 `main` 的 `ci` 成功后触发：
+
+1. 读取 checkout commit 的 `apps/desktop/package.json` 版本；
+2. 若 `v${version}` 不存在且版本大于最新 `v0.1.*` tag，创建 annotated tag；
+3. 用 `RELEASE_TOKEN` push tag，触发 `release`。
+
+### 4. `release`
 
 `.github/workflows/release.yml`，仅 `v0.1.*` tag 触发：
 
-1. validate：tag 与 package version 严格一致
-2. check：Ubuntu 上跑一次 `just check`
-3. package：macOS arm64、Windows x64、Linux x64 各自执行
-   - `just package -- --platform <goos/arch>`
-   - `just release-check -- --platform <goos/arch>`
-   - 上传安装包、`.blockmap`、`latest*.yml`、平台校验和
-4. publish：
-   - 合并所有平台产物
-   - 生成统一 `SHA256SUMS`
-   - 直接公开创建/更新 `suj1e/odela-releases` 的 `v0.1.N` Release
-   - 上传安装包和 updater feed
+1. `validate`：校验 tag `v0.1.N` 等于 `apps/desktop/package.json` 的 `version`，且版本符合 `0.1.N`；
+2. `check`：Ubuntu 上跑 `just check`（完整门禁）；
+3. `package`：三平台矩阵（`windows-latest` / `macos-14` / `ubuntu-latest`）分别执行
+   - `node scripts/package.mjs --platform <goos/arch>`
+   - `node scripts/release-check.mjs --platform <goos/arch>`
+   - 上传安装包与平台校验和（`SHA256SUMS-<artifact>`）；
+4. `publish`：汇总三平台安装包，重新生成统一 `SHA256SUMS`，用 `RELEASE_TOKEN` 在 `suj1e/odela-releases` 创建/更新 `v0.1.N` 公开 Release 并上传资产。直接公开，不做 draft；release notes 从 `CHANGELOG.md` 对应小节生成并附带安装要求/升级提示。
 
-release 直接公开，不做 draft。发布前质量门禁由 `just check`、`release-check` 和 main CI 保证。
+Package 与 publish 全部成功才会产生公开 Release；`publish` 失败时修复后可重跑同一 tag/版本（已存在 Release 时 `--clobber` 覆盖资产并更新 notes）。
 
 ## 必需的 secret
 
-在 `suj1e/odela` 的 Actions secrets 中配置：
+在 `suj1e/odela` 的 Actions secrets 配置：
 
 ```txt
 RELEASE_TOKEN
 ```
 
-建议使用 fine-grained PAT 或 GitHub App，至少需要：
+fine-grained PAT 或 GitHub App，至少需要：
 
-- `suj1e/odela`：contents write、pull requests write（prepare-release 建分支/PR；tag-release 推 tag）
-- `suj1e/odela-releases`：contents write（release、assets、tag）
+- `suj1e/odela`：contents write（prepare-release 推分支；tag-release 推 tag）、pull requests write（prepare-release 开 PR）
+- `suj1e/odela-releases`：contents write（创建/更新 Release 与上传资产）
 
 不要把 token 写进仓库、release notes 或日志。没有该 secret 时，prepare/tag/publish 都会明确失败。
 
-## 更新
-
-- `electron-builder.yml` 的 `publish` 指向 `suj1e/odela-releases`。
-- 每个 release 包含 `latest.yml` / `latest-mac.yml` / `latest-linux.yml`。
-- 应用启动 5 秒后自动检查更新；发现新版本时 toast 提供「下载」，下载完成后 toast 提供「重启安装」。
-- 安装前桌面会停止 core 与 relay 并等待进程退出，避免安装器无法覆盖运行中的 `resources/bin/*.exe`；安装后 core 从新安装包重新启动，session 通过 native 文件恢复。Windows 安装器也会在写入文件前结束 `odela-core.exe` / `relay.exe`，覆盖从 0.1.47 升级的情况。
-- Windows/Linux 关闭差分下载，更新只走一次完整下载；进度不会在接近 100% 后归零。日志写入 `%APPDATA%/odela/logs/updater.log`。
-- Settings → 更新仍保留手动检查；只有支持应用内安装的构建才显示下载/安装入口。
-- 当前 macOS 产物为 ad-hoc 签名、未公证。ad-hoc 签名的 designated requirement 绑定当前 cdhash，Squirrel.Mac 无法用后续构建满足它；因此 macOS 检测到新版本时只提供「前往下载页」，不会下载或调用 `quitAndInstall`。接入 Developer ID Application 签名后才会恢复应用内安装。
-- Windows/Linux 产物未签名，SmartScreen 会警告。
-
-## 验证
+## 本地验证
 
 ```bash
 just check
+just build
 just package -- --platform windows/amd64
 just release-check -- --platform windows/amd64
 ```
 
-`release-check` 现在还会检查：
+只需本机工具链（Go 1.27.4、Node 22.12+、pnpm 11）；也可直接运行 `node scripts/package.mjs --platform ...` 与 `node scripts/release-check.mjs --platform ...`。打包前确保已安装 desktop 依赖：`pnpm --dir apps/desktop install --frozen-lockfile`（或给 `package.mjs` 加 `--install`）。
 
-- `publish` 指向公开 release 仓库
-- `latest*.yml` 存在且版本匹配
-- 包内 `resources/app-update.yml` 指向 `suj1e/odela-releases`
+`package.mjs` 做的事：
+
+1. 读 `apps/desktop/package.json` 版本；
+2. `CGO_ENABLED=0 GOOS/GOARCH go build -trimpath -ldflags "-s -w -X ..."` 构建 `odelad`、`odela` 到 `build/bin/<goos>-<arch>/`，清理旧文件，按平台检查 `.exe` 后缀，并执行 `--version` 校验；
+3. 暂存二进制到 `apps/desktop/build/bin/`，`pnpm --dir apps/desktop run build`，调用 electron-builder 输出到 `build/desktop/`；
+4. 校验安装目录内 `resources/bin` 的二进制与 `--version`、`app.asar` 存在，写 `build/desktop/SHA256SUMS`。
+
+`release-check.mjs` 检查：
+
+- `apps/desktop/package.json` 版本（`0.1.N`、无 `electron-updater`）；CI 中 `GITHUB_REF` tag 等于 `v${version}`；
+- `electron-builder.yml`：`appId`/`productName`、`extraResources` 到 `bin`、三平台目标、`nsis.include`、`npmRebuild: false`、`asar: true`、无 `publish`/updater 配置；
+- `scripts/nsis/installer.nsh` 覆盖旧/新进程名且按可执行文件路径过滤；
+- 预期安装包存在且非空；`SHA256SUMS` 覆盖全部产物且校验值一致；无 `latest*.yml`/`.blockmap`/`app-update.yml`；
+- `resources/bin/odelad(.exe)` 与 `resources/bin/odela(.exe)` 存在且可执行 `--version` 等于包版本（跨架构主机跳过执行并给出警告）；
+- `app.asar` 含 `out/main/index.js`、`out/preload/index.js`、`package.json`，且不含 `node_modules/`、`src/`、原型、测试文件。
+
+## 旧 0.1.73 升级说明
+
+M1 明确不保留旧 odela 运行时、旧配置或兼容 shim；0.1.74 不迁移 0.1.73 数据。
+
+- 升级前建议：退出旧 odela 桌面与进程，备份数据目录 `~/.odela`（Windows 为 `%USERPROFILE%\.odela`）和 `~/odela-workspace`；需要干净环境时先卸载旧版（卸载不删除用户数据）。
+- Windows NSIS 安装器在写入文件前，会按安装目录（`$INSTDIR` 与注册表记录的 odela 安装目录）停止位于这些目录内的 `odela.exe`、`odela-core.exe`、`relay.exe`、`odelad.exe`；只按「允许的进程名 + 可执行文件路径位于安装目录内」匹配，不按映像名全局杀进程，避免误杀无关进程。卸载前同样先停止这些进程。
+- 新 daemon 的 `EnsureConfig` 遇到损坏/不兼容的旧 `config.json` 会明确报错并给出路径，不会自动删除数据；按错误提示备份或清理后重试。
+- 发布 notes 必须包含上述升级提示与备份建议。
 
 ## 回滚
 
-- 不移动、不删除已发布 tag。
-- 修复后发新的 `0.1.N+1`。
-- 如果 release 页面有误但没有可用产物，先修复 release notes/asset，再发后续 patch；不重用版本号。
+- 不移动、不删除已发布 tag；不重用版本号。
+- 仅 release notes/资产缺失或页面有误：直接修复 `suj1e/odela-releases` 的 Release 页面/补齐资产，再发下一个 patch。
+- 代码或产物问题：修复后按流程发新的 `0.1.(N+1)`，不覆盖已发布版本号。
+- CI 失败不产生公开 Release；publish 失败可修复后重跑同一未发布/未完成 tag。
+- 桌面/CLI/daemon 回滚：安装上一个可用版本安装包；M1 无迁移/兼容 shim，回滚前备份 `~/.odela`，确认旧版本能读当前数据。
+- 具体步骤见 [`runbooks/rollback.md`](runbooks/rollback.md)。

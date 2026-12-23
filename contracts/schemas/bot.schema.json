@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:schemas:bot.schema.json",
+  "title": "Bot",
+  "description": "Wire view of a Bot: meta.json fields plus live status and last_message.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "color",
+    "workspace",
+    "agent",
+    "terminal_ref",
+    "created_at",
+    "status",
+    "last_message"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId"
+    },
+    "name": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botName"
+    },
+    "color": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/color"
+    },
+    "workspace": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/absolutePath"
+    },
+    "agent": {
+      "type": "string",
+      "minLength": 1
+    },
+    "terminal_ref": {
+      "type": "string"
+    },
+    "created_at": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+    },
+    "status": {
+      "description": "Event-driven OSC 7501 status from official hc events.subscribe snapshot/status notifications; idle|working|done|blocked|error, or null when no status report or terminal unavailable (with bot.status reason), never a sixth state.",
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "string",
+          "enum": ["idle", "working", "done", "blocked", "error"]
+        }
+      ]
+    },
+    "last_message": {
+      "description": "Last message in this Bot's timeline, or null when empty.",
+      "anyOf": [
+        { "type": "null" },
+        { "$ref": "urn:odela:contracts:schemas:message.schema.json" }
+      ]
+    }
+  }
+}
