@@ -37,8 +37,8 @@ asar: true
 
 mac:
   artifactName: "${productName}-${version}-mac-${arch}.${ext}"
-  # 用旧 icon.icns（macos-15/Xcode 16 可用）；icon.icon 保留在 resources 不改。
-  icon: icon.icns
+  # 用旧 icon.icon（Icon Composer 资源，需要 Xcode 26）；icon.icns 保留在 resources 不动。
+  icon: icon.icon
   category: public.app-category.developer-tools
   # M1 仅 ad-hoc 签名、不公证；不引入 Developer ID / notarization secret。
   identity: "-"
