@@ -12,6 +12,7 @@
 | odela core + desktop 技术设计 | `plans/odela-tech-design.md` |
 | odela M1 实施计划（T0–T6） | `plans/odela-m1-implementation-plan.md` |
 | 完整新产品计划（R2 体验补齐 + R2-U 自动更新 + R3 验收固化；relay/iOS 后续未排期） | `plans/odela-full-product-plan.md` |
+| R2 / R2-U 契约差异清单（给实现 worker） | `plans/odela-m2-contract-delta.md` |
 | 编码规范与文件边界 | `coding-standard.md` |
 | 桌面组件来源、受保护目录与 hash 规则 | `design/component-policy.md` |
 | 桌面 UI/UX 门禁 | `design/ui-ux-standard.md` |

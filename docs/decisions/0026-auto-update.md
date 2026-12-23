@@ -1,43 +1,85 @@
-# 0026 启用应用内自动更新（electron-updater + odela-releases feed）
+# 0026 应用内自动更新：electron-updater + odela-releases feed
 
 - 日期：2026-12-23
-- 状态：已采纳（产品/UX 起草；实现细节随 R2-U 由 architect/release 复核补充）
-- 关联：[`plans/odela-full-product-plan.md`](../plans/odela-full-product-plan.md) §3.8、§7.1 决策 #5、[`release.md`](../release.md)
+- 状态：已采纳（用户要求「自动更新一并做完」；leader 2026-12-23 拍板默认启动自动检查 + 静默下载 + 提示重启安装；本文件定稿技术配置与平台限制）
+- 关联：`docs/plans/odela-full-product-plan.md` §3.8、`docs/release.md`、`scripts/package.mjs`、`scripts/release-check.mjs`、`.github/workflows/release.yml`
+- 替代：M1「0.1.74 不做应用内自动更新」的临时决定（0.1.74 已冻结、未发布，作为历史保留）
 
 ## 背景
 
-M1 的 0.1.74 决定**不做应用内自动更新**：不配置 electron-builder `publish`，不生成/上传 `latest*.yml`、`.blockmap`、`app-update.yml`，桌面端无更新能力（见 `release.md`）。
-用户新指令「都做完再打包，自动更新一并做完，整个新产品要做完」；0.1.74 发布已暂停，完整产品将启用应用内自动更新。需要一套成熟、可验证、能兼容当前未签名/ad-hoc 分发的更新方案。
+用户要求完整新产品，包括应用内自动更新。约束：
+
+- 桌面 = Electron 45 + electron-builder 26 + electron-vite；`apps/desktop/package.json` 是唯一版本源；公开产物与 feed 在 `suj1e/odela-releases`（public），CI 用 `RELEASE_TOKEN` 发布。
+- Windows 安装包为 NSIS（`oneClick:false`、`perMachine:false`、允许改安装目录）；daemon `odelad` 与 Bot 终端在桌面退出后继续运行，且 `odelad`/`odela` 随包放在安装目录 `resources/bin/`。
+- macOS 为 ad-hoc 签名（`identity: "-"`）、未公证；旧仓库记录（LESSONS/已删旧实现）证明 ad-hoc 签名固定 cdhash，Squirrel.Mac 无法用后续构建满足，不能真正 `quitAndInstall`。
+- 旧仓库（0.1.73，commit `0ba03e9`）已验证过 electron-updater `^6.8.11` + electron-builder 26 + `publish: github owner suj1e repo odela-releases releaseType release`、mac `dmg+zip`、`autoUpdater.installDirectory = dirname(app.getPath('exe'))`、`disableDifferentialDownload=true`、mac 通过 `codesign -dv` 判断 `Developer ID Application` 决定能否安装；旧产品曾出现「差分下载进度到 100% 后回退完整下载、进度归零」并被关闭差分下载。本轮复用这些已验证结论，不复用旧运行时。
 
 ## 选项
 
-1. **electron-updater + electron-builder `publish`（generic feed → `suj1e/odela-releases`）**：electron-builder 官方配套、成熟；打包时生成 `latest*.yml` + `.blockmap`（+mac zip）；`electron-updater` 校验 sha512 并差分下载；无需自研更新框架/服务。
-2. **GitHub provider（`electron-updater` 内置 github provider）**：同样成熟；但依赖 GitHub API 解析 Release 资产（rate limit/鉴权/网络差异），且资产需符合命名规则；与现有 odela-releases 发布流程耦合度高，错误面更大。
-3. **自研更新检查（下载安装包 + 校验 SHA256 + 手动打开安装）**：零依赖；但需自写下载器/进度/重启安装/差分，违背「不手搓/官方方案优先」，且 macOS/Linux 安装体验差。
-4. **不做自动更新，仅通知有新版本**：不满足用户要求「自动更新一并做完」。
+1. **electron-updater（官方 electron-builder 更新客户端）+ `github` provider（`suj1e/odela-releases`）**：旧产品同仓库验证过；官方维护、支持 NSIS/AppImage/mac 检查、`latest*.yml` + sha512 校验；代价是 electron-updater 作为运行时依赖会带入 `node_modules`（需调整 `files`/release-check），GitHub provider 走 GitHub API（公开仓库无 token，匿名每 IP 60 次/小时限流）。
+2. **electron-updater + `generic` provider**（`https://github.com/suj1e/odela-releases/releases/latest/download/`）：不走 GitHub API、无限流；依赖 GitHub `/releases/latest/download` 重定向与相对资产解析，未在本仓库验证过，且「latest」指向与检查/下载间隔内新版本并发时有边缘不一致。
+3. **自研 updater**：拒绝。违反「不手搓」；签名校验、下载校验、安装器协作、回退处理风险远高于官方方案。
+4. **仅手动下载**：用户要求做自动更新，拒绝。
 
 ## 结论
 
-选 **1**：`electron-updater` + electron-builder `publish`（generic feed 指向 `suj1e/odela-releases` 最新 Release 的 `latest/download` 或等价稳定 URL，最终 URL/字段由 architect/release 在 PR 定稿）。
+选 **1**：electron-updater（与 electron-builder 26 匹配的 6.x 版本，PR 写依赖理由与锁定版本）+ `publish.github`（owner `suj1e`、repo `odela-releases`、releaseType `release`）。若发布后实测 GitHub API 匿名限流成为问题，再按本 ADR 复审切 generic（无需改用户数据/协议）。
 
-- 新依赖 `electron-updater`（桌面 runtime 依赖）；理由：electron-builder 官方更新客户端，避免自写更新器。
-- 打包产物：Windows NSIS 开启 `differentialPackage: true` 生成 `.blockmap` + `latest.yml`；macOS 新增 `zip` target（Squirrel.Mac/electron-updater 必需）并生成 `latest-mac.yml`（dmg 保留供人工下载）；Linux AppImage 生成 `latest-linux.yml`；asar 内生成 `app-update.yml` 指向 feed。
-- 发布流程：`scripts/package.mjs` 保留 updater 元数据；`scripts/release-check.mjs` 从「禁止 electron-updater/latest*.yml/blockmap/publish」改为「要求并校验三者 + 安装包」；`.github/workflows/release.yml` 的 package 矩阵上传 `latest*.yml`/`.blockmap`/mac `zip`，publish 汇总上传到 `suj1e/odela-releases` Release（仍由 `RELEASE_TOKEN` 发布，不引入新 secret）。
-- 桌面行为（决策 #5）：启动后延迟自动检查 → 发现更新静默下载 → 提示「已下载，重启安装」，**不强制重启**；不阻塞首屏/输入/滚动。Settings「更新」分区：当前版本、自动检查更新开关（默认开，桌面本地偏好 `userData/preferences.json`）、手动检查、进度、重启安装、错误重试；`manual-required` 时「前往下载页」。
-- 签名限制：
-  - Windows/Linux 未签名安装包可走 electron-updater（SmartScreen/系统提示仍在）；更新包由 `latest*.yml` 的 sha512 校验。
-  - macOS 当前 ad-hoc 签名、未公证：`quitAndInstall` 可能失败 → 捕获后进入 `manual-required`，UI 提示并打开 `https://github.com/suj1e/odela-releases/releases/latest`（决策 #5）；正式自动更新需后续引入 Developer ID 签名 + 公证（本 ADR 不引入签名 secret）。
-- 旧版迁移：0.1.74（无 updater）用户需手工安装首个带 updater 的版本一次；此后可自动更新。release notes 必须写明。
-- 版本规则不变：`apps/desktop/package.json` 唯一版本源，`latest*.yml` 版本须与 tag/package 一致（release-check 校验）。
+### 依赖与打包
 
-## 复审条件
+- `electron-updater` 放入 `apps/desktop/package.json` 的 **`dependencies`**（运行时依赖，不是 devDependencies）；其余前端/构建库仍在 `devDependencies`。
+- `electron-builder.yml`：
+  - 删除 `files` 里的全局 `!**/*` 排除（或显式放行生产依赖），让 electron-builder 正常收集 `dependencies`（`electron-updater` 及其传递依赖）进 `app.asar`；继续排除 `out/smoke/**`、`*.map`、源码/测试/prototype；
+  - `publish: { provider: github, owner: suj1e, repo: odela-releases, releaseType: release }`（生成 `resources/app-update.yml`，指向 `suj1e/odela-releases`）；
+  - `mac.target: [dmg, zip]`（`latest-mac.yml`/自动更新检查需要 zip 元数据；dmg 供人工下载）；
+  - `win.target: nsis`；`nsis.differentialPackage: true`（生成 `.blockmap` 并随 Release 上传；见下方「差分下载」）；
+  - `linux.target: AppImage`（生成 `latest-linux.yml`）；
+  - `npmRebuild: false`、`extraResources`（`bin/`、`CHANGELOG.md`、图标）保持。
+- **差分下载（旧 LESSONS 冲突处理）**：electron-builder 生成并上传 `.blockmap`（满足产品/发布资产要求）；但 **运行期默认保持 `autoUpdater.disableDifferentialDownload = true`**（Windows/Linux），以保持进度单调，避免旧事故「接近 100% 后回退完整下载、进度归零」。若后续确需启用差分传输，必须先实现/验收两段式进度（准备/完整下载）再单独改默认；不得静默恢复旧 bug。
 
-- 引入 macOS Developer ID 签名/公证或 Windows 代码签名后，重审校验与安装策略（可用 `publisherName` 校验）。
-- electron-updater/electron-builder 在 Electron 45 + 三平台出现阻断问题，或 GitHub `releases/latest/download` 重定向/限速不可用。
-- 需要自定义更新通道（beta/内测）或企业分发时。
+### 主进程模块（desktop main，renderer 不 import electron-updater）
+
+- 新增 `apps/desktop/src/main/updater/`（服务/日志/版本说明/校验）与 `apps/desktop/src/shared/updater.ts` 窄类型；preload 暴露 `updater` 命名空间（getState/check/retry/download/install/openDownloadPage/onState），IPC 通道固定，不暴露任意 invoke。
+- 状态机：`disabled`（dev/未打包）| `idle` | `checking` | `not-available` | `available` | `downloading`（percent 节流 ~200ms）| `downloaded`（可重启安装）| `manual-required`（当前平台/签名不能自动安装，给「前往下载页」）| `error`（可重试；error 文案可展示，不含 token/路径）。
+- 行为（按 leader 决定 #5）：
+  - 启动后窗口就绪 + 延迟（约 5s）自动检查（不阻塞首屏）；默认 `autoCheckUpdates=true`（desktop 本地偏好 `preferences.json`）；自动检查间隔默认 6 小时（降低 GitHub API 限流；可后续调；手动检查随时可用）。
+  - 发现更新且可自动安装：**静默下载**（`autoDownload=true`；不打断输入/滚动）；下载完成提示「已下载，重启安装」（toast/Settings/托盘菜单项），**不强制重启**；`autoInstallOnAppQuit=false`（默认只在用户点击确认后 `quitAndInstall`；避免退出时意外中断 Bot 消息查看；如产品后续要退出时安装，须在设置文案明确）。
+  - 手动检查：总是可用（即使关闭自动检查）；发现更新同样进入下载流程（或按状态显示下载/重试）。
+  - 下载/检查失败：进入 `error` + 可重试；离线/超时/404/校验失败不影响聊天/daemon；日志写 `app.getPath('userData')/logs/updater.log`（不写 token）。
+  - 安装：主进程标记 `isQuitting`（防止托盘关窗逻辑拦截退出）→ `autoUpdater.quitAndInstall(true, true)`；Windows 沿用 `autoUpdater.installDirectory = dirname(app.getPath('exe'))`（适配自定义安装目录）。
+  - `manual-required`：mac ad-hoc（或 Linux AppImage 不可写/无 APPIMAGE 环境、检测到无法自动安装时）只检查元数据/显示可用版本与更新说明，**不下载/不安装**；提供「前往下载页」→ `shell.openExternal('https://github.com/suj1e/odela-releases/releases/latest')`。
+- Settings → 更新分区：当前版本 `v{appVersion}`（产品版本，不是 Electron 版本）；自动检查开关；手动检查；版本/更新说明摘要；进度（shadcn `Progress`）；重启安装（确认弹层）/重试/前往下载页；全部状态来自真实事件，不显示假进度/假成功。非侵入提示用 toast/设置入口小标/托盘菜单。
+- 版本说明：打包携带 `CHANGELOG.md`（已有 extraResources）；仓库新增/复用 `parseChangelog` 读取（纯 main 逻辑，测试覆盖），不手写版本号。
+- 托盘/关窗：`isQuitting` 标记供托盘 close-to-tray 逻辑让路（见 ADR-0028）。
+
+### 平台差异
+
+- **Windows（NSIS，未签名）**：可自动更新（SmartScreen 仍可能提示）。`quitAndInstall` 启动静默安装 → `scripts/nsis/installer.nsh` 的 `customCheckAppRunning` 按安装目录停止 `odela.exe`/`odelad.exe`/`odela-core.exe`/`relay.exe`（旧/新）后写文件 → 安装器启动新桌面；新桌面按既有 `daemon-launcher` 拉起新 `odelad`，启动对账用 hc labels/terminal.list 认领仍由 herdr-core 托管的 Bot 终端，`~/.odela` 数据保留；Bot 终端不因桌面/旧 daemon 重启而终止（hc server 独立托管）。安装后必须真机验证升级链路（含自定义安装目录、运行中 odelad、NSIS 静默升级）。
+- **macOS（ad-hoc，`identity: "-"`，未公证）**：`canInstallUpdates()` 用 `/usr/bin/codesign -dv --verbose=4 app.getPath('exe')` 检查 `Authority=Developer ID Application`；不满足则 `manual=true`：允许 `autoUpdater.checkForUpdates()` 获取版本/说明（`autoDownload=false`），发现更新后状态 `manual-required`，不调用 `downloadUpdate`/`quitAndInstall`，只提供「前往下载页」；`latest-mac.yml` 与 mac `zip` 仍生成上传（供检查/未来签名版使用）。正式自动安装需后续引入 Developer ID 签名+公证（另 ADR/secret 变更，不在本轮）。
+- **Linux（AppImage，未签名）**：electron-updater AppImage 更新要求以 AppImage 运行且 `process.env.APPIMAGE` 存在、文件所在目录可写；不满足或安装失败 → `manual-required`/error + 前往下载页；`latest-linux.yml` 随 Release 上传；不做 sudo/系统级替换。
+
+### 发布资产与脚本（release worker 配合；本 ADR 不改 workflow）
+
+- `scripts/package.mjs`：继续 `--publish never` 本地打包（配置了 `publish` 后应生成 `latest{,-mac,-linux}.yml`、`.blockmap`、mac zip；用实际产物验证）；收集/报告 updater 元数据文件；产物校验扩展：
+  - Windows：`odela-<ver>-win-x64.exe`、`latest.yml`、对应 `.blockmap`；
+  - macOS：dmg、`odela-<ver>-mac-arm64.zip`、`latest-mac.yml`（及生成的 blockmap 若有）；
+  - Linux：AppImage、`latest-linux.yml`、对应 `.blockmap`；
+  - 安装目录 `resources/app-update.yml` 存在且指向 `suj1e/odela-releases`（github provider）。
+- `scripts/release-check.mjs`：删除 M1「禁止 electron-updater / publish / latest*.yml / blockmap / app-update.yml」断言，改为**要求并校验**：`electron-updater` 在 dependencies；`publish` 为 github `suj1e/odela-releases`；`differentialPackage: true`；mac 有 zip；`latest*.yml` 存在、版本 == package version、列出的安装包/资产存在且 sha512 与资产匹配（或至少文件名/大小匹配）；`app-update.yml` 存在且 provider/owner/repo 正确；`.blockmap` 存在；asar 允许生产 `node_modules/`（仅允许 `dependencies` 闭包，仍禁源码/测试/prototype/dev 依赖）；继续校验随包 odelad/odela `--version` 与 SHA256SUMS（SHA256SUMS 列人类下载资产+zip；updater 元数据/blockmap 一并列出或明确规则，release-check 自洽即可）。
+- `.github/workflows/release.yml`（release worker 修改）：package 矩阵 artifact 上传清单加 `latest*.yml`、`*.blockmap`、mac `.zip`；publish 汇总复制安装包+zip+`latest*.yml`+blockmap 到 `suj1e/odela-releases` Release（`--latest` 保持，feed 取最新正式 Release）；发布前校验每平台资产齐全且版本一致；release notes 增加：首个带 updater 版本需从 0.1.74 手动安装一次、mac 自动安装限制/前往下载页、未签名提示。
+- `RELEASE_TOKEN` 权限不变（`suj1e/odela` contents+PR write；`suj1e/odela-releases` contents write）；应用内 feed 为公开仓库，**不嵌入任何 token**；日志/notes 不打印 token。
+- `docs/release.md` 同步：删除「0.1.74 不做自动更新」决定段，改为自动更新章节（feed、资产清单、平台限制、回滚发新 patch、版本规则）。
+- 版本：`v0.1.74` tag 已冻结且未发布，**不移动/不删除 tag**；完整产品发布由 `prepare-release` 从最大 tag（v0.1.74）生成下一个 patch（`v0.1.75` 起）并按流程打 tag/发布；0.1.74 不含 updater，release notes 说明需手动安装首个含 updater 版本。
 
 ## 后果
 
-- 变容易：用户自动获得新版本；发布资产与流程统一到 odela-releases；更新状态全部来自官方 updater 事件。
-- 变难：release 矩阵/校验/上传资产变多（mac zip、blockmap、latest*.yml）；mac ad-hoc 只能降级到下载页；三平台打包验证依赖 CI。
-- 必须同步：`apps/desktop`（依赖、main updater、Settings UI、preload/IPC）、`electron-builder.yml`、`scripts/package.mjs`、`scripts/release-check.mjs`、`.github/workflows/release.yml`、`docs/release.md`（删除 M1「不做自动更新」段，改为本方案）、`docs/tech-design.md`、测试（release-check/updater 状态机/smoke）与 `contracts`（无 daemon 契约变更）。
+- 变容易：官方更新链路、签名校验/回退、与 electron-builder 发布资产一致；Windows/Linux 自动更新可用；mac 有明确降级路径。
+- 变难：desktop 增加生产依赖与 asar `node_modules`（release-check 需按生产依赖校验）；mac 正式自动安装仍需 Developer ID；GitHub provider 有匿名 API 限流；差分下载默认关闭（blockmap 生成但运行期不用，需旧事故背景）。
+- 必须同步：`apps/desktop/package.json`、`electron-builder.yml`、`scripts/package.mjs`、`scripts/release-check.mjs`、`.github/workflows/release.yml`、`docs/release.md`、`docs/runbooks/`、`apps/desktop/README.md`、`docs/tech-design.md`/`docs/status.md`。
+
+## 复审条件
+
+- 引入 Apple Developer ID 签名与公证、或 Windows 代码签名：macOS 可恢复应用内安装，重审 `manual-required` 逻辑与 secrets。
+- GitHub provider 匿名 API 限流/不可达成为真实问题：切 generic provider（`releases/latest/download/`）并做三平台下载验证。
+- 确需差分下载：实现并验收两段式进度后，才能取消 `disableDifferentialDownload`。
+- 支持应用商店/其他分发渠道或私有 feed：重新评估 updater/签名策略。
