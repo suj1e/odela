@@ -78,14 +78,23 @@ MCP（odela mcp）+ skill ─┤
 只配 MCP 不够：agent 收到消息后可能只在终端里回答，不会主动调用 odela MCP 的 `send_to_user` / `ask_user`，桌面时间线就看不到 Bot 的回复或 QuestionCard。必须把 [`apps/cli/skill/odela/SKILL.md`](apps/cli/skill/odela/SKILL.md)（或其内容）作为 agent 的 instructions / skill 配置到 agent 上：
 
 - **通用做法**：把 `SKILL.md` 安装/注册为 agent 的 skill，或把其中的行为指令粘贴到 agent 的 instructions / 系统提示中，要求它在 odela 拉起的 Bot 终端里工作时通过 odela MCP 回报用户、提问。
-- **magpie 示例（可选）**：把含 odela 行为指令的说明文件注册为 instructions 并同步：
+- **magpie 示例（可选，任选其一）**：
+  - 方式 A（instructions）：把含 odela 行为指令的说明文件注册为 instructions 并同步：
 
-  ```sh
-  magpie library instructions set <含 odela 行为指令的说明文件>
-  magpie library sync
-  ```
+    ```sh
+    magpie library instructions set <含 odela 行为指令的说明文件>
+    magpie library sync
+    ```
 
-  该说明文件可写成仅在设置 `ODELA_BOT_ID`（odela 拉起的 Bot 终端）时生效，避免影响其他会话。使用其他 agent 时按其 instructions / skill 机制配置即可，odela 不注入、也不依赖 magpie。
+  - 方式 B（library skill）：把 `SKILL.md` 作为 magpie library skill 添加，例如放到 `~/.agents/skills/odela/` 后：
+
+    ```sh
+    magpie library skill hand-over odela
+    magpie library skill agents odela claude,codex,omp,pi
+    magpie library sync
+    ```
+
+  说明/技能可写成仅在设置 `ODELA_BOT_ID`（odela 拉起的 Bot 终端）时生效，避免影响其他会话。使用其他 agent 时按其 instructions / skill 机制配置即可，odela 不注入、也不依赖 magpie；`SKILL.md` 位于仓库 [`apps/cli/skill/odela/SKILL.md`](apps/cli/skill/odela/SKILL.md)。
 
 odela 拉起 Bot 时会注入 `ODELA_BOT_ID` 与 `ODELA_SOCKET`，Bot 内调用 `send_to_user` / `ask_user` 可省略 `bot`。
 
