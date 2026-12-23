@@ -78,7 +78,7 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 - 右栏：选中 Bot 的对话流（日期分隔、消息气泡、QuestionCard）+ Composer（`+` 附件首版占位）。
 - 新建 Bot 弹窗（随机名字/配色，可改，显示目录）、删除确认（提示停终端 + 删消息 + 删目录）、设置（默认 agent、工作空间路径、关于）。
 - 应用图标沿用旧 odela 图标资源（`resources/` 与 renderer 的 `odela-icon.png`）。
-- 打包产出 **0.1.74**（三平台安装包），**无应用内自动更新**（更新检查/下载后续再做）。
+- 打包产出 **0.1.74**（三平台安装包，历史冻结未发布）；应用内自动更新后由 ADR-0026 取代并启用 electron-updater（版本从 **v0.1.75** 起；更新源 `suj1e/odela-releases`）。
 
 ### CLI / MCP + skill
 
@@ -132,7 +132,7 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 
 ## 里程碑
 
-- **M1 桌面核心**：odela 独立 daemon、`odela` Bot 拉起、桌面端 Electron + React（Bot 列表/对话/发送/新建/删除/QuestionCard）、JSONL 存储、CLI + MCP/skill 最小工具集、三平台打包产出 **0.1.74**（无应用内自动更新）。
+- **M1 桌面核心**：odela 独立 daemon、`odela` Bot 拉起、桌面端 Electron + React（Bot 列表/对话/发送/新建/删除/QuestionCard）、JSONL 存储、CLI + MCP/skill 最小工具集、三平台打包产出 **0.1.74**（tag 冻结未发布，后续版本从 v0.1.75 起按 ADR-0026 启用自动更新）。
 - **本轮范围（R2 + R2-U + R3）**：R2 体验补齐（通知、未读、附件、头像与编辑、搜索、重试等）、R2-U 应用内自动更新、R3 验收固化；详见 [`odela-full-product-plan.md`](odela-full-product-plan.md)。
 - **后续未排期**：odela-relay + iOS 原生 App（列表、对话、回复）；`apps/relay`、`apps/mobile` 保持 README 占位。
 
@@ -152,7 +152,7 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 - MCP/skill 具体工具签名与 skill 文本由谁维护、放哪。
 - 随机名字生成规则、头像/颜色默认与可选范围。
 - 桌面端窗口/菜单/快捷键等平台行为与打包发布方式。
-- 打包版本决定：M1 产出 0.1.74，无应用内自动更新。
+- 打包版本决定：M1 产出 0.1.74（tag 冻结未发布）；应用内自动更新按 ADR-0026 自 v0.1.75 起启用（取代早先 M1 的临时决定）。
 - odela-relay 协议与是否复用现有仓库 relay 资产（后续未排期再说）。
 - 现有 odela 仓库哪些资产可复用（Electron 桌面、Go core、CLI、relay 等）在需求定稿后单独评估，不作为需求推导前提。
 

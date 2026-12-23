@@ -114,7 +114,7 @@ contracts/         # 新契约：contracts/openrpc.json（OpenRPC 1.3）+ schema
 - main 持 daemon socket（JSON-RPC + 事件流）、断线重连；preload 暴露窄 IPC。
 - UI 按新 odela 布局与交互用 shadcn/AI Elements 组合实现：侧栏（搜索、新建、Bot 列表摘要、删除、设置）、对话流（日期分隔、气泡、QuestionCard）、Composer（`+` 占位）、新建 Bot 弹窗（随机名/配色+改+目录预览）、删除确认、设置弹窗；不写一次性手写 CSS，颜色/间距/圆角走 Tailwind token；应用图标沿用旧 odela 图标资源。
 - typing/working 由 `bot.status`（hc 官方事件快照/事件里的 OSC 7501 状态）驱动；不保留演示逻辑/假数据。
-- 打包：产出三平台安装包版本 **0.1.74**（`just package` / `release-check`），**不接入应用内自动更新**（不配 updater feed）；**0.1.74 发布暂停**（`v0.1.74` tag 冻结在旧 main、未发布，待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布，见 `docs/release.md`）。
+- 打包：产出三平台安装包版本 **0.1.74**（`just package` / `release-check`；M1 当时未启用自动更新这一临时决定已由 ADR-0026 取代）；**0.1.74 发布暂停**（`v0.1.74` tag 冻结在旧 main、未发布、不含 updater）；自 **v0.1.75** 起按 ADR-0026 启用 electron-updater 自动更新（见 `docs/release.md`）。
 - **验收**：`just check` 包含 check-contracts + check-components + desktop typecheck + vitest 并全绿；`just dev-desktop` 走查；`just smoke-desktop` 以隐藏窗口方式运行（`--hidden` / `ODELA_SMOKE_HIDDEN=1`、`show:false`、子进程 `windowsHide:true`，不弹可见窗口）生成截图。
 
 ### T6 真实端到端验收（M1 出口）
@@ -140,6 +140,6 @@ contracts/         # 新契约：contracts/openrpc.json（OpenRPC 1.3）+ schema
 - **契约标准**：`contracts/openrpc.json`（OpenRPC 1.3）+ JSON Schema 2020-12 + 官方 meta 校验；M1 手工类型 + 对齐测试，不做代码生成。
 - **表单/组件源**：按 `component-policy`（lock 27 文件；`styles.css`/`app.css` 非受保护 app 文件）执行。
 - **头像 BlobAvatar**：已定（产品自有 SVG 插画，非 UI primitive；颜色来自 daemon，形状由名字 FNV 确定性派生；不引头像库）。
-- **打包版本**：M1 产出 0.1.74，无应用内自动更新。
+- **打包版本**：M1 产出 0.1.74（冻结未发布）；应用内自动更新已由 ADR-0026 取代，自 v0.1.75 起启用。
 - 未决：daemon 开机自启各平台实现；`messages.answer` 与 `send_to_bot` 最终签名细节；desktop 签名/公证（不在 M1）。
 - AG-UI：M1 不采用；复审条件见技术设计第 6 节。

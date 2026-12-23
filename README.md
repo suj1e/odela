@@ -32,7 +32,7 @@ MCP（odela mcp）+ skill ─┤
 - **Settings**：显示 daemon 的真实配置（默认 agent、工作空间路径、版本信息）。
 - **无界面使用**：CLI 与 MCP 共用同一套 daemon 能力；`odela mcp` 提供 8 个工具（`list_bots`、`get_bot`、`create_bot`、`delete_bot`、`get_messages`、`send_to_bot`、`send_to_user`、`ask_user`），配套 skill 见 [`apps/cli/skill/odela/SKILL.md`](apps/cli/skill/odela/SKILL.md)。
 
-> 附件上传当前为占位（本轮 R2 实装）；自动更新属于本轮 R2-U 计划；0.1.74 本身不包含应用内自动更新。
+> 附件上传将在本轮 R2 实装；应用内自动更新按 ADR-0026 在本轮 R2-U 启用 electron-updater（更新源 `suj1e/odela-releases`，版本从 **v0.1.75** 起；`v0.1.74` tag 冻结未发布、不含 updater）。
 
 ## 入口
 
@@ -48,8 +48,8 @@ MCP（odela mcp）+ skill ─┤
 
 从 `suj1e/odela-releases` 获取安装包（Windows x64 NSIS、macOS arm64 dmg、Linux x64 AppImage，附 `SHA256SUMS`）：
 
-- 发布页：<https://github.com/suj1e/odela-releases/releases>（**0.1.74 发布暂停**：`v0.1.74` tag 已冻结在旧 main、未发布；待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布；relay/iOS 不在本轮）
-- 版本、打包产物、校验与无应用内自动更新的说明见 [`docs/release.md`](docs/release.md)
+- 发布页：<https://github.com/suj1e/odela-releases/releases>（**0.1.74 发布暂停**：`v0.1.74` tag 已冻结在旧 main、未发布；后续版本从 **v0.1.75** 起，待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布；relay/iOS 不在本轮）
+- 版本、打包产物、校验与应用内自动更新（electron-updater、github feed、`latest*.yml`/blockmap/zip）的说明见 [`docs/release.md`](docs/release.md)
 
 前置条件：本机 `PATH` 中有 herdr-core 的 `hc` 与默认 agent `pi`（预览/开发时可用 `ODELA_HC` 指定 `hc` 路径）。
 
@@ -118,7 +118,7 @@ just release-check -- --platform windows/amd64
 
 ## 本轮计划与后续
 
-- **本轮（R2 体验补齐 + R2-U 自动更新 + R3 验收固化）**：未读/通知、托盘/快捷键、附件、头像与 Bot 编辑、搜索、重试细节；electron-updater 应用内自动更新；真实 `hc`+pi 手测与隐藏 smoke 验收固化。详情见 [`docs/plans/odela-full-product-plan.md`](docs/plans/odela-full-product-plan.md)。
+- **本轮（R2 体验补齐 + R2-U 自动更新 + R3 验收固化）**：未读/通知、托盘/快捷键、附件、头像与 Bot 编辑、搜索、重试细节；应用内自动更新按 ADR-0026 启用 electron-updater（`publish: github suj1e/odela-releases`，产出 `latest*.yml`/blockmap/mac zip；Windows/Linux `disableDifferentialDownload=true`；macOS ad-hoc 下 `manual-required` 提示前往下载页；版本从 **v0.1.75** 起，`v0.1.74` tag 冻结未发布）；真实 `hc`+pi 手测与隐藏 smoke 验收固化。详情见 [`docs/plans/odela-full-product-plan.md`](docs/plans/odela-full-product-plan.md)。
 - **后续未排期**：odela-relay + 原生 Swift iOS App；`apps/relay`、`apps/mobile` 保持 README 占位，本轮不建工程（ADR-0027 暂缓）。
 
 ## 贡献与许可
