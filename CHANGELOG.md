@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.76] - 2026-12-23
+
+- feat(release): bundle odela SKILL.md in installers (#263)
+- docs: require configuring agent instructions/skill with MCP (#262)
+- docs: sync post-release status for v0.1.75 (#261)
+
 ## [0.1.75] - 2026-12-23
 
 - docs: sync pre-release status for R2, R2-U and R3 (#259)
