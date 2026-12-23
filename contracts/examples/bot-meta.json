@@ -2,6 +2,7 @@
   "id": "odela",
   "name": "odela",
   "color": "#3ecf9a",
+  "avatar": "blob-0",
   "workspace": "/home/me/odela-workspace/odela",
   "agent": "pi",
   "terminal_ref": "t7",

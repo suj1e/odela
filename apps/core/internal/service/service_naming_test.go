@@ -144,7 +144,7 @@ func TestResolveBotIDFirstThenNameAndAmbiguity(t *testing.T) {
 	_, err = h.svc.resolveBot("../evil")
 	requireAppError(t, err, model.CodeInvalidParams, model.KindInvalidParams)
 
-	if _, err := h.svc.SendToUser(context.Background(), "alpha", "by name"); err != nil {
+	if _, err := h.svc.SendToUser(context.Background(), "alpha", "by name", nil); err != nil {
 		t.Fatalf("SendToUser via name: %v", err)
 	}
 	msgs, err := h.store.ReadMessages("b_alpha")

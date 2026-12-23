@@ -135,7 +135,7 @@ func TestSlowHCIsolationAndTimeoutNotice(t *testing.T) {
 	}
 	slow := make(chan outcome, 1)
 	go func() {
-		res, err := h.svc.SendToBot(ctx, "alpha", "slow message")
+		res, err := h.svc.SendToBot(ctx, "alpha", "slow message", nil)
 		slow <- outcome{res: res, err: err}
 	}()
 	waitFakeCall(t, h, func(st *fakehc.State) bool {
@@ -147,7 +147,7 @@ func TestSlowHCIsolationAndTimeoutNotice(t *testing.T) {
 		return false
 	})
 	start := time.Now()
-	fast, err := h.svc.SendToBot(ctx, "beta", "fast message")
+	fast, err := h.svc.SendToBot(ctx, "beta", "fast message", nil)
 	elapsed := time.Since(start)
 	if err != nil || !fast.Delivered {
 		t.Fatalf("fast bot send = %+v notice=%+v, %v", fast, fast.Notice, err)
@@ -161,7 +161,7 @@ func TestSlowHCIsolationAndTimeoutNotice(t *testing.T) {
 
 	h.hc.SendTimeout = 80 * time.Millisecond
 	start = time.Now()
-	res, err := h.svc.SendToBot(ctx, "alpha", "times out")
+	res, err := h.svc.SendToBot(ctx, "alpha", "times out", nil)
 	if err != nil {
 		t.Fatalf("timed out SendToBot returned RPC error: %v", err)
 	}
@@ -171,7 +171,7 @@ func TestSlowHCIsolationAndTimeoutNotice(t *testing.T) {
 	if res.Delivered || res.Notice == nil || res.Notice.Role != model.RoleSystem || !strings.Contains(res.Notice.Text, "发送失败") {
 		t.Fatalf("timeout result = %+v", res)
 	}
-	after, err := h.svc.SendToBot(ctx, "beta", "after timeout")
+	after, err := h.svc.SendToBot(ctx, "beta", "after timeout", nil)
 	if err != nil || !after.Delivered {
 		t.Fatalf("send after timeout = %+v, %v", after, err)
 	}

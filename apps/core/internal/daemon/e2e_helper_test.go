@@ -131,14 +131,16 @@ func (c *rpcClient) expectError(t *testing.T, method string, params any, code in
 }
 
 type wireEvent struct {
-	Type       string          `json:"type"`
-	TS         string          `json:"ts"`
-	BotID      string          `json:"botId"`
-	Message    *model.Message  `json:"message"`
-	Bot        *model.Bot      `json:"bot"`
-	QuestionID string          `json:"questionId"`
-	Status     json.RawMessage `json:"status"`
-	Reason     string          `json:"reason"`
+	Type              string          `json:"type"`
+	TS                string          `json:"ts"`
+	BotID             string          `json:"botId"`
+	Message           *model.Message  `json:"message"`
+	Bot               *model.Bot      `json:"bot"`
+	QuestionID        string          `json:"questionId"`
+	Status            json.RawMessage `json:"status"`
+	Reason            string          `json:"reason"`
+	UnreadCount       int             `json:"unreadCount"`
+	LastReadMessageID json.RawMessage `json:"lastReadMessageId"`
 }
 
 type eventStream struct {

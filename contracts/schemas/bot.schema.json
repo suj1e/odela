@@ -9,12 +9,15 @@
     "id",
     "name",
     "color",
+    "avatar",
     "workspace",
     "agent",
     "terminal_ref",
     "created_at",
     "status",
-    "last_message"
+    "last_message",
+    "unread_count",
+    "last_read_message_id"
   ],
   "properties": {
     "id": {
@@ -42,18 +45,49 @@
     "status": {
       "description": "Event-driven OSC 7501 status from official hc events.subscribe snapshot/status notifications; idle|working|done|blocked|error, or null when no status report or terminal unavailable (with bot.status reason), never a sixth state.",
       "anyOf": [
-        { "type": "null" },
+        {
+          "type": "null"
+        },
         {
           "type": "string",
-          "enum": ["idle", "working", "done", "blocked", "error"]
+          "enum": [
+            "idle",
+            "working",
+            "done",
+            "blocked",
+            "error"
+          ]
         }
       ]
     },
     "last_message": {
       "description": "Last message in this Bot's timeline, or null when empty.",
       "anyOf": [
-        { "type": "null" },
-        { "$ref": "urn:odela:contracts:schemas:message.schema.json" }
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "urn:odela:contracts:schemas:message.schema.json"
+        }
+      ]
+    },
+    "avatar": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/avatar"
+    },
+    "unread_count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Authoritative unread count: number of role=bot messages (text or question) after last_read_message_id; user/system messages are not counted."
+    },
+    "last_read_message_id": {
+      "description": "Current read cursor message id, or null when no message has been read.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/messageId"
+        }
       ]
     }
   }

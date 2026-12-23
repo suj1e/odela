@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:schemas:read.schema.json",
+  "title": "ReadState",
+  "description": "Storage format of <ODELA_HOME>/bots/<bot-id>/read.json (per-Bot read cursor; daemon single writer, atomic write). Missing file on legacy Bots is initialized to the current last message id (all existing history read); corrupt file is logged and treated as missing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "last_read_message_id",
+    "updated_at"
+  ],
+  "properties": {
+    "last_read_message_id": {
+      "description": "Id of the last read timeline message, or null when no message exists.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/messageId"
+        }
+      ]
+    },
+    "updated_at": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+    }
+  }
+}

@@ -11,9 +11,9 @@ odela 本地 daemon（二进制 `odelad`，Go module `github.com/suj1e/odela/app
 | `cmd/odelad` | 进程入口：flag/env 解析、信号退出、`--version`；只做装配 |
 | `internal/daemon` | 启动顺序、实例锁（`odela.lock`）、socket 准备/清理、装配 service/rpc/事件订阅 |
 | `internal/socket` | socket 路径规则、Unix socket（标准库）与 Windows named pipe（go-winio）、陈旧 socket 清理 |
-| `internal/store` | `config.json`、`bots/<id>/meta.json` 原子写、`messages.jsonl` 追加/容错读/重写标记已回答 |
+| `internal/store` | `config.json`、`meta.json`、`read.json` 原子写；`messages.jsonl` 追加/容错读/重写标记已回答；附件 `attachments/<id>/{meta.json,blob}` 原子落盘/分块读/GC |
 | `internal/hc` | 唯一 hc 协议适配层：`hc connect` 官方 JSON-RPC 2.0（持久请求连接 + 独立 events.subscribe 连接） |
-| `internal/service` | Bot 生命周期（首启 `odela`、创建、删除、启动对账/重拉）、消息/回答、状态缓存与事件映射 |
+| `internal/service` | Bot 生命周期/更新、消息与未读（`markRead`/`bot.unread`）、附件导入/读取/投递/丢弃、搜索与上下文（`search.query`/`messages.context`）、头像派生、状态缓存与事件映射 |
 | `internal/hub` | 订阅者管理与有界事件广播（慢订阅者断开重连） |
 | `internal/rpc` | 本地 socket JSON-RPC 2.0 编解码、方法分发、NDJSON 事件写出 |
 | `internal/model` | 契约对齐的领域/线协议类型、错误码、时间戳/ID |
@@ -45,7 +45,7 @@ odelad [serve] [flags]
 | Windows | `\\.\pipe\odela` |
 
 - `ODELA_SOCKET` 非空时覆盖默认路径；`--socket` 优先于 `ODELA_SOCKET`。
-- 数据目录：`~/.odela/`（`ODELA_HOME` / `--data-dir` 覆盖）：`config.json`、`bots/<id>/{meta.json,messages.jsonl}`、`odela.lock`。
+- 数据目录：`~/.odela/`（`ODELA_HOME` / `--data-dir` 覆盖）：`config.json`、`bots/<id>/{meta.json,read.json,messages.jsonl,attachments/<attachment-id>/{meta.json,blob}}`、`odela.lock`。
 - 环境变量：`ODELA_HOME`、`ODELA_SOCKET`、`ODELA_WORKSPACE_ROOT`、`ODELA_HC`、`ODELA_BOT_ID`（注入 Bot 终端；CLI/MCP 默认归属）。细节见 [`contracts/README.md`](../../contracts/README.md)。
 
 ### 依赖说明
@@ -76,13 +76,17 @@ odela 只通过 `hc connect` 的官方 JSON-RPC 2.0（行分隔，schema 见 `hc
 
 ## Bot 规则与状态
 
-- 首启自动创建默认 Bot **`odela`**：id/name `odela`、颜色 `#3ecf9a`、workspace `<workspace-root>/odela`、agent `pi`；不保留旧 `default` 兼容。启动对账确保 `odela` 存在，用官方 `terminal.list` 查存活终端，不存活则 `terminal.run` 重拉并更新 `meta.json.terminal_ref`。
-- 新建：名字小写 `[a-z0-9][a-z0-9_-]{0,31}`（同时作 hc 终端名与目录名，禁路径穿越）；省略时随机；重名追加 `-2`、`-3`…（截断后仍合法）；颜色 `#rrggbb`，默认从调色板选未用色。目录 `<workspace-root>/<name>`。
+- 首启自动创建默认 Bot **`odela`**：id/name `odela`、颜色 `#3ecf9a`、avatar 按 id 派生（`blob-4`）、workspace `<workspace-root>/odela`、agent `pi`；不保留旧 `default` 兼容。启动对账确保 `odela` 存在，用官方 `terminal.list` 查存活终端，不存活则 `terminal.run` 重拉并更新 `meta.json.terminal_ref`；同时确保每个 Bot 的 `read.json` 并做附件启动 GC（清 `.staging-*` 与 >24h 未引用孤儿）。
+- 新建：名字小写 `[a-z0-9][a-z0-9_-]{0,31}`（同时作 hc 终端名与目录名，禁路径穿越）；省略时随机；重名追加 `-2`、`-3`…（截断后仍合法）；颜色 `#rrggbb`，默认从调色板选未用色；`avatar` 可选 `blob-0`..`blob-4`（省略按新 id FNV-1a 派生）。目录 `<workspace-root>/<name>`。
+- 编辑：`bots.update` 只原子改 `meta.name/color/avatar`，`id/workspace/terminal_ref/agent/created_at` 不变、不搬目录/不重启终端（对账重拉用 workspace basename 作 hc 终端名以保持稳定）；改名需唯一（冲突 `-32602`，不自动后缀），推送 `bot.updated`。
 - `bots.suggest` 用同一套规则，无副作用（不写盘、不建目录、不调 hc）。
 - Bot 引用：所有 `{id}`/`{botId}` 接受 Bot id 或唯一 name；先 id 后 name；非法/歧义 `invalid_params`（`-32602`），不存在 `bot_not_found`（`-32001`）。
 - 状态：事件驱动，只映射官方 `events.subscribe` 快照/`status` 事件中的 OSC 7501 五态（`idle`/`working`/`done`/`blocked`/`error`）；无状态/无报告为 `status:null` + `reason`（`no_status` / `terminal_missing`），不设第六态；不轮询；仅在变化时推 `bot.status`（启动/快照先 seed 缓存，避免首连伪变化）。
 - 删除：`terminal.kill` → `terminal.rm` → 删 `bots/<id>/` → 删 workspace（仅当位于 workspace 根内）。`hc` 清理失败不阻止本地删除。
-- 存储：daemon 单写者；`meta.json`/`config.json` 临时文件 + `rename` 原子写；`messages.jsonl` 追加，`messages.answer` 原子重写标记 `answered=true`；读取跳过损坏行并保留原始行；`question` 缺 `answered` 按 `false` 输出。
+- 未读：`read.json` 独立存储（`last_read_message_id`/`updated_at`）；旧 Bot 无文件或损坏按「历史已读」初始化到最后一条消息；`unread_count` 只计游标之后 `role=bot`（含 question，不含 user/system）；`messages.markRead` 只前进/幂等（省略=最新，未知消息 `-32002`），变化时推 `bot.unread`；bot 新消息按 `message.created` → `bot.unread` 顺序。
+- 附件：`attachments.import` 仅本机 socket，校验绝对路径/Lstat 普通非符号链接/1..20MiB、按内容嗅探白名单（png/jpeg/gif/webp/pdf/plain/markdown/json/csv；拒 SVG/HTML/JS/可执行/压缩包）、清洗 basename、staging 目录 + rename 原子写入 `attachments/<id>/{meta.json,blob}`（含 sha256，不存/不日志来源路径）；`attachments.read` 分块 base64（默认 512KiB、最大 1MiB）；`attachments.discard` 仅未引用可删（已引用 `-32014`）；消息方法 `attachments?: string[]`（≤10、唯一、属于该 Bot），纯附件时 `text` 可空（`askUser` 仍必填）；`sendToBot`/`answer` 投递文本追加 `[附件] <name> → <abs blob path>`（wire 不返回宿主路径）。
+- 搜索/上下文：`search.query` 大小写不敏感字面子串扫描 Bot name 与消息 text（所有 role），bots 最多 20、messages 按 ts desc（同 ts 按 bot 顺序/id）默认 50/上限 100，snippet ≤120 字符折叠空白带省略号；`messages.context` 返回包含目标的连续窗口（默认 100/1..200）。
+- 存储：daemon 单写者；`meta.json`/`config.json`/`read.json` 临时文件 + `rename` 原子写；`messages.jsonl` 追加，`messages.answer` 原子重写标记 `answered=true`；读取跳过损坏行并保留原始行；`question` 缺 `answered` 按 `false` 输出；附件目录原子落盘、删除 Bot 一并删除。
 
 ## 验证
 
@@ -92,7 +96,7 @@ go vet ./...
 go test ./...
 ```
 
-- 每个包均有测试：`store`/`model`（契约 examples 对齐）/`hc`（官方 `hc connect` 协议：持久单连接、并发乱序 id、超时、子进程退出重连、blocked data.kind、events 快照/status/missed/seq 缺口/心跳看门狗/断线重订阅、真实事件 fixture）/`service`（命名、引用解析、limit 校验、慢 hc 隔离与超时、事件状态映射、真实 fixture 消费、Init 对账与 list 失败跳过）/`hub`/`rpc`（JSON-RPC/NDJSON 协议）/`socket`（Unix socket 与 Windows pipe）/`cmd/odelad`/`daemon`（fake hc JSON-RPC 端到端：首启 `odela`、创建→拉起→发送→事件→askUser→answer→删除、状态事件/重连/missed/对账、单实例锁、路径安全、损坏 JSONL）。
+- 每个包均有测试：`store`（read.json 迁移/损坏、附件存储/分块/丢弃/GC、JSONL 附件与空 text 规则）/`model`（契约 examples/schema 对齐、avatar 向量、事件序列化）/`hc`（持久单连接/并发乱序 id/超时/子进程退出重连/blocked data.kind/events 快照与心跳/真实事件 fixture）/`service`（头像/编辑/重名冲突、未读/标读/事件顺序、附件嗅探/导入/读取/投递/错误码/GC、搜索/上下文/snippet/性能基线、慢 hc 隔离与超时、真实 fixture、Init 对账/list 失败跳过）/`hub`/`rpc`/`socket`/`hidewindow`/`fakehc`/`cmd/odelad`/`daemon`（fake hc JSON-RPC 端到端含未读/附件投递/update/search/context/事件、重启对账、单实例锁、路径安全、损坏 JSONL）。
 - Windows 子进程隐藏：全部 `exec.Cmd` 经 `internal/hidewindow`；测试不会弹出可见窗口/控制台。
 
 真实 `hc` + `pi` 冒烟（需本机 `hc` 与 `pi`，创建并清理无窗口 headless 终端，会真实启动/结束临时 pi 终端）：

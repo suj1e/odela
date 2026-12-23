@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":13,"result":{"bots":[],"messages":[{"botId":"odela","message":{"id":"m_2c3d4e5f6071","ts":"2026-12-23T08:02:10.500Z","role":"bot","kind":"question","text":"采用方案 A 吗？","options":["采用","暂不"],"answered":false},"snippet":"采用方案 A 吗？"}]}}

@@ -16,6 +16,10 @@ func invalidParams(message string) *model.Error {
 	return model.NewError(model.CodeInvalidParams, model.KindInvalidParams, message)
 }
 
+func invalidBotName(message string) *model.Error {
+	return model.NewError(model.CodeInvalidBotName, model.KindInvalidBotName, message)
+}
+
 func botNotFound(ref string) *model.Error {
 	return model.NewError(model.CodeBotNotFound, model.KindBotNotFound, "bot not found: "+ref)
 }
@@ -52,28 +56,38 @@ func (s *Service) resolveBot(ref string) (model.BotMeta, error) {
 	}
 }
 
-func (s *Service) lastMessage(botID string) *model.Message {
-	msgs, err := s.store.ReadMessages(botID)
-	if err != nil {
-		s.logger.Warn("read messages failed", "bot", botID, "err", err)
-		return nil
-	}
-	if len(msgs) == 0 {
-		return nil
-	}
-	last := msgs[len(msgs)-1]
-	return &last
-}
-
 func (s *Service) buildView(meta model.BotMeta) model.Bot {
+	msgs, err := s.store.ReadMessages(meta.ID)
+	if err != nil {
+		s.logger.Warn("read messages failed", "bot", meta.ID, "err", err)
+		msgs = []model.Message{}
+	}
+	state, err := s.store.EnsureReadState(meta.ID)
+	if err != nil {
+		s.logger.Warn("load read state failed", "bot", meta.ID, "err", err)
+		state = model.ReadState{}
+	}
+	if state.LastReadMessageID != nil && cursorIndex(msgs, state.LastReadMessageID) == -2 {
+		s.logger.Warn("read cursor not found in timeline; unread treated as 0", "bot", meta.ID)
+	}
+	unread := unreadCount(msgs, state.LastReadMessageID)
+	var last *model.Message
+	if len(msgs) > 0 {
+		copied := msgs[len(msgs)-1]
+		last = &copied
+	}
+	viewMeta := meta
+	viewMeta.Avatar = string(model.EffectiveAvatar(meta.ID, meta.Avatar))
 	return model.Bot{
-		BotMeta:     meta,
-		Status:      s.currentStatus(meta).Status,
-		LastMessage: s.lastMessage(meta.ID),
+		BotMeta:           viewMeta,
+		Status:            s.currentStatus(meta).Status,
+		LastMessage:       last,
+		UnreadCount:       unread,
+		LastReadMessageID: state.LastReadMessageID,
 	}
 }
 
-// ListBots returns every Bot with cached live status and last message summary.
+// ListBots returns every Bot with cached live status, unread fields and last message.
 func (s *Service) ListBots(ctx context.Context) (model.ListBotsResult, error) {
 	metas, err := s.store.ListMeta()
 	if err != nil {
@@ -104,7 +118,7 @@ func (s *Service) GetConfig(ctx context.Context) (model.ConfigResult, error) {
 	}, nil
 }
 
-// SuggestBot proposes a side-effect-free name, color and workspace path.
+// SuggestBot proposes side-effect-free name, color, avatar and workspace path.
 func (s *Service) SuggestBot(ctx context.Context, color string) (model.SuggestBotResult, error) {
 	name, err := s.uniqueNameLocked(randomNameBase())
 	if err != nil {
@@ -126,19 +140,18 @@ func (s *Service) SuggestBot(ctx context.Context, color string) (model.SuggestBo
 	if !withinRoot(s.workspaceRoot, workspace) {
 		return model.SuggestBotResult{}, fmt.Errorf("workspace %s escapes root %s", workspace, s.workspaceRoot)
 	}
-	return model.SuggestBotResult{Name: name, Color: finalColor, Workspace: workspace}, nil
+	return model.SuggestBotResult{Name: name, Color: finalColor, Avatar: randomAvatar(), Workspace: workspace}, nil
 }
 
-// CreateBot allocates a unique name/color, creates the workspace, launches the
-// hc terminal via official terminal.run, persists meta and publishes bot.created.
-func (s *Service) CreateBot(ctx context.Context, name, color string) (model.BotResult, error) {
+// CreateBot allocates unique name/color/avatar, creates workspace, launches hc
+// terminal via official terminal.run, persists meta/read state and publishes bot.created.
+func (s *Service) CreateBot(ctx context.Context, name, color, avatar string) (model.BotResult, error) {
 	s.lifecycleMu.Lock()
 	defer s.lifecycleMu.Unlock()
 
 	base := strings.TrimSpace(name)
 	if base != "" && !ValidBotName(base) {
-		return model.BotResult{}, model.NewError(model.CodeInvalidBotName, model.KindInvalidBotName,
-			"invalid bot name "+name+": use [a-z0-9][a-z0-9_-]{0,31}")
+		return model.BotResult{}, invalidBotName("invalid bot name " + name + ": use [a-z0-9][a-z0-9_-]{0,31}")
 	}
 	if base == "" {
 		base = randomNameBase()
@@ -159,9 +172,15 @@ func (s *Service) CreateBot(ctx context.Context, name, color string) (model.BotR
 			return model.BotResult{}, err
 		}
 	}
+	if avatar != "" && !model.ValidAvatar(avatar) {
+		return model.BotResult{}, invalidParams("invalid avatar: expected blob-0..blob-4")
+	}
 	id, err := s.newBotIDLocked()
 	if err != nil {
 		return model.BotResult{}, err
+	}
+	if avatar == "" {
+		avatar = string(model.DeriveAvatar(id))
 	}
 	workspace := filepath.Join(s.workspaceRoot, finalName)
 	if !withinRoot(s.workspaceRoot, workspace) {
@@ -174,6 +193,7 @@ func (s *Service) CreateBot(ctx context.Context, name, color string) (model.BotR
 		ID:        id,
 		Name:      finalName,
 		Color:     finalColor,
+		Avatar:    avatar,
 		Workspace: workspace,
 		Agent:     s.agent,
 		CreatedAt: model.NowTimestamp(),
@@ -190,9 +210,12 @@ func (s *Service) CreateBot(ctx context.Context, name, color string) (model.BotR
 		_ = os.RemoveAll(workspace)
 		return model.BotResult{}, fmt.Errorf("save meta: %w", err)
 	}
+	if _, err := s.store.EnsureReadState(id); err != nil {
+		s.logger.Warn("create read state failed", "bot", id, "err", err)
+	}
 	statusVal := statusValueFromTerminal(terminal)
 	s.updateStatus(id, statusVal, false)
-	bot := model.Bot{BotMeta: meta, Status: statusVal.Status}
+	bot := s.buildView(meta)
 	s.hub.Publish(model.Event{Type: model.EventBotCreated, TS: model.NowTimestamp(), Bot: &bot})
 	s.logger.Info("created bot", "bot", id, "name", finalName, "ref", meta.TerminalRef)
 	return model.BotResult{Bot: bot}, nil
@@ -213,8 +236,8 @@ func (s *Service) newBotIDLocked() (string, error) {
 	return "", errors.New("unable to allocate unique bot id")
 }
 
-// DeleteBot stops/removes the hc terminal, deletes the record directory and
-// the workspace (only when inside the workspace root), then publishes bot.deleted.
+// DeleteBot stops/removes the hc terminal, deletes the record directory
+// (including read.json/attachments) and the workspace (only when inside root).
 func (s *Service) DeleteBot(ctx context.Context, ref string) (model.DeleteBotResult, error) {
 	initial, err := s.resolveBot(ref)
 	if err != nil {

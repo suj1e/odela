@@ -78,13 +78,20 @@ func TestMethodsAndParamsAlignWithContract(t *testing.T) {
 		"bots.list":           {},
 		"bots.get":            {"id": true},
 		"bots.suggest":        {"color": false},
-		"bots.create":         {"name": false, "color": false},
+		"bots.create":         {"name": false, "color": false, "avatar": false},
+		"bots.update":         {"id": true, "name": false, "color": false, "avatar": false},
 		"bots.delete":         {"id": true},
 		"messages.list":       {"botId": true, "after": false, "limit": false},
-		"messages.sendToBot":  {"botId": true, "text": true},
-		"messages.sendToUser": {"botId": true, "text": true},
-		"messages.askUser":    {"botId": true, "text": true, "options": false},
-		"messages.answer":     {"botId": true, "messageId": true, "text": true},
+		"messages.markRead":   {"botId": true, "upToMessageId": false},
+		"messages.context":    {"botId": true, "messageId": true, "limit": false},
+		"messages.sendToBot":  {"botId": true, "text": false, "attachments": false},
+		"messages.sendToUser": {"botId": true, "text": false, "attachments": false},
+		"messages.askUser":    {"botId": true, "text": true, "options": false, "attachments": false},
+		"messages.answer":     {"botId": true, "messageId": true, "text": false, "attachments": false},
+		"search.query":        {"query": true, "botId": false, "limit": false},
+		"attachments.import":  {"botId": true, "path": true},
+		"attachments.read":    {"botId": true, "attachmentId": true, "offset": false, "limit": false},
+		"attachments.discard": {"botId": true, "attachmentId": true},
 		"events.subscribe":    {},
 	}
 	if len(doc.Methods) != len(expected) {
@@ -121,7 +128,7 @@ func TestMethodsAndParamsAlignWithContract(t *testing.T) {
 	if file, ok := strings.CutPrefix(eventSchema, "urn:odela:contracts:schemas:"); ok {
 		eventSchema = filepath.Join("schemas", file)
 	}
-	if doc.XEvents.Schema != "urn:odela:contracts:schemas:events.schema.json" || len(doc.XEvents.EventTypes) != 4 {
+	if doc.XEvents.Schema != "urn:odela:contracts:schemas:events.schema.json" || len(doc.XEvents.EventTypes) != 6 {
 		t.Fatalf("x-odela-events 不完整: %+v", doc.XEvents)
 	}
 	if _, err := os.Stat(filepath.Join(root, eventSchema)); err != nil {
@@ -143,7 +150,7 @@ func TestMethodsAndParamsAlignWithContract(t *testing.T) {
 	}
 
 	sourceDirs := []string{"../cli", "../mcp"}
-	methodLiteral := regexp.MustCompile(`"(bots|messages|config|events)\.[a-zA-Z]+"`)
+	methodLiteral := regexp.MustCompile(`"(bots|messages|config|events|search|attachments)\.[a-zA-Z]+"`)
 	found := map[string]bool{}
 	for _, dir := range sourceDirs {
 		entries, err := os.ReadDir(dir)

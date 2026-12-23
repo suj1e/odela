@@ -49,6 +49,10 @@ func randomNameBase() string {
 	return nameWords[rand.IntN(len(nameWords))]
 }
 
+func randomAvatar() model.Avatar {
+	return model.Avatars[rand.IntN(len(model.Avatars))]
+}
+
 // uniqueNameLocked resolves collisions by appending -2, -3, ... and checks
 // both existing bot names and workspace directories.
 func (s *Service) uniqueNameLocked(base string) (string, error) {

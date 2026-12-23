@@ -39,9 +39,15 @@
       "type": "string",
       "minLength": 1,
       "anyOf": [
-        { "pattern": "^/" },
-        { "pattern": "^[A-Za-z]:[\\\\/]" },
-        { "pattern": "^\\\\\\\\" }
+        {
+          "pattern": "^/"
+        },
+        {
+          "pattern": "^[A-Za-z]:[\\\\/]"
+        },
+        {
+          "pattern": "^\\\\\\\\"
+        }
       ],
       "description": "Absolute filesystem path (POSIX /..., Windows drive path, or UNC path)."
     },
@@ -50,6 +56,33 @@
       "minLength": 1,
       "pattern": "\\S",
       "description": "Text containing at least one non-whitespace character."
+    },
+    "attachmentId": {
+      "type": "string",
+      "pattern": "^a_[0-9a-f]{12}$",
+      "description": "Attachment id: a_ followed by 12 lowercase hex chars."
+    },
+    "attachmentName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "description": "Sanitized display file name (basename, control chars/newlines/NUL removed, trimmed, 1..255 chars, Unicode preserved)."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase hex SHA-256 of the attachment blob."
+    },
+    "avatar": {
+      "type": "string",
+      "enum": [
+        "blob-0",
+        "blob-1",
+        "blob-2",
+        "blob-3",
+        "blob-4"
+      ],
+      "description": "Built-in avatar blob shape. Missing meta.avatar derives from FNV-1a 32-bit of the Bot id bytes (JS int32 Math.abs(hash) % 5 -> blob-<n>)."
     }
   }
 }
