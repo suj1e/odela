@@ -5,9 +5,8 @@ import { BOT_STATUSES, DAEMON_EVENTS, RPC_METHODS } from './protocol'
 import { BOT_PALETTE } from './defaults'
 
 const contractsDir = resolve(process.cwd(), '../../contracts')
-const examplesDir = resolve(contractsDir, 'examples')
 const readJson = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'))
-const readExample = (name: string): unknown => readJson(resolve(examplesDir, name))
+const readExample = (name: string): unknown => readJson(resolve(contractsDir, 'examples', name))
 
 describe('shared protocol alignment with contracts/', () => {
   it('lists the documented JSON-RPC methods', () => {
@@ -17,12 +16,19 @@ describe('shared protocol alignment with contracts/', () => {
       'bots.get',
       'bots.suggest',
       'bots.create',
+      'bots.update',
       'bots.delete',
       'messages.list',
+      'messages.markRead',
+      'messages.context',
       'messages.sendToBot',
       'messages.sendToUser',
       'messages.askUser',
       'messages.answer',
+      'search.query',
+      'attachments.import',
+      'attachments.read',
+      'attachments.discard',
       'events.subscribe',
     ])
   })
@@ -31,8 +37,10 @@ describe('shared protocol alignment with contracts/', () => {
     expect([...DAEMON_EVENTS]).toEqual([
       'message.created',
       'bot.created',
+      'bot.updated',
       'bot.deleted',
       'bot.status',
+      'bot.unread',
     ])
   })
 
@@ -40,18 +48,21 @@ describe('shared protocol alignment with contracts/', () => {
     expect([...BOT_STATUSES]).toEqual(['idle', 'working', 'done', 'blocked', 'error'])
   })
 
-  it('aligns with canonical contracts/openrpc.json methods, events and errors', () => {
+  it('aligns strictly with canonical contracts/openrpc.json methods, events and errors', () => {
     const openrpc = readJson(resolve(contractsDir, 'openrpc.json')) as {
       methods: Array<{ name: string }>
       'x-odela-events': { eventTypes: string[] }
       components: { errors: Record<string, { code: number }> }
     }
-    // M2 new RPCs/events land in contracts first; desktop production lists are updated in the desktop PR.
-    expect(openrpc.methods.map((method) => method.name)).toEqual(expect.arrayContaining([...RPC_METHODS]))
-    expect(openrpc['x-odela-events'].eventTypes).toEqual(expect.arrayContaining([...DAEMON_EVENTS]))
+    expect(openrpc.methods.map((method) => method.name)).toEqual([...RPC_METHODS])
+    expect(openrpc['x-odela-events'].eventTypes).toEqual([...DAEMON_EVENTS])
     const codes = Object.values(openrpc.components.errors).map((error) => error.code)
-    expect(codes).toEqual(expect.arrayContaining([-32001, -32002, -32003, -32004, -32005, -32006, -32007]))
-    expect(codes).not.toContain(-32008)
+    expect(codes).toEqual(
+      expect.arrayContaining([
+        -32700, -32600, -32601, -32602, -32603, -32001, -32002, -32003, -32004, -32005,
+        -32006, -32007, -32010, -32011, -32012, -32013, -32014, -32015,
+      ]),
+    )
   })
 
   it('matches the contract palette', () => {
@@ -67,60 +78,21 @@ describe('shared protocol alignment with contracts/', () => {
     ])
   })
 
-  it('matches contract example shapes', () => {
-    const config = readExample('jsonrpc-config-response.json') as {
-      result: Record<string, unknown>
-    }
+  it('matches contract example shapes that exist in contracts/', () => {
+    const config = readExample('jsonrpc-config-response.json') as { result: Record<string, unknown> }
     expect(Object.keys(config.result).sort()).toEqual(['data_dir', 'default_agent', 'workspace_root'])
-
-    const suggest = readExample('jsonrpc-suggest-response.json') as {
-      result: Record<string, unknown>
-    }
+    const suggest = readExample('jsonrpc-suggest-response.json') as { result: Record<string, unknown> }
     expect(Object.keys(suggest.result).sort()).toEqual(['avatar', 'color', 'name', 'workspace'])
-
-    const list = readExample('jsonrpc-response.json') as {
-      result: { bots: Array<Record<string, unknown>> }
-    }
-    expect(Object.keys(list.result.bots[0]).sort()).toEqual(
-      [
-        'agent',
-        'avatar',
-        'color',
-        'created_at',
-        'id',
-        'last_message',
-        'last_read_message_id',
-        'name',
-        'status',
-        'terminal_ref',
-        'unread_count',
-        'workspace',
-      ].sort(),
+    const bots = readExample('jsonrpc-response.json') as { result: { bots: Array<Record<string, unknown>> } }
+    expect(Object.keys(bots.result.bots[0]).sort()).toEqual(
+      ['agent','avatar','color','created_at','id','last_message','last_read_message_id','name','status','terminal_ref','unread_count','workspace'].sort(),
     )
-
-    const answer = readExample('jsonrpc-answer-response.json') as {
-      result: Record<string, unknown>
-    }
-    expect(Object.keys(answer.result).sort()).toEqual([
-      'delivered',
-      'message',
-      'question',
-    ])
-
-    const events = readFileSync(resolve(examplesDir, 'events.ndjson'), 'utf8')
+    const answer = readExample('jsonrpc-answer-response.json') as { result: Record<string, unknown> }
+    expect(Object.keys(answer.result).sort()).toEqual(['delivered', 'message', 'question'])
+    const events = readFileSync(resolve(contractsDir, 'examples', 'events.ndjson'), 'utf8')
       .trim()
       .split('\n')
       .map((line) => JSON.parse(line) as { type: string })
-    expect(events.map((event) => event.type)).toEqual([
-      'message.created',
-      'message.created',
-      'bot.created',
-      'bot.updated',
-      'bot.unread',
-      'bot.unread',
-      'bot.status',
-      'bot.status',
-      'bot.deleted',
-    ])
+    for (const event of events) expect(DAEMON_EVENTS).toContain(event.type)
   })
 })

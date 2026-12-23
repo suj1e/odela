@@ -1,37 +1,61 @@
-import { ArrowUpIcon, CheckIcon } from 'lucide-react'
+import { ArrowUpIcon, CheckIcon, PlusIcon } from 'lucide-react'
 import { useId, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Spinner } from '@/components/ui/spinner'
-import type { Message } from '@shared/protocol'
+import { cn } from '@/lib/utils'
+import type { Attachment, Message } from '@shared/protocol'
 import { describeBridgeError } from '@/bridge/desktop-bridge'
 import type { AnswerOutcome } from '@/state/app-store'
+import { AttachmentDraftRow, useAttachmentDraft } from '@/features/attachments/attachment-draft'
+import { MessageAttachments } from '@/features/attachments/message-attachments'
 
 interface QuestionCardProps {
+  botId: string
   message: Message
   botName: string
   disabled: boolean
-  onAnswer: (questionId: string, text: string) => Promise<AnswerOutcome>
+  onAnswer: (questionId: string, text: string, attachmentIds: string[]) => Promise<AnswerOutcome>
+  onPickAttachments: (botId: string, maxCount: number) => Promise<Attachment[]>
+  onDiscardAttachment: (botId: string, attachmentId: string) => Promise<void>
+  onOpenAttachment: (input: { botId: string; attachmentId: string; name: string }) => Promise<void>
+  onRevealAttachment: (input: { botId: string; attachmentId: string; name: string }) => Promise<void>
 }
 
-export function QuestionCard({ message, botName, disabled, onAnswer }: QuestionCardProps) {
+export function QuestionCard({
+  botId,
+  message,
+  botName,
+  disabled,
+  onAnswer,
+  onPickAttachments,
+  onDiscardAttachment,
+  onOpenAttachment,
+  onRevealAttachment,
+}: QuestionCardProps) {
   const [reply, setReply] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const questionTextId = useId()
   const answered = message.answered === true
+  const draft = useAttachmentDraft({ botId, onPick: onPickAttachments, onDiscard: onDiscardAttachment })
   const locked = answered || pending || disabled
+  const hasAttachments = draft.attachments.length > 0
 
   const submit = async (raw: string) => {
     const text = raw.trim()
-    if (!text || locked) return
+    if ((!text && !hasAttachments) || locked || draft.picking) return
     setPending(true)
     setError(null)
     try {
-      const outcome = await onAnswer(message.id, text)
+      const outcome = await onAnswer(
+        message.id,
+        text,
+        draft.attachments.map((item) => item.id),
+      )
       if (outcome.status === 'answered' || outcome.status === 'already_answered' || outcome.status === 'stale') {
         setReply('')
+        draft.clear()
       }
     } catch (cause) {
       setError(`回复失败：${describeBridgeError(cause)}。请重试。`)
@@ -74,21 +98,26 @@ export function QuestionCard({ message, botName, disabled, onAnswer }: QuestionC
       </div>
       <p
         id={questionTextId}
-        className={`text-sm leading-relaxed break-words whitespace-pre-wrap ${
-          answered ? 'text-muted-foreground' : 'text-foreground'
-        }`}
+        className={cn(
+          'text-sm leading-relaxed break-words whitespace-pre-wrap',
+          answered ? 'text-muted-foreground' : 'text-foreground',
+        )}
       >
         {message.text}
       </p>
+      {message.attachments && message.attachments.length > 0 ? (
+        <MessageAttachments
+          botId={botId}
+          attachments={message.attachments}
+          onOpen={onOpenAttachment}
+          onReveal={onRevealAttachment}
+        />
+      ) : null}
 
       {!answered ? (
         <>
           {message.options && message.options.length > 0 ? (
-            <div
-              className="flex flex-wrap gap-2"
-              role="group"
-              aria-labelledby={questionTextId}
-            >
+            <div className="flex flex-wrap gap-2" role="group" aria-labelledby={questionTextId}>
               {message.options.map((option) => (
                 <Button
                   key={option}
@@ -96,7 +125,7 @@ export function QuestionCard({ message, botName, disabled, onAnswer }: QuestionC
                   variant="outline"
                   size="sm"
                   className="rounded-full"
-                  disabled={locked}
+                  disabled={locked || draft.picking}
                   onClick={() => void submit(option)}
                 >
                   {option}
@@ -104,8 +133,22 @@ export function QuestionCard({ message, botName, disabled, onAnswer }: QuestionC
               ))}
             </div>
           ) : null}
+          <AttachmentDraftRow draft={draft} offline={disabled || pending} />
           <form onSubmit={onSubmit} aria-label={`回答 ${botName} 的提问`}>
             <InputGroup className="h-9 rounded-full border-border bg-background/60">
+              <InputGroupAddon align="inline-start">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  className="rounded-full"
+                  aria-label="添加附件"
+                  disabled={locked || draft.picking}
+                  onClick={() => void draft.pick()}
+                >
+                  {draft.picking ? <Spinner aria-label="正在导入附件" /> : <PlusIcon aria-hidden="true" />}
+                </Button>
+              </InputGroupAddon>
               <InputGroupInput
                 value={reply}
                 onChange={(event) => setReply(event.target.value)}
@@ -122,7 +165,7 @@ export function QuestionCard({ message, botName, disabled, onAnswer }: QuestionC
                   variant="default"
                   className="rounded-full"
                   aria-label="发送回复"
-                  disabled={locked || !reply.trim()}
+                  disabled={locked || draft.picking || (!reply.trim() && !hasAttachments)}
                 >
                   {pending ? <Spinner aria-label="正在发送回复" /> : <ArrowUpIcon aria-hidden="true" />}
                 </InputGroupButton>

@@ -1,4 +1,4 @@
-import { CheckIcon, CircleAlertIcon, ShuffleIcon } from 'lucide-react'
+import { CircleAlertIcon, ShuffleIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -7,11 +7,11 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { BOT_NAME_PATTERN, BOT_PALETTE } from '@shared/defaults'
 import type { Bot, BotSuggestion, CreateBotInput, DaemonConfig, SuggestBotInput } from '@shared/protocol'
 import { BridgeCallError, describeBridgeError } from '@/bridge/desktop-bridge'
-import { BlobAvatar } from './blob-avatar'
+import { BlobAvatar, type AvatarValue } from './blob-avatar'
+import { AvatarPatterns, ColorSwatches } from './bot-appearance-fields'
 
 export interface NewBotFormProps {
   online: boolean
@@ -42,6 +42,7 @@ export function NewBotForm({
   const [suggestion, setSuggestion] = useState<BotSuggestion | null>(null)
   const [name, setName] = useState('')
   const [color, setColor] = useState('')
+  const [avatar, setAvatar] = useState<AvatarValue | undefined>(undefined)
   const [nameEdited, setNameEdited] = useState(false)
   const [suggestLoading, setSuggestLoading] = useState(true)
   const [suggestError, setSuggestError] = useState<string | null>(null)
@@ -61,6 +62,7 @@ export function NewBotForm({
       setSuggestion(next)
       setName(next.name)
       setColor(next.color)
+      setAvatar(next.avatar)
       setNameEdited(false)
       setNameError(null)
     } catch (cause) {
@@ -79,6 +81,7 @@ export function NewBotForm({
         setSuggestion(next)
         setName(next.name)
         setColor(next.color)
+        setAvatar(next.avatar)
       })
       .catch((cause: unknown) => {
         if (active) setSuggestError(`无法获取建议：${describeBridgeError(cause)}。请重试。`)
@@ -115,7 +118,11 @@ export function NewBotForm({
     setColorError(null)
     setCreateError(null)
     try {
-      const bot = await onCreate({ name: trimmed || undefined, color: color || undefined })
+      const bot = await onCreate({
+        name: trimmed || undefined,
+        color: color || undefined,
+        avatar,
+      })
       close()
       onCreated(bot)
     } catch (cause) {
@@ -144,7 +151,12 @@ export function NewBotForm({
     >
       <div className="flex items-center gap-3.5 rounded-xl border bg-muted/40 p-3">
         {color ? (
-          <BlobAvatar color={color} seed={`${trimmed || 'new'}-${color}`} className="size-16 shrink-0" />
+          <BlobAvatar
+            color={color}
+            avatar={avatar}
+            seed={trimmed || 'new'}
+            className="size-16 shrink-0"
+          />
         ) : (
           <Skeleton className="size-16 shrink-0 rounded-full" />
         )}
@@ -211,34 +223,25 @@ export function NewBotForm({
 
         <Field data-invalid={Boolean(colorError)}>
           <FieldLabel id="new-bot-color-label">头像颜色</FieldLabel>
-          <ToggleGroup
-            type="single"
+          <ColorSwatches
             value={color}
-            onValueChange={(value) => {
-              if (!value) return
+            onChange={(value) => {
               setColor(value)
               setColorError(null)
             }}
-            aria-labelledby="new-bot-color-label"
-            aria-invalid={Boolean(colorError)}
-            spacing={2}
-            className="flex-wrap"
-          >
-            {BOT_PALETTE.map((entry) => (
-              <ToggleGroupItem
-                key={entry.value}
-                value={entry.value}
-                aria-label={`选择颜色：${entry.label}`}
-                style={{ backgroundColor: entry.value }}
-                className="size-7 min-w-7 rounded-full border-2 border-transparent p-0 data-[state=on]:border-foreground/80"
-              >
-                {entry.value === color ? (
-                  <CheckIcon className="text-background" aria-hidden="true" />
-                ) : null}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+            labelledBy="new-bot-color-label"
+          />
           {colorError ? <FieldError>{colorError}</FieldError> : null}
+        </Field>
+
+        <Field>
+          <FieldLabel id="new-bot-avatar-label">头像图案</FieldLabel>
+          <AvatarPatterns
+            color={color}
+            value={avatar}
+            onChange={setAvatar}
+            labelledBy="new-bot-avatar-label"
+          />
         </Field>
       </FieldGroup>
 

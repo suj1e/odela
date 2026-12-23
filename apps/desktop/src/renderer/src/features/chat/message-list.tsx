@@ -1,10 +1,21 @@
 import { ArrowDownIcon, CircleAlertIcon } from 'lucide-react'
+import { useEffect } from 'react'
 import { Bubble, BubbleContent } from '@/components/ui/bubble'
 import { Marker, MarkerContent, MarkerIcon } from '@/components/ui/marker'
 import { Message, MessageContent } from '@/components/ui/message'
-import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from '@/components/ui/message-scroller'
-import type { Bot, Message as ChatMessage } from '@shared/protocol'
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+  useMessageScroller,
+} from '@/components/ui/message-scroller'
+import { cn } from '@/lib/utils'
+import type { Attachment, Bot, Message as ChatMessage } from '@shared/protocol'
 import type { AnswerOutcome } from '@/state/app-store'
+import { MessageAttachments } from '@/features/attachments/message-attachments'
 import { QuestionCard } from './question-card'
 import { buildTimeline } from './timeline'
 import { TypingIndicator } from './typing-indicator'
@@ -13,16 +24,45 @@ interface MessageListProps {
   bot: Bot
   messages: ChatMessage[]
   online: boolean
-  onAnswer: (questionId: string, text: string) => Promise<AnswerOutcome>
+  highlightMessageId: string | null
+  onAnswer: (questionId: string, text: string, attachmentIds: string[]) => Promise<AnswerOutcome>
+  onPickAttachments: (botId: string, maxCount: number) => Promise<Attachment[]>
+  onDiscardAttachment: (botId: string, attachmentId: string) => Promise<void>
+  onOpenAttachment: (input: { botId: string; attachmentId: string; name: string }) => Promise<void>
+  onRevealAttachment: (input: { botId: string; attachmentId: string; name: string }) => Promise<void>
 }
 
-export function MessageList({ bot, messages, online, onAnswer }: MessageListProps) {
+function ScrollToTarget({ messageId }: { messageId: string | null }) {
+  const { scrollToMessage } = useMessageScroller()
+  useEffect(() => {
+    if (!messageId) return
+    scrollToMessage(messageId, { align: 'center', behavior: 'smooth' })
+  }, [messageId, scrollToMessage])
+  return null
+}
+
+export function MessageList({
+  bot,
+  messages,
+  online,
+  highlightMessageId,
+  onAnswer,
+  onPickAttachments,
+  onDiscardAttachment,
+  onOpenAttachment,
+  onRevealAttachment,
+}: MessageListProps) {
   const items = buildTimeline(messages)
   const drafting = bot.status === 'working'
+  const highlightVisible =
+    highlightMessageId && messages.some((message) => message.id === highlightMessageId)
+      ? highlightMessageId
+      : null
 
   return (
     <MessageScrollerProvider autoScroll defaultScrollPosition="end">
       <MessageScroller className="min-h-0 flex-1">
+        <ScrollToTarget messageId={highlightVisible} />
         <MessageScrollerViewport aria-label="消息滚动区">
           <MessageScrollerContent
             role="log"
@@ -48,14 +88,23 @@ export function MessageList({ bot, messages, online, onAnswer }: MessageListProp
                   </Marker>
                 </MessageScrollerItem>
               ) : item.message.kind === 'question' ? (
-                <MessageScrollerItem key={item.key} messageId={item.message.id}>
+                <MessageScrollerItem
+                  key={item.key}
+                  messageId={item.message.id}
+                  className={cn(highlightVisible === item.message.id && 'search-hit-highlight')}
+                >
                   <Message align="start">
                     <MessageContent>
                       <QuestionCard
+                        botId={bot.id}
                         message={item.message}
                         botName={bot.name}
                         disabled={!online}
                         onAnswer={onAnswer}
+                        onPickAttachments={onPickAttachments}
+                        onDiscardAttachment={onDiscardAttachment}
+                        onOpenAttachment={onOpenAttachment}
+                        onRevealAttachment={onRevealAttachment}
                       />
                     </MessageContent>
                   </Message>
@@ -65,6 +114,7 @@ export function MessageList({ bot, messages, online, onAnswer }: MessageListProp
                   key={item.key}
                   messageId={item.message.id}
                   scrollAnchor={item.message.role === 'user'}
+                  className={cn(highlightVisible === item.message.id && 'search-hit-highlight')}
                 >
                   <Message align={item.message.role === 'user' ? 'end' : 'start'}>
                     <MessageContent>
@@ -72,8 +122,20 @@ export function MessageList({ bot, messages, online, onAnswer }: MessageListProp
                         variant={item.message.role === 'user' ? 'default' : 'secondary'}
                         className="message-bubble"
                       >
-                        <BubbleContent className="px-3.5 py-3 leading-relaxed whitespace-pre-wrap break-words">
-                          {item.message.text}
+                        <BubbleContent className="flex flex-col gap-2 px-3.5 py-3 leading-relaxed break-words whitespace-pre-wrap">
+                          {item.message.text ? (
+                            <span className="break-words whitespace-pre-wrap">
+                              {item.message.text}
+                            </span>
+                          ) : null}
+                          {item.message.attachments && item.message.attachments.length > 0 ? (
+                            <MessageAttachments
+                              botId={bot.id}
+                              attachments={item.message.attachments}
+                              onOpen={onOpenAttachment}
+                              onReveal={onRevealAttachment}
+                            />
+                          ) : null}
                         </BubbleContent>
                       </Bubble>
                     </MessageContent>

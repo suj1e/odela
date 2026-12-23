@@ -1,0 +1,77 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { DEFAULT_PREFERENCES } from '@shared/preferences'
+import { SettingsPreferencesSection } from './settings-preferences-section'
+
+describe('SettingsPreferencesSection', () => {
+  it('updates closeToTray inverse, notifications and shortcut switches', async () => {
+    const user = userEvent.setup()
+    const onUpdate = vi.fn(async (patch) => ({ ...DEFAULT_PREFERENCES, ...patch }))
+    render(
+      <SettingsPreferencesSection
+        preferences={DEFAULT_PREFERENCES}
+        loading={false}
+        error={null}
+        capabilities={{ trayAvailable: true, notificationsSupported: true, shortcutState: 'registered' }}
+        platform="win32"
+        onUpdate={onUpdate}
+        onRetry={vi.fn()}
+        onOpenNotificationSettings={vi.fn().mockResolvedValue(undefined)}
+      />,
+    )
+    await user.click(screen.getByRole('switch', { name: '关闭窗口时退出 odela' }))
+    expect(onUpdate).toHaveBeenCalledWith({ closeToTray: false })
+    await user.click(screen.getByRole('switch', { name: '桌面通知' }))
+    expect(onUpdate).toHaveBeenCalledWith({ notificationsEnabled: false })
+    await user.click(screen.getByRole('switch', { name: '全局快捷键' }))
+    expect(onUpdate).toHaveBeenCalledWith({ globalShortcutEnabled: false })
+  })
+
+  it('degrades on no tray / unsupported notifications and reports shortcut failure', async () => {
+    const user = userEvent.setup()
+    render(
+      <SettingsPreferencesSection
+        preferences={DEFAULT_PREFERENCES}
+        loading={false}
+        error={null}
+        capabilities={{
+          trayAvailable: false,
+          notificationsSupported: false,
+          shortcutState: 'failed',
+          shortcutError: '全局快捷键注册失败，可能被其他应用占用',
+        }}
+        platform="linux"
+        onUpdate={vi.fn().mockResolvedValue(DEFAULT_PREFERENCES)}
+        onRetry={vi.fn()}
+        onOpenNotificationSettings={vi.fn().mockResolvedValue(undefined)}
+      />,
+    )
+    expect(screen.getByText(/当前环境未启用系统托盘/)).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: '关闭窗口时退出 odela' })).toBeDisabled()
+    expect(screen.getByText('当前系统不支持桌面通知。')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: '桌面通知' })).toBeDisabled()
+    expect(screen.getByText('全局快捷键注册失败，可能被其他应用占用')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '打开系统通知设置' })).not.toBeInTheDocument()
+  })
+
+  it('shows retry alert when preferences fail to load', async () => {
+    const user = userEvent.setup()
+    const onRetry = vi.fn()
+    render(
+      <SettingsPreferencesSection
+        preferences={null}
+        loading={false}
+        error="无法连接 odela"
+        capabilities={null}
+        platform="win32"
+        onUpdate={vi.fn()}
+        onRetry={onRetry}
+        onOpenNotificationSettings={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('无法读取桌面偏好')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '重试' }))
+    expect(onRetry).toHaveBeenCalled()
+  })
+})

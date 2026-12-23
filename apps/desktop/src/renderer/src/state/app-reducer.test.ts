@@ -6,12 +6,15 @@ const bot = (id: string, name: string, status: Bot['status'] = 'idle'): Bot => (
   id,
   name,
   color: '#3ecf9a',
+  avatar: 'blob-0',
   workspace: `/home/me/odela-workspace/${name}`,
   agent: 'pi',
   terminal_ref: 't1',
   created_at: '2026-12-23T08:00:00.000Z',
   status,
   last_message: null,
+  unread_count: 0,
+  last_read_message_id: null,
 })
 
 const message = (id: string, ts: string, role: Message['role'] = 'bot', extra: Partial<Message> = {}): Message => ({

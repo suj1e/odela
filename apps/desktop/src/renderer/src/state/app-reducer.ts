@@ -1,35 +1,10 @@
-import type { DaemonConnectionState } from '@shared/bridge'
-import type { Bot, BotStatus, DaemonConfig, Message } from '@shared/protocol'
-
-export interface AppState {
-  connection: DaemonConnectionState
-  loaded: boolean
-  loading: boolean
-  loadError: string | null
-  bots: Bot[]
-  selectedBotId: string | null
-  messages: Record<string, Message[]>
-  messagesLoading: Record<string, boolean>
-  messageLoadErrors: Record<string, string | null>
-  config: DaemonConfig | null
-  configLoading: boolean
-  configError: string | null
-}
-
-export const initialAppState: AppState = {
-  connection: { state: 'connecting' },
-  loaded: false,
-  loading: true,
-  loadError: null,
-  bots: [],
-  selectedBotId: null,
-  messages: {},
-  messagesLoading: {},
-  messageLoadErrors: {},
-  config: null,
-  configLoading: false,
-  configError: null,
-}
+import type { DaemonConnectionState, DesktopCapabilities } from '@shared/bridge'
+import type { Bot, BotStatus, DaemonConfig, Message, SearchResult } from '@shared/protocol'
+import type { Preferences } from '@shared/preferences'
+import type { UpdaterState } from '@shared/updater'
+import type { AppState } from './app-state'
+export type { AppState, SearchState } from './app-state'
+export { initialAppState } from './app-state'
 
 export type AppAction =
   | { type: 'connection/changed'; connection: DaemonConnectionState }
@@ -38,16 +13,33 @@ export type AppAction =
   | { type: 'load/failed'; error: string }
   | { type: 'messages/loading'; botId: string }
   | { type: 'messages/loaded'; botId: string; messages: Message[] }
+  | { type: 'messages/contextLoaded'; botId: string; messages: Message[] }
   | { type: 'messages/failed'; botId: string; error: string }
   | { type: 'bot/selected'; botId: string | null }
   | { type: 'bot/created'; bot: Bot }
+  | { type: 'bot/updated'; bot: Bot }
   | { type: 'bot/deleted'; botId: string }
   | { type: 'bot/status'; botId: string; status: BotStatus | null }
+  | { type: 'bot/unread'; botId: string; unreadCount: number; lastReadMessageId: string | null }
   | { type: 'message/received'; botId: string; message: Message; questionId?: string }
   | { type: 'question/updated'; botId: string; question: Message }
   | { type: 'config/loading' }
   | { type: 'config/loaded'; config: DaemonConfig }
   | { type: 'config/failed'; error: string }
+  | { type: 'preferences/loading' }
+  | { type: 'preferences/loaded'; preferences: Preferences }
+  | { type: 'preferences/failed'; error: string }
+  | { type: 'capabilities/loaded'; capabilities: DesktopCapabilities }
+  | { type: 'updater/state'; state: UpdaterState }
+  | { type: 'search/started'; query: string }
+  | { type: 'search/loaded'; query: string; result: SearchResult }
+  | { type: 'search/failed'; query: string; error: string }
+  | { type: 'search/cleared' }
+  | { type: 'search/jumpStarted'; botId: string; messageId: string }
+  | { type: 'search/jumpSucceeded'; botId: string; messageId: string; messages: Message[] }
+  | { type: 'search/jumpFailed'; error: string }
+  | { type: 'highlight/clear' }
+  | { type: 'ui/openSettings' }
 
 function withLastMessage(bots: Bot[], botId: string, message: Message): Bot[] {
   return bots.map((bot) => (bot.id === botId ? { ...bot, last_message: message } : bot))
@@ -63,11 +55,7 @@ function recordMessage(state: AppState, botId: string, message: Message, questio
       item.id === questionId && item.kind === 'question' ? { ...item, answered: true } : item,
     )
   }
-  return {
-    ...state,
-    bots,
-    messages: { ...state.messages, [botId]: next },
-  }
+  return { ...state, bots, messages: { ...state.messages, [botId]: next } }
 }
 
 export function appReducer(state: AppState, action: AppAction): AppState {
@@ -114,7 +102,6 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         messageLoadErrors: { ...state.messageLoadErrors, [action.botId]: null },
       }
     case 'messages/loaded': {
-      const messages = { ...state.messages, [action.botId]: action.messages }
       const last = action.messages[action.messages.length - 1]
       const bots = state.bots.map((bot) =>
         bot.id === action.botId ? { ...bot, last_message: last ?? null } : bot,
@@ -122,11 +109,18 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         bots,
-        messages,
+        messages: { ...state.messages, [action.botId]: action.messages },
         messagesLoading: { ...state.messagesLoading, [action.botId]: false },
         messageLoadErrors: { ...state.messageLoadErrors, [action.botId]: null },
       }
     }
+    case 'messages/contextLoaded':
+      return {
+        ...state,
+        messages: { ...state.messages, [action.botId]: action.messages },
+        messagesLoading: { ...state.messagesLoading, [action.botId]: false },
+        messageLoadErrors: { ...state.messageLoadErrors, [action.botId]: null },
+      }
     case 'messages/failed':
       return {
         ...state,
@@ -136,7 +130,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'bot/selected':
       if (action.botId !== null && !state.bots.some((bot) => bot.id === action.botId)) return state
       return { ...state, selectedBotId: action.botId }
-    case 'bot/created': {
+    case 'bot/created':
+    case 'bot/updated': {
       const exists = state.bots.some((bot) => bot.id === action.bot.id)
       const bots = exists
         ? state.bots.map((bot) => (bot.id === action.bot.id ? action.bot : bot))
@@ -170,6 +165,15 @@ export function appReducer(state: AppState, action: AppAction): AppState {
           bot.id === action.botId ? { ...bot, status: action.status } : bot,
         ),
       }
+    case 'bot/unread':
+      return {
+        ...state,
+        bots: state.bots.map((bot) =>
+          bot.id === action.botId
+            ? { ...bot, unread_count: action.unreadCount, last_read_message_id: action.lastReadMessageId }
+            : bot,
+        ),
+      }
     case 'message/received':
       if (!state.bots.some((bot) => bot.id === action.botId)) return state
       return recordMessage(state, action.botId, action.message, action.questionId)
@@ -192,6 +196,69 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, config: action.config, configLoading: false, configError: null }
     case 'config/failed':
       return { ...state, configLoading: false, configError: action.error }
+    case 'preferences/loading':
+      return { ...state, preferencesLoading: true, preferencesError: null }
+    case 'preferences/loaded':
+      return { ...state, preferences: action.preferences, preferencesLoading: false, preferencesError: null }
+    case 'preferences/failed':
+      return { ...state, preferencesLoading: false, preferencesError: action.error }
+    case 'capabilities/loaded':
+      return { ...state, capabilities: action.capabilities }
+    case 'updater/state':
+      return { ...state, updater: action.state }
+    case 'search/started':
+      return {
+        ...state,
+        search: { ...state.search, query: action.query, loading: true, error: null, jumpError: null },
+      }
+    case 'search/loaded':
+      return {
+        ...state,
+        search: { ...state.search, query: action.query, loading: false, error: null, result: action.result },
+      }
+    case 'search/failed':
+      return {
+        ...state,
+        search: { ...state.search, query: action.query, loading: false, error: action.error, result: null },
+      }
+    case 'search/cleared':
+      return {
+        ...state,
+        search: {
+          ...state.search,
+          query: '',
+          loading: false,
+          error: null,
+          result: null,
+          jumpError: null,
+          pendingJump: null,
+        },
+      }
+    case 'search/jumpStarted':
+      return {
+        ...state,
+        search: {
+          ...state.search,
+          jumpLoading: true,
+          jumpError: null,
+          pendingJump: { botId: action.botId, messageId: action.messageId },
+        },
+      }
+    case 'search/jumpSucceeded':
+      return {
+        ...state,
+        selectedBotId: action.botId,
+        messages: { ...state.messages, [action.botId]: action.messages },
+        messagesLoading: { ...state.messagesLoading, [action.botId]: false },
+        highlight: { botId: action.botId, messageId: action.messageId },
+        search: { ...state.search, jumpLoading: false, jumpError: null, pendingJump: null },
+      }
+    case 'search/jumpFailed':
+      return { ...state, search: { ...state.search, jumpLoading: false, jumpError: action.error } }
+    case 'highlight/clear':
+      return { ...state, highlight: null }
+    case 'ui/openSettings':
+      return { ...state, openSettingsTick: state.openSettingsTick + 1 }
     default:
       return state
   }

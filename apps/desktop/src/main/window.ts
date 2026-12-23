@@ -2,14 +2,6 @@ import { BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { loadAppIcon } from './app-icon'
 
-function isHiddenLaunch(): boolean {
-  return (
-    process.argv.includes('--hidden') ||
-    process.env.ODELA_HIDDEN === '1' ||
-    process.env.ODELA_SMOKE_HIDDEN === '1'
-  )
-}
-
 export function createMainWindow(): BrowserWindow {
   const icon = process.platform === 'darwin' ? null : loadAppIcon()
   const hidden = isHiddenLaunch()
@@ -44,4 +36,12 @@ export function createMainWindow(): BrowserWindow {
   if (devUrl) void window.loadURL(devUrl)
   else void window.loadFile(join(__dirname, '../renderer/index.html'))
   return window
+}
+
+export function isHiddenLaunch(): boolean {
+  return (
+    process.argv.includes('--hidden') ||
+    process.env.ODELA_HIDDEN === '1' ||
+    process.env.ODELA_SMOKE_HIDDEN === '1'
+  )
 }

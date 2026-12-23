@@ -34,3 +34,7 @@ if (!('ResizeObserver' in globalThis)) {
 if (!Element.prototype.scrollTo) {
   Element.prototype.scrollTo = () => undefined
 }
+
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => undefined
+}

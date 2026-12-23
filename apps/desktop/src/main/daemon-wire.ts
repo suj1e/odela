@@ -1,20 +1,23 @@
 import {
+  AVATAR_IDS,
   BOT_STATUSES,
   DAEMON_EVENTS,
+  type AnswerResult,
+  type AvatarId,
   type Bot,
+  type BotSuggestion,
   type BotStatus,
   type BotStatusReason,
-  type BotSuggestion,
   type DaemonConfig,
   type DaemonEvent,
   type Message,
   type MessageKind,
   type MessageRole,
-  type AnswerResult,
   type SendToBotResult,
 } from '@shared/protocol'
+import { parseAttachments } from './attachment-wire'
 
-// 按 contracts/{jsonrpc,events,storage}.md 严格解析 daemon 回执；
+// 按 contracts/{openrpc.json,schemas/*.schema.json,examples} 严格解析 daemon 回执；
 // 字段名固定 snake_case / 契约原名，缺字段返回 null，不臆造默认值。
 
 type UnknownRecord = Record<string, unknown>
@@ -40,6 +43,12 @@ function parseStatus(value: unknown): BotStatus | null | undefined {
   return undefined
 }
 
+function parseAvatar(value: unknown): AvatarId | null {
+  return typeof value === 'string' && (AVATAR_IDS as readonly string[]).includes(value)
+    ? (value as AvatarId)
+    : null
+}
+
 export function parseMessage(value: unknown): Message | null {
   if (!isRecord(value)) return null
   const id = nonEmptyString(value.id)
@@ -49,7 +58,11 @@ export function parseMessage(value: unknown): Message | null {
   if (!id || !ts) return null
   if (role !== 'user' && role !== 'bot' && role !== 'system') return null
   if (kind !== 'text' && kind !== 'question') return null
+  if (kind === 'question' && role !== 'bot') return null
   if (typeof value.text !== 'string') return null
+  const attachments = parseAttachments(value.attachments)
+  if (attachments === null) return null
+  if (!attachments && value.text.length === 0) return null
   const message: Message = {
     id,
     ts,
@@ -57,6 +70,7 @@ export function parseMessage(value: unknown): Message | null {
     kind: kind as MessageKind,
     text: value.text,
   }
+  if (attachments) message.attachments = attachments
   if (kind !== 'question' && (value.options !== undefined || value.answered !== undefined)) {
     return null
   }
@@ -81,38 +95,39 @@ export function parseBot(value: unknown): Bot | null {
   const id = nonEmptyString(value.id)
   const name = nonEmptyString(value.name)
   const color = nonEmptyString(value.color)
+  const avatar = parseAvatar(value.avatar)
   const workspace = nonEmptyString(value.workspace)
   const agent = nonEmptyString(value.agent)
   const created_at = validTimestamp(value.created_at)
-  if (!id || !name || !color || !workspace || !agent || !created_at) return null
+  if (!id || !name || !color || !avatar || !workspace || !agent || !created_at) return null
   if (typeof value.terminal_ref !== 'string') return null
   const status = parseStatus(value.status)
   if (status === undefined) return null
-  if (value.last_message === null) {
-    return {
-      id,
-      name,
-      color,
-      workspace,
-      agent,
-      terminal_ref: value.terminal_ref,
-      created_at,
-      status,
-      last_message: null,
-    }
+  if (
+    typeof value.unread_count !== 'number' ||
+    !Number.isInteger(value.unread_count) ||
+    value.unread_count < 0
+  ) {
+    return null
   }
-  const lastMessage = parseMessage(value.last_message)
-  if (!lastMessage) return null
+  if (value.last_read_message_id !== null && !nonEmptyString(value.last_read_message_id)) {
+    return null
+  }
+  const lastMessage = value.last_message === null ? null : parseMessage(value.last_message)
+  if (value.last_message !== null && !lastMessage) return null
   return {
     id,
     name,
     color,
+    avatar,
     workspace,
     agent,
     terminal_ref: value.terminal_ref,
     created_at,
     status,
     last_message: lastMessage,
+    unread_count: value.unread_count,
+    last_read_message_id: value.last_read_message_id as string | null,
   }
 }
 
@@ -128,13 +143,11 @@ export function parseBotsList(value: unknown): Bot[] | null {
 }
 
 export function parseBotResult(value: unknown): Bot | null {
-  if (!isRecord(value)) return null
-  return parseBot(value.bot)
+  return isRecord(value) ? parseBot(value.bot) : null
 }
 
 export function parseDeleteResult(value: unknown): string | null {
-  if (!isRecord(value)) return null
-  if (value.deleted !== true) return null
+  if (!isRecord(value) || value.deleted !== true) return null
   return nonEmptyString(value.id)
 }
 
@@ -162,11 +175,7 @@ export function parseSendToBotResult(value: unknown): SendToBotResult | null {
   if (!message || typeof value.delivered !== 'boolean') return null
   const notice = parseNotice(value)
   if (!notice.ok) return null
-  return {
-    message,
-    delivered: value.delivered,
-    ...(notice.notice ? { notice: notice.notice } : {}),
-  }
+  return { message, delivered: value.delivered, ...(notice.notice ? { notice: notice.notice } : {}) }
 }
 
 export function parseAnswerResult(value: unknown): AnswerResult | null {
@@ -197,9 +206,10 @@ export function parseBotSuggestion(value: unknown): BotSuggestion | null {
   if (!isRecord(value)) return null
   const name = nonEmptyString(value.name)
   const color = nonEmptyString(value.color)
+  const avatar = parseAvatar(value.avatar)
   const workspace = nonEmptyString(value.workspace)
-  if (!name || !color || !workspace) return null
-  return { name, color, workspace }
+  if (!name || !color || !avatar || !workspace) return null
+  return { name, color, avatar, workspace }
 }
 
 function parseStatusReason(value: unknown): BotStatusReason | undefined {
@@ -236,14 +246,36 @@ export function parseDaemonEventLine(line: string): DaemonEvent | null {
     const bot = parseBot(value.bot)
     return bot ? { type: 'bot.created', ts, bot } : null
   }
+  if (type === 'bot.updated') {
+    const bot = parseBot(value.bot)
+    return bot ? { type: 'bot.updated', ts, bot } : null
+  }
   if (type === 'bot.deleted') {
     const botId = nonEmptyString(value.botId)
     return botId ? { type: 'bot.deleted', ts, botId } : null
   }
+  if (type === 'bot.unread') {
+    const botId = nonEmptyString(value.botId)
+    if (!botId) return null
+    if (
+      typeof value.unreadCount !== 'number' ||
+      !Number.isInteger(value.unreadCount) ||
+      value.unreadCount < 0
+    ) {
+      return null
+    }
+    if (value.lastReadMessageId !== null && !nonEmptyString(value.lastReadMessageId)) return null
+    return {
+      type: 'bot.unread',
+      ts,
+      botId,
+      unreadCount: value.unreadCount,
+      lastReadMessageId: value.lastReadMessageId as string | null,
+    }
+  }
   const botId = nonEmptyString(value.botId)
   const status = parseStatus(value.status)
-  if (!botId || status === undefined) return null
-  if (!('status' in value)) return null
+  if (!botId || status === undefined || !('status' in value)) return null
   const reason = parseStatusReason(value.reason)
   return {
     type: 'bot.status',
