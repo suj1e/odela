@@ -136,7 +136,7 @@ export function SettingsDialog({
                   </FieldContent>
                   <Badge
                     variant="secondary"
-                    className="max-w-[55%] truncate font-mono font-normal"
+                    className="max-w-[46%] truncate font-mono font-normal"
                     title={config.workspace_root}
                   >
                     {config.workspace_root}

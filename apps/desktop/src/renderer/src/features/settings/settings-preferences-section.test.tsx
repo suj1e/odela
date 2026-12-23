@@ -26,6 +26,7 @@ describe('SettingsPreferencesSection', () => {
     expect(onUpdate).toHaveBeenCalledWith({ notificationsEnabled: false })
     await user.click(screen.getByRole('switch', { name: '全局快捷键' }))
     expect(onUpdate).toHaveBeenCalledWith({ globalShortcutEnabled: false })
+    expect(screen.getByText('按 Ctrl+Shift+O 显示或隐藏 odela 窗口。')).toBeInTheDocument()
   })
 
   it('degrades on no tray / unsupported notifications and reports shortcut failure', async () => {
@@ -52,6 +53,7 @@ describe('SettingsPreferencesSection', () => {
     expect(screen.getByText('当前系统不支持桌面通知。')).toBeInTheDocument()
     expect(screen.getByRole('switch', { name: '桌面通知' })).toBeDisabled()
     expect(screen.getByText('全局快捷键注册失败，可能被其他应用占用')).toBeInTheDocument()
+    expect(screen.getByText('按 Ctrl+Shift+O 显示或隐藏 odela 窗口。')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '打开系统通知设置' })).not.toBeInTheDocument()
   })
 
@@ -73,5 +75,20 @@ describe('SettingsPreferencesSection', () => {
     expect(screen.getByText('无法读取桌面偏好')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '重试' }))
     expect(onRetry).toHaveBeenCalled()
+  })
+  it('shows macOS shortcut symbols when platform is darwin', () => {
+    render(
+      <SettingsPreferencesSection
+        preferences={DEFAULT_PREFERENCES}
+        loading={false}
+        error={null}
+        capabilities={{ trayAvailable: true, notificationsSupported: true, shortcutState: 'registered' }}
+        platform="darwin"
+        onUpdate={vi.fn().mockResolvedValue(DEFAULT_PREFERENCES)}
+        onRetry={vi.fn()}
+        onOpenNotificationSettings={vi.fn().mockResolvedValue(undefined)}
+      />,
+    )
+    expect(screen.getByText('按 ⌘⇧O 显示或隐藏 odela 窗口。')).toBeInTheDocument()
   })
 })

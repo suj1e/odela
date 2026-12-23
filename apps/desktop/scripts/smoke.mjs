@@ -50,18 +50,38 @@ async function main() {
     stdio: 'ignore',
     windowsHide: true,
   })
-  let cleaned = false
-  const cleanup = () => {
-    if (cleaned) return
-    cleaned = true
+  let killed = false
+  const killTree = () => {
+    if (killed) return
+    killed = true
     try { child.kill() } catch {}
     if (process.platform === 'win32' && child.pid) {
       spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true })
     }
   }
-  process.once('exit', cleanup)
-  process.once('SIGINT', () => { cleanup(); process.exit(130) })
-  process.once('SIGTERM', () => { cleanup(); process.exit(143) })
+  const terminateElectron = async () => {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      killTree()
+      await sleep(150)
+      return
+    }
+    const exited = new Promise((resolve) => {
+      let done = false
+      const finish = () => {
+        if (done) return
+        done = true
+        resolve()
+      }
+      child.once('exit', finish)
+      setTimeout(finish, 3000)
+    })
+    killTree()
+    await exited
+    await sleep(200)
+  }
+  process.once('exit', killTree)
+  process.once('SIGINT', () => { killTree(); process.exit(130) })
+  process.once('SIGTERM', () => { killTree(); process.exit(143) })
   let cdp
   try {
     const wsUrl = await waitForTarget(port)
@@ -135,7 +155,7 @@ async function main() {
     // Settings（通用/偏好/更新/关于）+ 偏好开关 IPC
     await cdp.click(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Settings')`, 'Settings')
     await cdp.waitFor(
-      `document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('C:/Users/me/odela-workspace') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('v${pkgVersion}') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('桌面偏好')`,
+      `document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('C:/Users/me/odela-workspace') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('v${pkgVersion}') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('桌面偏好') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('按 Ctrl+Shift+O 显示或隐藏 odela 窗口。')`,
       'settings real config/preferences/version',
     )
     await sleep(250)
@@ -179,9 +199,19 @@ async function main() {
     console.log('smoke: 通过（隐藏窗口 + M2 搜索/头像/编辑/附件协议/偏好/未读/更新 UI + 无 console error）')
   } finally {
     cdp?.ws.close()
-    cleanup()
-    await daemon.close()
-    rmSync(profile, { recursive: true, force: true })
+    await terminateElectron()
+    try {
+      await daemon.close()
+    } catch (error) {
+      console.warn(`smoke: daemon 清理跳过：${error instanceof Error ? error.message : 'unknown'}`)
+    }
+    await sleep(150)
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 150 })
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'unknown'
+      console.warn(`smoke: 临时 user-data 目录清理跳过：${code}`)
+    }
   }
 }
 

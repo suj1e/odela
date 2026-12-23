@@ -100,6 +100,7 @@ export function SettingsPreferencesSection({
   const notificationsError = capabilities?.notificationsError
   const shortcutFailed = capabilities?.shortcutState === 'failed'
   const saving = savingKey !== null
+  const shortcutLabel = platform === 'darwin' ? '⌘⇧O' : 'Ctrl+Shift+O'
 
   return (
     <FieldSet>
@@ -165,7 +166,7 @@ export function SettingsPreferencesSection({
           <FieldContent>
             <FieldTitle id="pref-shortcut-label">全局快捷键</FieldTitle>
             <FieldDescription>
-              按 CommandOrControl+Shift+O 显示或隐藏 odela 窗口。
+              按 {shortcutLabel} 显示或隐藏 odela 窗口。
             </FieldDescription>
             {shortcutFailed ? (
               <p role="alert" className="text-xs text-destructive">
