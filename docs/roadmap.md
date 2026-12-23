@@ -1,16 +1,16 @@
 # 路线
 
 按里程碑推进；M1 执行步骤与验收见 [`plans/odela-m1-implementation-plan.md`](plans/odela-m1-implementation-plan.md)。
-完整新产品（M2 体验补齐 + 自动更新 + relay/iOS）范围、契约差异、任务拆解与验收见 [`plans/odela-full-product-plan.md`](plans/odela-full-product-plan.md)。
+完整新产品范围（R2 体验补齐 + R2-U 自动更新 + R3 验收固化）的契约差异、任务拆解与验收见 [`plans/odela-full-product-plan.md`](plans/odela-full-product-plan.md)；odela-relay + iOS 移出本轮，保持后续未排期。
 
 ## 总览
 
 | 里程碑 | 主题 | 状态 |
 | --- | --- | --- |
 | M1 | 桌面核心：常驻 Bot + daemon + CLI/MCP + Electron 桌面 | 进行中（T0–T6 自动验收通过：`just e2e-m1` PASS；0.1.74 发布暂停（tag 冻结在旧 main，待 M2/自动更新/完整产品完成后再发布）；手测项待补） |
-| M2 | 体验补齐：未读/通知、托盘/快捷键、附件、头像+编辑、搜索、重试细节（R2） | 实施准备（按 `plans/odela-full-product-plan.md` 启动；决策 0026–0028 已落） |
+| M2 | 体验补齐：未读/通知、托盘/快捷键、附件、头像+编辑、搜索、重试细节（R2） | 实施准备（按 `plans/odela-full-product-plan.md` 启动；ADR-0026/0028 已落） |
 | 自动更新 | electron-updater + `suj1e/odela-releases` feed + 发布资产/流程改造（R2-U） | 实施准备（ADR-0026；与 R2 并行） |
-| 后续 | odela-relay + iOS 原生 App（R4） | 实施准备（ADR-0027；代码/本地 e2e/CI 构建本轮做，公网部署与真机分发待用户提供服务器与 Apple 账号） |
+| 后续 | odela-relay + iOS 原生 App | 未开始（已移出本轮，后续未排期；ADR-0027 暂缓） |
 
 ## M1 桌面核心
 
@@ -25,10 +25,10 @@
 - 自动更新：electron-updater 对接 `suj1e/odela-releases`（latest*.yml/blockmap/mac zip）、Settings 更新分区（自动检查/静默下载/重启安装/前往下载页）、发布脚本与 release 流程同步调整。
 - 详情、契约差异、任务拆解与验收见 [`plans/odela-full-product-plan.md`](plans/odela-full-product-plan.md)。
 
-## 后续（R4：odela-relay + iOS）
+## 后续（未排期）：odela-relay + iOS
 
-- odela-relay（Go 盲中继，配对 + 设备 token + 远程白名单）与 iOS 原生 SwiftUI App（配对、Bot 列表/未读、对话/QuestionCard、附件查看、回复）。
-- 代码 + 本地 e2e + macOS CI 构建本轮都做；公网部署域名/TLS 与 TestFlight/真机签名需用户提供服务器与 Apple 开发者账号。
+- odela-relay（手机端跨网络接入）与 iOS 原生 App（列表、对话、回复）本轮不做，`apps/relay`、`apps/mobile` 保持 README 占位。
+- 后续启动时另写 ADR 与契约（见 [`decisions/0027-relay-ios.md`](decisions/0027-relay-ios.md)，当前暂缓）。
 
 ## 规则
 

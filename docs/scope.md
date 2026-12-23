@@ -22,14 +22,14 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 | `core` | 本地 daemon（`odelad`）：Bot 生命周期、消息时间线、`hc` 集成、本地 socket JSON-RPC/事件流 | 不渲染 UI；不解析终端输出；不存 agent 会话 |
 | `cli` | `odela` CLI 与 `odela mcp`：参数/协议转换到本地 daemon | 不持有业务状态；不直接读写 `~/.odela/` |
 | `desktop` | Electron + React 客户端：Bot 列表、对话流、QuestionCard、新建/删除/设置；通知/托盘/快捷键、附件、头像+编辑、搜索、应用内自动更新 | 不持有 Bot 进程与业务状态；不直接连 `hc`；不直接读写 `~/.odela` |
-| `mobile` | 原生 Swift/SwiftUI：配对、Bot 列表/未读、对话/QuestionCard、附件查看、回复（经 relay） | 不做 Bot 管理/附件上传；密码/密钥不进仓库 |
-| `relay` | Go 盲中继：配对、鉴权、转发本地 daemon 的会话白名单 RPC/事件 | 不托管 Bot、不存消息正文/agent 会话、不做第二套业务语义 |
+| `mobile` | 后续（未排期）：原生 Swift，经 relay 连接 | 本轮不建工程 |
+| `relay` | 后续（未排期）：手机端跨网络接入 | 本轮不建工程 |
 
 ## 全局不做
 
 - 不实现 agent 循环、模型推理、工具运行时。
 - 不解析 herdr-core 输出或终端屏幕。
-- 桌面端应用内自动更新走 `suj1e/odela-releases`（electron-updater，见 ADR-0026）；手机端仅经 odela-relay 跨网络接入（见 ADR-0027）。
+- 桌面端应用内自动更新走 `suj1e/odela-releases`（electron-updater，见 ADR-0026）；手机端跨网络接入（relay/iOS）移出本轮、后续未排期（ADR-0027 暂缓）。
 - 不存第二份 agent 会话；不做 harness adapter 层。
 - 不做独立审批系统（QuestionCard 只是 `kind=question` 消息 + `answered` 标记）。
 - 不做云端托管 Bot、多用户、团队权限、云端多租户。
