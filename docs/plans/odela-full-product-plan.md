@@ -313,7 +313,7 @@
 - [ ] `just check` 全绿；契约/文档/examples 同步；check-components 通过（如需新组件走 CLI）。
 
 ### 8.2 R2-U（自动更新）出口
-- [ ] `electron-updater`（`dependencies`）/`publish: github suj1e/odela-releases`/NSIS blockmap/mac `dmg+zip`/Linux AppImage 配置齐；`package.mjs` 产物含 `latest*.yml`+`.blockmap`（+mac zip）+asar `app-update.yml`；`just package -- --platform windows/amd64` 本地验证通过；`release-check.mjs` 新规则通过；运行期 `disableDifferentialDownload=true`；版本从 v0.1.75 起。
+- [x] `electron-updater`（`dependencies`）/`publish: github suj1e/odela-releases`/NSIS blockmap/mac `dmg+zip`/Linux AppImage 配置齐；`package.mjs` 产物含 `latest*.yml`+`.blockmap`（+mac zip）+asar `app-update.yml`；`just package -- --platform windows/amd64` 本地验证通过；`release-check.mjs` 新规则通过；运行期 `disableDifferentialDownload=true`；v0.1.75 已发布（2026-12-23，11 资产 + SHA256SUMS）。
 - [ ] `release.yml`：三平台 package 上传 updater 元数据；publish 汇总并发布到 `suj1e/odela-releases`；资产数/校验/版本一致性校验通过；release notes 含自动更新与升级说明。
 - [ ] Settings 更新分区：版本、检查/下载进度/重启安装/失败重试/前往下载页、自动检查开关（`autoCheckUpdates`）；启动延迟 ~5s 检查/间隔 6h/静默下载不阻塞；`manual-required` 在 mac 降级路径正确；无假状态；renderer 不 import electron-updater。
 - [ ] 失败/断网/404 不崩、可重试；退出时自动安装（若启用）不丢数据。
@@ -330,7 +330,7 @@
 ## 9. 文档更新清单（随实施同步）
 
 - `docs/plans/odela-full-product-plan.md`（本文件）→ `docs/README.md` 索引登记。
-- `docs/roadmap.md`：M2/自动更新/R3 状态随实现推进同步（当前：R2/R2-U 实现完成待发布、R3 自动验收通过、剩余手测项）；relay/iOS 保持「后续/未开始」；`docs/status.md` 同步当前阶段。
+- `docs/roadmap.md`：M2/自动更新/R3 状态随实现推进同步（当前：R2/R2-U 已随 v0.1.75 发布（2026-12-23）、R3 自动验收通过、剩余手测项）；relay/iOS 保持「后续/未开始」；`docs/status.md` 同步当前阶段。
 - `docs/scope.md`：应用边界更新（desktop 增通知/托盘/附件/头像/搜索/自动更新；mobile/relay 保持后续占位/本轮不建工程）。
 - `docs/tech-design.md` + `docs/plans/odela-tech-design.md`：附件/未读/头像/搜索/autoupdater 架构与模块边界；relay/iOS 仍为后续，不在本轮。
 - `docs/decisions/`：ADR-0026 自动更新、ADR-0028 头像/改名/桌面偏好；ADR-0027 relay/iOS 暂缓（仅记录）。

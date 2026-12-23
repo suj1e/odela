@@ -1,6 +1,6 @@
 # odela M1 实施计划（桌面核心）
 
-状态：M1 已实现；T6 自动验收通过（`just e2e-m1`）；R2/R2-U 已实现待发布、R3 自动验收通过（`e2e-m1`/`e2e-r2`/`e2e-r2-desktop` 与隐藏 smoke PASS）；0.1.74 发布暂停（`v0.1.74` tag 冻结在旧 main、未发布；下一版按流程升 v0.1.75 含 updater feed；relay/iOS 不在本轮、后续未排期），剩余手测：真实模型自主调用 MCP/skill、真实平台通知/托盘/快捷键、真实 updater 下载安装/升级/三平台 CI 打包；需求见 [`refactor-product-requirements.md`](refactor-product-requirements.md)，技术设计见 [`odela-tech-design.md`](odela-tech-design.md)。
+状态：M1 已实现；T6 自动验收通过（`just e2e-m1`）；R2/R2-U 已随 **v0.1.75** 发布（2026-12-23，<https://github.com/suj1e/odela-releases/releases/tag/v0.1.75>）、R3 自动验收通过（`e2e-m1`/`e2e-r2`/`e2e-r2-desktop` 与隐藏 smoke PASS）；旧 `v0.1.74` tag 冻结未发布（relay/iOS 不在本轮、后续未排期），剩余手测：真实模型自主调用 MCP/skill、真实平台通知/托盘/快捷键、真实 electron-updater 下载安装升级/旧版升级、macOS ad-hoc `manual-required`/前往下载页、Windows 未签名 SmartScreen、Linux AppImage 自更新、macOS/Linux 随包二进制未在本机实跑；需求见 [`refactor-product-requirements.md`](refactor-product-requirements.md)，技术设计见 [`odela-tech-design.md`](odela-tech-design.md)。
 
 ## 1. 原则与已定决策
 

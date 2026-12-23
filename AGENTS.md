@@ -1,6 +1,6 @@
 # odela
 
-个人电脑上的常驻 Bot 产品：Go daemon（`apps/core`，`odelad`）+ Go CLI/MCP（`apps/cli`，`odela`）+ Electron 桌面（`apps/desktop`）；mobile / relay 后续未排期（本轮只留 README 占位，不建工程）。范围见 `docs/scope.md`，架构见 `docs/tech-design.md`。
+个人电脑上的常驻 Bot 产品：Go daemon（`apps/core`，`odelad`）+ Go CLI/MCP（`apps/cli`，`odela`）+ Electron 桌面（`apps/desktop`）；mobile / relay 后续未排期（只留 README 占位，不建工程）。范围见 `docs/scope.md`，架构见 `docs/tech-design.md`。
 
 ## 路由：动手前先读
 
@@ -25,7 +25,7 @@
 - `apps/core`：Go module；`cmd/odelad` + `internal/*`（Bot 注册表、JSONL 存储、`hc connect` 官方 API 集成、socket 服务端与事件流）
 - `apps/cli`：Go module；`cmd/odela`（CLI 子命令 + `odela mcp`）；skill 在 `apps/cli/skill/odela/`
 - `apps/desktop`：Electron + React/TS；`src/{main,preload,renderer,shared}`，renderer 不碰 Node 与 Electron API
-- `apps/mobile`、`apps/relay`：仅占位 README（本轮不做；后续未排期 Swift / odela-relay）
+- `apps/mobile`、`apps/relay`：仅占位 README（后续未排期：Swift / odela-relay）
 - `contracts/`：`openrpc.json`（OpenRPC 1.3.2）、`schemas/`（JSON Schema 2020-12）、`meta/`（官方 meta 存档）、`examples/` 与人类可读 md
 - `docs/`：需求、架构、设计、决策、计划、发布与手册；入口 `docs/README.md`
 - `scripts/`：check-docs / check-layout / check-contracts / check-components / check-go / package / release-check 等
@@ -64,5 +64,5 @@
 
 - 唯一入口：`just check`（check-docs / check-layout / check-contracts / check-components / check-go / check-desktop）；没跑的检查写成「未跑」，不能省略。
 - 本地工具链：mise 管 Go 1.27.4 与 Node 22.12+；desktop 用 pnpm 11。Electron 45 自带 Node 24，仅作运行时。
-- 真实 `hc`+pi 验收：`just e2e-m1`（隔离临时目录）；桌面隐藏窗口 smoke：`just smoke-desktop`（`--hidden` / `ODELA_SMOKE_HIDDEN=1`，不弹可见窗口）。两者不进 `just check`。
-- 打包/发布按 `docs/release.md`：`just package -- --platform <p>`、`just release-check -- --platform <p>`；应用内自动更新按 ADR-0026 启用 electron-updater（github feed `suj1e/odela-releases`、`latest*.yml`/blockmap/zip；版本从 **v0.1.75** 起；`v0.1.74` tag 冻结未发布、不含 updater）。
+- 真实 `hc`+pi 验收：`just e2e-m1` / `just e2e-r2` / `just e2e-r2-desktop`（隔离临时目录）；桌面隐藏窗口 smoke：`just smoke-desktop`（`--hidden` / `ODELA_SMOKE_HIDDEN=1`，不弹可见窗口）。两者不进 `just check`。
+- 打包/发布按 `docs/release.md`：`just package -- --platform <p>`、`just release-check -- --platform <p>`；应用内自动更新按 ADR-0026 启用 electron-updater（github feed `suj1e/odela-releases`、`latest*.yml`/blockmap/zip；Windows/Linux `disableDifferentialDownload=true`；macOS ad-hoc `manual-required` 前往下载页）。

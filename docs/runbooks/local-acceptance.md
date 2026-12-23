@@ -64,7 +64,7 @@ just release-check -- --platform windows/amd64
 
 - 打包后检查 `build/desktop/` 含安装包与 updater 元数据：Windows `latest.yml` + `.exe.blockmap`；mac `dmg+zip`+`latest-mac.yml`；Linux AppImage+`latest-linux.yml`（+blockmap）；安装目录 `resources/app-update.yml` 指向 `github suj1e/odela-releases`；asar 含 `electron-updater` 生产闭包且仍排除源码/测试/prototype；运行期 `disableDifferentialDownload=true`；`release-check` 新规则全绿。`--publish never` 不触发上传/发布。
 - Settings 更新分区（`e2e-r2-desktop` 已自动验证 dev/未打包态 `disabled` 文案与 `autoCheckUpdates` 偏好持久化）：人工/注入演练覆盖 `checking`/`not-available`/`available`/`downloading`（进度）/`downloaded`（重启安装确认）/`error`（重试）/`manual-required`（mac ad-hoc 或 Linux 不可写时「前往下载页」）；关闭自动检查后启动不自动检查、手动检查仍可用；失败/断网不定假成功、不影响聊天/daemon；退出安装前确认不丢数据。
-- 真实安装升级链路（Windows NSIS 未签名/SmartScreen、mac ad-hoc 限制、Linux AppImage 可写性）与从 0.1.74 手动安装首个含 updater 版本（v0.1.75 起）按 [`../release.md`](../release.md) 在发布后验证；本页不重复发布步骤，**不要**在本页流程中触发 release/tag 推送。
+- **v0.1.75 已于 2026-12-23 发布**（<https://github.com/suj1e/odela-releases/releases/tag/v0.1.75>，11 资产含 updater feed）。真实安装/升级链路仍为待手测：真实 electron-updater 下载安装升级/旧版升级（0.1.74/0.1.73 需先手动安装 v0.1.75 一次）、macOS ad-hoc `manual-required`/前往下载页、Windows 未签名 SmartScreen、Linux AppImage 自更新（AppImage 运行 + `APPIMAGE` 环境）、macOS/Linux 随包二进制未在本机实跑；按 [`../release.md`](../release.md) 验证；本页不重复发布步骤，**不要**在本页流程中触发 release/tag 推送。
 
 ## 5. 真实模型自主调用 odela MCP/skill 手测（R3 剩余手测）
 
@@ -97,5 +97,5 @@ just release-check -- --platform windows/amd64
 ## 7. 发布门
 
 - `just check` 通过；`just build` 产出正确；`just e2e-m1`、`just e2e-r2`、`just smoke-desktop` 通过且无残留进程/hc 终端/临时目录；`just package` / `just release-check` 按平台通过。
-- R3 剩余手测记录齐全：真实模型自主调用 odela MCP/skill（第 5 节）、真实桌面系统通知/托盘/快捷键/单实例、真实 updater 安装/签名/平台差异（第 3/4 节）。
-- 发布动作需本人确认；不移动/删除冻结 tag `v0.1.74`，新版本从 `v0.1.75` 起。
+- R3 剩余手测记录齐全：真实模型自主调用 MCP/skill、真实平台通知/托盘/快捷键、真实 electron-updater 下载安装升级/旧版升级、macOS ad-hoc `manual-required`/前往下载页、Windows 未签名 SmartScreen、Linux AppImage 自更新、macOS/Linux 随包二进制未在本机实跑（第 3/4/5 节）。
+- v0.1.75 已发布；旧 `v0.1.74` tag 冻结保留、未发布（不移动/删除）；后续发布动作需本人确认。
