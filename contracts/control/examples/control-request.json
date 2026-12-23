@@ -1,8 +1,0 @@
-{
-  "id": "req_1",
-  "protocolVersion": "1",
-  "command": "browser.open",
-  "args": {
-    "url": "https://example.com"
-  }
-}

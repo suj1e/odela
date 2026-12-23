@@ -1,5 +1,7 @@
 # 本地验收（M1）
 
+> 状态：旧产品 M1 验收记录，T0 保留；新 odela M1 验收见 `docs/plans/refactor-product-requirements.md`。
+
 发布前由本人按本页操作；没有本页证据不发布。
 
 ## 环境

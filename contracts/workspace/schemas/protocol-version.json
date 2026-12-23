@@ -1,9 +1,0 @@
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:odela:contracts:workspace/v1/protocol-version.json",
-  "title": "ProtocolVersion",
-  "description": "Workspace protocol version carried by every command, response and event frame.",
-  "type": "string",
-  "enum": ["1"],
-  "x-enum-varnames": ["V1"]
-}

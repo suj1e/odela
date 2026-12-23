@@ -1,1 +1,1 @@
-{ "servers": { "gopls": { "rootMarkers": ["apps/desktop/go.mod", "apps/core/go.mod"] } } }
+{ "servers": { "gopls": { "rootMarkers": ["apps/core/go.mod", "apps/cli/go.mod"] } } }

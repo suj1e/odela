@@ -158,7 +158,7 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 
 ### mobile（后续里程碑）
 
-- 沿用 [ADR-0015](../decisions/0015-mobile-ui-stack.md)：Swift 原生 UI（后续实现时不适用 gluestack/Expo；原 ADR-0015 的 gluestack+UniWind 仅适用于旧 React Native 栈，待在 M2 启动时重写一份 Swift UI 栈决策）。
+- 旧 ADR-0015（gluestack + UniWind）已随旧 mobile 代码删除失效（历史见 git）；后续实现用 Swift 原生 UI，待在 M2 启动时写一份 Swift UI 栈决策。
 - 结论：mobile 后续用 **Swift + SwiftUI 原生**（用户已定），不沿用 React Native/gluestack；M2 再定具体组件/样式规范。
 
 ## 8. 未决

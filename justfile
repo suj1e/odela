@@ -1,131 +1,59 @@
 default:
     @just --list
 
-# 检查 Go、Node、pnpm、just、gh 与平台依赖
+# 检查 Go、Node、pnpm、just 与 gh
 doctor:
     @go version
     @node --version
     @pnpm --version
     @just --version
-    @gh --version | head -1
+    @gh --version | head -1 || true
 
-# 安装 Electron 依赖，锁文件为准
-install:
-    pnpm --dir apps/desktop install --frozen-lockfile
+# 唯一门禁：文档、布局、Go（T0 无 Go module 时跳过）
+check: check-docs check-layout check-go
 
-# 格式化 Go module
-fmt:
-    cd apps/core && go fmt ./...
-    cd apps/cli && go fmt ./...
-
-# 唯一门禁：文档/布局/状态 -> 契约 drift -> Go/TS 检查 -> 零旧框架引用
-check: check-docs check-layout check-components check-doc-state check-capabilities check-surfaces _check-contracts check-go check-desktop check-retired-desktop
-
+# 必需文件、相对链接、AGENTS.md 行数、ADR 命名
 check-docs:
     node scripts/check-docs.mjs
 
+# 文件行数上限、垃圾场目录、package main 位置
 check-layout:
     node scripts/check-layout.mjs
 
-# 受保护 shadcn/AI Elements 组件 hash 校验
-check-components:
-    node scripts/check-components.mjs
-
-# 状态表与代码事实、文档里的命令/计数与 justfile、契约一致
-check-doc-state:
-    node scripts/check-doc-state.mjs
-
-# 重新生成 contracts 的 Go + TypeScript 类型
-contracts:
-    node scripts/contracts.mjs
-
-_check-contracts:
-    node scripts/check-contracts.mjs
-
+# 各 Go module 的 vet/test（T1 初始化 apps/core 与 apps/cli）
 check-go:
     node scripts/check-go.mjs
 
-typecheck:
-    pnpm --dir apps/desktop typecheck
+# 格式化 Go module（T1 接入后生效）
+fmt:
+    @if [ -f apps/core/go.mod ]; then cd apps/core && go fmt ./...; else echo "fmt: apps/core 尚未初始化（T1）"; fi
+    @if [ -f apps/cli/go.mod ]; then cd apps/cli && go fmt ./...; else echo "fmt: apps/cli 尚未初始化（T1）"; fi
 
-test-desktop:
-    pnpm --dir apps/desktop test
+# 构建 daemon + CLI + desktop（T1/T5 接入）
+build:
+    @echo "build: 尚未实现（T1 接入 odelad/odela，T5 接入 desktop）"
 
-check-desktop: typecheck test-desktop
+# 运行 odela daemon（T1 接入）
+dev-daemon:
+    @echo "dev-daemon: 尚未实现（T1 落地 apps/core）"
 
-check-capabilities:
-    node scripts/check-capabilities.mjs
-
-# 页面只使用 surface-* 语义材质，禁止回退到裸背景/旧 app token
-check-surfaces:
-    node scripts/check-surfaces.mjs
-
-check-retired-desktop:
-    node scripts/check-retired-desktop.mjs
-
-# Go 单测 + Electron 单测；不依赖真实模型
-test: check-go check-desktop
-
-build-core:
-    mkdir -p build/core
-    cd apps/core && go build -o ../../build/core/odela-core ./cmd/cored
-
-build-cli:
-    mkdir -p build/cli
-    cd apps/cli && go build -o ../../build/cli/odela ./cmd/odela
-
-build-relay:
-    mkdir -p build/relay
-    cd apps/relay && go build -o ../../build/relay/relay ./cmd/relay
-
-test-relay:
-    cd apps/relay && go test ./...
-
-build-desktop:
-    pnpm --dir apps/desktop build
-
-build: build-core build-cli build-relay build-desktop
-
-# 启动 Electron 开发模式
-dev: dev-desktop
-
-dev-core:
-    cd apps/core && go run ./cmd/cored
-
+# 启动 desktop 开发模式（T5 接入）
 dev-desktop:
-    pnpm --dir apps/desktop dev
+    @echo "dev-desktop: 尚未实现（T5 落地 apps/desktop）"
 
-# 打包后启动 Electron 做一次冒烟并截图
-smoke-desktop: build-desktop
-    pnpm --dir apps/desktop exec node scripts/smoke.mjs
+# Go 单测 + desktop 单测（T1/T5 接入）
+test:
+    @echo "test: 尚未实现（T1 接入 Go 单测，T5 接入 desktop 单测）"
 
-# Electron + CLI control socket 冒烟（需要本机 GUI）
-e2e-desktop: build
-    pnpm --dir apps/desktop exec node scripts/e2e-control.mjs
+# M1 端到端验收脚本（T6 接入）
+e2e-m1:
+    @echo "e2e-m1: 尚未实现（T6 接入真实 hc/pi 验收清单与脚本）"
 
-# 三平台未签名安装包 + SHA256SUMS；不发布
-# 例：just package -- --platform windows/amd64
-package *args:
-    node scripts/package.mjs {{args}}
+# desktop 打包冒烟与截图（T5 接入）
+smoke-desktop:
+    @echo "smoke-desktop: 尚未实现（T5 落地 apps/desktop 后接入）"
 
-# 校验版本、产物、校验值；不发布
-release-check *args:
-    node scripts/release-check.mjs {{args}}
-
-# core + fake harness 的脚本化端到端
-e2e: build
-    node scripts/e2e.mjs
-
-# 本地支持包：版本、设置、会话摘要、日志；不含令牌/transcript
-support:
-    node scripts/support.mjs
-
-# 清理构建产物，不动用户数据
-clean:
-    rm -rf build apps/desktop/out apps/desktop/dist
-
-# 当前分支、未发布提交数、开放 issue
+# 当前分支与最近提交
 status:
-    @echo "branch:    $(git branch --show-current)"
-    @echo "unshipped: $(git rev-list --count "$(git describe --tags --abbrev=0 2>/dev/null || git rev-list --max-parents=0 HEAD)"..HEAD)"
-    @echo "open:      $(gh issue list --state open --json number --jq length 2>/dev/null || echo "n/a")"
+    @echo "branch: $(git branch --show-current)"
+    @echo "head:   $(git rev-parse --short HEAD)"

@@ -1,10 +1,10 @@
 # core
 
-网关、会话宿主与 harness 适配：持有 harness 子进程（当前 Pi）、session 和 workspace 事件流。
+odela 本地 daemon（二进制 `odelad`）：Bot 注册表、JSONL 消息时间线、`hc` CLI 集成、本地 socket JSON-RPC 服务端与 NDJSON 事件流。
 
-- 技术栈：Go
-- 契约：`docs/subsystems/core.md`（harness adapter 边界；当前接入 Pi）
-- 接入：desktop 走本地 IPC（[ADR-0006](../../docs/decisions/0006-core-host-and-ipc.md)）；mobile 经 relay
-- 状态：Pi adapter、transport、native JSONL 会话（Pi 默认会话目录）与显式对账已实现；测试使用 core 内部 test harness
+- 状态：占位；T1 重建 Go module（`go 1.27.4`，无 cgo）。
+- 目标结构：`cmd/odelad` + `internal/*`。
+- 数据目录：`~/.odela/`（`config.json`、`bots/<bot-id>/meta.json`、`bots/<bot-id>/messages.jsonl`）。
+- 只通过 `hc` CLI 集成 herdr-core；不解析终端输出、不存 agent 会话。
 
-协议字段只来自 `contracts/`；harness 原始帧不出 core。
+架构见 [`docs/tech-design.md`](../../docs/tech-design.md)，设计见 [`docs/plans/odela-tech-design.md`](../../docs/plans/odela-tech-design.md)，契约见 [`contracts/README.md`](../../contracts/README.md)。

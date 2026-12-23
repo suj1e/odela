@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 代码布局校验：文件行数、垃圾场目录、package main 位置、退役结构。
+// 代码布局校验：文件行数、垃圾场目录、package main 位置、新结构边界。
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -18,6 +18,7 @@ const skipDirs = new Set([
   "playwright-report",
   "build",
   "vendor",
+  "prototype",
 ]);
 const dumpDirs = new Set(["utils", "common", "helpers", "misc"]);
 // shadcn/ui 的标准 cn() 工具固定放在 lib/utils.ts；这是框架约定，不是垃圾场。
@@ -25,20 +26,10 @@ const frameworkFiles = new Set(["apps/desktop/src/renderer/src/lib/utils.ts"]);
 const softLimit = 300;
 const hardLimit = 500;
 
-// Generated protocol types are large by design and must not be hand-edited.
-const generatedDirs = [
-  "apps/core/internal/protocol",
-  "apps/cli/internal/protocol",
-  "apps/desktop/src/shared/protocol",
-];
-
-const generated = (rel) =>
-  generatedDirs.some((dir) => rel === dir || rel.startsWith(`${dir}/`));
-
 // shadcn/ui primitives are upstream-generated and intentionally larger than
-// hand-written feature files; they are protected by check-components instead.
+// hand-written feature files; they are protected by lock/hash checks.
 const protectedUI = (rel) =>
-  rel.startsWith("apps/desktop/src/renderer/src/components/ui/");
+  rel.includes("apps/desktop/src/renderer/") && rel.includes("/components/ui/");
 
 async function* sourceFiles(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -60,11 +51,9 @@ for await (const full of sourceFiles(root)) {
   const base = path.basename(rel, path.extname(rel));
 
   if (rel.startsWith("apps/desktop/") && rel.endsWith(".go")) {
-    errors.push(`${rel}: desktop 已改为 Electron，不应再有 Go 源码`);
+    errors.push(`${rel}: desktop 是 Electron 工程，不应有 Go 源码`);
     continue;
   }
-  if (generated(rel)) continue;
-
   if (frameworkFiles.has(rel)) continue;
 
   for (const part of parts.slice(0, -1)) {
@@ -89,8 +78,8 @@ for await (const full of sourceFiles(root)) {
     warnings.push(`${rel}: ${lines} 行，超过 ${softLimit} 行建议拆`);
   }
 
-  if (/^\s*package\s+main\b/m.test(text) && !/^(apps\/[^/]+\/cmd|cmd)\//.test(rel)) {
-    errors.push(`${rel}: package main 只允许在 apps/<app>/cmd/ 或 cmd/`);
+  if (/^\s*package\s+main\b/m.test(text) && !/^apps\/[^/]+\/cmd\//.test(rel)) {
+    errors.push(`${rel}: package main 只允许在 apps/<app>/cmd/`);
   }
 }
 
