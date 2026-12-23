@@ -24,9 +24,19 @@ describe('QuestionCard', () => {
           resolveAnswer = resolve
         }),
     )
-    render(<QuestionCard message={question} botName="odela" disabled={false} onAnswer={onAnswer} />)
+    render(<QuestionCard
+        botId="odela"
+        onPickAttachments={vi.fn().mockResolvedValue([])}
+        onDiscardAttachment={vi.fn().mockResolvedValue(undefined)}
+        onOpenAttachment={vi.fn().mockResolvedValue(undefined)}
+        onRevealAttachment={vi.fn().mockResolvedValue(undefined)}
+        message={question}
+        botName="odela"
+        disabled={false}
+        onAnswer={onAnswer}
+      />)
     await user.click(screen.getByRole('button', { name: '暂不' }))
-    expect(onAnswer).toHaveBeenCalledWith('m_q1', '暂不')
+    expect(onAnswer).toHaveBeenCalledWith('m_q1', '暂不', [])
     expect(screen.getByRole('button', { name: '暂不' })).toBeDisabled()
     resolveAnswer({ status: 'answered', delivered: true })
   })
@@ -34,6 +44,11 @@ describe('QuestionCard', () => {
   it('renders answered state as read-only', () => {
     render(
       <QuestionCard
+        botId="odela"
+        onPickAttachments={vi.fn().mockResolvedValue([])}
+        onDiscardAttachment={vi.fn().mockResolvedValue(undefined)}
+        onOpenAttachment={vi.fn().mockResolvedValue(undefined)}
+        onRevealAttachment={vi.fn().mockResolvedValue(undefined)}
         message={{ ...question, answered: true }}
         botName="odela"
         disabled={false}
@@ -48,7 +63,17 @@ describe('QuestionCard', () => {
   it('shows an inline retryable error when answer RPC fails', async () => {
     const user = userEvent.setup()
     const onAnswer = vi.fn().mockRejectedValue(Object.assign(new Error('x'), { code: -32001 }))
-    render(<QuestionCard message={question} botName="odela" disabled={false} onAnswer={onAnswer} />)
+    render(<QuestionCard
+        botId="odela"
+        onPickAttachments={vi.fn().mockResolvedValue([])}
+        onDiscardAttachment={vi.fn().mockResolvedValue(undefined)}
+        onOpenAttachment={vi.fn().mockResolvedValue(undefined)}
+        onRevealAttachment={vi.fn().mockResolvedValue(undefined)}
+        message={question}
+        botName="odela"
+        disabled={false}
+        onAnswer={onAnswer}
+      />)
     await user.click(screen.getByRole('button', { name: '采用' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('回复失败：操作失败，请重试。请重试。')
   })

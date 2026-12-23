@@ -115,3 +115,40 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* R2/M2 新增受保护组件与搜索高亮。 */
+[data-slot="command-list"] {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+[data-slot="command-item"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  background-color: var(--accent) !important;
+}
+
+[data-slot="switch"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: var(--ring) !important;
+}
+
+[data-slot="attachment"]:focus-within {
+  box-shadow: none !important;
+}
+
+[data-slot="attachment"]:has([data-slot="attachment-trigger"]:focus-visible) {
+  border-color: var(--ring) !important;
+}
+
+[data-slot="attachment-trigger"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.search-hit-highlight {
+  background-color: color-mix(in srgb, var(--brand) 20%, transparent);
+  border-radius: var(--radius-lg);
+  transition: background-color 180ms ease;
+}

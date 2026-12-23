@@ -23,16 +23,34 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
-import type { DesktopInfo } from '@shared/bridge'
+import type { DesktopCapabilities, DesktopInfo } from '@shared/bridge'
 import type { DaemonConfig } from '@shared/protocol'
+import type { Preferences, PreferencesPatch } from '@shared/preferences'
+import type { UpdaterState } from '@shared/updater'
+import { SettingsPreferencesSection } from './settings-preferences-section'
+import { SettingsUpdateSection } from './settings-update-section'
 
 interface SettingsDialogProps {
   open: boolean
   config: DaemonConfig | null
   configLoading: boolean
   configError: string | null
+  preferences: Preferences | null
+  preferencesLoading: boolean
+  preferencesError: string | null
+  capabilities: DesktopCapabilities | null
+  updater: UpdaterState | null
   onOpenChange: (open: boolean) => void
   onLoadConfig: (force?: boolean) => Promise<void>
+  onLoadPreferences: () => Promise<void>
+  onLoadCapabilities: () => Promise<void>
+  onLoadUpdaterState: () => Promise<void>
+  onUpdatePreferences: (patch: PreferencesPatch) => Promise<Preferences>
+  onUpdaterCheck: () => Promise<UpdaterState>
+  onUpdaterDownload: () => Promise<UpdaterState>
+  onUpdaterInstall: () => Promise<void>
+  onUpdaterOpenDownloadPage: () => Promise<void>
+  onOpenNotificationSettings: () => Promise<void>
   desktopInfo: () => Promise<DesktopInfo>
 }
 
@@ -41,8 +59,22 @@ export function SettingsDialog({
   config,
   configLoading,
   configError,
+  preferences,
+  preferencesLoading,
+  preferencesError,
+  capabilities,
+  updater,
   onOpenChange,
   onLoadConfig,
+  onLoadPreferences,
+  onLoadCapabilities,
+  onLoadUpdaterState,
+  onUpdatePreferences,
+  onUpdaterCheck,
+  onUpdaterDownload,
+  onUpdaterInstall,
+  onUpdaterOpenDownloadPage,
+  onOpenNotificationSettings,
   desktopInfo,
 }: SettingsDialogProps) {
   const [info, setInfo] = useState<DesktopInfo | null>(null)
@@ -52,6 +84,9 @@ export function SettingsDialog({
     if (!open) return
     let active = true
     void onLoadConfig(false)
+    void onLoadPreferences()
+    void onLoadCapabilities()
+    void onLoadUpdaterState()
     desktopInfo()
       .then((next) => {
         if (active) setInfo(next)
@@ -62,14 +97,18 @@ export function SettingsDialog({
     return () => {
       active = false
     }
-  }, [open, onLoadConfig, desktopInfo])
+    // 仅在打开设置弹窗时拉取一次主进程/daemon 状态；回调由 App 稳定传入。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
-          <DialogDescription className="sr-only">查看默认 Agent、工作空间路径与版本信息。</DialogDescription>
+          <DialogDescription className="sr-only">
+            查看默认 Agent、连接配置、桌面偏好、更新与版本信息。
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
@@ -153,6 +192,32 @@ export function SettingsDialog({
               </Alert>
             ) : null}
           </FieldSet>
+
+          <Separator />
+
+          <SettingsPreferencesSection
+            preferences={preferences}
+            loading={preferencesLoading}
+            error={preferencesError}
+            capabilities={capabilities}
+            platform={info?.platform ?? ''}
+            onUpdate={onUpdatePreferences}
+            onRetry={() => void onLoadPreferences()}
+            onOpenNotificationSettings={onOpenNotificationSettings}
+          />
+
+          <Separator />
+
+          <SettingsUpdateSection
+            updater={updater}
+            autoCheckUpdates={preferences?.autoCheckUpdates ?? false}
+            preferencesReady={preferences !== null}
+            onUpdatePreferences={onUpdatePreferences}
+            onCheck={onUpdaterCheck}
+            onDownload={onUpdaterDownload}
+            onInstall={onUpdaterInstall}
+            onOpenDownloadPage={onUpdaterOpenDownloadPage}
+          />
 
           <Separator />
 

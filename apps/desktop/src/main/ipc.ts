@@ -4,17 +4,48 @@ import {
   IPC_CHANNELS,
   type BridgeEvent,
   type DaemonConnectionState,
+  type DesktopCapabilities,
   type DesktopInfo,
   type IpcError,
   type IpcResult,
+  type UiReportState,
 } from '@shared/bridge'
-import { DaemonRpcError } from './daemon-errors'
+import type { Preferences } from '@shared/preferences'
 import type { DaemonClient } from './daemon-client'
+import { DaemonRpcError } from './daemon-errors'
+import type { AttachmentsService } from './attachments-service'
+import type { PreferencesStore } from './preferences'
+import type { UpdaterController } from './updater/updater-controller'
+import {
+  parseAnswerInput,
+  parseCreateBotInput,
+  parseDiscardAttachmentInput,
+  parseListMessagesInput,
+  parseMarkReadInput,
+  parseOpenAttachmentInput,
+  parsePickAttachmentsInput,
+  parsePreferencesPatch,
+  parseSearchInput,
+  parseSendToBotInput,
+  parseSuggestInput,
+  parseUiReportState,
+  parseUpdateBotInput,
+  parseContextInput,
+  requiredText,
+  asRecord,
+} from './ipc-args'
 
 export interface IpcDependencies {
   client: DaemonClient
   getWindow: () => BrowserWindow | null
   desktopInfo: () => DesktopInfo
+  preferences: PreferencesStore
+  capabilities: () => DesktopCapabilities
+  attachments: AttachmentsService
+  updater: { controller: UpdaterController; openDownloadPage: () => Promise<void> }
+  openNotificationSettings: () => Promise<void>
+  onPreferencesUpdated: (preferences: Preferences) => void
+  onReportState: (state: UiReportState) => void
   onReconnect?: () => void
 }
 
@@ -44,37 +75,40 @@ async function toResult<T>(work: () => Promise<T>): Promise<IpcResult<T>> {
   }
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
-}
-
-function requiredText(record: Record<string, unknown>, key: string, label: string): string {
-  const value = record[key]
-  if (typeof value !== 'string' || !value.trim()) throw new DaemonRpcError(`缺少${label}`, -32602)
-  return value
-}
-
-function optionalText(record: Record<string, unknown>, key: string): string | undefined {
-  const value = record[key]
-  return typeof value === 'string' ? value : undefined
-}
-
 const handledChannels = [
   IPC_CHANNELS.desktopInfo,
+  IPC_CHANNELS.desktopCapabilities,
+  IPC_CHANNELS.openNotificationSettings,
   IPC_CHANNELS.connectionStatus,
   IPC_CHANNELS.reconnect,
   IPC_CHANNELS.configGet,
+  IPC_CHANNELS.preferencesGet,
+  IPC_CHANNELS.preferencesUpdate,
   IPC_CHANNELS.botsList,
   IPC_CHANNELS.botsSuggest,
   IPC_CHANNELS.botsCreate,
+  IPC_CHANNELS.botsUpdate,
   IPC_CHANNELS.botsDelete,
   IPC_CHANNELS.messagesList,
   IPC_CHANNELS.messagesSendToBot,
   IPC_CHANNELS.messagesAnswer,
+  IPC_CHANNELS.messagesMarkRead,
+  IPC_CHANNELS.messagesContext,
+  IPC_CHANNELS.searchQuery,
+  IPC_CHANNELS.attachmentsPick,
+  IPC_CHANNELS.attachmentsDiscard,
+  IPC_CHANNELS.attachmentsOpen,
+  IPC_CHANNELS.attachmentsReveal,
+  IPC_CHANNELS.updaterGetState,
+  IPC_CHANNELS.updaterCheck,
+  IPC_CHANNELS.updaterDownload,
+  IPC_CHANNELS.updaterInstall,
+  IPC_CHANNELS.updaterOpenDownloadPage,
 ]
 
-/** 注册最小 IPC 面：一个意图一个通道，并把 daemon 事件/连接状态推给 renderer。 */
-export function registerIpcHandlers({ client, getWindow, desktopInfo, onReconnect }: IpcDependencies): () => void {
+/** 注册最小 IPC 面：一个意图一个固定通道；preload 不暴露任意 invoke。 */
+export function registerIpcHandlers(deps: IpcDependencies): () => void {
+  const { client, getWindow, desktopInfo, preferences, attachments, updater } = deps
   const send = (event: BridgeEvent) => {
     const window = getWindow()
     if (!window || window.isDestroyed()) return
@@ -84,12 +118,24 @@ export function registerIpcHandlers({ client, getWindow, desktopInfo, onReconnec
   const offStatus = client.onConnectionStatus((status: DaemonConnectionState) =>
     send({ type: 'connection', status }),
   )
+  const onReportState = (_event: unknown, raw: unknown) => {
+    const state = parseUiReportState(raw)
+    if (state) deps.onReportState(state)
+  }
+  ipcMain.on(IPC_CHANNELS.uiReportState, onReportState)
 
   ipcMain.handle(IPC_CHANNELS.desktopInfo, () => desktopInfo())
+  ipcMain.handle(IPC_CHANNELS.desktopCapabilities, () => deps.capabilities())
+  ipcMain.handle(IPC_CHANNELS.openNotificationSettings, () =>
+    toResult(async () => {
+      await deps.openNotificationSettings()
+      return null
+    }),
+  )
   ipcMain.handle(IPC_CHANNELS.connectionStatus, () => client.getConnectionStatus())
   ipcMain.handle(IPC_CHANNELS.reconnect, () => {
     try {
-      onReconnect?.()
+      deps.onReconnect?.()
       client.reconnect()
       return ok(null)
     } catch (error) {
@@ -97,48 +143,100 @@ export function registerIpcHandlers({ client, getWindow, desktopInfo, onReconnec
     }
   })
   ipcMain.handle(IPC_CHANNELS.configGet, () => toResult(() => client.configGet()))
+  ipcMain.handle(IPC_CHANNELS.preferencesGet, () => ok(preferences.get()))
+  ipcMain.handle(IPC_CHANNELS.preferencesUpdate, (_event, raw: unknown) => {
+    try {
+      const updated = preferences.update(parsePreferencesPatch(raw))
+      deps.onPreferencesUpdated(updated)
+      return ok(updated)
+    } catch (error) {
+      return failure(error)
+    }
+  })
+
   ipcMain.handle(IPC_CHANNELS.botsList, () => toResult(() => client.listBots()))
-  ipcMain.handle(IPC_CHANNELS.botsSuggest, (_event, raw: unknown) => {
-    const color = optionalText(asRecord(raw), 'color')
-    return toResult(() => client.suggestBot({ color }))
-  })
-  ipcMain.handle(IPC_CHANNELS.botsCreate, (_event, raw: unknown) => {
-    const record = asRecord(raw)
-    const name = optionalText(record, 'name')
-    const color = optionalText(record, 'color')
-    return toResult(() => client.createBot({ name, color }))
-  })
-  ipcMain.handle(IPC_CHANNELS.botsDelete, (_event, rawId: unknown) =>
+  ipcMain.handle(IPC_CHANNELS.botsSuggest, (_event, raw: unknown) =>
+    toResult(() => client.suggestBot(parseSuggestInput(raw))),
+  )
+  ipcMain.handle(IPC_CHANNELS.botsCreate, (_event, raw: unknown) =>
+    toResult(() => client.createBot(parseCreateBotInput(raw))),
+  )
+  ipcMain.handle(IPC_CHANNELS.botsUpdate, (_event, raw: unknown) =>
+    toResult(() => client.updateBot(parseUpdateBotInput(raw))),
+  )
+  ipcMain.handle(IPC_CHANNELS.botsDelete, (_event, raw: unknown) =>
     toResult(async () => {
-      if (typeof rawId !== 'string' || !rawId) throw new DaemonRpcError('缺少要删除的 Bot', -32602)
-      await client.deleteBot(rawId)
+      const id = typeof raw === 'string' ? raw : requiredText(asRecord(raw), 'id', '要删除的 Bot')
+      await client.deleteBot(id)
       return null
     }),
   )
-  ipcMain.handle(IPC_CHANNELS.messagesList, (_event, raw: unknown) => {
-    const record = asRecord(raw)
-    const botId = requiredText(record, 'botId', ' Bot')
-    const after = optionalText(record, 'after')
-    const limit = typeof record.limit === 'number' ? record.limit : undefined
-    return toResult(() => client.listMessages({ botId, after, limit }))
+
+  ipcMain.handle(IPC_CHANNELS.messagesList, (_event, raw: unknown) =>
+    toResult(() => client.listMessages(parseListMessagesInput(raw))),
+  )
+  ipcMain.handle(IPC_CHANNELS.messagesSendToBot, (_event, raw: unknown) =>
+    toResult(() => client.sendToBot(parseSendToBotInput(raw))),
+  )
+  ipcMain.handle(IPC_CHANNELS.messagesAnswer, (_event, raw: unknown) =>
+    toResult(() => client.answer(parseAnswerInput(raw))),
+  )
+  ipcMain.handle(IPC_CHANNELS.messagesMarkRead, (_event, raw: unknown) =>
+    toResult(() => client.markRead(parseMarkReadInput(raw))),
+  )
+  ipcMain.handle(IPC_CHANNELS.messagesContext, (_event, raw: unknown) =>
+    toResult(() => client.context(parseContextInput(raw))),
+  )
+  ipcMain.handle(IPC_CHANNELS.searchQuery, (_event, raw: unknown) =>
+    toResult(() => client.search(parseSearchInput(raw))),
+  )
+
+  ipcMain.handle(IPC_CHANNELS.attachmentsPick, (_event, raw: unknown) => {
+    const input = parsePickAttachmentsInput(raw)
+    return toResult(() => attachments.pick(input.botId, input.maxCount))
   })
-  ipcMain.handle(IPC_CHANNELS.messagesSendToBot, (_event, raw: unknown) => {
-    const record = asRecord(raw)
-    const botId = requiredText(record, 'botId', ' Bot')
-    const text = requiredText(record, 'text', '消息内容')
-    return toResult(() => client.sendToBot({ botId, text }))
+  ipcMain.handle(IPC_CHANNELS.attachmentsDiscard, (_event, raw: unknown) => {
+    const input = parseDiscardAttachmentInput(raw)
+    return toResult(async () => {
+      await attachments.discard(input.botId, input.attachmentId)
+      return null
+    })
   })
-  ipcMain.handle(IPC_CHANNELS.messagesAnswer, (_event, raw: unknown) => {
-    const record = asRecord(raw)
-    const botId = requiredText(record, 'botId', ' Bot')
-    const messageId = requiredText(record, 'messageId', '问题消息')
-    const text = requiredText(record, 'text', '回复内容')
-    return toResult(() => client.answer({ botId, messageId, text }))
+  ipcMain.handle(IPC_CHANNELS.attachmentsOpen, (_event, raw: unknown) => {
+    const input = parseOpenAttachmentInput(raw)
+    return toResult(async () => {
+      await attachments.open(input.botId, input.attachmentId, input.name)
+      return null
+    })
   })
+  ipcMain.handle(IPC_CHANNELS.attachmentsReveal, (_event, raw: unknown) => {
+    const input = parseOpenAttachmentInput(raw)
+    return toResult(async () => {
+      await attachments.reveal(input.botId, input.attachmentId, input.name)
+      return null
+    })
+  })
+
+  ipcMain.handle(IPC_CHANNELS.updaterGetState, () => ok(updater.controller.getState()))
+  ipcMain.handle(IPC_CHANNELS.updaterCheck, () => toResult(() => updater.controller.check()))
+  ipcMain.handle(IPC_CHANNELS.updaterDownload, () => toResult(() => updater.controller.download()))
+  ipcMain.handle(IPC_CHANNELS.updaterInstall, () =>
+    toResult(async () => {
+      await updater.controller.install()
+      return null
+    }),
+  )
+  ipcMain.handle(IPC_CHANNELS.updaterOpenDownloadPage, () =>
+    toResult(async () => {
+      await updater.openDownloadPage()
+      return null
+    }),
+  )
 
   return () => {
     offEvent()
     offStatus()
+    ipcMain.removeListener(IPC_CHANNELS.uiReportState, onReportState)
     for (const channel of handledChannels) ipcMain.removeHandler(channel)
   }
 }

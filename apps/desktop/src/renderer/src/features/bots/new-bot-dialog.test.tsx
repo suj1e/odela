@@ -15,18 +15,21 @@ describe('NewBotDialog', () => {
     const user = userEvent.setup()
     const onSuggest = vi
       .fn()
-      .mockResolvedValueOnce({ name: 'nimbus', color: '#9b5cf6', workspace: '/home/me/odela-workspace/nimbus' })
-      .mockResolvedValueOnce({ name: 'willow', color: '#f97316', workspace: '/home/me/odela-workspace/willow' })
-    const onCreate = vi.fn(async (input: { name?: string; color?: string }) => ({
+      .mockResolvedValueOnce({ name: 'nimbus', color: '#9b5cf6', avatar: 'blob-1', workspace: '/home/me/odela-workspace/nimbus' })
+      .mockResolvedValueOnce({ name: 'willow', color: '#f97316', avatar: 'blob-2', workspace: '/home/me/odela-workspace/willow' })
+    const onCreate = vi.fn(async (input: { name?: string; color?: string; avatar?: string }) => ({
       id: 'b_willow',
       name: input.name ?? 'willow',
       color: input.color ?? '#f97316',
+      avatar: 'blob-2' as const,
       workspace: '/home/me/odela-workspace/willow',
       agent: 'pi',
       terminal_ref: 't8',
       created_at: '2026-12-23T08:05:00.000Z',
       status: 'idle' as const,
       last_message: null,
+      unread_count: 0,
+      last_read_message_id: null,
     }))
     const onCreated = vi.fn()
     render(
@@ -54,7 +57,7 @@ describe('NewBotDialog', () => {
     expect(screen.getByText('/home/me/odela-workspace/my-bot')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: '创建 Bot' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: '创建 Bot' }))
-    expect(onCreate).toHaveBeenCalledWith({ name: 'my-bot', color: '#f2c14e' })
+    expect(onCreate).toHaveBeenCalledWith({ name: 'my-bot', color: '#f2c14e', avatar: 'blob-2' })
     await waitFor(() => expect(onCreated).toHaveBeenCalled())
   })
 
@@ -68,7 +71,7 @@ describe('NewBotDialog', () => {
         config={config}
         onOpenChange={vi.fn()}
         onEnsureConfig={vi.fn()}
-        onSuggest={vi.fn().mockResolvedValue({ name: 'nimbus', color: '#9b5cf6', workspace: '/w/nimbus' })}
+        onSuggest={vi.fn().mockResolvedValue({ name: 'nimbus', color: '#9b5cf6', avatar: 'blob-1', workspace: '/w/nimbus' })}
         onCreate={onCreate}
         onCreated={vi.fn()}
       />,
@@ -88,7 +91,7 @@ describe('NewBotDialog', () => {
         config={config}
         onOpenChange={vi.fn()}
         onEnsureConfig={vi.fn()}
-        onSuggest={vi.fn().mockResolvedValue({ name: 'nimbus', color: '#9b5cf6', workspace: '/w/nimbus' })}
+        onSuggest={vi.fn().mockResolvedValue({ name: 'nimbus', color: '#9b5cf6', avatar: 'blob-1', workspace: '/w/nimbus' })}
         onCreate={onCreate}
         onCreated={vi.fn()}
       />,

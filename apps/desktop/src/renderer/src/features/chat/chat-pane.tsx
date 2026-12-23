@@ -1,11 +1,12 @@
-import { CircleAlertIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { CircleAlertIcon, PencilIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
+import type { Attachment, Bot } from '@shared/protocol'
 import type { AppState } from '@/state/app-reducer'
 import type { AnswerOutcome } from '@/state/app-store'
 import { selectedBot, selectedMessages } from '@/state/selectors'
@@ -18,12 +19,22 @@ interface ChatPaneProps {
   state: AppState
   online: boolean
   onNewBot: () => void
+  onEditBot: (bot: Bot) => void
   onRetryConnection: () => Promise<void>
   onRetryLoad: () => void
   onRetryMessages: (botId: string) => void
-  onSendMessage: (botId: string, text: string) => Promise<void>
-  onAnswerQuestion: (botId: string, messageId: string, text: string) => Promise<AnswerOutcome>
-  onAttach: () => void
+  onSendMessage: (botId: string, text: string, attachmentIds: string[]) => Promise<void>
+  onAnswerQuestion: (
+    botId: string,
+    messageId: string,
+    text: string,
+    attachmentIds: string[],
+  ) => Promise<AnswerOutcome>
+  onPickAttachments: (botId: string, maxCount: number) => Promise<Attachment[]>
+  onDiscardAttachment: (botId: string, attachmentId: string) => Promise<void>
+  onOpenAttachment: (input: { botId: string; attachmentId: string; name: string }) => Promise<void>
+  onRevealAttachment: (input: { botId: string; attachmentId: string; name: string }) => Promise<void>
+  onClearHighlight: () => void
 }
 
 function ChatSkeleton() {
@@ -40,21 +51,34 @@ export function ChatPane({
   state,
   online,
   onNewBot,
+  onEditBot,
   onRetryConnection,
   onRetryLoad,
   onRetryMessages,
   onSendMessage,
   onAnswerQuestion,
-  onAttach,
+  onPickAttachments,
+  onDiscardAttachment,
+  onOpenAttachment,
+  onRevealAttachment,
+  onClearHighlight,
 }: ChatPaneProps) {
   const bot = selectedBot(state)
   const messages = selectedMessages(state)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<{ botId: string; text: string } | null>(null)
+  const clearHighlightRef = useRef(onClearHighlight)
+  clearHighlightRef.current = onClearHighlight
 
   useEffect(() => {
     setNotice(null)
   }, [bot?.id])
+
+  useEffect(() => {
+    if (!state.highlight) return
+    const timer = setTimeout(() => clearHighlightRef.current(), 1500)
+    return () => clearTimeout(timer)
+  }, [state.highlight])
 
   const connectionBanner = (
     <ConnectionBanner connection={state.connection} startup={!state.loaded} onRetry={onRetryConnection} />
@@ -79,7 +103,9 @@ export function ChatPane({
   if (!bot) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        {state.connection.state !== 'connected' && state.connection.state !== 'connecting' ? connectionBanner : null}
+        {state.connection.state !== 'connected' && state.connection.state !== 'connecting'
+          ? connectionBanner
+          : null}
         {loadErrorAlert}
         <div className="flex min-h-0 flex-1 items-center justify-center p-6">
           {state.loading && !state.loadError ? (
@@ -121,8 +147,12 @@ export function ChatPane({
   const messageLoadError = state.messageLoadErrors[bot.id]
   const draft = drafts[bot.id] ?? ''
 
-  const handleAnswer = async (messageId: string, text: string): Promise<AnswerOutcome> => {
-    const outcome = await onAnswerQuestion(bot.id, messageId, text)
+  const handleAnswer = async (
+    messageId: string,
+    text: string,
+    attachmentIds: string[],
+  ): Promise<AnswerOutcome> => {
+    const outcome = await onAnswerQuestion(bot.id, messageId, text, attachmentIds)
     if (outcome.status === 'already_answered') {
       toast('该问题已被回复')
     } else if (outcome.status === 'stale') {
@@ -131,19 +161,33 @@ export function ChatPane({
     return outcome
   }
 
-  const showEmptyConversation = messages.length === 0 && !messagesLoading && !messageLoadError && bot.status !== 'working'
+  const showEmptyConversation =
+    messages.length === 0 && !messagesLoading && !messageLoadError && bot.status !== 'working'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {state.connection.state !== 'connected' && state.connection.state !== 'connecting' ? connectionBanner : null}
+      {state.connection.state !== 'connected' && state.connection.state !== 'connecting'
+        ? connectionBanner
+        : null}
       {loadErrorAlert}
       <header className="grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-4">
         <div aria-hidden="true" />
         <div className="flex min-w-0 items-center gap-2 rounded-full px-3 py-1.5">
-          <BlobAvatar color={bot.color} seed={bot.id} className="size-6 shrink-0" />
+          <BlobAvatar color={bot.color} avatar={bot.avatar} seed={bot.id} className="size-6 shrink-0" />
           <span className="truncate text-sm font-semibold">{bot.name}</span>
         </div>
-        <div aria-hidden="true" />
+        <div className="justify-self-end">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`编辑 ${bot.name}`}
+            disabled={!online}
+            onClick={() => onEditBot(bot)}
+          >
+            <PencilIcon aria-hidden="true" />
+          </Button>
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col">
@@ -185,18 +229,32 @@ export function ChatPane({
             </Empty>
           </div>
         ) : (
-          <MessageList bot={bot} messages={messages} online={online} onAnswer={handleAnswer} />
+          <MessageList
+            bot={bot}
+            messages={messages}
+            online={online}
+            highlightMessageId={
+              state.highlight && state.highlight.botId === bot.id ? state.highlight.messageId : null
+            }
+            onAnswer={handleAnswer}
+            onPickAttachments={onPickAttachments}
+            onDiscardAttachment={onDiscardAttachment}
+            onOpenAttachment={onOpenAttachment}
+            onRevealAttachment={onRevealAttachment}
+          />
         )}
       </div>
 
       <Composer
         key={bot.id}
+        botId={bot.id}
         botName={bot.name}
         disabled={!online}
         value={draft}
         onChange={(value) => setDrafts((prev) => ({ ...prev, [bot.id]: value }))}
-        onSend={(text) => onSendMessage(bot.id, text)}
-        onAttach={onAttach}
+        onPickAttachments={onPickAttachments}
+        onDiscardAttachment={onDiscardAttachment}
+        onSend={(text, attachmentIds) => onSendMessage(bot.id, text, attachmentIds)}
       />
     </div>
   )

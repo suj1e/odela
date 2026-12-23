@@ -1,41 +1,66 @@
-import type { DaemonConnectionState, DesktopInfo } from '@shared/bridge'
+import type { BridgeEvent, DaemonConnectionState, DesktopInfo } from '@shared/bridge'
 import type {
-  AnswerInput,
-  AnswerResult,
+  Attachment,
   Bot,
   BotSuggestion,
   CreateBotInput,
-  DaemonConfig,
-  DaemonEvent,
-  Message,
-  SendToBotInput,
-  SuggestBotInput,
+  UpdateBotInput,
 } from '@shared/protocol'
-import {
-  BridgeCallError,
-  describeBridgeError,
-  isBridgeErrorCode,
-  type DesktopBridge,
-} from '@/bridge/desktop-bridge'
+import type { Preferences, PreferencesPatch } from '@shared/preferences'
+import type { UpdaterState } from '@shared/updater'
+import type { OpenAttachmentInput } from '@shared/bridge'
+import { describeBridgeError, type DesktopBridge } from '@/bridge/desktop-bridge'
 import { appReducer, initialAppState, type AppAction, type AppState } from './app-reducer'
+import { DaemonSlice, type AnswerOutcome, type DeleteOutcome } from './daemon-slice'
+import { DesktopSettingsSlice } from './desktop-settings-slice'
+import { MarkReadScheduler } from './mark-read-scheduler'
+import { SearchSlice } from './search-slice'
+import { selectedBot, totalUnread } from './selectors'
 
-export type AnswerOutcome =
-  | { status: 'answered'; delivered: boolean }
-  | { status: 'already_answered' }
-  | { status: 'stale'; notice: string }
+export type { AnswerOutcome, DeleteOutcome }
 
-export type DeleteOutcome = 'deleted' | 'not_found'
-
-/** 轻量外部 store（useSyncExternalStore）：daemon 数据与本地加载/错误状态。 */
+/** 轻量外部 store（useSyncExternalStore）：daemon/主进程数据与本地 UI 状态。 */
 export class AppStore {
   private state: AppState = initialAppState
   private listeners = new Set<() => void>()
   private unsubscribeBridge: (() => void) | null = null
   private started = false
-  private loadGeneration = 0
-  private configRequest: Promise<void> | null = null
+  private lastReported = ''
+  private readonly markRead: MarkReadScheduler
+  private readonly settings: DesktopSettingsSlice
+  private readonly searchSlice: SearchSlice
+  private readonly daemon: DaemonSlice
 
-  constructor(private readonly bridge: DesktopBridge) {}
+  constructor(private readonly bridge: DesktopBridge) {
+    this.markRead = new MarkReadScheduler({
+      getState: () => this.state,
+      markRead: (botId) => this.bridge.markRead({ botId }),
+      onResult: (result) =>
+        this.dispatch({
+          type: 'bot/unread',
+          botId: result.botId,
+          unreadCount: result.unread_count,
+          lastReadMessageId: result.last_read_message_id,
+        }),
+    })
+    this.settings = new DesktopSettingsSlice(
+      this.bridge,
+      () => this.state,
+      (action) => this.dispatch(action),
+    )
+    this.daemon = new DaemonSlice(
+      this.bridge,
+      () => this.state,
+      (action) => this.dispatch(action),
+      this.markRead,
+    )
+    this.searchSlice = new SearchSlice(
+      this.bridge,
+      () => this.state,
+      (action) => this.dispatch(action),
+      (botId) => this.markRead.schedule(botId),
+    )
+  }
 
   getSnapshot = (): AppState => this.state
 
@@ -49,12 +74,31 @@ export class AppStore {
     if (next === this.state) return
     this.state = next
     for (const listener of this.listeners) listener()
+    this.reportUiState()
+  }
+
+  private reportUiState(): void {
+    const report = {
+      selectedBotId: this.state.selectedBotId,
+      unreadTotal: totalUnread(this.state.bots),
+    }
+    const key = `${report.selectedBotId}|${report.unreadTotal}`
+    if (key === this.lastReported) return
+    this.lastReported = key
+    try {
+      this.bridge.uiReportState(report)
+    } catch {
+      // bridge 不可用时忽略
+    }
   }
 
   start = (): void => {
     if (this.started) return
     this.started = true
     this.unsubscribeBridge = this.bridge.subscribe((event) => this.onBridgeEvent(event))
+    void this.settings.loadPreferences()
+    void this.settings.loadCapabilities()
+    void this.settings.loadUpdaterState()
     void this.bridge
       .connectionStatus()
       .then((status) => this.applyConnection(status))
@@ -69,21 +113,35 @@ export class AppStore {
     this.started = false
     this.unsubscribeBridge?.()
     this.unsubscribeBridge = null
+    this.markRead.dispose()
   }
 
-  private onBridgeEvent(event: { type: 'daemon-event'; event: DaemonEvent } | { type: 'connection'; status: DaemonConnectionState }): void {
+  private onBridgeEvent(event: BridgeEvent): void {
     if (event.type === 'connection') {
       this.applyConnection(event.status)
       return
     }
-    this.handleDaemonEvent(event.event)
+    if (event.type === 'updater-state') {
+      this.dispatch({ type: 'updater/state', state: event.state })
+      return
+    }
+    if (event.type === 'open-settings') {
+      this.dispatch({ type: 'ui/openSettings' })
+      return
+    }
+    if (event.type === 'navigate') {
+      this.handleNavigate(event.botId, event.messageId)
+      return
+    }
+    this.daemon.handleDaemonEvent(event.event)
   }
 
   private applyConnection(status: DaemonConnectionState): void {
     const previous = this.state.connection.state
     this.dispatch({ type: 'connection/changed', connection: status })
     if (status.state === 'connected') {
-      if (previous !== 'connected' || !this.state.loaded) void this.refreshAll()
+      void this.settings.loadCapabilities()
+      if (previous !== 'connected' || !this.state.loaded) void this.daemon.refreshAll()
     } else if (status.state === 'reconnecting' || status.state === 'disconnected') {
       if (!this.state.loaded) {
         this.dispatch({ type: 'load/failed', error: status.error ?? '无法连接 odela daemon' })
@@ -91,171 +149,67 @@ export class AppStore {
     }
   }
 
-  private handleDaemonEvent(event: DaemonEvent): void {
-    if (event.type === 'message.created') {
-      if (!this.state.bots.some((bot) => bot.id === event.botId)) {
-        void this.refreshAll()
-        return
-      }
-      this.dispatch({
-        type: 'message/received',
-        botId: event.botId,
-        message: event.message,
-        questionId: event.questionId,
-      })
-      const list = this.state.messages[event.botId] ?? []
-      if (event.questionId && !list.some((item) => item.id === event.questionId)) {
-        void this.refreshMessages(event.botId)
-      }
+  private handleNavigate(botId?: string, messageId?: string): void {
+    if (!botId) return
+    const bot = this.state.bots.find((item) => item.id === botId || item.name === botId)
+    if (!bot) {
+      void this.daemon.refreshAll()
       return
     }
-    if (event.type === 'bot.created') {
-      this.dispatch({ type: 'bot/created', bot: event.bot })
-      if (!(event.bot.id in this.state.messages)) void this.refreshMessages(event.bot.id)
-      return
-    }
-    if (event.type === 'bot.deleted') {
-      this.dispatch({ type: 'bot/deleted', botId: event.botId })
-      return
-    }
-    this.dispatch({ type: 'bot/status', botId: event.botId, status: event.status })
+    this.markRead.setFocused(true)
+    this.daemon.selectBot(bot.id)
+    if (messageId) void this.searchSlice.jumpToMessage(bot.id, messageId)
+    else this.markRead.schedule(bot.id)
   }
 
-  async refreshAll(): Promise<void> {
-    const generation = ++this.loadGeneration
-    this.dispatch({ type: 'load/started' })
-    try {
-      const bots = await this.bridge.listBots()
-      if (generation !== this.loadGeneration) return
-      this.dispatch({ type: 'load/succeeded', bots })
-      await Promise.all(bots.map((bot) => this.refreshMessagesForGeneration(bot.id, generation)))
-    } catch (error) {
-      if (generation !== this.loadGeneration) return
-      this.dispatch({ type: 'load/failed', error: describeBridgeError(error) })
-    }
+  setWindowFocus = (focused: boolean): void => {
+    this.markRead.setFocused(focused)
   }
 
-  private async refreshMessagesForGeneration(botId: string, generation: number): Promise<void> {
-    this.dispatch({ type: 'messages/loading', botId })
-    try {
-      const messages = await this.bridge.listMessages({ botId })
-      if (generation !== this.loadGeneration) return
-      this.dispatch({ type: 'messages/loaded', botId, messages })
-    } catch (error) {
-      if (generation !== this.loadGeneration) return
-      this.dispatch({ type: 'messages/failed', botId, error: describeBridgeError(error) })
-    }
+  refreshAll = (): Promise<void> => this.daemon.refreshAll()
+  refreshMessages = (botId: string): Promise<void> => this.daemon.refreshMessages(botId)
+  selectBot = (botId: string): void => this.daemon.selectBot(botId)
+  sendMessage = (botId: string, text: string, attachmentIds: string[] = []): Promise<void> =>
+    this.daemon.sendMessage(botId, text, attachmentIds)
+  answerQuestion = (
+    botId: string,
+    messageId: string,
+    text: string,
+    attachmentIds: string[] = [],
+  ): Promise<AnswerOutcome> => this.daemon.answerQuestion(botId, messageId, text, attachmentIds)
+  createBot = (input: CreateBotInput): Promise<Bot> => this.daemon.createBot(input)
+  updateBot = (input: UpdateBotInput): Promise<Bot> => this.daemon.updateBot(input)
+  deleteBot = (id: string): Promise<DeleteOutcome> => this.daemon.deleteBot(id)
+  suggestBot = (input: Parameters<DaemonSlice['suggestBot']>[0]): Promise<BotSuggestion> =>
+    this.daemon.suggestBot(input)
+  reconnect = (): Promise<void> => this.daemon.reconnect()
+  pickAttachments = (botId: string, maxCount: number): Promise<Attachment[]> =>
+    this.daemon.pickAttachments(botId, maxCount)
+  discardAttachment = (botId: string, attachmentId: string): Promise<void> =>
+    this.daemon.discardAttachment(botId, attachmentId)
+  openAttachment = (input: OpenAttachmentInput): Promise<void> => this.daemon.openAttachment(input)
+  revealAttachment = (input: OpenAttachmentInput): Promise<void> => this.daemon.revealAttachment(input)
+
+  clearHighlight = (): void => {
+    this.dispatch({ type: 'highlight/clear' })
   }
 
-  async refreshMessages(botId: string): Promise<void> {
-    this.dispatch({ type: 'messages/loading', botId })
-    try {
-      const messages = await this.bridge.listMessages({ botId })
-      this.dispatch({ type: 'messages/loaded', botId, messages })
-    } catch (error) {
-      this.dispatch({ type: 'messages/failed', botId, error: describeBridgeError(error) })
-    }
-  }
-
-  selectBot(botId: string): void {
-    if (!this.state.bots.some((bot) => bot.id === botId)) return
-    this.dispatch({ type: 'bot/selected', botId })
-    if (!(botId in this.state.messages) && !this.state.messagesLoading[botId]) {
-      void this.refreshMessages(botId)
-    }
-  }
-
-  async sendMessage(botId: string, text: string): Promise<void> {
-    const input: SendToBotInput = { botId, text }
-    const result = await this.bridge.sendToBot(input)
-    this.dispatch({ type: 'message/received', botId, message: result.message })
-    if (result.notice) this.dispatch({ type: 'message/received', botId, message: result.notice })
-  }
-
-  async answerQuestion(botId: string, messageId: string, text: string): Promise<AnswerOutcome> {
-    const input: AnswerInput = { botId, messageId, text }
-    try {
-      const result: AnswerResult = await this.bridge.answer(input)
-      this.dispatch({ type: 'question/updated', botId, question: result.question })
-      this.dispatch({
-        type: 'message/received',
-        botId,
-        message: result.message,
-        questionId: messageId,
-      })
-      if (result.notice) {
-        this.dispatch({ type: 'message/received', botId, message: result.notice })
-      }
-      return { status: 'answered', delivered: result.delivered }
-    } catch (error) {
-      if (isBridgeErrorCode(error, -32006)) {
-        await this.refreshMessages(botId)
-        return { status: 'already_answered' }
-      }
-      if (isBridgeErrorCode(error, -32002) || isBridgeErrorCode(error, -32001) || isBridgeErrorCode(error, -32005)) {
-        const code = error instanceof BridgeCallError ? error.code : undefined
-        if (code === -32001) await this.refreshAll()
-        else await this.refreshMessages(botId)
-        return {
-          status: 'stale',
-          notice: code === -32002 ? '消息不存在，已刷新对话。' : '消息已更新。',
-        }
-      }
-      throw error
-    }
-  }
-
-  async createBot(input: CreateBotInput): Promise<Bot> {
-    const bot = await this.bridge.createBot(input)
-    this.dispatch({ type: 'bot/created', bot })
-    this.dispatch({ type: 'bot/selected', botId: bot.id })
-    if (!(bot.id in this.state.messages)) void this.refreshMessages(bot.id)
-    return bot
-  }
-
-  async deleteBot(id: string): Promise<DeleteOutcome> {
-    try {
-      await this.bridge.deleteBot(id)
-      this.dispatch({ type: 'bot/deleted', botId: id })
-      return 'deleted'
-    } catch (error) {
-      if (isBridgeErrorCode(error, -32001)) {
-        await this.refreshAll()
-        return 'not_found'
-      }
-      throw error
-    }
-  }
-
-  async suggestBot(input: SuggestBotInput): Promise<BotSuggestion> {
-    return this.bridge.suggestBot(input)
-  }
-
-  async reconnect(): Promise<void> {
-    try {
-      await this.bridge.reconnect()
-    } catch (error) {
-      const message = describeBridgeError(error)
-      this.dispatch({ type: 'connection/changed', connection: { state: 'disconnected', error: message } })
-      if (!this.state.loaded) this.dispatch({ type: 'load/failed', error: message })
-      throw error
-    }
-  }
-
-  loadConfig = async (force = false): Promise<void> => {
-    if (!force && this.state.config) return
-    if (this.configRequest && !force) return this.configRequest
-    this.dispatch({ type: 'config/loading' })
-    const request = this.bridge
-      .configGet()
-      .then((config: DaemonConfig) => this.dispatch({ type: 'config/loaded', config }))
-      .catch((error: unknown) => this.dispatch({ type: 'config/failed', error: describeBridgeError(error) }))
-      .finally(() => {
-        if (this.configRequest === request) this.configRequest = null
-      })
-    this.configRequest = request
-    return request
-  }
-
-  desktopInfo = (): Promise<DesktopInfo> => this.bridge.desktopInfo()
+  loadConfig = (force = false): Promise<void> => this.settings.loadConfig(force)
+  desktopInfo = (): Promise<DesktopInfo> => this.settings.desktopInfo()
+  loadPreferences = (): Promise<void> => this.settings.loadPreferences()
+  updatePreferences = (patch: PreferencesPatch): Promise<Preferences> =>
+    this.settings.updatePreferences(patch)
+  loadCapabilities = (): Promise<void> => this.settings.loadCapabilities()
+  openNotificationSettings = (): Promise<void> => this.settings.openNotificationSettings()
+  loadUpdaterState = (): Promise<void> => this.settings.loadUpdaterState()
+  updaterCheck = (): Promise<UpdaterState> => this.settings.updaterCheck()
+  updaterDownload = (): Promise<UpdaterState> => this.settings.updaterDownload()
+  updaterInstall = (): Promise<void> => this.settings.updaterInstall()
+  updaterOpenDownloadPage = (): Promise<void> => this.settings.updaterOpenDownloadPage()
+  search = (query: string): Promise<void> => this.searchSlice.search(query)
+  clearSearch = (): void => this.searchSlice.clear()
+  jumpToMessage = (botId: string, messageId: string): Promise<boolean> =>
+    this.searchSlice.jumpToMessage(botId, messageId)
+  retryJump = (): Promise<boolean> => this.searchSlice.retryJump()
+  getSelectedBotName = (): string | null => selectedBot(this.state)?.name ?? null
 }

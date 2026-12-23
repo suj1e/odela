@@ -1,8 +1,20 @@
-// 与 contracts/{jsonrpc,events,storage}.md 手工对齐的桌面端协议类型。
-// M1 不做代码生成；protocol.test.ts 用 contracts/examples 校验字段与示例一致。
+// 与 contracts/{openrpc.json,schemas,examples} 手工对齐的桌面端协议类型（R2/M2 + auto-update）。
+// M1 不做代码生成；protocol.test.ts 读 contracts/openrpc.json 与 examples 做对齐校验。
+
+export const AVATAR_IDS = ['blob-0', 'blob-1', 'blob-2', 'blob-3', 'blob-4'] as const
+export type AvatarId = (typeof AVATAR_IDS)[number]
 
 export type MessageRole = 'user' | 'bot' | 'system'
 export type MessageKind = 'text' | 'question'
+
+export interface Attachment {
+  id: string
+  name: string
+  mime: string
+  size: number
+  sha256: string
+  kind: 'image' | 'file'
+}
 
 export interface Message {
   id: string
@@ -10,11 +22,11 @@ export interface Message {
   ts: string
   role: MessageRole
   kind: MessageKind
+  /** 允许空字符串（仅当 attachments 非空，且 askUser 仍要求非空） */
   text: string
-  /** 仅 kind=question；非空字符串数组 */
   options?: string[]
-  /** 仅 kind=question；回答前 false，回答后 true */
   answered?: boolean
+  attachments?: Attachment[]
 }
 
 export const BOT_STATUSES = ['idle', 'working', 'done', 'blocked', 'error'] as const
@@ -26,15 +38,15 @@ export interface Bot {
   id: string
   name: string
   color: string
+  avatar: AvatarId
   workspace: string
   agent: string
-  /** hc 终端地址；未成功拉起时为空字符串 */
   terminal_ref: string
-  /** RFC3339 UTC，毫秒精度 */
   created_at: string
-  /** OSC 7501 五态或 null（无报告/终端不可用） */
   status: BotStatus | null
   last_message: Message | null
+  unread_count: number
+  last_read_message_id: string | null
 }
 
 export interface DaemonConfig {
@@ -46,6 +58,7 @@ export interface DaemonConfig {
 export interface BotSuggestion {
   name: string
   color: string
+  avatar: AvatarId
   workspace: string
 }
 
@@ -55,12 +68,19 @@ export const RPC_METHODS = [
   'bots.get',
   'bots.suggest',
   'bots.create',
+  'bots.update',
   'bots.delete',
   'messages.list',
   'messages.sendToBot',
   'messages.sendToUser',
   'messages.askUser',
   'messages.answer',
+  'messages.markRead',
+  'messages.context',
+  'search.query',
+  'attachments.import',
+  'attachments.read',
+  'attachments.discard',
   'events.subscribe',
 ] as const
 export type RpcMethod = (typeof RPC_METHODS)[number]
@@ -68,14 +88,17 @@ export type RpcMethod = (typeof RPC_METHODS)[number]
 export const DAEMON_EVENTS = [
   'message.created',
   'bot.created',
+  'bot.updated',
   'bot.deleted',
   'bot.status',
+  'bot.unread',
 ] as const
 export type DaemonEventType = (typeof DAEMON_EVENTS)[number]
 
 export type DaemonEvent =
   | { type: 'message.created'; ts: string; botId: string; message: Message; questionId?: string }
   | { type: 'bot.created'; ts: string; bot: Bot }
+  | { type: 'bot.updated'; ts: string; bot: Bot }
   | { type: 'bot.deleted'; ts: string; botId: string }
   | {
       type: 'bot.status'
@@ -83,6 +106,13 @@ export type DaemonEvent =
       botId: string
       status: BotStatus | null
       reason?: BotStatusReason
+    }
+  | {
+      type: 'bot.unread'
+      ts: string
+      botId: string
+      unreadCount: number
+      lastReadMessageId: string | null
     }
 
 export interface BotsListResult {
@@ -115,9 +145,50 @@ export interface AnswerResult {
   notice?: Message
 }
 
+export interface MarkReadResult {
+  botId: string
+  last_read_message_id: string | null
+  unread_count: number
+}
+
+export interface SearchHit {
+  botId: string
+  message: Message
+  snippet: string
+}
+
+export interface SearchResult {
+  bots: Bot[]
+  messages: SearchHit[]
+}
+
+export interface AttachmentImportResult {
+  attachment: Attachment
+}
+
+export interface AttachmentReadResult {
+  data: string
+  offset: number
+  size: number
+  eof: boolean
+  mime: string
+}
+
+export interface AttachmentDiscardResult {
+  discarded: true
+}
+
 export interface CreateBotInput {
   name?: string
   color?: string
+  avatar?: AvatarId
+}
+
+export interface UpdateBotInput {
+  id: string
+  name?: string
+  color?: string
+  avatar?: AvatarId
 }
 
 export interface ListMessagesInput {
@@ -128,15 +199,51 @@ export interface ListMessagesInput {
 
 export interface SendToBotInput {
   botId: string
-  text: string
+  text?: string
+  attachments?: string[]
 }
 
 export interface AnswerInput {
   botId: string
   messageId: string
-  text: string
+  text?: string
+  attachments?: string[]
+}
+
+export interface MarkReadInput {
+  botId: string
+  upToMessageId?: string
+}
+
+export interface SearchInput {
+  query: string
+  botId?: string
+  limit?: number
+}
+
+export interface ContextInput {
+  botId: string
+  messageId: string
+  limit?: number
 }
 
 export interface SuggestBotInput {
   color?: string
+}
+
+export interface ImportAttachmentInput {
+  botId: string
+  path: string
+}
+
+export interface ReadAttachmentInput {
+  botId: string
+  attachmentId: string
+  offset?: number
+  limit?: number
+}
+
+export interface DiscardAttachmentInput {
+  botId: string
+  attachmentId: string
 }
