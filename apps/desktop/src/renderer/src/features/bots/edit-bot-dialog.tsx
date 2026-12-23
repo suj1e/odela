@@ -19,6 +19,30 @@ import { BridgeCallError, describeBridgeError } from '@/bridge/desktop-bridge'
 import { BlobAvatar, type AvatarValue } from './blob-avatar'
 import { AvatarPatterns, ColorSwatches } from './bot-appearance-fields'
 
+type EditErrorField = 'name' | 'color' | 'avatar' | 'general'
+
+function classifyEditError(cause: unknown): { field: EditErrorField; message: string } {
+  if (cause instanceof BridgeCallError) {
+    if (cause.code === -32003 || cause.kind === 'invalid_bot_name') {
+      return { field: 'name', message: '名字不合法：只能用小写字母、数字、- 和 _，以字母或数字开头。' }
+    }
+    if (cause.code === -32004 || cause.kind === 'invalid_color') {
+      return { field: 'color', message: '头像颜色无效，请重新选择。' }
+    }
+    if (cause.code === -32602 || cause.kind === 'invalid_params') {
+      // daemon 契约中重名与非法 avatar 同为 -32602 invalid_params；仅作同 kind 子类细化，其他回退通用错误。
+      if (/already taken|already exists|duplicate/i.test(cause.message)) {
+        return { field: 'name', message: '名字已被其他 Bot 使用，请换一个名字。' }
+      }
+      if (/avatar/i.test(cause.message)) {
+        return { field: 'avatar', message: '头像图案无效，请重新选择。' }
+      }
+      return { field: 'general', message: '保存失败：内容无效，请检查后重试。' }
+    }
+  }
+  return { field: 'general', message: `无法保存修改：${describeBridgeError(cause)}。请重试。` }
+}
+
 interface EditBotDialogProps {
   open: boolean
   bot: Bot | null
@@ -34,6 +58,7 @@ export function EditBotDialog({ open, bot, online, onOpenChange, onUpdate, onUpd
   const [avatar, setAvatar] = useState<AvatarValue>('blob-0')
   const [nameError, setNameError] = useState<string | null>(null)
   const [colorError, setColorError] = useState<string | null>(null)
+  const [avatarError, setAvatarError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -44,6 +69,7 @@ export function EditBotDialog({ open, bot, online, onOpenChange, onUpdate, onUpd
     setAvatar(bot.avatar)
     setNameError(null)
     setColorError(null)
+    setAvatarError(null)
     setSaveError(null)
     setSaving(false)
   }, [open, bot])
@@ -62,6 +88,7 @@ export function EditBotDialog({ open, bot, online, onOpenChange, onUpdate, onUpd
     }
     setNameError(null)
     setColorError(null)
+    setAvatarError(null)
     setSaveError(null)
     const input: UpdateBotInput = { id: bot.id }
     if (trimmed !== bot.name) input.name = trimmed
@@ -74,15 +101,11 @@ export function EditBotDialog({ open, bot, online, onOpenChange, onUpdate, onUpd
       close()
       onUpdated(updated)
     } catch (cause) {
-      if (cause instanceof BridgeCallError && cause.code === -32003) {
-        setNameError('名字不合法：只能用小写字母、数字、- 和 _，以字母或数字开头。')
-      } else if (cause instanceof BridgeCallError && cause.code === -32602) {
-        setNameError('名字已被其他 Bot 使用，请换一个名字。')
-      } else if (cause instanceof BridgeCallError && cause.code === -32004) {
-        setColorError('头像颜色无效，请重新选择。')
-      } else {
-        setSaveError(`无法保存修改：${describeBridgeError(cause)}。请重试。`)
-      }
+      const mapped = classifyEditError(cause)
+      if (mapped.field === 'name') setNameError(mapped.message)
+      else if (mapped.field === 'color') setColorError(mapped.message)
+      else if (mapped.field === 'avatar') setAvatarError(mapped.message)
+      else setSaveError(mapped.message)
     } finally {
       setSaving(false)
     }
@@ -151,15 +174,19 @@ export function EditBotDialog({ open, bot, online, onOpenChange, onUpdate, onUpd
               {colorError ? <FieldError>{colorError}</FieldError> : null}
             </Field>
 
-            <Field>
+            <Field data-invalid={Boolean(avatarError)}>
               <FieldLabel id="edit-bot-avatar-label">头像图案</FieldLabel>
               <AvatarPatterns
                 color={color}
                 value={avatar}
-                onChange={setAvatar}
+                onChange={(next) => {
+                  setAvatar(next)
+                  setAvatarError(null)
+                }}
                 disabled={saving}
                 labelledBy="edit-bot-avatar-label"
               />
+              {avatarError ? <FieldError>{avatarError}</FieldError> : null}
             </Field>
           </FieldGroup>
 
