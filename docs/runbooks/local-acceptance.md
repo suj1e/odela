@@ -68,12 +68,18 @@ just release-check -- --platform windows/amd64
 
 ## 5. 真实模型自主调用 odela MCP/skill 手测（R3 剩余手测）
 
-自动脚本用真实 `odela mcp`/CLI **模拟 sender** 验证消息/提问/回答链路，不伪造模型自主调用；以下需用户已把 `odela mcp` 与 `apps/cli/skill/odela/SKILL.md` 配置到真实 `pi`（由用户预先配置，odela 不注入）：
+自动脚本用真实 `odela mcp`/CLI **模拟 sender** 验证消息/提问/回答链路，不伪造模型自主调用；以下需用户预先配置真实 agent（`pi`），odela 不注入 MCP/skill 配置。**只配 MCP 不够**：agent 收到消息后可能只在终端里回答，不调用 odela MCP，桌面时间线看不到 Bot 回复；两步都要做：
 
-1. 启动隔离 odelad（或用户真实环境）与桌面/CLI；确认 `odela mcp` 能被 pi 调用（`ODELA_BOT_ID`/`ODELA_SOCKET` 由 odelad 经 `terminal.run` 注入 Bot 终端）。
-2. 在桌面或 `odela send odela "..."` 发一条需要 leader 派 worker/sender 的任务；leader 自主用 `hc` 派子终端，子终端经 odela MCP `send_to_user` / `ask_user` 回报或提问。
-3. 预期：桌面/`odela messages`/事件流出现 bot 消息或 QuestionCard（未读计数增加）；回答后 `messages.answer` 标记 `answered` 并作为用户消息经 `hc send` 回到 leader；全程 odela 不读终端输出，只通过 odela 通道记录与展示。
-4. 失败排查：确认 skill/MCP 配置与 PATH、`ODELA_BOT_ID`/`ODELA_SOCKET`、daemon socket 与日志（`daemon.log`/slog）、`hc get <terminal>` 官方状态；不要用解析终端屏幕作为证据；把复现步骤、消息 id、事件、hc 官方状态写入验收记录。
+1. **配置 MCP**：把 `odela mcp` 配到真实 `pi` 的 MCP 配置（stdio：命令 `odela`、参数 `mcp`）；确认 `odela mcp` 能被 pi 调用（`ODELA_BOT_ID`/`ODELA_SOCKET` 由 odelad 经 `terminal.run` 注入 Bot 终端）。
+2. **配置行为指令 / skill**：把 `apps/cli/skill/odela/SKILL.md`（或其行为指令）作为 agent 的 instructions / skill 配置，要求它在 odela 拉起的 Bot 终端里通过 odela MCP `send_to_user` / `ask_user` 回报用户与提问。magpie 示例（可选）：把含 odela 行为指令的说明文件注册并同步，说明文件可限定仅在设置 `ODELA_BOT_ID` 时生效：
+   ```sh
+   magpie library instructions set <含 odela 行为指令的说明文件>
+   magpie library sync
+   ```
+3. 启动隔离 odelad（或用户真实环境）与桌面/CLI。
+4. 在桌面或 `odela send odela "..."` 发一条需要 leader 派 worker/sender 的任务；leader 自主用 `hc` 派子终端，子终端经 odela MCP `send_to_user` / `ask_user` 回报或提问。
+5. 预期：桌面/`odela messages`/事件流出现 bot 消息或 QuestionCard（未读计数增加）；回答后 `messages.answer` 标记 `answered` 并作为用户消息经 `hc send` 回到 leader；全程 odela 不读终端输出，只通过 odela 通道记录与展示。
+6. 失败排查：确认 skill/MCP 配置与 PATH、`ODELA_BOT_ID`/`ODELA_SOCKET`、daemon socket 与日志（`daemon.log`/slog）、`hc get <terminal>` 官方状态；不要用解析终端屏幕作为证据；把复现步骤、消息 id、事件、hc 官方状态写入验收记录。
 
 ## 6. CLI / MCP 无界面
 
