@@ -19,6 +19,8 @@ const coreDir = path.join(root, "apps", "core");
 const cliDir = path.join(root, "apps", "cli");
 const buildDir = path.join(root, "build");
 const stageDir = path.join(desktopDir, "build", "bin");
+const skillSource = path.join(cliDir, "skill", "odela", "SKILL.md");
+const skillStageDir = path.join(desktopDir, "build", "skill");
 
 const SUPPORTED = {
   windows: new Set(["amd64"]),
@@ -262,6 +264,15 @@ try {
 
   await rm(stageDir, { recursive: true, force: true });
   await mkdir(stageDir, { recursive: true });
+  await rm(skillStageDir, { recursive: true, force: true });
+  await mkdir(path.join(skillStageDir, "odela"), { recursive: true });
+  try {
+    await stat(skillSource);
+  } catch {
+    throw new Error(`缺少 ${path.relative(root, skillSource)}`);
+  }
+  await cp(skillSource, path.join(skillStageDir, "odela", "SKILL.md"));
+  console.log(`package: skill → ${path.relative(root, path.join(skillStageDir, "odela", "SKILL.md"))}`);
 
   const binDir = path.join(buildDir, "bin", `${goos}-${goarch}`);
   await rm(binDir, { recursive: true, force: true });
@@ -364,6 +375,7 @@ try {
   exitCode = 1;
 } finally {
   await rm(stageDir, { recursive: true, force: true });
+  await rm(skillStageDir, { recursive: true, force: true });
 }
 
 process.exit(exitCode);

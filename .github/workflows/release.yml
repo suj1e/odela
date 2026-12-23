@@ -208,7 +208,7 @@ jobs:
             echo "- Linux x64: \`odela-${version}-linux-x64.AppImage\` + \`latest-linux.yml\`（AppImage 内嵌 blockmap / blockMapSize）"
             echo "- \`SHA256SUMS\`: 以上全部发布资产（安装包 + updater feed + blockmap）的 SHA-256 校验值"
             echo
-            echo "安装包内随带 \`resources/bin/odelad(.exe)\`（daemon）与 \`resources/bin/odela(.exe)\`（CLI）。桌面启动时按 \`resources/bin/\` → 应用可执行文件同目录 → PATH 查找 odelad。"
+            echo "安装包内随带 \`resources/bin/odelad(.exe)\`（daemon）、\`resources/bin/odela(.exe)\`（CLI）与 \`resources/skill/odela/SKILL.md\`（odela Bot 行为 skill，可复制/指向给 agent 或作为 magpie library skill 添加）。桌面启动时按 \`resources/bin/\` → 应用可执行文件同目录 → PATH 查找 odelad。"
             echo
             echo "## 安装要求"
             echo

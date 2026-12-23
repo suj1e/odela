@@ -198,6 +198,8 @@ async function checkBuilderConfig() {
   require(/^\s*-\s*package\.json\s*$/m, "files 包含 package.json");
   require(/from:\s*build\/bin/, "extraResources from build/bin");
   require(/to:\s*bin\s*$/m, "extraResources to bin");
+  require(/from:\s*build\/skill/, "extraResources from build/skill");
+  require(/to:\s*skill\s*$/m, "extraResources to skill");
   require(/from:\s*resources\/icon\.ico/, "extraResources icon.ico");
   require(/to:\s*icon\.ico\s*$/m, "extraResources to icon.ico");
   require(/from:\s*resources\/icon-linux\.png/, "extraResources icon-linux.png");
@@ -387,6 +389,13 @@ function checkPackagedBinary(binary, name, version, execute) {
 }
 
 async function checkPackagedLayout(version, desktopPackage) {
+  const skillSource = path.join(root, "apps", "cli", "skill", "odela", "SKILL.md");
+  let expectedSkill = null;
+  try {
+    expectedSkill = await readFile(skillSource);
+  } catch (err) {
+    error(`无法读取 skill 源 ${path.relative(root, skillSource)}：${err.message}`);
+  }
   const { dirs } = await walk(outDir);
   const roots = dirs.filter((entry) => {
     if (entry.rel.includes("/Contents/Frameworks/")) return false;
@@ -403,6 +412,18 @@ async function checkPackagedLayout(version, desktopPackage) {
       : path.join(entry.full, "resources");
     for (const name of ["odelad", "odela"]) {
       checkPackagedBinary(path.join(resources, "bin", `${name}${exeSuffix}`), name, version, execute);
+    }
+    const skillFile = path.join(resources, "skill", "odela", "SKILL.md");
+    try {
+      const installed = await readFile(skillFile);
+      if (installed.length === 0) error(`${entry.rel}: resources/skill/odela/SKILL.md 为空`);
+      else if (expectedSkill && !installed.equals(expectedSkill)) {
+        error(`${entry.rel}: resources/skill/odela/SKILL.md 与仓库源内容不一致`);
+      } else {
+        console.log(`release-check: ${entry.rel} → resources/skill/odela/SKILL.md (${installed.length} bytes)`);
+      }
+    } catch {
+      error(`${entry.rel}: 缺少 resources/skill/odela/SKILL.md`);
     }
     for (const file of ["icon.ico", "icon-linux.png", "CHANGELOG.md"]) {
       const full = path.join(resources, file);
