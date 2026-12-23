@@ -14,11 +14,15 @@ import (
 
 // Sentinel errors mapped to contract errors by the service layer.
 var (
-	ErrNotFound        = errors.New("not found")
-	ErrMessageNotFound = errors.New("message not found")
-	ErrNotQuestion     = errors.New("not a question")
-	ErrAlreadyAnswered = errors.New("question already answered")
-	ErrInvalidBotID    = errors.New("invalid bot id")
+	ErrNotFound            = errors.New("not found")
+	ErrMessageNotFound     = errors.New("message not found")
+	ErrNotQuestion         = errors.New("not a question")
+	ErrAlreadyAnswered     = errors.New("question already answered")
+	ErrInvalidBotID        = errors.New("invalid bot id")
+	ErrInvalidAttachmentID = errors.New("invalid attachment id")
+	ErrAttachmentNotFound  = errors.New("attachment not found")
+	ErrAttachmentInUse     = errors.New("attachment in use")
+	ErrAttachmentOffset    = errors.New("attachment offset out of range")
 )
 
 // Store is the daemon's single writer for ~/.odela contents.

@@ -42,7 +42,10 @@ func (s *Store) AppendMessage(botID string, msg model.Message) error {
 func (s *Store) ReadMessages(botID string) ([]model.Message, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.readMessagesUnlocked(botID)
+}
 
+func (s *Store) readMessagesUnlocked(botID string) ([]model.Message, error) {
 	path, err := s.messagesPath(botID)
 	if err != nil {
 		return nil, err
@@ -130,8 +133,24 @@ func decodeMessage(line []byte) (model.Message, bool) {
 	if err := json.Unmarshal(line, &msg); err != nil {
 		return model.Message{}, false
 	}
-	if msg.ID == "" || msg.TS == "" || msg.Text == "" {
+	if msg.ID == "" || msg.TS == "" {
 		return model.Message{}, false
+	}
+	if msg.Text == "" && len(msg.Attachments) == 0 {
+		return model.Message{}, false
+	}
+	if len(msg.Attachments) > model.MaxAttachmentsPerMessage {
+		return model.Message{}, false
+	}
+	seen := make(map[string]struct{}, len(msg.Attachments))
+	for _, att := range msg.Attachments {
+		if !model.ValidAttachment(att) {
+			return model.Message{}, false
+		}
+		if _, dup := seen[att.ID]; dup {
+			return model.Message{}, false
+		}
+		seen[att.ID] = struct{}{}
 	}
 	switch msg.Role {
 	case model.RoleUser, model.RoleBot, model.RoleSystem:

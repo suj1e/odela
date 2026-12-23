@@ -74,7 +74,7 @@ func TestContractExamplesAlignWithGoTypes(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{model.EventMessageCreated, model.EventBotCreated, model.EventBotDeleted, model.EventBotStatus} {
+	for _, want := range []string{model.EventMessageCreated, model.EventBotCreated, model.EventBotUpdated, model.EventBotDeleted, model.EventBotStatus, model.EventBotUnread} {
 		if !seen[want] {
 			t.Fatalf("events example missing %s", want)
 		}
@@ -86,6 +86,10 @@ func TestContractExamplesAlignWithGoTypes(t *testing.T) {
 	readJSON(t, filepath.Join(examples, "jsonrpc-response.json"), &listResp)
 	if len(listResp.Result.Bots) != 1 || listResp.Result.Bots[0].ID != "odela" {
 		t.Fatalf("list response example: %+v", listResp.Result)
+	}
+	bot := listResp.Result.Bots[0]
+	if bot.Avatar == "" || bot.UnreadCount != 0 || bot.LastReadMessageID != nil {
+		t.Fatalf("bot example missing new fields: %+v", bot)
 	}
 
 	var answerResp struct {
@@ -108,8 +112,69 @@ func TestContractExamplesAlignWithGoTypes(t *testing.T) {
 		Result model.SuggestBotResult `json:"result"`
 	}
 	readJSON(t, filepath.Join(examples, "jsonrpc-suggest-response.json"), &suggestResp)
-	if suggestResp.Result.Name == "" || suggestResp.Result.Color == "" || suggestResp.Result.Workspace == "" {
+	if suggestResp.Result.Name == "" || suggestResp.Result.Color == "" || suggestResp.Result.Avatar == "" || suggestResp.Result.Workspace == "" {
 		t.Fatalf("suggest response example: %+v", suggestResp.Result)
+	}
+
+	var attachment model.Attachment
+	readJSON(t, filepath.Join(examples, "attachment.json"), &attachment)
+	if !model.ValidAttachment(attachment) {
+		t.Fatalf("attachment example invalid: %+v", attachment)
+	}
+	var readState model.ReadState
+	readJSON(t, filepath.Join(examples, "read.json"), &readState)
+	if readState.LastReadMessageID == nil || readState.UpdatedAt == "" {
+		t.Fatalf("read.json example: %+v", readState)
+	}
+
+	var markResp struct {
+		Result model.MarkReadResult `json:"result"`
+	}
+	readJSON(t, filepath.Join(examples, "jsonrpc-markread-response.json"), &markResp)
+	if markResp.Result.BotID != "odela" || markResp.Result.UnreadCount != 0 {
+		t.Fatalf("markRead response example: %+v", markResp.Result)
+	}
+	var updateResp struct {
+		Result model.BotResult `json:"result"`
+	}
+	readJSON(t, filepath.Join(examples, "jsonrpc-update-bot-response.json"), &updateResp)
+	if updateResp.Result.Bot.ID == "" || updateResp.Result.Bot.Avatar == "" {
+		t.Fatalf("bots.update response example: %+v", updateResp.Result)
+	}
+	var searchResp struct {
+		Result model.SearchResult `json:"result"`
+	}
+	readJSON(t, filepath.Join(examples, "jsonrpc-search-response.json"), &searchResp)
+	if len(searchResp.Result.Messages) != 1 || searchResp.Result.Messages[0].Snippet == "" {
+		t.Fatalf("search response example: %+v", searchResp.Result)
+	}
+	var contextResp struct {
+		Result model.ListMessagesResult `json:"result"`
+	}
+	readJSON(t, filepath.Join(examples, "jsonrpc-context-response.json"), &contextResp)
+	if len(contextResp.Result.Messages) != 3 {
+		t.Fatalf("context response example: %+v", contextResp.Result)
+	}
+	var importResp struct {
+		Result model.ImportAttachmentResult `json:"result"`
+	}
+	readJSON(t, filepath.Join(examples, "jsonrpc-attachments-import-response.json"), &importResp)
+	if importResp.Result.Attachment.ID == "" {
+		t.Fatalf("import response example: %+v", importResp.Result)
+	}
+	var readResp struct {
+		Result model.AttachmentsReadResult `json:"result"`
+	}
+	readJSON(t, filepath.Join(examples, "jsonrpc-attachments-read-response.json"), &readResp)
+	if !readResp.Result.EOF || readResp.Result.Data == "" {
+		t.Fatalf("attachments.read response example: %+v", readResp.Result)
+	}
+	var discardResp struct {
+		Result model.DiscardAttachmentResult `json:"result"`
+	}
+	readJSON(t, filepath.Join(examples, "jsonrpc-attachments-discard-response.json"), &discardResp)
+	if !discardResp.Result.Discarded {
+		t.Fatalf("attachments.discard response example: %+v", discardResp.Result)
 	}
 }
 
@@ -137,6 +202,22 @@ func TestEventMarshalBotStatusAlwaysIncludesStatus(t *testing.T) {
 	if strings.Contains(string(other), `"status"`) {
 		t.Fatalf("non-status event should omit status: %s", other)
 	}
+	unread, err := json.Marshal(model.Event{
+		Type:        model.EventBotUnread,
+		TS:          "2026-01-01T00:00:00.000Z",
+		BotID:       "odela",
+		UnreadCount: 0,
+	})
+	if err != nil {
+		t.Fatalf("marshal unread: %v", err)
+	}
+	if !strings.Contains(string(unread), `"unreadCount":0`) || !strings.Contains(string(unread), `"lastReadMessageId":null`) {
+		t.Fatalf("bot.unread event missing explicit fields: %s", unread)
+	}
+	updated, err := json.Marshal(model.Event{Type: model.EventBotUpdated, TS: "2026-01-01T00:00:00.000Z", Bot: &model.Bot{BotMeta: model.BotMeta{ID: "odela"}}})
+	if err != nil || !strings.Contains(string(updated), `"bot"`) {
+		t.Fatalf("bot.updated marshal = %s, err=%v", updated, err)
+	}
 }
 
 func TestContractErrorCodesAreUnique(t *testing.T) {
@@ -145,8 +226,10 @@ func TestContractErrorCodesAreUnique(t *testing.T) {
 		model.CodeInvalidParams: true, model.CodeInternalError: true, model.CodeBotNotFound: true,
 		model.CodeMessageNotFound: true, model.CodeInvalidBotName: true, model.CodeInvalidColor: true,
 		model.CodeNotAQuestion: true, model.CodeQuestionAnswered: true, model.CodeHCFailed: true,
+		model.CodeAttachmentNotFound: true, model.CodeUnsupportedAttachmentType: true, model.CodeAttachmentTooLarge: true,
+		model.CodeTooManyAttachments: true, model.CodeAttachmentInUse: true, model.CodeAttachmentInvalid: true,
 	}
-	if len(codes) != 12 {
+	if len(codes) != 18 {
 		t.Fatalf("error code constants collide: %v", codes)
 	}
 }

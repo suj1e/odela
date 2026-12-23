@@ -159,6 +159,8 @@ const schemaIds = {
   BotMeta: "urn:odela:contracts:schemas:meta.schema.json",
   Message: "urn:odela:contracts:schemas:message.schema.json",
   Messages: "urn:odela:contracts:schemas:messages.schema.json",
+  Attachment: "urn:odela:contracts:schemas:attachment.schema.json",
+  ReadState: "urn:odela:contracts:schemas:read.schema.json",
   Event: "urn:odela:contracts:schemas:events.schema.json",
   JsonRpcRequest: "urn:odela:contracts:schemas:jsonrpc.schema.json#/$defs/request",
   JsonRpcSuccess: "urn:odela:contracts:schemas:jsonrpc.schema.json#/$defs/successResponse",
@@ -199,6 +201,13 @@ const resultMethods = new Map([
   ["jsonrpc-config-response.json", "config.get"],
   ["jsonrpc-suggest-response.json", "bots.suggest"],
   ["jsonrpc-answer-response.json", "messages.answer"],
+  ["jsonrpc-markread-response.json", "messages.markRead"],
+  ["jsonrpc-context-response.json", "messages.context"],
+  ["jsonrpc-update-bot-response.json", "bots.update"],
+  ["jsonrpc-search-response.json", "search.query"],
+  ["jsonrpc-attachments-import-response.json", "attachments.import"],
+  ["jsonrpc-attachments-read-response.json", "attachments.read"],
+  ["jsonrpc-attachments-discard-response.json", "attachments.discard"],
 ]);
 
 const errorEntries = Object.entries(openrpc.components?.errors || {}).map(([name, entry]) => ({ name, ...entry }));
@@ -210,6 +219,10 @@ for (const file of exampleFiles) {
     check(validators.Config, await readJson(full), label);
   } else if (file === "bot-meta.json") {
     check(validators.BotMeta, await readJson(full), label);
+  } else if (file === "attachment.json") {
+    check(validators.Attachment, await readJson(full), label);
+  } else if (file === "read.json") {
+    check(validators.ReadState, await readJson(full), label);
   } else if (file === "messages.jsonl") {
     const messages = parseNdjson(await readFile(full, "utf8"), label);
     messages.forEach((message, index) => check(validators.Message, message, `${label}:${index + 1}`));

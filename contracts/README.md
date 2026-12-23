@@ -4,15 +4,15 @@ odela 的协议与存储契约单一事实源。M1 不做代码生成：Go（`ap
 
 ## 目录
 
-- [`openrpc.json`](openrpc.json)：canonical 机器可读契约，标准 OpenRPC 1.3.2（`paramStructure: "by-name"`）：12 个方法、参数/结果 schema 引用、错误码（`components.errors`）与事件扩展（`x-odela-events`）。
-- [`schemas/`](schemas/)：标准 JSON Schema 2020-12：`primitives`、`config`、`meta`、`message`、`messages`、`bot`、`events`、`jsonrpc`。`$id` 使用 URN（`urn:odela:contracts:schemas:<file>`，不绑定任何域名），OpenRPC `components.schemas` 通过 `$ref` 引用同一份 schema，不保留第二套定义。
+- [`openrpc.json`](openrpc.json)：canonical 机器可读契约，标准 OpenRPC 1.3.2（`paramStructure: "by-name"`）：19 个方法（含 `messages.markRead`、`messages.context`、`bots.update`、`search.query`、`attachments.import/read/discard`）、参数/结果 schema 引用、18 个错误码（`components.errors`，含 `-32010`..`-32015` 附件错误）与 6 种事件扩展（`x-odela-events`）。
+- [`schemas/`](schemas/)：标准 JSON Schema 2020-12：`primitives`、`config`、`meta`、`message`、`messages`、`bot`、`events`、`jsonrpc`、`attachment`、`read`。`$id` 使用 URN（`urn:odela:contracts:schemas:<file>`，不绑定任何域名），OpenRPC `components.schemas` 通过 `$ref` 引用同一份 schema，不保留第二套定义。
 - [`meta/`](meta/)：原样存档的官方 meta-schema（不手改）：
   - `openrpc-1.3-meta-schema.json`：来源 <https://meta.open-rpc.org/>（OpenRPC 官方 meta-schema，支持到 OpenRPC 1.3.2，对应 npm `@open-rpc/meta-schema@1.14.9`），许可证 Apache-2.0（<https://github.com/open-rpc/meta-schema>）。
   - `json-schema-meta-schema.json`：来源 <https://meta.json-schema.tools/>（OpenRPC meta-schema 的 `JSONSchema` 引用目标，对应 npm `@json-schema-tools/meta-schema@1.8.3`），许可证 Apache-2.0（<https://github.com/json-schema-tools/meta-schema>）。
   - `2020-12/schema.json` 与 `2020-12/meta/*.json`：来源 <https://json-schema.org/draft/2020-12/schema> 及其 vocabulary meta-schemas（JSON Schema 2020-12 官方 meta-schema），许可证 BSD-3-Clause（<https://github.com/json-schema-org/json-schema-spec>）。
 - [`jsonrpc.md`](jsonrpc.md)：本地 socket JSON-RPC 2.0 方法、参数、结果与错误码（人类可读，与 `openrpc.json` 一致）。
 - [`events.md`](events.md)：`events.subscribe` 之后的 NDJSON 事件流（与 `schemas/events.schema.json` 一致）。
-- [`storage.md`](storage.md)：`~/.odela/` 下 `config.json`、`meta.json`、`messages.jsonl` 的存储格式（与 `schemas/*.schema.json` 一致）。
+- [`storage.md`](storage.md)：`~/.odela/` 下 `config.json`、`meta.json`、`read.json`、`messages.jsonl`、`attachments/<attachment-id>/{meta.json,blob}` 的存储格式（与 `schemas/*.schema.json` 一致）。
 - [`examples/`](examples/)：与环境无关的 JSON / JSONL / NDJSON 样例；全部由 `schemas/` 校验。
 
 ## 机器可读契约
@@ -57,6 +57,8 @@ odela 的协议与存储契约单一事实源。M1 不做代码生成：Go（`ap
 - 时间戳 `ts` / `created_at`：RFC3339 UTC、毫秒精度，如 `2026-12-23T08:00:00.000Z`。
 - 颜色：`#rrggbb` 小写十六进制；默认调色板为 `#3ecf9a`、`#9b5cf6`、`#ec4fa0`、`#3b82f6`、`#3fbf6f`、`#f97316`、`#f2c14e`、`#ef5f5f`。
 - 默认 Bot：首启确保 `id`/`name` 均为 `odela`，`workspace` 为 `<ODELA_WORKSPACE_ROOT>/odela`，颜色 `#3ecf9a`；不保留旧的默认命名兼容。
+- Bot 展示字段：`avatar`（`blob-0`..`blob-4`，旧 meta 缺省按 id FNV-1a 派生）、`unread_count`（游标后 `role=bot` 消息数，不含 user/system）、`last_read_message_id`（`read.json` 游标，可 `null`）。
+- 附件：`Attachment {id,name,mime,size,sha256,kind}`（无主机/来源路径）；`Message.attachments?` ≤10 唯一附件 id 元数据；附件存储 `bots/<id>/attachments/<attachmentId>/{meta.json,blob}`；纯附件消息 `text` 可空（`askUser` 仍必须非空）；投递给 Bot 的 `hc terminal.send` 文本追加 `[附件] <name> → <abs blob path>` 行，wire 不返回路径。
 - Bot 名字：小写 `a-z0-9_-`，首字符为字母或数字，1–32 字符（同时满足 `hc terminal.run` 名称约束与目录安全）；重名自动追加 `-2`、`-3`… 后缀。
 - Bot 引用解析：协议里所有 `{id}` / `{botId}` 字段统一接受 **Bot id 或唯一 name**。解析顺序先按 id 精确匹配，再按 name 精确匹配；都找不到返回 `bot_not_found`（`-32001`）；格式非法或 name 命中多条（异常数据/歧义）返回 `invalid_params`（`-32602`）。解析由 daemon 统一完成。
 - 与 herdr-core 只通过官方 `hc` API 集成：`hc connect` 的 JSON-RPC 2.0 方法 `terminal.run` / `terminal.send` / `terminal.get` / `terminal.kill` / `terminal.rm` / `terminal.list` 与 `events.subscribe`（schema 见 `hc schema`）。odela 不解析终端输出/屏幕、不存第二份 agent 会话或状态机。

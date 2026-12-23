@@ -17,54 +17,6 @@ const (
 	maxNoticeRunes      = 500
 )
 
-func requireText(text string) error {
-	if strings.TrimSpace(text) == "" {
-		return invalidParams("text is required")
-	}
-	return nil
-}
-
-func normalizeOptions(options []string) ([]string, error) {
-	if len(options) == 0 {
-		return nil, nil
-	}
-	if len(options) > maxAskOptions {
-		return nil, invalidParams("options: at most 20 items")
-	}
-	out := make([]string, len(options))
-	for i, option := range options {
-		if strings.TrimSpace(option) == "" {
-			return nil, invalidParams("options: items must be non-empty")
-		}
-		out[i] = option
-	}
-	return out, nil
-}
-
-func selectMessages(msgs []model.Message, after string, limit int) []model.Message {
-	if after != "" {
-		index := -1
-		for i, msg := range msgs {
-			if msg.ID == after {
-				index = i
-				break
-			}
-		}
-		if index < 0 {
-			return []model.Message{}
-		}
-		rest := msgs[index+1:]
-		if len(rest) > limit {
-			rest = rest[:limit]
-		}
-		return append([]model.Message{}, rest...)
-	}
-	if len(msgs) > limit {
-		msgs = msgs[len(msgs)-limit:]
-	}
-	return append([]model.Message{}, msgs...)
-}
-
 // withBot resolves ref, takes the per-bot lock and re-checks existence so slow
 // hc calls for one bot never block other bots or global listing.
 func (s *Service) withBot(ref string, fn func(meta model.BotMeta) error) error {
@@ -86,7 +38,6 @@ func (s *Service) withBot(ref string, fn func(meta model.BotMeta) error) error {
 }
 
 // ListMessages returns the timeline page selected by after/limit.
-// A nil limit means omitted (default 200); explicit limit must be 1..1000.
 func (s *Service) ListMessages(ctx context.Context, botID, after string, limit *int) (model.ListMessagesResult, error) {
 	lim := defaultMessageLimit
 	if limit != nil {
@@ -125,50 +76,53 @@ func (s *Service) appendAndPublishLocked(botID string, msg model.Message, questi
 	return nil
 }
 
-// deliverToBot runs hc send and, on failure, appends and publishes a
-// visible system notice instead of failing silently.
-func (s *Service) deliverToBot(ctx context.Context, meta model.BotMeta, text string) (bool, *model.Message, error) {
-	var sendErr error
-	if meta.TerminalRef == "" {
-		sendErr = errors.New("bot 终端未运行")
-	} else {
-		sendErr = s.hc.Send(ctx, meta.TerminalRef, text)
+// appendBotMessageAndUnreadLocked appends a role=bot message, publishes
+// message.created first, then bot.unread when the unread count changed.
+func (s *Service) appendBotMessageAndUnreadLocked(meta model.BotMeta, msg model.Message) error {
+	before, err := s.store.ReadMessages(meta.ID)
+	if err != nil {
+		return err
 	}
-	if sendErr == nil {
-		return true, nil, nil
+	state, err := s.store.EnsureReadState(meta.ID)
+	if err != nil {
+		return err
 	}
-	s.logger.Warn("hc send failed", "bot", meta.ID, "err", sendErr)
-	notice := model.Message{
-		ID:   model.NewID("m"),
-		TS:   model.NowTimestamp(),
-		Role: model.RoleSystem,
-		Kind: model.KindText,
-		Text: truncateRunes("发送失败："+sendErr.Error(), maxNoticeRunes),
+	oldCount := unreadCount(before, state.LastReadMessageID)
+	if err := s.appendAndPublishLocked(meta.ID, msg, ""); err != nil {
+		return err
 	}
-	if err := s.appendAndPublishLocked(meta.ID, notice, ""); err != nil {
-		return false, nil, err
+	after := append(append([]model.Message{}, before...), msg)
+	newCount := unreadCount(after, state.LastReadMessageID)
+	if newCount != oldCount {
+		s.publishUnread(meta.ID, state.LastReadMessageID, newCount)
 	}
-	return false, &notice, nil
+	return nil
 }
 
 // SendToBot records the user message then sends it to the Bot via hc send.
-func (s *Service) SendToBot(ctx context.Context, botID, text string) (model.SendToBotResult, error) {
-	if err := requireText(text); err != nil {
+func (s *Service) SendToBot(ctx context.Context, botID, text string, attachmentIDs []string) (model.SendToBotResult, error) {
+	if err := requireTextOrAttachments(text, attachmentIDs); err != nil {
 		return model.SendToBotResult{}, err
 	}
 	var result model.SendToBotResult
 	err := s.withBot(botID, func(meta model.BotMeta) error {
+		atts, err := s.validateAttachmentRefs(meta, attachmentIDs)
+		if err != nil {
+			return err
+		}
 		msg := model.Message{
-			ID:   model.NewID("m"),
-			TS:   model.NowTimestamp(),
-			Role: model.RoleUser,
-			Kind: model.KindText,
-			Text: text,
+			ID:          model.NewID("m"),
+			TS:          model.NowTimestamp(),
+			Role:        model.RoleUser,
+			Kind:        model.KindText,
+			Text:        text,
+			Attachments: atts,
 		}
 		if err := s.appendAndPublishLocked(meta.ID, msg, ""); err != nil {
 			return err
 		}
-		delivered, notice, err := s.deliverToBot(ctx, meta, text)
+		deliverText := attachmentDeliveryText(text, atts, meta.ID, s.store.DataDir())
+		delivered, notice, err := s.deliverToBot(ctx, meta, deliverText)
 		if err != nil {
 			return err
 		}
@@ -181,21 +135,26 @@ func (s *Service) SendToBot(ctx context.Context, botID, text string) (model.Send
 	return result, nil
 }
 
-// SendToUser records a Bot-authored message and pushes it to subscribers.
-func (s *Service) SendToUser(ctx context.Context, botID, text string) (model.MessageResult, error) {
-	if err := requireText(text); err != nil {
+// SendToUser records a Bot-authored message and pushes message.created then bot.unread.
+func (s *Service) SendToUser(ctx context.Context, botID, text string, attachmentIDs []string) (model.MessageResult, error) {
+	if err := requireTextOrAttachments(text, attachmentIDs); err != nil {
 		return model.MessageResult{}, err
 	}
 	var result model.MessageResult
 	err := s.withBot(botID, func(meta model.BotMeta) error {
-		msg := model.Message{
-			ID:   model.NewID("m"),
-			TS:   model.NowTimestamp(),
-			Role: model.RoleBot,
-			Kind: model.KindText,
-			Text: text,
+		atts, err := s.validateAttachmentRefs(meta, attachmentIDs)
+		if err != nil {
+			return err
 		}
-		if err := s.appendAndPublishLocked(meta.ID, msg, ""); err != nil {
+		msg := model.Message{
+			ID:          model.NewID("m"),
+			TS:          model.NowTimestamp(),
+			Role:        model.RoleBot,
+			Kind:        model.KindText,
+			Text:        text,
+			Attachments: atts,
+		}
+		if err := s.appendBotMessageAndUnreadLocked(meta, msg); err != nil {
 			return err
 		}
 		result = model.MessageResult{Message: msg}
@@ -207,8 +166,8 @@ func (s *Service) SendToUser(ctx context.Context, botID, text string) (model.Mes
 	return result, nil
 }
 
-// AskUser records a question card message (kind=question, answered=false).
-func (s *Service) AskUser(ctx context.Context, botID, text string, options []string) (model.MessageResult, error) {
+// AskUser records a question card message (kind=question, answered=false, text required).
+func (s *Service) AskUser(ctx context.Context, botID, text string, options, attachmentIDs []string) (model.MessageResult, error) {
 	if err := requireText(text); err != nil {
 		return model.MessageResult{}, err
 	}
@@ -218,17 +177,22 @@ func (s *Service) AskUser(ctx context.Context, botID, text string, options []str
 	}
 	var result model.MessageResult
 	err = s.withBot(botID, func(meta model.BotMeta) error {
+		atts, err := s.validateAttachmentRefs(meta, attachmentIDs)
+		if err != nil {
+			return err
+		}
 		answered := false
 		msg := model.Message{
-			ID:       model.NewID("m"),
-			TS:       model.NowTimestamp(),
-			Role:     model.RoleBot,
-			Kind:     model.KindQuestion,
-			Text:     text,
-			Options:  opts,
-			Answered: &answered,
+			ID:          model.NewID("m"),
+			TS:          model.NowTimestamp(),
+			Role:        model.RoleBot,
+			Kind:        model.KindQuestion,
+			Text:        text,
+			Options:     opts,
+			Answered:    &answered,
+			Attachments: atts,
 		}
-		if err := s.appendAndPublishLocked(meta.ID, msg, ""); err != nil {
+		if err := s.appendBotMessageAndUnreadLocked(meta, msg); err != nil {
 			return err
 		}
 		result = model.MessageResult{Message: msg}
@@ -241,20 +205,24 @@ func (s *Service) AskUser(ctx context.Context, botID, text string, options []str
 }
 
 // Answer marks a question answered, records the user's answer and hc sends it.
-func (s *Service) Answer(ctx context.Context, botID, messageID, text string) (model.AnswerResult, error) {
+func (s *Service) Answer(ctx context.Context, botID, messageID, text string, attachmentIDs []string) (model.AnswerResult, error) {
 	if strings.TrimSpace(messageID) == "" {
 		return model.AnswerResult{}, invalidParams("messageId is required")
 	}
-	if err := requireText(text); err != nil {
+	if err := requireTextOrAttachments(text, attachmentIDs); err != nil {
 		return model.AnswerResult{}, err
 	}
 	var result model.AnswerResult
 	err := s.withBot(botID, func(meta model.BotMeta) error {
+		atts, err := s.validateAttachmentRefs(meta, attachmentIDs)
+		if err != nil {
+			return err
+		}
 		question, err := s.store.MarkQuestionAnswered(meta.ID, messageID)
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrMessageNotFound):
-				return model.NewError(model.CodeMessageNotFound, model.KindMessageNotFound, "message not found: "+messageID)
+				return messageNotFound(messageID)
 			case errors.Is(err, store.ErrNotQuestion):
 				return model.NewError(model.CodeNotAQuestion, model.KindNotAQuestion, "message is not a question: "+messageID)
 			case errors.Is(err, store.ErrAlreadyAnswered):
@@ -264,16 +232,18 @@ func (s *Service) Answer(ctx context.Context, botID, messageID, text string) (mo
 			}
 		}
 		answer := model.Message{
-			ID:   model.NewID("m"),
-			TS:   model.NowTimestamp(),
-			Role: model.RoleUser,
-			Kind: model.KindText,
-			Text: text,
+			ID:          model.NewID("m"),
+			TS:          model.NowTimestamp(),
+			Role:        model.RoleUser,
+			Kind:        model.KindText,
+			Text:        text,
+			Attachments: atts,
 		}
 		if err := s.appendAndPublishLocked(meta.ID, answer, question.ID); err != nil {
 			return err
 		}
-		delivered, notice, err := s.deliverToBot(ctx, meta, text)
+		deliverText := attachmentDeliveryText(text, atts, meta.ID, s.store.DataDir())
+		delivered, notice, err := s.deliverToBot(ctx, meta, deliverText)
 		if err != nil {
 			return err
 		}

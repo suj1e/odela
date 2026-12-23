@@ -17,12 +17,20 @@
         "name": "result",
         "description": "Effective daemon configuration.",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/ConfigResult" }
+        "schema": {
+          "$ref": "#/components/schemas/ConfigResult"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        }
       ]
     },
     {
@@ -35,12 +43,20 @@
         "name": "result",
         "description": "All Bots.",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/ListBotsResult" }
+        "schema": {
+          "$ref": "#/components/schemas/ListBotsResult"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        }
       ]
     },
     {
@@ -53,80 +69,198 @@
           "name": "id",
           "description": "Bot id or unique name.",
           "required": true,
-          "schema": { "$ref": "#/components/schemas/BotRef" }
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
         }
       ],
       "result": {
         "name": "result",
         "description": "The matched Bot.",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/BotResult" }
+        "schema": {
+          "$ref": "#/components/schemas/BotResult"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" },
-        { "$ref": "#/components/errors/BotNotFound" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        }
       ]
     },
     {
       "name": "bots.suggest",
-      "summary": "Suggest a Bot name, color and workspace without side effects.",
-      "description": "Does not write meta.json, create directories or call hc. Generates a random valid name unique across existing Bot names and workspace directories (adding -2/-3... if needed), validates and returns color when supplied, otherwise picks an unused palette color (or random palette color when all are used), and returns the workspace path under workspace_root.",
+      "summary": "Suggest a Bot name, color, avatar and workspace without side effects.",
+      "description": "Does not write meta.json, create directories or call hc. Generates a random valid name unique across existing Bot names and workspace directories (adding -2/-3... if needed), validates and returns color when supplied, otherwise picks an unused palette color (or random palette color when all are used), provides a valid avatar suggestion, and returns the workspace path under workspace_root.",
       "paramStructure": "by-name",
       "params": [
         {
           "name": "color",
           "description": "Optional preferred color; validated as lowercase #rrggbb (input is normalized to lowercase).",
           "required": false,
-          "schema": { "$ref": "#/components/schemas/Color" }
+          "schema": {
+            "$ref": "#/components/schemas/Color"
+          }
         }
       ],
       "result": {
         "name": "result",
-        "description": "Suggested name, color and workspace path.",
+        "description": "Suggested name, color, avatar and workspace path.",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/BotSuggestion" }
+        "schema": {
+          "$ref": "#/components/schemas/BotSuggestion"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" },
-        { "$ref": "#/components/errors/InvalidColor" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/InvalidColor"
+        }
       ]
     },
     {
       "name": "bots.create",
       "summary": "Create a Bot, its workspace and its hc terminal.",
-      "description": "Generates a random valid name when omitted/empty, picks an unused palette color when omitted, appends a numeric suffix on name collisions, creates the workspace directory, launches the agent via hc terminal.run with ODELA_BOT_ID and ODELA_SOCKET, stores terminal_ref from hc's address, persists meta.json and publishes bot.created.",
+      "description": "Generates a random valid name when omitted/empty, picks an unused palette color when omitted, appends a numeric suffix on name collisions, picks avatar when omitted (derived from the new Bot id), creates the workspace directory, launches the agent via official hc terminal.run with ODELA_BOT_ID and ODELA_SOCKET, stores terminal_ref from hc's address, persists meta.json and publishes bot.created (with avatar/unread_count/last_read_message_id).",
       "paramStructure": "by-name",
       "params": [
         {
           "name": "name",
           "description": "Optional Bot name/workspace directory name.",
           "required": false,
-          "schema": { "$ref": "#/components/schemas/BotName" }
+          "schema": {
+            "$ref": "#/components/schemas/BotName"
+          }
         },
         {
           "name": "color",
           "description": "Optional Bot color.",
           "required": false,
-          "schema": { "$ref": "#/components/schemas/Color" }
+          "schema": {
+            "$ref": "#/components/schemas/Color"
+          }
+        },
+        {
+          "name": "avatar",
+          "description": "Optional avatar enum blob-0..blob-4; when omitted derived from the new Bot id.",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/Avatar"
+          }
         }
       ],
       "result": {
         "name": "result",
         "description": "The created Bot (status null until a status report exists).",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/BotResult" }
+        "schema": {
+          "$ref": "#/components/schemas/BotResult"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" },
-        { "$ref": "#/components/errors/InvalidBotName" },
-        { "$ref": "#/components/errors/InvalidColor" },
-        { "$ref": "#/components/errors/HCFailed" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/InvalidBotName"
+        },
+        {
+          "$ref": "#/components/errors/InvalidColor"
+        },
+        {
+          "$ref": "#/components/errors/HCFailed"
+        }
+      ]
+    },
+    {
+      "name": "bots.update",
+      "summary": "Update a Bot's display name, color and/or avatar without moving data or restarting hc.",
+      "description": "Resolves id (Bot id first, then unique name). At least one of name/color/avatar must be provided. Only updates meta.json name/color/avatar atomically; id, workspace, terminal_ref, agent and created_at stay unchanged (no directory move, no terminal restart, hc terminal name unchanged). name is trimmed, validated with the create rule (invalid -> invalid_bot_name) and checked against other Bot names (conflict -> invalid_params, no automatic suffix); color follows #rrggbb (invalid -> invalid_color); avatar must be blob-0..blob-4 (invalid -> invalid_params). Publishes bot.updated and returns the full Bot view.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "id",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
+        },
+        {
+          "name": "name",
+          "description": "Optional new display name (validated like bots.create, unique, no auto suffix).",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/BotName"
+          }
+        },
+        {
+          "name": "color",
+          "description": "Optional new color (#rrggbb, normalized lowercase).",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/Color"
+          }
+        },
+        {
+          "name": "avatar",
+          "description": "Optional new avatar enum.",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/Avatar"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "The updated Bot view.",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/BotResult"
+        }
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        },
+        {
+          "$ref": "#/components/errors/InvalidBotName"
+        },
+        {
+          "$ref": "#/components/errors/InvalidColor"
+        }
       ]
     },
     {
@@ -139,20 +273,32 @@
           "name": "id",
           "description": "Bot id or unique name.",
           "required": true,
-          "schema": { "$ref": "#/components/schemas/BotRef" }
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
         }
       ],
       "result": {
         "name": "result",
         "description": "Deletion confirmation using the real Bot id.",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/DeleteBotResult" }
+        "schema": {
+          "$ref": "#/components/schemas/DeleteBotResult"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" },
-        { "$ref": "#/components/errors/BotNotFound" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        }
       ]
     },
     {
@@ -165,13 +311,17 @@
           "name": "botId",
           "description": "Bot id or unique name.",
           "required": true,
-          "schema": { "$ref": "#/components/schemas/BotRef" }
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
         },
         {
           "name": "after",
           "description": "Optional message id cursor.",
           "required": false,
-          "schema": { "$ref": "#/components/schemas/MessageId" }
+          "schema": {
+            "$ref": "#/components/schemas/MessageId"
+          }
         },
         {
           "name": "limit",
@@ -189,96 +339,287 @@
         "name": "result",
         "description": "Selected timeline page.",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/ListMessagesResult" }
+        "schema": {
+          "$ref": "#/components/schemas/ListMessagesResult"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" },
-        { "$ref": "#/components/errors/BotNotFound" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        }
       ]
     },
     {
-      "name": "messages.sendToBot",
-      "summary": "Record a user message and deliver it to the Bot via hc terminal.send.",
-      "description": "Writes a role=user kind=text message, publishes message.created, then calls official hc terminal.send with terminal_ref and text. Delivery failure (terminal unavailable, hc blocked, etc.) is not an RPC error: it appends and publishes a visible role=system kind=text notice and returns delivered=false with notice.",
+      "name": "messages.markRead",
+      "summary": "Mark a Bot's timeline as read up to a message id (forward-only, idempotent).",
+      "description": "Resolves botId. When upToMessageId is omitted, targets the current last message id (no-op when the timeline is empty). When provided it must be a non-empty message id that exists in this Bot's timeline (else message_not_found). Only moves the read cursor forward: a target at or before the current cursor is a no-op. Idempotent; updates read.json atomically; publishes bot.unread when the cursor or unread count changes.",
       "paramStructure": "by-name",
       "params": [
         {
           "name": "botId",
           "description": "Bot id or unique name.",
           "required": true,
-          "schema": { "$ref": "#/components/schemas/BotRef" }
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
+        },
+        {
+          "name": "upToMessageId",
+          "description": "Optional target message id; omit to mark up to the latest message.",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/MessageId"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "Updated read cursor and unread count.",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/MarkReadResult"
+        }
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        },
+        {
+          "$ref": "#/components/errors/MessageNotFound"
+        }
+      ]
+    },
+    {
+      "name": "messages.context",
+      "summary": "Return a contiguous timeline window containing a target message id.",
+      "description": "Resolves botId, locates messageId in the timeline (not found -> message_not_found). Returns a contiguous window of at most limit messages that contains the target, as centered on the target as possible and clamped at timeline boundaries, ordered oldest to newest.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "botId",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
+        },
+        {
+          "name": "messageId",
+          "description": "Target message id to locate.",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/MessageId"
+          }
+        },
+        {
+          "name": "limit",
+          "description": "Optional window size, default 100; explicit value must be 1..200.",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 100
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "Timeline window (oldest to newest) containing the target message.",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/ListMessagesResult"
+        }
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        },
+        {
+          "$ref": "#/components/errors/MessageNotFound"
+        }
+      ]
+    },
+    {
+      "name": "messages.sendToBot",
+      "summary": "Record a user message and deliver it to the Bot via hc terminal.send.",
+      "description": "Writes a role=user kind=text message (text may be empty only when attachments is non-empty; attachments are existing attachment ids validated and embedded as full metadata), publishes message.created, then calls official hc terminal.send with terminal_ref and delivery text = original text (if non-empty) plus one '[附件] <name> → <abs blob path>' line per attachment. Delivery failure (terminal unavailable, hc blocked, etc.) is not an RPC error: it appends and publishes a visible role=system kind=text notice and returns delivered=false with notice. User messages do not change unread_count.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "botId",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
         },
         {
           "name": "text",
-          "description": "Message text; must contain non-whitespace characters.",
-          "required": true,
-          "schema": { "$ref": "#/components/schemas/NonEmptyText" }
+          "description": "Message text; may be empty/omitted only when attachments is non-empty.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "attachments",
+          "description": "Optional attachment ids previously returned by attachments.import (1..10 items, unique, belonging to this Bot).",
+          "required": false,
+          "schema": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/AttachmentId"
+            }
+          }
         }
       ],
       "result": {
         "name": "result",
         "description": "Recorded user message, delivery flag and optional visible system notice.",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/SendToBotResult" }
+        "schema": {
+          "$ref": "#/components/schemas/SendToBotResult"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" },
-        { "$ref": "#/components/errors/BotNotFound" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        },
+        {
+          "$ref": "#/components/errors/AttachmentNotFound"
+        },
+        {
+          "$ref": "#/components/errors/TooManyAttachments"
+        }
       ]
     },
     {
       "name": "messages.sendToUser",
       "summary": "Record a Bot-authored text message for the user.",
-      "description": "Bot side (agent/sender) reports to the user. Writes a role=bot kind=text message and publishes message.created; does not call hc. Bot-side CLI/MCP uses ODELA_BOT_ID when botId is omitted.",
+      "description": "Bot side (agent/sender) reports to the user. Writes a role=bot kind=text message (text may be empty only when attachments is non-empty), publishes message.created, then publishes bot.unread when the unread count changes; does not call hc. Bot-side CLI/MCP uses ODELA_BOT_ID when botId is omitted.",
       "paramStructure": "by-name",
       "params": [
         {
           "name": "botId",
           "description": "Bot id or unique name.",
           "required": true,
-          "schema": { "$ref": "#/components/schemas/BotRef" }
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
         },
         {
           "name": "text",
-          "description": "Message text; must contain non-whitespace characters.",
-          "required": true,
-          "schema": { "$ref": "#/components/schemas/NonEmptyText" }
+          "description": "Message text; may be empty/omitted only when attachments is non-empty.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "attachments",
+          "description": "Optional attachment ids previously returned by attachments.import (1..10 items, unique, belonging to this Bot).",
+          "required": false,
+          "schema": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/AttachmentId"
+            }
+          }
         }
       ],
       "result": {
         "name": "result",
         "description": "The recorded message.",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/MessageResult" }
+        "schema": {
+          "$ref": "#/components/schemas/MessageResult"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" },
-        { "$ref": "#/components/errors/BotNotFound" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        },
+        {
+          "$ref": "#/components/errors/AttachmentNotFound"
+        },
+        {
+          "$ref": "#/components/errors/TooManyAttachments"
+        }
       ]
     },
     {
       "name": "messages.askUser",
       "summary": "Record a Bot question card for the user.",
-      "description": "Writes a role=bot kind=question message with answered=false and optional options (non-empty strings, max 20 items), publishes message.created; does not call hc.",
+      "description": "Writes a role=bot kind=question message with answered=false, optional options (non-empty strings, max 20 items) and optional attachments (text remains required/non-empty), publishes message.created then bot.unread when the unread count changes; does not call hc.",
       "paramStructure": "by-name",
       "params": [
         {
           "name": "botId",
           "description": "Bot id or unique name.",
           "required": true,
-          "schema": { "$ref": "#/components/schemas/BotRef" }
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
         },
         {
           "name": "text",
           "description": "Question text; must contain non-whitespace characters.",
           "required": true,
-          "schema": { "$ref": "#/components/schemas/NonEmptyText" }
+          "schema": {
+            "$ref": "#/components/schemas/NonEmptyText"
+          }
         },
         {
           "name": "options",
@@ -287,7 +628,23 @@
           "schema": {
             "type": "array",
             "maxItems": 20,
-            "items": { "$ref": "#/components/schemas/NonEmptyText" }
+            "items": {
+              "$ref": "#/components/schemas/NonEmptyText"
+            }
+          }
+        },
+        {
+          "name": "attachments",
+          "description": "Optional attachment ids previously returned by attachments.import (1..10 items, unique, belonging to this Bot).",
+          "required": false,
+          "schema": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/AttachmentId"
+            }
           }
         }
       ],
@@ -295,189 +652,757 @@
         "name": "result",
         "description": "The recorded question message (kind=question, answered=false).",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/MessageResult" }
+        "schema": {
+          "$ref": "#/components/schemas/MessageResult"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" },
-        { "$ref": "#/components/errors/BotNotFound" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        },
+        {
+          "$ref": "#/components/errors/AttachmentNotFound"
+        },
+        {
+          "$ref": "#/components/errors/TooManyAttachments"
+        }
       ]
     },
     {
       "name": "messages.answer",
       "summary": "Answer a question card, record the user's answer and send it to the Bot.",
-      "description": "Validates that messageId exists, is kind=question and unanswered; atomically rewrites messages.jsonl with answered=true; writes a role=user kind=text answer message and publishes message.created with questionId pointing at the question; then sends the answer via official hc terminal.send. Delivery failure behaves like messages.sendToBot (delivered=false plus visible role=system notice).",
+      "description": "Validates that messageId exists, is kind=question and unanswered; atomically rewrites messages.jsonl with answered=true; writes a role=user kind=text answer message (text may be empty only when attachments is non-empty; attachments embedded as metadata) and publishes message.created with questionId pointing at the question; then sends the answer via official hc terminal.send with the same attachment delivery lines as messages.sendToBot. Delivery failure behaves like messages.sendToBot (delivered=false plus visible role=system notice).",
       "paramStructure": "by-name",
       "params": [
         {
           "name": "botId",
           "description": "Bot id or unique name.",
           "required": true,
-          "schema": { "$ref": "#/components/schemas/BotRef" }
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
         },
         {
           "name": "messageId",
           "description": "Id of the question message being answered.",
           "required": true,
-          "schema": { "$ref": "#/components/schemas/MessageId" }
+          "schema": {
+            "$ref": "#/components/schemas/MessageId"
+          }
         },
         {
           "name": "text",
-          "description": "Answer text; must contain non-whitespace characters.",
-          "required": true,
-          "schema": { "$ref": "#/components/schemas/NonEmptyText" }
+          "description": "Answer text; may be empty/omitted only when attachments is non-empty.",
+          "required": false,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "attachments",
+          "description": "Optional attachment ids previously returned by attachments.import (1..10 items, unique, belonging to this Bot).",
+          "required": false,
+          "schema": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/AttachmentId"
+            }
+          }
         }
       ],
       "result": {
         "name": "result",
         "description": "Updated question (answered=true), recorded answer message, delivery flag and optional visible system notice.",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/AnswerResult" }
+        "schema": {
+          "$ref": "#/components/schemas/AnswerResult"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" },
-        { "$ref": "#/components/errors/BotNotFound" },
-        { "$ref": "#/components/errors/MessageNotFound" },
-        { "$ref": "#/components/errors/NotAQuestion" },
-        { "$ref": "#/components/errors/QuestionAnswered" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        },
+        {
+          "$ref": "#/components/errors/MessageNotFound"
+        },
+        {
+          "$ref": "#/components/errors/NotAQuestion"
+        },
+        {
+          "$ref": "#/components/errors/QuestionAnswered"
+        },
+        {
+          "$ref": "#/components/errors/AttachmentNotFound"
+        },
+        {
+          "$ref": "#/components/errors/TooManyAttachments"
+        }
+      ]
+    },
+    {
+      "name": "search.query",
+      "summary": "Case-insensitive literal substring search over Bot names and message text.",
+      "description": "query is trimmed and must be 1..200 chars (rune length). botId optionally restricts results to one resolved Bot (not found -> bot_not_found). bots: name substring matches in bots.list order (built-in Bot first etc.), at most 20, full Bot views. messages: case-insensitive literal substring over message.text (all roles user/bot/system, no regex/wildcards), scanned in memory from JSONL skipping corrupt lines; each hit has full Message plus a snippet of at most 120 chars around the match with collapsed whitespace and leading/trailing ellipsis when truncated; results sorted by ts descending (ties by bot list order then message id) and truncated to limit (default 50, 1..100).",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "query",
+          "description": "Literal search text; trimmed length 1..200 characters.",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        {
+          "name": "botId",
+          "description": "Optional Bot id or unique name to restrict search scope.",
+          "required": false,
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
+        },
+        {
+          "name": "limit",
+          "description": "Optional message hit limit, default 50; explicit value must be 1..100.",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "Matching Bots and message hits.",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/SearchResult"
+        }
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        }
+      ]
+    },
+    {
+      "name": "attachments.import",
+      "summary": "Copy a local file into a Bot's attachment store after validation (local socket only).",
+      "description": "Local socket clients only (no remote access). path must be absolute, exist, be a regular non-symlink file (Lstat) and non-empty; size must be 1..20 MiB; MIME is sniffed from bytes against the conservative whitelist (png/jpeg/gif/webp/pdf/text/plain/markdown/json/csv; SVG/HTML/JS/executables/archives rejected) and kind is image for png/jpeg/gif/webp else file. name is sanitized basename (control chars/newlines/NUL stripped, trimmed, 1..255 chars, Unicode preserved). Daemon copies bytes to bots/<id>/attachments/<attachmentId>/{meta.json,blob} via staging dir + atomic rename, computes sha256, never stores or logs the source path, and does not modify messages. Errors: invalid path/symlink/empty/unreadable -> attachment_invalid; >20 MiB -> attachment_too_large; unsupported content -> unsupported_attachment_type.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "botId",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
+        },
+        {
+          "name": "path",
+          "description": "Absolute local source file path (copied, never stored).",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/AbsolutePath"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "Imported attachment metadata.",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/ImportAttachmentResult"
+        }
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        },
+        {
+          "$ref": "#/components/errors/AttachmentTooLarge"
+        },
+        {
+          "$ref": "#/components/errors/UnsupportedAttachmentType"
+        },
+        {
+          "$ref": "#/components/errors/AttachmentInvalid"
+        }
+      ]
+    },
+    {
+      "name": "attachments.read",
+      "summary": "Read a bounded chunk of an attachment blob as base64.",
+      "description": "Validates bot and attachmentId (must belong to the Bot; missing meta/blob or size mismatch -> attachment_not_found). offset defaults to 0 and must be 0..size (larger -> invalid_params); limit is raw bytes, default 512 KiB, explicit value must be 1..1 MiB. Returns base64 data for [offset, min(offset+limit,size)), total size, mime from stored metadata and eof = offset+len(data) >= size. Host blob paths are never returned.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "botId",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
+        },
+        {
+          "name": "attachmentId",
+          "description": "Attachment id belonging to this Bot.",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/AttachmentId"
+          }
+        },
+        {
+          "name": "offset",
+          "description": "Optional byte offset, default 0, must be >= 0 and <= size.",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          }
+        },
+        {
+          "name": "limit",
+          "description": "Optional raw byte limit, default 524288 (512 KiB), explicit value 1..1048576 (1 MiB).",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576,
+            "default": 524288
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "Base64 chunk, offset, total size, eof flag and canonical MIME.",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/AttachmentsReadResult"
+        }
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        },
+        {
+          "$ref": "#/components/errors/AttachmentNotFound"
+        }
+      ]
+    },
+    {
+      "name": "attachments.discard",
+      "summary": "Delete an unreferenced attachment directory.",
+      "description": "Local socket clients only. Deletes bots/<id>/attachments/<attachmentId>/ only when no message in the Bot's timeline references that attachment id; referenced -> attachment_in_use; missing -> attachment_not_found. Does not modify messages.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "botId",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/BotRef"
+          }
+        },
+        {
+          "name": "attachmentId",
+          "description": "Attachment id to discard.",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/AttachmentId"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "Discard confirmation.",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/DiscardAttachmentResult"
+        }
+      },
+      "errors": [
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        },
+        {
+          "$ref": "#/components/errors/BotNotFound"
+        },
+        {
+          "$ref": "#/components/errors/AttachmentNotFound"
+        },
+        {
+          "$ref": "#/components/errors/AttachmentInUse"
+        }
       ]
     },
     {
       "name": "events.subscribe",
       "summary": "Return subscribed and stream NDJSON events on this connection.",
-      "description": "Returns {\"subscribed\":true} first, then pushes NDJSON event lines (message.created, bot.created, bot.deleted, bot.status) on the same connection. A connection may subscribe only once; repeating returns invalid_request. Slow subscribers exceeding the 64-event buffer are disconnected and must reconnect, resubscribe and refetch bots.list/messages.list. Event schema is in x-odela-events and schemas/events.schema.json.",
+      "description": "Returns {\"subscribed\":true} first, then pushes NDJSON event lines (message.created, bot.created, bot.updated, bot.deleted, bot.status, bot.unread) on the same connection. A connection may subscribe only once; repeating returns invalid_request. Slow subscribers exceeding the 64-event buffer are disconnected and must reconnect, resubscribe and refetch bots.list/messages.list. Event schema is in x-odela-events and schemas/events.schema.json.",
       "paramStructure": "by-name",
       "params": [],
       "result": {
         "name": "result",
         "description": "Subscription acknowledgement; events follow on the connection.",
         "required": true,
-        "schema": { "$ref": "#/components/schemas/SubscribeResult" }
+        "schema": {
+          "$ref": "#/components/schemas/SubscribeResult"
+        }
       },
       "errors": [
-        { "$ref": "#/components/errors/InvalidRequest" },
-        { "$ref": "#/components/errors/InvalidParams" },
-        { "$ref": "#/components/errors/InternalError" }
+        {
+          "$ref": "#/components/errors/InvalidRequest"
+        },
+        {
+          "$ref": "#/components/errors/InvalidParams"
+        },
+        {
+          "$ref": "#/components/errors/InternalError"
+        }
       ]
     }
   ],
   "components": {
     "schemas": {
-      "Timestamp": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp" },
-      "Color": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/color" },
-      "BotId": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId" },
-      "BotName": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botName" },
-      "BotRef": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botRef" },
-      "MessageId": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/messageId" },
-      "AbsolutePath": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/absolutePath" },
-      "NonEmptyText": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/nonEmptyText" },
-      "Config": { "$ref": "urn:odela:contracts:schemas:config.schema.json" },
-      "BotMeta": { "$ref": "urn:odela:contracts:schemas:meta.schema.json" },
-      "Bot": { "$ref": "urn:odela:contracts:schemas:bot.schema.json" },
-      "Message": { "$ref": "urn:odela:contracts:schemas:message.schema.json" },
-      "MessageTimeline": { "$ref": "urn:odela:contracts:schemas:messages.schema.json" },
-      "Event": { "$ref": "urn:odela:contracts:schemas:events.schema.json" },
-      "MessageCreatedEvent": { "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/MessageCreatedEvent" },
-      "BotCreatedEvent": { "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/BotCreatedEvent" },
-      "BotDeletedEvent": { "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/BotDeletedEvent" },
-      "BotStatusEvent": { "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/BotStatusEvent" },
+      "Timestamp": {
+        "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+      },
+      "Color": {
+        "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/color"
+      },
+      "BotId": {
+        "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId"
+      },
+      "BotName": {
+        "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botName"
+      },
+      "BotRef": {
+        "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botRef"
+      },
+      "MessageId": {
+        "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/messageId"
+      },
+      "AbsolutePath": {
+        "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/absolutePath"
+      },
+      "NonEmptyText": {
+        "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/nonEmptyText"
+      },
+      "Config": {
+        "$ref": "urn:odela:contracts:schemas:config.schema.json"
+      },
+      "BotMeta": {
+        "$ref": "urn:odela:contracts:schemas:meta.schema.json"
+      },
+      "Bot": {
+        "$ref": "urn:odela:contracts:schemas:bot.schema.json"
+      },
+      "Message": {
+        "$ref": "urn:odela:contracts:schemas:message.schema.json"
+      },
+      "MessageTimeline": {
+        "$ref": "urn:odela:contracts:schemas:messages.schema.json"
+      },
+      "Event": {
+        "$ref": "urn:odela:contracts:schemas:events.schema.json"
+      },
+      "MessageCreatedEvent": {
+        "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/MessageCreatedEvent"
+      },
+      "BotCreatedEvent": {
+        "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/BotCreatedEvent"
+      },
+      "BotDeletedEvent": {
+        "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/BotDeletedEvent"
+      },
+      "BotStatusEvent": {
+        "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/BotStatusEvent"
+      },
       "BotSuggestion": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "color", "workspace"],
+        "required": [
+          "name",
+          "color",
+          "avatar",
+          "workspace"
+        ],
         "properties": {
-          "name": { "$ref": "#/components/schemas/BotName" },
-          "color": { "$ref": "#/components/schemas/Color" },
-          "workspace": { "$ref": "#/components/schemas/AbsolutePath" }
+          "name": {
+            "$ref": "#/components/schemas/BotName"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar"
+          },
+          "workspace": {
+            "$ref": "#/components/schemas/AbsolutePath"
+          }
         }
       },
       "ListBotsResult": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["bots"],
+        "required": [
+          "bots"
+        ],
         "properties": {
           "bots": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/Bot" }
+            "items": {
+              "$ref": "#/components/schemas/Bot"
+            }
           }
         }
       },
       "BotResult": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["bot"],
+        "required": [
+          "bot"
+        ],
         "properties": {
-          "bot": { "$ref": "#/components/schemas/Bot" }
+          "bot": {
+            "$ref": "#/components/schemas/Bot"
+          }
         }
       },
       "DeleteBotResult": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["deleted", "id"],
+        "required": [
+          "deleted",
+          "id"
+        ],
         "properties": {
-          "deleted": { "const": true },
-          "id": { "$ref": "#/components/schemas/BotId" }
+          "deleted": {
+            "const": true
+          },
+          "id": {
+            "$ref": "#/components/schemas/BotId"
+          }
         }
       },
       "ConfigResult": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["default_agent", "workspace_root", "data_dir"],
+        "required": [
+          "default_agent",
+          "workspace_root",
+          "data_dir"
+        ],
         "properties": {
-          "default_agent": { "type": "string", "minLength": 1 },
-          "workspace_root": { "$ref": "#/components/schemas/AbsolutePath" },
-          "data_dir": { "$ref": "#/components/schemas/AbsolutePath" }
+          "default_agent": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workspace_root": {
+            "$ref": "#/components/schemas/AbsolutePath"
+          },
+          "data_dir": {
+            "$ref": "#/components/schemas/AbsolutePath"
+          }
         }
       },
       "ListMessagesResult": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["messages"],
+        "required": [
+          "messages"
+        ],
         "properties": {
           "messages": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/Message" }
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            }
           }
         }
       },
       "MessageResult": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["message"],
+        "required": [
+          "message"
+        ],
         "properties": {
-          "message": { "$ref": "#/components/schemas/Message" }
+          "message": {
+            "$ref": "#/components/schemas/Message"
+          }
         }
       },
       "SendToBotResult": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["message", "delivered"],
+        "required": [
+          "message",
+          "delivered"
+        ],
         "properties": {
-          "message": { "$ref": "#/components/schemas/Message" },
-          "delivered": { "type": "boolean" },
-          "notice": { "$ref": "#/components/schemas/Message" }
+          "message": {
+            "$ref": "#/components/schemas/Message"
+          },
+          "delivered": {
+            "type": "boolean"
+          },
+          "notice": {
+            "$ref": "#/components/schemas/Message"
+          }
         }
       },
       "AnswerResult": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["question", "message", "delivered"],
+        "required": [
+          "question",
+          "message",
+          "delivered"
+        ],
         "properties": {
-          "question": { "$ref": "#/components/schemas/Message" },
-          "message": { "$ref": "#/components/schemas/Message" },
-          "delivered": { "type": "boolean" },
-          "notice": { "$ref": "#/components/schemas/Message" }
+          "question": {
+            "$ref": "#/components/schemas/Message"
+          },
+          "message": {
+            "$ref": "#/components/schemas/Message"
+          },
+          "delivered": {
+            "type": "boolean"
+          },
+          "notice": {
+            "$ref": "#/components/schemas/Message"
+          }
         }
       },
       "SubscribeResult": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["subscribed"],
+        "required": [
+          "subscribed"
+        ],
         "properties": {
-          "subscribed": { "const": true }
+          "subscribed": {
+            "const": true
+          }
+        }
+      },
+      "AttachmentId": {
+        "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/attachmentId"
+      },
+      "Avatar": {
+        "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/avatar"
+      },
+      "Attachment": {
+        "$ref": "urn:odela:contracts:schemas:attachment.schema.json"
+      },
+      "ReadState": {
+        "$ref": "urn:odela:contracts:schemas:read.schema.json"
+      },
+      "BotUpdatedEvent": {
+        "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/BotUpdatedEvent"
+      },
+      "BotUnreadEvent": {
+        "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/BotUnreadEvent"
+      },
+      "MarkReadResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "botId",
+          "last_read_message_id",
+          "unread_count"
+        ],
+        "properties": {
+          "botId": {
+            "$ref": "#/components/schemas/BotId"
+          },
+          "last_read_message_id": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MessageId"
+              }
+            ]
+          },
+          "unread_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "SearchHit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "botId",
+          "message",
+          "snippet"
+        ],
+        "properties": {
+          "botId": {
+            "$ref": "#/components/schemas/BotId"
+          },
+          "message": {
+            "$ref": "#/components/schemas/Message"
+          },
+          "snippet": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "bots",
+          "messages"
+        ],
+        "properties": {
+          "bots": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/Bot"
+            }
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            }
+          }
+        }
+      },
+      "ImportAttachmentResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "attachment"
+        ],
+        "properties": {
+          "attachment": {
+            "$ref": "#/components/schemas/Attachment"
+          }
+        }
+      },
+      "AttachmentsReadResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "offset",
+          "size",
+          "eof",
+          "mime"
+        ],
+        "properties": {
+          "data": {
+            "type": "string",
+            "description": "Base64-encoded chunk bytes."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "eof": {
+            "type": "boolean"
+          },
+          "mime": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/gif",
+              "image/webp",
+              "application/pdf",
+              "text/plain",
+              "text/markdown",
+              "application/json",
+              "text/csv"
+            ]
+          }
+        }
+      },
+      "DiscardAttachmentResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "discarded"
+        ],
+        "properties": {
+          "discarded": {
+            "const": true
+          }
         }
       }
     },
@@ -485,74 +1410,149 @@
       "ParseError": {
         "code": -32700,
         "message": "Parse error: the line is not valid JSON (id is null).",
-        "data": { "kind": "parse_error" }
+        "data": {
+          "kind": "parse_error"
+        }
       },
       "InvalidRequest": {
         "code": -32600,
         "message": "Invalid Request: not a valid JSON-RPC 2.0 request, missing id, or duplicate events.subscribe on the same connection.",
-        "data": { "kind": "invalid_request" }
+        "data": {
+          "kind": "invalid_request"
+        }
       },
       "MethodNotFound": {
         "code": -32601,
         "message": "Method not found.",
-        "data": { "kind": "method_not_found" }
+        "data": {
+          "kind": "method_not_found"
+        }
       },
       "InvalidParams": {
         "code": -32602,
         "message": "Invalid params: missing/ill-typed parameter, empty text, limit out of range, or invalid/ambiguous Bot reference.",
-        "data": { "kind": "invalid_params" }
+        "data": {
+          "kind": "invalid_params"
+        }
       },
       "InternalError": {
         "code": -32603,
         "message": "Internal daemon error (I/O, serialization, etc.).",
-        "data": { "kind": "internal_error" }
+        "data": {
+          "kind": "internal_error"
+        }
       },
       "BotNotFound": {
         "code": -32001,
         "message": "Bot not found.",
-        "data": { "kind": "bot_not_found" }
+        "data": {
+          "kind": "bot_not_found"
+        }
       },
       "MessageNotFound": {
         "code": -32002,
         "message": "Message not found (messages.answer messageId).",
-        "data": { "kind": "message_not_found" }
+        "data": {
+          "kind": "message_not_found"
+        }
       },
       "InvalidBotName": {
         "code": -32003,
         "message": "Invalid Bot name (must match [a-z0-9][a-z0-9_-]{0,31}).",
-        "data": { "kind": "invalid_bot_name" }
+        "data": {
+          "kind": "invalid_bot_name"
+        }
       },
       "InvalidColor": {
         "code": -32004,
         "message": "Invalid color (must be #rrggbb).",
-        "data": { "kind": "invalid_color" }
+        "data": {
+          "kind": "invalid_color"
+        }
       },
       "NotAQuestion": {
         "code": -32005,
         "message": "Message is not a question (messages.answer target must be kind=question).",
-        "data": { "kind": "not_a_question" }
+        "data": {
+          "kind": "not_a_question"
+        }
       },
       "QuestionAnswered": {
         "code": -32006,
         "message": "Question is already answered.",
-        "data": { "kind": "question_answered" }
+        "data": {
+          "kind": "question_answered"
+        }
       },
       "HCFailed": {
         "code": -32007,
         "message": "hc terminal.run failed to launch the Bot terminal (bots.create rolls back the workspace).",
-        "data": { "kind": "hc_failed" }
+        "data": {
+          "kind": "hc_failed"
+        }
+      },
+      "AttachmentNotFound": {
+        "code": -32010,
+        "message": "Attachment not found, does not belong to this Bot, or its blob file is missing.",
+        "data": {
+          "kind": "attachment_not_found"
+        }
+      },
+      "UnsupportedAttachmentType": {
+        "code": -32011,
+        "message": "Attachment content/MIME is not in the allowed whitelist (SVG/HTML/JS/executables/archives are rejected).",
+        "data": {
+          "kind": "unsupported_attachment_type"
+        }
+      },
+      "AttachmentTooLarge": {
+        "code": -32012,
+        "message": "Attachment exceeds the 20 MiB limit.",
+        "data": {
+          "kind": "attachment_too_large"
+        }
+      },
+      "TooManyAttachments": {
+        "code": -32013,
+        "message": "A single message may reference at most 10 attachments.",
+        "data": {
+          "kind": "too_many_attachments"
+        }
+      },
+      "AttachmentInUse": {
+        "code": -32014,
+        "message": "Attachment is referenced by a timeline message and cannot be discarded.",
+        "data": {
+          "kind": "attachment_in_use"
+        }
+      },
+      "AttachmentInvalid": {
+        "code": -32015,
+        "message": "Attachment source path is invalid (not absolute, symlink, non-regular file, empty or unreadable).",
+        "data": {
+          "kind": "attachment_invalid"
+        }
       }
     }
   },
   "x-odela-events": {
     "schema": "urn:odela:contracts:schemas:events.schema.json",
-    "eventTypes": ["message.created", "bot.created", "bot.deleted", "bot.status"],
+    "eventTypes": [
+      "message.created",
+      "bot.created",
+      "bot.updated",
+      "bot.deleted",
+      "bot.status",
+      "bot.unread"
+    ],
     "transport": "NDJSON lines pushed on the events.subscribe connection after {\"subscribed\":true}; each line is one Event object and has no jsonrpc/id envelope. bot.status is event-driven from official hc events.subscribe snapshot/status notifications (OSC 7501 status.state; five states or null with reason)."
   },
   "x-odela-storage": {
     "config": "urn:odela:contracts:schemas:config.schema.json",
     "meta": "urn:odela:contracts:schemas:meta.schema.json",
     "message": "urn:odela:contracts:schemas:message.schema.json",
-    "messages": "urn:odela:contracts:schemas:messages.schema.json"
+    "messages": "urn:odela:contracts:schemas:messages.schema.json",
+    "read": "urn:odela:contracts:schemas:read.schema.json",
+    "attachment": "urn:odela:contracts:schemas:attachment.schema.json"
   }
 }

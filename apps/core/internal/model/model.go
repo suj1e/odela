@@ -37,8 +37,10 @@ func StatusPtr(s BotStatus) *BotStatus { return &s }
 const (
 	EventMessageCreated = "message.created"
 	EventBotCreated     = "bot.created"
+	EventBotUpdated     = "bot.updated"
 	EventBotDeleted     = "bot.deleted"
 	EventBotStatus      = "bot.status"
+	EventBotUnread      = "bot.unread"
 )
 
 // Default Bot identity created on first start (all-new product; no legacy default).
@@ -62,6 +64,7 @@ type BotMeta struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	Color       string `json:"color"`
+	Avatar      string `json:"avatar,omitempty"`
 	Workspace   string `json:"workspace"`
 	Agent       string `json:"agent"`
 	TerminalRef string `json:"terminal_ref"`
@@ -72,19 +75,22 @@ type BotMeta struct {
 // Status is null when hc reports no OSC 7501 state or the terminal is missing.
 type Bot struct {
 	BotMeta
-	Status      *BotStatus `json:"status"`
-	LastMessage *Message   `json:"last_message"`
+	Status            *BotStatus `json:"status"`
+	LastMessage       *Message   `json:"last_message"`
+	UnreadCount       int        `json:"unread_count"`
+	LastReadMessageID *string    `json:"last_read_message_id"`
 }
 
 // Message is one timeline row in messages.jsonl and on the wire.
 type Message struct {
-	ID       string   `json:"id"`
-	TS       string   `json:"ts"`
-	Role     Role     `json:"role"`
-	Kind     Kind     `json:"kind"`
-	Text     string   `json:"text"`
-	Options  []string `json:"options,omitempty"`
-	Answered *bool    `json:"answered,omitempty"`
+	ID          string       `json:"id"`
+	TS          string       `json:"ts"`
+	Role        Role         `json:"role"`
+	Kind        Kind         `json:"kind"`
+	Text        string       `json:"text"`
+	Options     []string     `json:"options,omitempty"`
+	Answered    *bool        `json:"answered,omitempty"`
+	Attachments []Attachment `json:"attachments,omitempty"`
 }
 
 // RPC result shapes, one per method family.
@@ -136,5 +142,6 @@ type ConfigResult struct {
 type SuggestBotResult struct {
 	Name      string `json:"name"`
 	Color     string `json:"color"`
+	Avatar    Avatar `json:"avatar"`
 	Workspace string `json:"workspace"`
 }

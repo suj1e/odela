@@ -7,12 +7,25 @@
     "MessageCreatedEvent": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "ts", "botId", "message"],
+      "required": [
+        "type",
+        "ts",
+        "botId",
+        "message"
+      ],
       "properties": {
-        "type": { "const": "message.created" },
-        "ts": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp" },
-        "botId": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId" },
-        "message": { "$ref": "urn:odela:contracts:schemas:message.schema.json" },
+        "type": {
+          "const": "message.created"
+        },
+        "ts": {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+        },
+        "botId": {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId"
+        },
+        "message": {
+          "$ref": "urn:odela:contracts:schemas:message.schema.json"
+        },
         "questionId": {
           "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/messageId",
           "description": "Only present when this user message is the answer from messages.answer; points at the answered question message id."
@@ -22,63 +35,185 @@
     "BotCreatedEvent": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "ts", "bot"],
+      "required": [
+        "type",
+        "ts",
+        "bot"
+      ],
       "properties": {
-        "type": { "const": "bot.created" },
-        "ts": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp" },
-        "bot": { "$ref": "urn:odela:contracts:schemas:bot.schema.json" }
+        "type": {
+          "const": "bot.created"
+        },
+        "ts": {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+        },
+        "bot": {
+          "$ref": "urn:odela:contracts:schemas:bot.schema.json"
+        }
       }
     },
     "BotDeletedEvent": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "ts", "botId"],
+      "required": [
+        "type",
+        "ts",
+        "botId"
+      ],
       "properties": {
-        "type": { "const": "bot.deleted" },
-        "ts": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp" },
-        "botId": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId" }
+        "type": {
+          "const": "bot.deleted"
+        },
+        "ts": {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+        },
+        "botId": {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId"
+        }
       }
     },
     "BotStatusEvent": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "ts", "botId", "status"],
+      "required": [
+        "type",
+        "ts",
+        "botId",
+        "status"
+      ],
       "properties": {
-        "type": { "const": "bot.status" },
-        "ts": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp" },
-        "botId": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId" },
+        "type": {
+          "const": "bot.status"
+        },
+        "ts": {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+        },
+        "botId": {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId"
+        },
         "status": {
           "description": "OSC 7501 status.state from official hc events.subscribe: idle|working|done|blocked|error, or null when no status/terminal missing.",
           "anyOf": [
-            { "type": "null" },
+            {
+              "type": "null"
+            },
             {
               "type": "string",
-              "enum": ["idle", "working", "done", "blocked", "error"]
+              "enum": [
+                "idle",
+                "working",
+                "done",
+                "blocked",
+                "error"
+              ]
             }
           ]
         },
         "reason": {
           "type": "string",
-          "enum": ["no_status", "terminal_missing"]
+          "enum": [
+            "no_status",
+            "terminal_missing"
+          ]
         }
       },
       "allOf": [
         {
           "if": {
-            "properties": { "status": { "type": "string" } },
-            "required": ["status"]
+            "properties": {
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "status"
+            ]
           },
           "then": {
-            "not": { "required": ["reason"] }
+            "not": {
+              "required": [
+                "reason"
+              ]
+            }
           }
         }
       ]
+    },
+    "BotUpdatedEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "ts",
+        "bot"
+      ],
+      "properties": {
+        "type": {
+          "const": "bot.updated"
+        },
+        "ts": {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+        },
+        "bot": {
+          "$ref": "urn:odela:contracts:schemas:bot.schema.json"
+        }
+      }
+    },
+    "BotUnreadEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "ts",
+        "botId",
+        "unreadCount",
+        "lastReadMessageId"
+      ],
+      "properties": {
+        "type": {
+          "const": "bot.unread"
+        },
+        "ts": {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+        },
+        "botId": {
+          "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId"
+        },
+        "unreadCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastReadMessageId": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/messageId"
+            }
+          ]
+        }
+      }
     }
   },
   "oneOf": [
-    { "$ref": "#/$defs/MessageCreatedEvent" },
-    { "$ref": "#/$defs/BotCreatedEvent" },
-    { "$ref": "#/$defs/BotDeletedEvent" },
-    { "$ref": "#/$defs/BotStatusEvent" }
+    {
+      "$ref": "#/$defs/MessageCreatedEvent"
+    },
+    {
+      "$ref": "#/$defs/BotCreatedEvent"
+    },
+    {
+      "$ref": "#/$defs/BotDeletedEvent"
+    },
+    {
+      "$ref": "#/$defs/BotStatusEvent"
+    },
+    {
+      "$ref": "#/$defs/BotUpdatedEvent"
+    },
+    {
+      "$ref": "#/$defs/BotUnreadEvent"
+    }
   ]
 }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:odela:contracts:schemas:meta.schema.json",
   "title": "BotMeta",
-  "description": "Storage format of <ODELA_HOME>/bots/<bot-id>/meta.json.",
+  "description": "Storage format of <ODELA_HOME>/bots/<bot-id>/meta.json. avatar is optional for old data; when missing the effective wire/value is derived from the Bot id.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -38,6 +38,9 @@
     },
     "created_at": {
       "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+    },
+    "avatar": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/avatar"
     }
   }
 }

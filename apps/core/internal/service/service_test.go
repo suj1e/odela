@@ -132,7 +132,7 @@ func TestMessageSelectionValidationAndConfigPaths(t *testing.T) {
 	h.seedBot(t, "b_alpha", "alpha", "")
 	ctx := context.Background()
 	for i, text := range []string{"one", "two", "three"} {
-		if _, err := h.svc.SendToUser(ctx, "alpha", text); err != nil {
+		if _, err := h.svc.SendToUser(ctx, "alpha", text, nil); err != nil {
 			t.Fatalf("send %d: %v", i, err)
 		}
 	}

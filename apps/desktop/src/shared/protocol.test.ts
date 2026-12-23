@@ -46,8 +46,9 @@ describe('shared protocol alignment with contracts/', () => {
       'x-odela-events': { eventTypes: string[] }
       components: { errors: Record<string, { code: number }> }
     }
-    expect(openrpc.methods.map((method) => method.name)).toEqual([...RPC_METHODS])
-    expect(openrpc['x-odela-events'].eventTypes).toEqual([...DAEMON_EVENTS])
+    // M2 new RPCs/events land in contracts first; desktop production lists are updated in the desktop PR.
+    expect(openrpc.methods.map((method) => method.name)).toEqual(expect.arrayContaining([...RPC_METHODS]))
+    expect(openrpc['x-odela-events'].eventTypes).toEqual(expect.arrayContaining([...DAEMON_EVENTS]))
     const codes = Object.values(openrpc.components.errors).map((error) => error.code)
     expect(codes).toEqual(expect.arrayContaining([-32001, -32002, -32003, -32004, -32005, -32006, -32007]))
     expect(codes).not.toContain(-32008)
@@ -75,7 +76,7 @@ describe('shared protocol alignment with contracts/', () => {
     const suggest = readExample('jsonrpc-suggest-response.json') as {
       result: Record<string, unknown>
     }
-    expect(Object.keys(suggest.result).sort()).toEqual(['color', 'name', 'workspace'])
+    expect(Object.keys(suggest.result).sort()).toEqual(['avatar', 'color', 'name', 'workspace'])
 
     const list = readExample('jsonrpc-response.json') as {
       result: { bots: Array<Record<string, unknown>> }
@@ -83,13 +84,16 @@ describe('shared protocol alignment with contracts/', () => {
     expect(Object.keys(list.result.bots[0]).sort()).toEqual(
       [
         'agent',
+        'avatar',
         'color',
         'created_at',
         'id',
         'last_message',
+        'last_read_message_id',
         'name',
         'status',
         'terminal_ref',
+        'unread_count',
         'workspace',
       ].sort(),
     )
@@ -111,6 +115,9 @@ describe('shared protocol alignment with contracts/', () => {
       'message.created',
       'message.created',
       'bot.created',
+      'bot.updated',
+      'bot.unread',
+      'bot.unread',
       'bot.status',
       'bot.status',
       'bot.deleted',

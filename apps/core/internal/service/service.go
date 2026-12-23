@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/suj1e/odela/apps/core/internal/hc"
 	"github.com/suj1e/odela/apps/core/internal/hub"
@@ -102,8 +103,12 @@ func (s *Service) launchTerminal(ctx context.Context, meta model.BotMeta) (model
 	if agent == "" {
 		agent = s.agent
 	}
+	terminalName := filepath.Base(meta.Workspace)
+	if terminalName == "." || terminalName == string(filepath.Separator) || terminalName == "" {
+		terminalName = meta.Name
+	}
 	terminal, err := s.hc.Run(ctx, hc.LaunchSpec{
-		Name:      meta.Name,
+		Name:      terminalName,
 		Workspace: meta.Workspace,
 		Agent:     agent,
 		BotID:     meta.ID,
@@ -132,6 +137,7 @@ func (s *Service) Init(ctx context.Context) error {
 			ID:        model.DefaultBotID,
 			Name:      model.DefaultBotName,
 			Color:     DefaultColor,
+			Avatar:    string(model.DeriveAvatar(model.DefaultBotID)),
 			Workspace: filepath.Join(s.workspaceRoot, model.DefaultBotName),
 			Agent:     s.agent,
 			CreatedAt: model.NowTimestamp(),
@@ -157,6 +163,12 @@ func (s *Service) Init(ctx context.Context) error {
 		}
 		if err := os.MkdirAll(metas[i].Workspace, 0o755); err != nil {
 			s.logger.Warn("ensure workspace failed", "bot", metas[i].ID, "err", err)
+		}
+		if _, err := s.store.EnsureReadState(metas[i].ID); err != nil {
+			s.logger.Warn("ensure read state failed", "bot", metas[i].ID, "err", err)
+		}
+		if err := s.store.GCBotAttachments(metas[i].ID, time.Now(), 24*time.Hour); err != nil {
+			s.logger.Warn("attachment gc failed", "bot", metas[i].ID, "err", err)
 		}
 	}
 	terminals, listErr := s.hc.List(ctx, hc.ListFilter{Labels: hc.ManagedFilterLabels()})

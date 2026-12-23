@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:schemas:attachment.schema.json",
+  "title": "Attachment",
+  "description": "Attachment metadata stored in attachments/<id>/meta.json and embedded in Message.attachments. Host paths are never included; binary data lives in the blob file. MIME whitelist is determined by content sniffing: image/png, image/jpeg, image/gif, image/webp (kind=image); application/pdf, text/plain, text/markdown, application/json, text/csv (kind=file).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "mime",
+    "size",
+    "sha256",
+    "kind"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/attachmentId"
+    },
+    "name": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/attachmentName"
+    },
+    "mime": {
+      "type": "string",
+      "enum": [
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp",
+        "application/pdf",
+        "text/plain",
+        "text/markdown",
+        "application/json",
+        "text/csv"
+      ]
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20971520,
+      "description": "Original blob size in bytes (1..20 MiB)."
+    },
+    "sha256": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/sha256"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "image",
+        "file"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mime": {
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/gif",
+              "image/webp"
+            ]
+          }
+        },
+        "required": [
+          "mime"
+        ]
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "image"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mime": {
+            "enum": [
+              "application/pdf",
+              "text/plain",
+              "text/markdown",
+              "application/json",
+              "text/csv"
+            ]
+          }
+        },
+        "required": [
+          "mime"
+        ]
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "file"
+          }
+        }
+      }
+    }
+  ]
+}

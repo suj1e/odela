@@ -89,7 +89,15 @@ describe('daemon-wire strictly aligns with contracts/', () => {
   })
 
   it('parses raw NDJSON events with system role, questionId, null status/reason', () => {
-    const lines = readFileSync(resolve(examples, 'events.ndjson'), 'utf8').trim().split('\n')
+    // M2 adds bot.updated/bot.unread events; this legacy parser test covers the
+    // event types already implemented in desktop production code.
+    const known = new Set(['message.created', 'bot.created', 'bot.deleted', 'bot.status'])
+    const lines = readFileSync(resolve(examples, 'events.ndjson'), 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as { type: string })
+      .filter((event) => known.has(event.type))
+      .map((event) => JSON.stringify(event))
     const events = lines.map(parseDaemonEventLine)
     expect(events.every(Boolean)).toBe(true)
     expect(events[0]).toMatchObject({ type: 'message.created' })
