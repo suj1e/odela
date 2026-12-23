@@ -61,8 +61,8 @@ func TestInitializePingAndToolsList(t *testing.T) {
 		required, _ := byName[name]["required"].([]any)
 		return required
 	}
-	if got := requiredOf("send_to_user"); len(got) != 1 || got[0] != "text" {
-		t.Fatalf("send_to_user required 应为 [text]: %v", got)
+	if got := requiredOf("send_to_user"); len(got) != 0 {
+		t.Fatalf("send_to_user 的 text 可为空（有附件时），不应 required: %v", got)
 	}
 	if got := requiredOf("ask_user"); len(got) != 1 || got[0] != "question" {
 		t.Fatalf("ask_user required 应为 [question]: %v", got)
@@ -70,8 +70,8 @@ func TestInitializePingAndToolsList(t *testing.T) {
 	if got := requiredOf("get_messages"); len(got) != 0 {
 		t.Fatalf("get_messages 的 bot 可为缺省（ODELA_BOT_ID），不应 required: %v", got)
 	}
-	if got := requiredOf("send_to_bot"); len(got) != 2 || got[0] != "bot" || got[1] != "text" {
-		t.Fatalf("send_to_bot required 应为 [bot text]: %v", got)
+	if got := requiredOf("send_to_bot"); len(got) != 1 || got[0] != "bot" {
+		t.Fatalf("send_to_bot required 应为 [bot]（text 可空以对齐 canonical）: %v", got)
 	}
 	propsOf := func(name string) map[string]any {
 		props, _ := byName[name]["properties"].(map[string]any)
@@ -82,9 +82,18 @@ func TestInitializePingAndToolsList(t *testing.T) {
 			t.Fatalf("get_messages schema 缺少属性 %s", key)
 		}
 	}
-	for _, key := range []string{"question", "options", "bot"} {
+	for _, key := range []string{"question", "options", "bot", "attachments"} {
 		if _, ok := propsOf("ask_user")[key]; !ok {
 			t.Fatalf("ask_user schema 缺少属性 %s", key)
 		}
+	}
+	if _, ok := propsOf("send_to_user")["attachments"]; !ok {
+		t.Fatal("send_to_user schema 缺少 attachments 属性")
+	}
+	if _, ok := propsOf("create_bot")["avatar"]; !ok {
+		t.Fatal("create_bot schema 缺少 avatar 属性")
+	}
+	if _, ok := propsOf("send_to_bot")["attachments"]; ok {
+		t.Fatal("send_to_bot 本轮不应对 MCP 暴露 attachments")
 	}
 }

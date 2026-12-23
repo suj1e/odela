@@ -3,12 +3,15 @@
 `odela` CLI 与 `odela mcp`（stdio MCP server）：只做参数/协议转换，业务状态在 daemon。
 
 - Go module（`go 1.27.4`，无 cgo，纯标准库）；入口 `cmd/odela`。
-- 子命令：`bots ls|new|suggest|rm`、`send`、`messages`、`config`、`mcp`；只调本地 socket JSON-RPC；daemon 未运行时可按需拉起 `odelad serve`。
+- 子命令：`bots ls|new|edit|suggest|rm`、`send <bot> [text] [--attach PATH]...`、`messages`、`read`、`search`、`config`、`mcp`；只调本地 socket JSON-RPC；daemon 未运行时可按需拉起 `odelad serve`。
+- 附件：CLI `send --attach` 可重复（最多 10 个；纯附件时 text 可省）先调 `attachments.import` 再 `messages.sendToBot`，失败自动清理已导入附件；MCP `send_to_user` / `ask_user` 的 `attachments` 同样接受本机路径列表（≤10）并先 import。
+- Bot 编辑：`odela bots edit <bot> --name/--color/--avatar blob-0..4`（调 `bots.update`）；未读：`odela read <bot> [--up-to MESSAGE_ID]`（`messages.markRead`）；搜索：`odela search <query> [--bot BOT] [--limit N]`（`search.query`）。
 - 首启默认 Bot 的 id/name 均为 `odela`（工作目录 `~/odela-workspace/odela`）；例：`odela send odela "hi"`。
 - 全局参数：`--socket PATH`、`--data-dir DIR`、`--version`、`--help`；环境变量 `ODELA_SOCKET`、`ODELA_HOME`、`ODELA_BOT_ID`。
 - 默认 socket：Unix `<ODELA_HOME>/odela.sock`（默认 `~/.odela/odela.sock`），Windows `\\.\pipe\odela`。
-- 调用超时默认 30s：Unix 用 `SetDeadline`；Windows named pipe 的 `SetDeadline` 为 no-op，以 ctx 取消/超时关闭连接兜底（CloseHandle 唤醒阻塞读）；Windows 真机路径由 `just e2e-m1` 覆盖。
-- MCP 工具（8 个，`odela mcp`）：`list_bots`、`get_bot`、`create_bot`、`delete_bot`、`get_messages`、`send_to_bot`、`send_to_user`、`ask_user`；`send_to_user` / `ask_user` / `get_messages` 省略 `bot` 时按 `ODELA_BOT_ID` 自动归属。
+- 调用超时默认 30s；`messages.sendToBot`/`messages.answer`/`attachments.import`/`attachments.discard` 使用 120s 长超时（覆盖 hc send 75s 与 20MiB 附件复制）。Windows named pipe 的 `SetDeadline` 为 no-op，以 ctx 取消/超时关闭连接兜底（CloseHandle 唤醒阻塞读）；Windows 真机路径由 `just e2e-m1` 覆盖。
+- 错误输出带契约 `code` 与 `data.kind`（如 `-32010 attachment_not_found`、`-32602 invalid_params`）；退出码：0 成功、1 daemon/运行错误、2 用法错误。
+- MCP 工具（8 个，`odela mcp`）：`list_bots`、`get_bot`、`create_bot`、`delete_bot`、`get_messages`、`send_to_bot`、`send_to_user`、`ask_user`；`send_to_user` / `ask_user` / `get_messages` 省略 `bot` 时按 `ODELA_BOT_ID` 自动归属。`create_bot` 支持可选 `avatar`；`send_to_user` / `ask_user` 支持可选 `attachments`（本机路径，≤10）；消息输出透传 `attachments` 等新字段。
 
 ## MCP 实现：官方 Go SDK
 

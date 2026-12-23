@@ -54,18 +54,18 @@ func selectMessages(msgs []map[string]any, after string, limit int) []map[string
 }
 
 func (d *FakeDaemon) sendToBot(params map[string]any) (any, *RPCError) {
-	bot, rpcErr := d.requireBotAndText(params)
+	bot, attachments, rpcErr := d.prepareMessage(params, true)
 	if rpcErr != nil {
 		return nil, rpcErr
 	}
-	msg, rpcErr := d.appendMessage(bot, "user", "text", str(params["text"]), nil)
+	msg, rpcErr := d.appendMessage(bot, "user", "text", str(params["text"]), nil, attachments)
 	if rpcErr != nil {
 		return nil, rpcErr
 	}
 	if !d.failSendToBot {
 		return map[string]any{"message": msg, "delivered": true}, nil
 	}
-	notice, rpcErr := d.appendMessage(bot, "system", "text", "hc send failed: terminal unavailable", nil)
+	notice, rpcErr := d.appendMessage(bot, "system", "text", "hc send failed: terminal unavailable", nil, nil)
 	if rpcErr != nil {
 		return nil, rpcErr
 	}
@@ -73,11 +73,11 @@ func (d *FakeDaemon) sendToBot(params map[string]any) (any, *RPCError) {
 }
 
 func (d *FakeDaemon) sendMessage(params map[string]any, role, kind string, options []any) (any, *RPCError) {
-	bot, rpcErr := d.requireBotAndText(params)
+	bot, attachments, rpcErr := d.prepareMessage(params, true)
 	if rpcErr != nil {
 		return nil, rpcErr
 	}
-	msg, rpcErr := d.appendMessage(bot, role, kind, str(params["text"]), options)
+	msg, rpcErr := d.appendMessage(bot, role, kind, str(params["text"]), options, attachments)
 	if rpcErr != nil {
 		return nil, rpcErr
 	}
@@ -89,7 +89,81 @@ func (d *FakeDaemon) askUser(params map[string]any) (any, *RPCError) {
 	if rpcErr != nil {
 		return nil, rpcErr
 	}
+	if isBlank(str(params["text"])) {
+		return nil, invalidParams("text is required")
+	}
 	return d.sendMessage(params, "bot", "question", options)
+}
+
+func (d *FakeDaemon) answer(params map[string]any) (any, *RPCError) {
+	bot, rpcErr := d.resolveBotLocked(str(params["botId"]))
+	if rpcErr != nil {
+		return nil, rpcErr
+	}
+	messageID := str(params["messageId"])
+	if messageID == "" {
+		return nil, invalidParams("messageId is required")
+	}
+	msgs := d.messages[str(bot["id"])]
+	questionIndex := -1
+	for i, msg := range msgs {
+		if str(msg["id"]) == messageID {
+			questionIndex = i
+			break
+		}
+	}
+	if questionIndex < 0 {
+		return nil, rpcError(-32002, "message_not_found", "message not found: "+messageID)
+	}
+	question := msgs[questionIndex]
+	if str(question["kind"]) != "question" {
+		return nil, rpcError(-32005, "not_a_question", "message is not a question: "+messageID)
+	}
+	if answered, _ := question["answered"].(bool); answered {
+		return nil, rpcError(-32006, "question_answered", "question already answered: "+messageID)
+	}
+	attachments, rpcErr := d.validateAttachmentsLocked(params, str(bot["id"]))
+	if rpcErr != nil {
+		return nil, rpcErr
+	}
+	text := str(params["text"])
+	if isBlank(text) && len(attachments) == 0 {
+		return nil, invalidParams("text is required when attachments is empty")
+	}
+	question["answered"] = true
+	msg, rpcErr := d.appendMessage(bot, "user", "text", text, nil, attachments)
+	if rpcErr != nil {
+		return nil, rpcErr
+	}
+	result := map[string]any{"question": question, "message": msg, "delivered": true}
+	if d.failSendToBot {
+		notice, noticeErr := d.appendMessage(bot, "system", "text", "hc send failed: terminal unavailable", nil, nil)
+		if noticeErr != nil {
+			return nil, noticeErr
+		}
+		result["delivered"] = false
+		result["notice"] = notice
+	}
+	return result, nil
+}
+
+// prepareMessage 校验 bot、text 与 attachments 规则。
+func (d *FakeDaemon) prepareMessage(params map[string]any, allowEmptyWithAttachments bool) (map[string]any, []any, *RPCError) {
+	bot, rpcErr := d.resolveBotLocked(str(params["botId"]))
+	if rpcErr != nil {
+		return nil, nil, rpcErr
+	}
+	attachments, rpcErr := d.validateAttachmentsLocked(params, str(bot["id"]))
+	if rpcErr != nil {
+		return nil, nil, rpcErr
+	}
+	text := str(params["text"])
+	if isBlank(text) {
+		if !allowEmptyWithAttachments || len(attachments) == 0 {
+			return nil, nil, invalidParams("text is required when attachments is empty")
+		}
+	}
+	return bot, attachments, nil
 }
 
 func parseOptions(params map[string]any) ([]any, *RPCError) {
@@ -113,22 +187,11 @@ func parseOptions(params map[string]any) ([]any, *RPCError) {
 	return list, nil
 }
 
-func (d *FakeDaemon) requireBotAndText(params map[string]any) (map[string]any, *RPCError) {
-	bot, rpcErr := d.resolveBotLocked(str(params["botId"]))
-	if rpcErr != nil {
-		return nil, rpcErr
-	}
-	if isBlank(str(params["text"])) {
-		return nil, invalidParams("text is required")
-	}
-	return bot, nil
-}
-
-func (d *FakeDaemon) appendMessage(bot map[string]any, role, kind, text string, options []any) (map[string]any, *RPCError) {
+func (d *FakeDaemon) appendMessage(bot map[string]any, role, kind, text string, options []any, attachments []any) (map[string]any, *RPCError) {
 	d.seq++
 	msg := map[string]any{
-		"id":   fmt.Sprintf("msg-%d", d.seq),
-		"ts":   "2026-01-01T00:00:00.000Z",
+		"id":   fmt.Sprintf("m_%012x", d.seq),
+		"ts":   fmt.Sprintf("2026-01-01T00:%02d:%02d.000Z", (d.seq/60)%60, d.seq%60),
 		"role": role,
 		"kind": kind,
 		"text": text,
@@ -139,8 +202,14 @@ func (d *FakeDaemon) appendMessage(bot map[string]any, role, kind, text string, 
 			msg["options"] = options
 		}
 	}
+	if len(attachments) > 0 {
+		msg["attachments"] = attachments
+	}
 	botID := str(bot["id"])
 	d.messages[botID] = append(d.messages[botID], msg)
 	bot["last_message"] = msg
+	if role == "bot" {
+		bot["unread_count"] = intValue(bot["unread_count"]) + 1
+	}
 	return msg, nil
 }

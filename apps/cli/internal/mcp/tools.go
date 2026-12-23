@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/suj1e/odela/apps/cli/internal/attach"
 )
 
 type getBotInput struct {
@@ -14,8 +16,9 @@ type getBotInput struct {
 }
 
 type createBotInput struct {
-	Name  string `json:"name"`
-	Color string `json:"color"`
+	Name   string `json:"name"`
+	Color  string `json:"color"`
+	Avatar string `json:"avatar"`
 }
 
 type deleteBotInput struct {
@@ -34,14 +37,16 @@ type sendToBotInput struct {
 }
 
 type sendToUserInput struct {
-	Bot  string `json:"bot"`
-	Text string `json:"text"`
+	Bot         string   `json:"bot"`
+	Text        string   `json:"text"`
+	Attachments []string `json:"attachments"`
 }
 
 type askUserInput struct {
-	Bot      string   `json:"bot"`
-	Question string   `json:"question"`
-	Options  []string `json:"options"`
+	Bot         string   `json:"bot"`
+	Question    string   `json:"question"`
+	Options     []string `json:"options"`
+	Attachments []string `json:"attachments"`
 }
 
 // registerTools 用显式契约 schema + 官方 AddTool 注册 8 个工具（自动校验参数）。
@@ -88,6 +93,9 @@ func (s *Server) handleCreateBot(ctx context.Context, _ *sdk.CallToolRequest, in
 	if in.Color != "" {
 		params["color"] = in.Color
 	}
+	if in.Avatar != "" {
+		params["avatar"] = in.Avatar
+	}
 	return s.invoke(ctx, "bots.create", params)
 }
 
@@ -131,10 +139,22 @@ func (s *Server) handleSendToUser(ctx context.Context, _ *sdk.CallToolRequest, i
 	if err != nil {
 		return nil, nil, err
 	}
-	if strings.TrimSpace(in.Text) == "" {
-		return nil, nil, fmt.Errorf("text 不能为空")
+	if strings.TrimSpace(in.Text) == "" && len(in.Attachments) == 0 {
+		return nil, nil, fmt.Errorf("text 不能为空（未提供 attachments 时）")
 	}
-	return s.invoke(ctx, "messages.sendToUser", map[string]any{"botId": botID, "text": in.Text})
+	ids, cleanup, err := attach.ImportPaths(ctx, s.client, botID, in.Attachments)
+	if err != nil {
+		return nil, nil, err
+	}
+	params := map[string]any{"botId": botID, "text": in.Text}
+	if len(ids) > 0 {
+		params["attachments"] = ids
+	}
+	res, out, err := s.invoke(ctx, "messages.sendToUser", params)
+	if err != nil && len(ids) > 0 {
+		cleanup()
+	}
+	return res, out, err
 }
 
 func (s *Server) handleAskUser(ctx context.Context, _ *sdk.CallToolRequest, in askUserInput) (*sdk.CallToolResult, any, error) {
@@ -145,11 +165,22 @@ func (s *Server) handleAskUser(ctx context.Context, _ *sdk.CallToolRequest, in a
 	if strings.TrimSpace(in.Question) == "" {
 		return nil, nil, fmt.Errorf("question 不能为空")
 	}
+	ids, cleanup, err := attach.ImportPaths(ctx, s.client, botID, in.Attachments)
+	if err != nil {
+		return nil, nil, err
+	}
 	params := map[string]any{"botId": botID, "text": in.Question}
 	if len(in.Options) > 0 {
 		params["options"] = in.Options
 	}
-	return s.invoke(ctx, "messages.askUser", params)
+	if len(ids) > 0 {
+		params["attachments"] = ids
+	}
+	res, out, err := s.invoke(ctx, "messages.askUser", params)
+	if err != nil && len(ids) > 0 {
+		cleanup()
+	}
+	return res, out, err
 }
 
 // invoke 调 daemon 并把结果 JSON 作为文本内容返回；错误由 SDK 包成 isError=true。

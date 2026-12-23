@@ -13,6 +13,22 @@ const (
 	nonEmptyPattern = `\S`
 )
 
+var avatarValues = []any{"blob-0", "blob-1", "blob-2", "blob-3", "blob-4"}
+
+func avatarProp(desc string) map[string]any {
+	return map[string]any{"type": "string", "enum": avatarValues, "description": desc}
+}
+
+func attachmentPathListProp(desc string) map[string]any {
+	return map[string]any{
+		"type":        "array",
+		"minItems":    1,
+		"maxItems":    10,
+		"items":       map[string]any{"type": "string", "minLength": 1},
+		"description": desc,
+	}
+}
+
 func stringProp(desc string) map[string]any {
 	return map[string]any{"type": "string", "description": desc}
 }
@@ -55,8 +71,9 @@ func toolDefinitions() []toolDefinition {
 			Name:        "create_bot",
 			Description: "新建 Bot：缺省随机名字与配色，创建目录并经 hc 拉起终端。",
 			InputSchema: objectSchema(map[string]any{
-				"name":  map[string]any{"type": "string", "pattern": botRefPattern, "description": "可选；Bot 名称，缺省随机生成"},
-				"color": map[string]any{"type": "string", "pattern": colorPattern, "description": "可选；#rrggbb 配色"},
+				"name":   map[string]any{"type": "string", "pattern": botRefPattern, "description": "可选；Bot 名称，缺省随机生成"},
+				"color":  map[string]any{"type": "string", "pattern": colorPattern, "description": "可选；#rrggbb 配色"},
+				"avatar": avatarProp("可选；头像 blob-0..blob-4，缺省按 id 派生"),
 			}),
 		},
 		{
@@ -80,20 +97,21 @@ func toolDefinitions() []toolDefinition {
 			Description: "以用户/外部 agent 身份给 Bot 发消息：写入时间线并经 hc send 送达 Bot。",
 			InputSchema: objectSchema(map[string]any{
 				"bot":  botRefProp("目标 Bot id 或唯一名称"),
-				"text": nonEmptyTextProp("消息内容（非空）"),
-			}, "bot", "text"),
+				"text": stringProp("消息内容（非空）"),
+			}, "bot"),
 		},
 		{
 			Name:        "send_to_user",
-			Description: "Bot 侧向用户回报消息：写入时间线并推送给客户端。bot 省略时用 ODELA_BOT_ID 自动归属。",
+			Description: "Bot 侧向用户回报消息：写入时间线并推送给客户端，可带本机路径附件。bot 省略时用 ODELA_BOT_ID 自动归属。",
 			InputSchema: objectSchema(map[string]any{
-				"text": nonEmptyTextProp("要回报给用户的文本"),
-				"bot":  botRefProp("可选；Bot id 或唯一名称，省略时取 ODELA_BOT_ID"),
-			}, "text"),
+				"text":        stringProp("要回报给用户的文本；attachments 非空时可为空"),
+				"attachments": attachmentPathListProp("可选；本机文件路径列表（最多 10 个），由 odela 导入为附件"),
+				"bot":         botRefProp("可选；Bot id 或唯一名称，省略时取 ODELA_BOT_ID"),
+			}),
 		},
 		{
 			Name:        "ask_user",
-			Description: "Bot 侧向用户提问（QuestionCard）：写入 kind=question 消息并推送。bot 省略时用 ODELA_BOT_ID 自动归属。",
+			Description: "Bot 侧向用户提问（QuestionCard）：写入 kind=question 消息并推送，可带本机路径附件。bot 省略时用 ODELA_BOT_ID 自动归属。",
 			InputSchema: objectSchema(map[string]any{
 				"question": nonEmptyTextProp("要问用户的问题"),
 				"options": map[string]any{
@@ -102,7 +120,8 @@ func toolDefinitions() []toolDefinition {
 					"items":       nonEmptyTextProp("非空字符串选项"),
 					"description": "可选；预设选项列表（非空字符串，最多 20 项）",
 				},
-				"bot": botRefProp("可选；Bot id 或唯一名称，省略时取 ODELA_BOT_ID"),
+				"attachments": attachmentPathListProp("可选；本机文件路径列表（最多 10 个），由 odela 导入为附件"),
+				"bot":         botRefProp("可选；Bot id 或唯一名称，省略时取 ODELA_BOT_ID"),
 			}, "question"),
 		},
 	}

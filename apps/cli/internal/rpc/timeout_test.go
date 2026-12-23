@@ -13,7 +13,7 @@ func TestTimeoutSelectionPerMethod(t *testing.T) {
 	if got := client.timeoutFor("messages.list"); got != defaultTimeout {
 		t.Fatalf("messages.list 应使用 defaultTimeout=%v，得到 %v", defaultTimeout, got)
 	}
-	for _, method := range []string{"messages.sendToBot", "messages.answer"} {
+	for _, method := range []string{"messages.sendToBot", "messages.answer", "attachments.import", "attachments.discard"} {
 		got := client.timeoutFor(method)
 		if got < 90*time.Second {
 			t.Fatalf("%s 超时应 >= 90s（覆盖 hc send 75s 等待），得到 %v", method, got)
