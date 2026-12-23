@@ -86,6 +86,15 @@ e2e-m1:
 smoke-desktop:
     pnpm --dir apps/desktop smoke
 
+# R3 真实端到端验收（R2 core/CLI 真实 hc+pi + 真实 desktop↔daemon 隐藏 smoke；隔离临时目录/清理）
+e2e-r2:
+    node scripts/e2e-r2.mjs
+    node scripts/e2e-r2-desktop.mjs
+
+# R3 真实 desktop ↔ 真实 daemon 隐藏 smoke（--hidden / show:false，不显示可见窗口）
+e2e-r2-desktop:
+    node scripts/e2e-r2-desktop.mjs
+
 # 当前分支与最近提交
 status:
     @echo "branch: $(git branch --show-current)"
