@@ -83,8 +83,9 @@ jobs:
           - os: windows-latest
             platform: windows/amd64
             artifact: win-x64
-          # Icon Composer (.icon) 需要 Xcode 26 的 actool；macOS 打包固定用 macos-26。
-          - os: macos-26
+          # macOS 26 + Xcode 26 + icon.icon；用 Intel 池（macos-26-intel）规避 arm64 池容量排队，
+          # 在 x64 runner 上交叉构建 darwin/arm64 dmg（package.mjs 同 OS 跨架构）。
+          - os: macos-26-intel
             platform: darwin/arm64
             artifact: mac-arm64
           - os: ubuntu-latest
