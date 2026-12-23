@@ -13,6 +13,8 @@
 | 应用契约 | `subsystems/` |
 | mobile UI / 数据 / 存储 / 实时 | `subsystems/mobile.md` |
 | mobile 全量重构执行 | `plans/mobile-rewrite.md` |
+| 重构新产品需求（odela） | `plans/refactor-product-requirements.md` |
+| odela core + desktop 技术设计 | `plans/odela-tech-design.md` |
 | harness 接入设计与 RPC 分批（原 Pi-native ADE） | `plans/pi-native-ade.md` |
 | 桌面 UI/UX 标准 | `design/ui-ux-standard.md` |
 | 桌面平台行为、窗口、菜单、选择、外链与系统集成 | `design/desktop-standard.md` |
