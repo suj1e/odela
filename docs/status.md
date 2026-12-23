@@ -1,6 +1,6 @@
 # 状态
 
-当前阶段：M1 已并入 `main`；T6 自动验收（`just e2e-m1`，真实 `hc`+pi）已通过，0.1.74 发布进行中；待补手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。里程碑见 [`roadmap.md`](roadmap.md)，M1 步骤与验收见 [`plans/odela-m1-implementation-plan.md`](plans/odela-m1-implementation-plan.md)。
+当前阶段：M1 已并入 `main`；T6 自动验收（`just e2e-m1`，真实 `hc`+pi）已通过；0.1.74 发布**暂停**（`v0.1.74` tag 已冻结在旧 main、未发布，待 M2/自动更新/完整产品完成后再发布）；待补手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。里程碑见 [`roadmap.md`](roadmap.md)，M1 步骤与验收见 [`plans/odela-m1-implementation-plan.md`](plans/odela-m1-implementation-plan.md)。
 
 | 项 | 状态 |
 | --- | --- |
@@ -13,7 +13,7 @@
 | 文档与规则 | 已更新为新 odela 事实（需求/技术设计/M1 计划/组件与 UI 规则/ADR-0025）；旧实现与旧决策历史见 git |
 | 门禁 | `just check` = check-docs + check-layout + check-contracts + check-components + check-go + check-desktop（typecheck + vitest） |
 | 真实端到端验收（T6） | 自动验收通过：`just e2e-m1`（真实 `odelad` + `hc` + pi + CLI/MCP，隔离临时目录，实跑两次 PASS），覆盖启动/默认 Bot/CLI/MCP send_to_user+ask_user/answer/新建删除/重启持久/事件；待手测：真实模型自主调用 MCP/skill、真实 desktop↔daemon 隐藏 smoke |
-| 0.1.74 打包发布 | 进行中：三平台安装包 + release 流水线在验证；决定无应用内自动更新（见 `release.md`） |
+| 0.1.74 打包发布 | **暂停**：`v0.1.74` tag 已冻结在旧 main、未发布；待 M2/自动更新/完整产品完成后再发布（0.1.74 无应用内自动更新，见 `release.md`） |
 
 ## 事实来源
 

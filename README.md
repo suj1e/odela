@@ -48,7 +48,7 @@ MCP（odela mcp）+ skill ─┤
 
 从 `suj1e/odela-releases` 获取安装包（Windows x64 NSIS、macOS arm64 dmg、Linux x64 AppImage，附 `SHA256SUMS`）：
 
-- 发布页：<https://github.com/suj1e/odela-releases/releases>（v0.1.74 正在发布/验证中，标签页 <https://github.com/suj1e/odela-releases/releases/tag/v0.1.74>）
+- 发布页：<https://github.com/suj1e/odela-releases/releases>（**0.1.74 发布暂停**：`v0.1.74` tag 已冻结在旧 main、未发布；待 M2/自动更新/完整产品完成后再发布）
 - 版本、打包产物、校验与无应用内自动更新的说明见 [`docs/release.md`](docs/release.md)
 
 前置条件：本机 `PATH` 中有 herdr-core 的 `hc` 与默认 agent `pi`（预览/开发时可用 `ODELA_HC` 指定 `hc` 路径）。

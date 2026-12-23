@@ -6,7 +6,7 @@
 
 | 里程碑 | 主题 | 状态 |
 | --- | --- | --- |
-| M1 | 桌面核心：常驻 Bot + daemon + CLI/MCP + Electron 桌面 | 进行中（T0–T6 自动验收通过：`just e2e-m1` PASS；0.1.74 发布进行中；手测项待补） |
+| M1 | 桌面核心：常驻 Bot + daemon + CLI/MCP + Electron 桌面 | 进行中（T0–T6 自动验收通过：`just e2e-m1` PASS；0.1.74 发布暂停（tag 冻结在旧 main，待 M2/自动更新/完整产品完成后再发布）；手测项待补） |
 | M2 | 体验补齐：通知、未读、附件、头像选择、打包分发等 | 未开始 |
 | 后续 | odela-relay + iOS 原生 App | 未开始 |
 
@@ -14,7 +14,7 @@
 
 - odela 独立 daemon（`apps/core`，二进制 `odelad`）、`odela` Bot 拉起、JSONL 存储。
 - CLI + MCP/skill 最小工具集（`apps/cli`）。
-- 桌面端 Electron + React（`apps/desktop`）：Bot 列表、对话流、发送、新建/删除、QuestionCard；打包产出三平台安装包 0.1.74，无应用内自动更新。
+- 桌面端 Electron + React（`apps/desktop`）：Bot 列表、对话流、发送、新建/删除、QuestionCard；三平台打包配置/版本 0.1.74 已就绪但**发布暂停**（tag 已冻结在旧 main，未发布；待 M2/自动更新/完整产品完成后再发布），无应用内自动更新。
 - 验收标准见需求文档 [`plans/refactor-product-requirements.md`](plans/refactor-product-requirements.md)「验收标准（M1）」。
 
 ## M2 体验补齐

@@ -47,7 +47,7 @@ Go 侧不使用 cgo。本机工具链用 mise 安装：`mise use -g <tool>@<ver>
 | `just release-check -- --platform <p>` | 校验版本、产物、校验值与 SHA256SUMS |
 | `just status` | 当前分支与 HEAD |
 
-状态：M1 实现已落盘；`just check` 全绿；`just e2e-m1` 自动验收已通过（真实 hc+pi 两次 PASS）；0.1.74 发布进行中。待手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。详见 [`docs/status.md`](docs/status.md)。
+状态：M1 实现已落盘；`just check` 全绿；`just e2e-m1` 自动验收已通过（真实 hc+pi 两次 PASS）；0.1.74 发布暂停（`v0.1.74` tag 冻结在旧 main、未发布，待 M2/自动更新/完整产品完成后再发布）。待手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。详见 [`docs/status.md`](docs/status.md)。
 
 ## 门禁
 
