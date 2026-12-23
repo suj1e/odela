@@ -22,7 +22,7 @@
 4. **头像/编辑字段**：`avatar: {shape}` vs `avatar: string enum` vs `avatar_shape`。**选 `avatar: string`**（`blob-0`…`blob-4`），线与存储/建议/创建/更新统一命名 `avatar`；旧数据缺省按既有 BlobAvatar 算法从 Bot `id` 派生，保证视觉不变；`bots.update` 改名只改显示名（leader #3）。
 5. **搜索**：SQLite/FTS（新依赖、第二份存储、迁移） vs **扫描 JSONL**。M2 数据量小，选 `search.query` 扫描 `meta.json`/`messages.jsonl`，不新增索引/存储；后续量级需要再加派生索引（另 ADR）。
 6. **桌面偏好存储**：放 daemon `config.json`（跨端同步、需新增 RPC/permission）vs **desktop main `userData/preferences.json`**（单机、单写者、无 daemon 契约）。按 leader #7 与产品建议，**桌面本地偏好放 desktop main `userData/preferences.json`**；daemon `config.json` 只保留影响 Bot/时间线的全局项（当前仅 `default_agent`）；本轮不引入 remote/relay 配置（relay/iOS 暂缓，见 ADR-0027）。
-7. **托盘/关窗**：默认关窗退出 vs **默认最小化到托盘 + 设置「关闭窗口时退出 odela」（默认关）**（leader #1）；Linux 无托盘降级关窗退出。单实例用 Electron `requestSingleInstanceLock`；开机自启本轮不做进必选（保留设置项，默认关；待 leader 最终确认，见 §待确认）。
+7. **托盘/关窗**：默认关窗退出 vs **默认最小化到托盘 + 设置「关闭窗口时退出 odela」（默认关）**（leader #1）；Linux 无托盘降级关窗退出。单实例用 Electron `requestSingleInstanceLock`；**开机自启本轮不做**（不进 `preferences.json`/Settings，列后续；leader 已拍板）。
 
 ## 结论（定稿命名与规则）
 

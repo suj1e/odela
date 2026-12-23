@@ -1,14 +1,14 @@
 # 路线
 
 按里程碑推进；M1 执行步骤与验收见 [`plans/odela-m1-implementation-plan.md`](plans/odela-m1-implementation-plan.md)。
-完整新产品范围（R2 体验补齐 + R2-U 自动更新 + R3 验收固化）的契约差异、任务拆解与验收见 [`plans/odela-full-product-plan.md`](plans/odela-full-product-plan.md)；odela-relay + iOS 移出本轮，保持后续未排期。
+完整新产品范围（R2 体验补齐 + R2-U 自动更新 + R3 验收固化）的契约差异、任务拆解与验收见 [`plans/odela-full-product-plan.md`](plans/odela-full-product-plan.md)，RPC/字段/事件级契约差异见 [`plans/odela-m2-contract-delta.md`](plans/odela-m2-contract-delta.md)（architect 定稿）；odela-relay + iOS 移出本轮，保持后续未排期。
 
 ## 总览
 
 | 里程碑 | 主题 | 状态 |
 | --- | --- | --- |
 | M1 | 桌面核心：常驻 Bot + daemon + CLI/MCP + Electron 桌面 | 进行中（T0–T6 自动验收通过：`just e2e-m1` PASS；0.1.74 发布暂停（tag 冻结在旧 main，待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布）；手测项待补） |
-| M2 | 体验补齐：未读/通知、托盘/快捷键、附件、头像+编辑、搜索、重试细节（R2） | 实施准备（按 `plans/odela-full-product-plan.md` 启动；ADR-0026/0028 已落） |
+| M2 | 体验补齐：未读/通知、托盘/快捷键、附件、头像+编辑、搜索、重试细节（R2） | 实施准备（按 `plans/odela-full-product-plan.md` + `plans/odela-m2-contract-delta.md` 启动；ADR-0026/0028 已落；core 数据面已开始实现） |
 | 自动更新 | electron-updater + `suj1e/odela-releases` feed + 发布资产/流程改造（R2-U） | 实施准备（ADR-0026；与 R2 并行） |
 | 后续 | odela-relay + iOS 原生 App | 未开始（已移出本轮，后续未排期；ADR-0027 暂缓） |
 
