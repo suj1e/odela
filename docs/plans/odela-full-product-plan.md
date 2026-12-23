@@ -1,13 +1,13 @@
-# odela 完整新产品计划（M2 体验补齐 + 自动更新 + relay/iOS）
+# odela 完整新产品计划（M2 体验补齐 + 自动更新；relay/iOS 后续未排期）
 
-- 状态：已定稿 v1（2026-12-23；产品/UX 主笔，leader 已就 7 项产品拍板，见 §7.1；契约/存储命名与实现细节由 architect 在同 PR 落 `contracts/` 与 ADR 时最终细化）
+- 状态：已定稿 v2（2026-12-23；产品/UX 主笔；leader 已拍板，见 §7.1。**用户最新决定：odela-relay + iOS 移出本轮**，当前完整产品范围 = **R2 体验补齐 + R2-U 自动更新 + R3 验收固化**；relay/iOS 见 §10「后续（未排期）」。契约/存储命名与实现细节由 architect 在 `contracts/` 与 ADR 中最终细化）
 - 依据：用户指令「都做完再打包，自动更新一并做完，整个新产品要做完」；范围见 [`refactor-product-requirements.md`](refactor-product-requirements.md)、[`../scope.md`](../scope.md)；里程碑见 [`../roadmap.md`](../roadmap.md)；发布约定见 [`../release.md`](../release.md)；M1 计划与验收见 [`odela-m1-implementation-plan.md`](odela-m1-implementation-plan.md)。
 - 说明：M1（桌面核心 + daemon + CLI/MCP + 三平台打包 0.1.74）已并入 `main`；本计划覆盖 M1 之后的**完整产品**功能，全部纳入同一条交付线，分波并行推进。
 
 ## 0. 一页摘要（给 leader 评审：范围 / 契约差异 / 任务拆解 / 验收）
 
-- **交付物**：R2 桌面体验补齐（未读+通知、托盘/关窗/快捷键、附件实装、头像+编辑、全局搜索、错误重试）+ R2-U 自动更新（electron-updater + odela-releases feed + release 资产/流程改造）+ R3 验收固化（真实模型手测、真实 desktop↔daemon 隐藏 smoke 入 just）+ R4 relay + iOS（代码/本地 e2e/CI 构建本轮全做；公网部署与真机分发待用户提供服务器与 Apple 账号）。
-- **已拍板**：#1 关窗默认托盘（Settings「关闭窗口时退出 odela」默认关）；#2 头像=8 色+5 blob 图案不做图片上传；#3 改名只改 `meta.name`（id/workspace/终端不变，冲突 `-32602`）；#4 relay/iOS 代码+e2e+CI 做，公网与真机待用户输入；#5 更新=启动自动检查+静默下载+提示重启（不强制），Settings 开关/手动检查/进度/重试，mac 失败「前往下载页」；#6 附件≤20MB/文件、≤10/消息、不流式、daemon 管存储/收路径复制；#7 契约/存储先落文档/ADR。仅剩开项：桌面开机自启是否纳入（建议本轮不做进必选）。
+- **交付物**：R2 桌面体验补齐（未读+通知、托盘/关窗/快捷键、附件实装、头像+编辑、全局搜索、错误重试）+ R2-U 自动更新（electron-updater + odela-releases feed + release 资产/流程改造）+ R3 验收固化（真实模型手测、真实 desktop↔daemon 隐藏 smoke 入 just）。**odela-relay + iOS 已移出本轮**（用户最新决定；后续未排期，见 §10）。
+- **已拍板**：#1 关窗默认托盘（Settings「关闭窗口时退出 odela」默认关）；#2 头像=8 色+5 blob 图案不做图片上传；#3 改名只改 `meta.name`（id/workspace/终端不变，冲突 `-32602`）；#4 ~~relay/iOS~~ 已按用户最新决定移出本轮（apps/relay、apps/mobile 保持 README 占位；后续未排期，见 §10）；#5 更新=启动自动检查+静默下载+提示重启（不强制），Settings 开关/手动检查/进度/重试，mac 失败「前往下载页」；#6 附件≤20MB/文件、≤10/消息、不流式、daemon 管存储/收路径复制；#7 契约/存储先落文档/ADR。仅剩开项：桌面开机自启是否纳入（建议本轮不做进必选）。
 - **契约差异清单（草案，命名以 architect 落 `contracts/` 最终稿为准）**：
   1. `Bot` 增 `unread_count: number`、`avatar: {shape: number}`（0–4）；`bots.suggest` 增返回 `avatar`；`bots.create` 增 `avatar?`；新 `bots.update {id, name?, color?, avatar?}` → `{bot}`；新事件 `bot.updated {bot}`。
   2. 新 `messages.markRead {botId, upToMessageId?}`；新事件 `bot.unread {botId, unreadCount}`；unread 只计 `role=bot`（含 question），system/user 不计。
@@ -15,25 +15,26 @@
   4. 新 `search.query {query, botId?, limit?}` → `{bots, messages:[{botId, message, snippet?}]}`（或拆分，architect 定）。
   5. 存储：`meta.json` 增 `last_read_message_id`（或 `read.json`）、`avatar_shape`；`bots/<id>/attachments/<attachment-id>/{meta.json,file}`；`messages.jsonl` 带附件元数据不内嵌二进制；桌面偏好 `userData/preferences.json`（通知/自动更新/关窗/快捷键/自启）；daemon `config.json` 保持 `default_agent`（边界 architect 复核）。
   6. 发布侧（非 daemon 契约）：`apps/desktop` 增 `electron-updater`；`electron-builder.yml` 配 `publish`（generic，`suj1e/odela-releases` latest/download）；NSIS `differentialPackage: true`；mac 增 `zip` target；产物增 `latest.yml`/`latest-linux.yml`/`latest-mac.yml`、`.blockmap`、mac `zip`、`app-update.yml`；package/release-check/release.yml 由「禁止」改「要求并上传」。
-  7. relay/iOS（新 `contracts/relay/`，architect 定）：配对/设备 token/撤销、远程白名单 RPC（bots.list/get、messages.list/sendToBot/answer、attachments.read、config.get；禁管理面）、事件转发、WSS 心跳重连；core 新 `remote.*` RPC + `remote.json`（权限收紧）。
-- **任务拆解（Wave）**：W0 ADR 0026/0027/0028 + 契约草案（product+architect）→ W1 并行 T-A core/contracts/cli、T-B desktop 通知/托盘/未读、T-C desktop 附件/头像/编辑/搜索、T-D 更新基建/发布脚本（已另派）、T-E desktop updater+Settings UI、T-F 验收固化/隐藏 smoke、T-G relay 服务端+core outbound、T-H iOS 工程 → W2 R2+R2-U 联调验收发布 → W3 relay+iOS 联调验收 → W4 全产品回归。
-- **验收摘要**：R2（未读/通知/托盘/附件/头像编辑/搜索/重试 + U1–U21 回归 + `just check`）；R2-U（三平台 updater 资产 + release-check 新规则 + Settings 状态机 + 本机演练 + mac 降级 + 发布演练）；R3（真实模型手测记录 + 隐藏 smoke 入 just + e2e 扩展）；R4（relay 配对/鉴权/路由/断连/安全 + iOS 功能 + macOS CI + 模拟器验收；公网/真机待用户输入）。详见 §8。
-- **必要 ADR**：[`0026-auto-update.md`](../decisions/0026-auto-update.md)、[`0027-relay-ios.md`](../decisions/0027-relay-ios.md)、[`0028-avatar-edit-desktop-prefs.md`](../decisions/0028-avatar-edit-desktop-prefs.md)。
+  （relay/iOS 契约不在本轮：不新增 `contracts/relay/`、`remote.*` RPC 或 `remote.json`；后续启动时另行 ADR/契约，见 §10。）
+- **任务拆解（Wave）**：W0 ADR 0026/0028 + 契约草案（product+architect）→ W1 并行 T-A core/contracts/cli、T-B desktop 通知/托盘/未读、T-C desktop 附件/头像/编辑/搜索、T-D 更新基建/发布脚本（已另派）、T-E desktop updater+Settings UI、T-F 验收固化/隐藏 smoke → W2 R2+R2-U 联调验收发布 → W3 全产品回归（U1–U21 + R2/R2-U/R3 验收矩阵）。
+- **验收摘要**：R2（未读/通知/托盘/附件/头像编辑/搜索/重试 + U1–U21 回归 + `just check`）；R2-U（三平台 updater 资产 + release-check 新规则 + Settings 状态机 + 本机演练 + mac 降级 + 发布演练）；R3（真实模型手测记录 + 隐藏 smoke 入 just + e2e 扩展）。详见 §8；relay/iOS 不在本轮验收。
+- **ADR**：本轮生效 [`0026-auto-update.md`](../decisions/0026-auto-update.md)、[`0028-avatar-edit-desktop-prefs.md`](../decisions/0028-avatar-edit-desktop-prefs.md)；[`0027-relay-ios.md`](../decisions/0027-relay-ios.md) 状态改为**暂缓（不在本轮）**（仅留记录，无实现方案）。
 
 ## 1. 目标与范围
 
-把 odela 做成完整可发布的新产品：桌面端体验补齐到日常可用、应用内自动更新可用、手机端可跨网络接入本地 daemon。
+把 odela 做成完整可发布的新产品：桌面端体验补齐到日常可用 + 应用内自动更新可用 + 验收固化。（odela-relay 与 iOS 原生 App 已按用户最新决定移出本轮，列入 §10 后续未排期。）
 
 **本轮纳入（不再推迟）**
 
 1. **R2 桌面体验补齐（原 M2）**：未读/已读 + 桌面系统通知、托盘与窗口行为、全局快捷键、附件（实装 `+`）、头像选择 + Bot 编辑、全局搜索（Bot + 消息）、错误/重试与细节打磨。
 2. **R2-U 应用内自动更新**：electron-updater 对接 `suj1e/odela-releases`；release 产物与流程调整；设置页检查更新/下载/重启安装；平台差异与签名限制处理。**推翻** M1 的「0.1.74 不做应用内自动更新」决定（新 ADR 替代，见 §6.2）。
-3. **R4 odela-relay + iOS 原生 App**：配对、跨网络接入、Bot 列表/对话/回复/QuestionCard/附件查看；SwiftUI 原生工程与连接层。
-4. **R3 验收固化**：M1 手测缺口（真实模型自主调用 odela MCP/skill、真实 desktop↔真实 daemon 隐藏 smoke）纳入可重复验收与文档。
+3. **R3 验收固化**：M1 手测缺口（真实模型自主调用 odela MCP/skill、真实 desktop↔真实 daemon 隐藏 smoke）纳入可重复验收与文档。
 
 **边界不变（仍然不做）**：不实现 agent 循环/模型推理/工具运行时；不解析 herdr-core/终端输出；不存第二份 agent 会话；不做独立审批状态机；不做云端托管 Bot、多用户/团队；不做 UI mods；不保留旧 0.1.73 运行时/数据迁移。
 
-**范围副作用（按 `scope.md` 规则先写 ADR）**：新的持久化数据（未读游标、附件文件、头像字段）、新的网络边界（relay）、新的分发/更新通道（自动更新 feed）→ 实施前落 ADR 并更新 `scope.md`/`tech-design.md`/`contracts/`（§6.2）。
+**本轮不做（移出范围，后续未排期）**：odela-relay 与 iOS App。`apps/relay`、`apps/mobile` 保持 README 占位，不建工程、不写 Swift/relay Go 代码、不改 relay 契约/`remote.*` RPC；详情见 §10（ADR-0027 标为暂缓）。
+
+**范围副作用（按 `scope.md` 规则先写 ADR）**：新的持久化数据（未读游标、附件文件、头像字段）、新的分发/更新通道（自动更新 feed）→ 实施前落 ADR（0026/0028）并更新 `scope.md`/`tech-design.md`/`contracts/`（§6）。
 
 ## 2. 里程碑与交付波次
 
@@ -42,10 +43,8 @@
 | **R2** | M2 体验补齐（未读/通知/托盘/附件/头像/编辑/搜索/细节） | 功能验收 §8 R2 全绿；`just check`、隐藏 smoke、e2e 全绿；新增 RPC/存储契约与文档同步 |
 | **R2-U** | 自动更新（与 R2 并行） | 打包产物含 `latest*.yml`+blockmap（mac 含 zip）；`release-check` 新规则绿；本机/CI 更新链路演练通过；Settings 更新状态机验收 |
 | **R3** | 验收固化（与 R2 并行启动，出口在 R2/R2-U 之后） | 真实模型自主调 MCP/skill 手测记录；真实 desktop↔daemon 隐藏 smoke 纳入 `just`；`local-acceptance.md` 更新 |
-| **R4a** | odela-relay 服务端 + core 远程配对/通道 | relay 部署/本地联调通过；配对、鉴权、断线重连、事件流、远程发消息/提问回答全链路 e2e |
-| **R4b** | iOS 原生 App（SwiftUI） | macOS CI `xcodebuild test/build` 绿；模拟器/真机功能验收（配对→列表→对话→回复→附件查看）；分发依赖 Apple 账号（决策 #4） |
 
-**建议顺序**：Wave 0 契约/ADR → Wave 1 五条并行（core 数据与 RPC / desktop 通知托盘与未读 / desktop 附件与头像编辑与搜索 / 自动更新基建+updater UI / R3 验收脚本）→ Wave 2 联调收口（R2 + R2-U 交付）→ Wave 3 relay + iOS → Wave 4 全产品回归与发布。
+**建议顺序**：Wave 0 契约/ADR（0026/0028）→ Wave 1 并行（core 数据与 RPC / desktop 通知托盘与未读 / desktop 附件与头像编辑与搜索 / 自动更新基建+updater UI / R3 验收脚本）→ Wave 2 联调收口（R2 + R2-U 交付）→ Wave 3 全产品回归与发布（U1–U21 + R2/R2-U/R3 验收）。relay/iOS 不在本轮（§10）。
 
 ## 3. 功能规格
 
@@ -219,32 +218,11 @@
   4. 断网/feed 404/校验失败：error 文案 + 重试，不影响正常聊天/daemon。
   5. 从 0.1.74 手动安装首个含 updater 版本后，后续版本自动更新链路成功（发布后验证）。
 
-### 3.9 odela-relay + iOS 原生 App
-
-- **产品目标**：离开电脑后用手机安全查看对话、发消息、回答 QuestionCard、看附件。
-- **交付口径（已定 #4）**：代码、本地 e2e（本机回环/容器 relay + 桌面/CLI 模拟）与 CI 构建（含 iOS macOS CI build/test）**本轮都做**；公网部署域名/TLS 与 iOS TestFlight/真机签名**需用户提供服务器与 Apple 开发者账号**（未提供时：relay 只做本地/自托管可配 URL 与文档；iOS 只做模拟器/自签构建验证），在 `docs/runbooks/` 与计划中列明待用户输入项，不假装已上线。
-- **R4a odela-relay（Go 服务，`apps/relay`）**：
-  - 部署：独立二进制/容器，公网 HTTPS/WSS；用户 VPS 自托管或官方实例（用户提供服务器/域名后定，决策 #4）；配置 TLS 终止或内置证书；不存消息正文（盲中继）或仅短期离线队列（≤20 条/15 分钟 TTL，architect 定），明确日志不落消息内容/不记 token 明文。
-  - 配对：桌面 Settings「移动端连接」→ 开启远程访问 → daemon 生成一次性配对码/QR（含 relay URL、daemon/设备标识、配对 token、指纹）；iOS 扫码（或手动输入）→ relay 完成配对；每设备独立 token，可在桌面撤销设备；配对与连接全程 WSS/TLS。
-  - 通道：daemon 主动 outbound 连接 relay（NAT 友好）；relay 按 device/daemon 配对路由转发 JSON-RPC 请求/响应与 NDJSON 事件流（现有协议尽量复用；remote 白名单：bots.list/get、messages.list/sendToBot/answer、attachments.read、config.get；禁止 bots.create/delete/update、config.update 等管理面）。鉴权、限流、消息大小限制；断线重连与心跳；daemon 离线时 iOS 有明确状态。
-- **R4b iOS 原生 App（Swift + SwiftUI，工程放 `apps/mobile/`）**：
-  - 功能：配对页（扫码/手输、错误与重试）；Bot 列表（头像、名字、最近摘要、未读、连接状态）；对话页（日期分隔、气泡、system 提示、QuestionCard 选项/回复、附件图片预览/文件下载/分享）；Composer（发送/回复、错误保留文本、离线禁用）；设置（解除配对、关于、连接/daemon 状态）；后台/重连（前台恢复拉取）。
-  - 范围裁剪：M2 默认 iOS 不做 Bot 新建/编辑/删除、不做附件上传（可查看/下载）、不做设置管理（只读或仅解除配对）；只支持配对的 daemon 单用户；推送通知 APNs 需 Apple 开发者账号（决策 #4），无账号时先做前台刷新/本地提示，不伪造远程推送。
-  - 工程与验证：SwiftUI + 原生 URLSessionWebSocketTask（避免第三方网络依赖）；iOS 最低版本（建议 iOS 17+，architect 定）；CI macOS runner `xcodebuild build/test`（单元测试覆盖协议编解码/状态机/配对）；**Windows 本机无法编译/运行 iOS**；无 Apple 账号时以 macOS CI 构建 + 模拟器截图/单测为交付证据（标注未做真机/TestFlight）。
-- **契约**：新增 relay 配置/配对数据模型（建议放 `contracts/relay/` 或 ADR + schema；复用现有 JSON-RPC 方法与事件，不复制第二套业务语义）；daemon 增远程访问设置/配对 RPC（`remote.status`, `remote.pair.create`, `remote.devices.list/remove`, `remote.enable/disable` — 名称 architect 定）；relay 协议文档与示例。
-- **验收**：
-  1. 桌面端生成配对二维码，iOS 扫码配对成功；撤销设备后该设备立即失效。
-  2. 跨网络（非局域网）iOS 可见 Bot 列表/摘要/未读、打开历史、收实时新消息/事件。
-  3. iOS 发消息经 relay → daemon 落盘并 `hc send`；回答 QuestionCard 标 answered + 用户消息回写；附件图片可查看/下载。
-  4. daemon 离线/relay 断线：iOS 显示重连状态并恢复后补齐；桌面/其他客户端无影响。
-  5. 安全：无效 token 拒绝；未配对不能访问；relay 日志无消息正文与 token；管理面 RPC 从远程被拒。
-  6. iOS 工程 macOS CI 构建/测试通过（真机/TestFlight 视用户 Apple 账号，见决策 #4）。
-
-### 3.10 M1 手测与验收固化（R3）
+### 3.9 M1 手测与验收固化（R3）
 
 - **真实模型自主调 MCP/skill 手测**：用真实 `hc` + 真实 pi + 已配置 odela skill/MCP：启动 odela → 桌面/CLI 发消息 → leader 自主派 worker/sender 经 odela MCP `send_to_user`/`ask_user` 回复 → 回答回流；记录可复现步骤到 `docs/runbooks/local-acceptance.md`（含失败排查与日志）。
 - **真实 desktop ↔ 真实 daemon 隐藏 smoke**：把首轮验收用的隐藏探针能力固化进仓库 `just`（`smoke-desktop` 现有隐藏脚本已通过；扩展：真实 daemon/fake hc 的桌面 e2e、窄窗 860×600、reduced-motion、Tab 焦点自检扩展、重连/通知/附件/未读/搜索/编辑/更新状态机）；纳入 `just check` 或 `just e2e-m1`/CI 夜间；保证测试不弹可见窗口（`--hidden` + `windowsHide` + 测后进程清理）。
-- **e2e 扩展**：`just e2e-m1` 增加 M2 能力（未读/搜索/附件/编辑/更新元数据/relay 本地联调），保持隔离临时目录与真实 hc/pi。
+- **e2e 扩展**：`just e2e-m1` 增加 M2 能力（未读/搜索/附件/编辑/更新元数据），保持隔离临时目录与真实 hc/pi。
 
 ## 4. 契约与存储变更总表
 
@@ -257,14 +235,12 @@
 | 搜索 | `search.query`（或 messages.search/bots.search）、schema/example | 仅读扫描 JSONL/meta | core / desktop / cli | core + desktop |
 | 自动更新 | 无 daemon 契约；事件/状态在 desktop 内部 IPC；`app-update.yml`/`latest*.yml`（发布契约） | 无新用户数据（electron-updater 缓存于 userData） | desktop main/renderer + release 脚本 | desktop + release |
 | 桌面本地偏好（通知/自动更新/关窗/快捷键） | 无 daemon 契约（desktop main IPC + `preferences.json`） | `userData/preferences.json` | desktop | desktop main（architect 复核边界） |
-| relay/远程 | 新 `contracts/relay/`（配对/设备/转发协议）+ core 远程 RPC + `remote` 配置 | `~/.odela/remote.json`（token/设备/relay 配置，权限收紧） | core / relay / mobile | architect + core + relay |
-| iOS | 复用 relay/现有 schema；Swift 客户端类型由契约手工对齐测试 | 无 | mobile | mobile + architect |
 
-规则：`contracts/` 为单一事实源；Go 与 desktop `shared` 手工对齐 + 对齐测试；改契约同 PR 改 `docs/` 与 `examples/`；`check-contracts` 必须绿。
+规则：`contracts/` 为单一事实源；Go 与 desktop `shared` 手工对齐 + 对齐测试；改契约同 PR 改 `docs/` 与 `examples/`；`check-contracts` 必须绿。relay/iOS 契约不在本轮（§10）。
 
 ## 5. 任务拆解与并行分工（建议）
 
-**Wave 0（先决，~0.5–1 天）**：ADR——① 自动更新启用（替代 M1 决定，含 feed/provider/签名限制/发布资产）；② relay 协议与安全（配对/鉴权/盲中继/离线队列/部署）；③ 头像/编辑语义（决策 #2/#3 已定）；契约草案更新（未读/附件/头像/搜索/更新发布资产/relay）。Owner：architect + product + core/release 评审。
+**Wave 0（先决，~0.5–1 天）**：ADR-0026 自动更新（替代 M1 决定，含 feed/provider/签名限制/发布资产）与 ADR-0028 头像/改名/桌面偏好；契约草案更新（未读/附件/头像/搜索）；0027 relay/iOS 标暂缓。Owner：architect + product + core/release 评审。
 
 **Wave 1（并行 tracks，可立即开工）**
 
@@ -275,22 +251,19 @@
 | T-C desktop UI（附件/头像/编辑/搜索） | 附件选文件/上传/展示/预览、Attachment 组件 composition、新建头像图案、编辑弹窗、搜索面板+消息定位 | renderer features（chat/bots/settings）、受保护组件（如有新增走 shadcn CLI + lock） | T-A 附件/头像/搜索 |
 | T-D 自动更新基建 + 发布 | electron-updater 依赖、electron-builder publish/NSIS blockmap/mac zip、package/release-check/scripts、release.yml、release.md、ADR | `apps/desktop/package.json`、`electron-builder.yml`、`scripts/`、`.github/workflows/`、`docs/release.md` | Wave0 ADR |
 | T-E desktop updater main + Settings UI | updater 状态机/IPC/启动检查/静默下载/manual-required 回退、Settings 更新分区、托盘更新提示、测试 | `apps/desktop/src/main`、renderer settings、tests | T-D（可先按接口并行） |
-| T-F R3 验收固化 | 隐藏 smoke 扩展（窄窗/焦点/重连/附件/未读/搜索/编辑/更新状态/relay）、`just`/e2e 接入、local-acceptance 手测脚本与文档 | `scripts/`、`apps/desktop/scripts/smoke*.mjs`、`docs/runbooks/`、`justfile` | 与各 track 联调 |
-| T-G relay 服务端 | relay 服务（配对/路由/鉴权/心跳/限流/部署/测试）、`contracts/relay`、core outbound 连接与远程白名单 | `apps/relay`、`apps/core`、`contracts/relay` | Wave0 ADR（可与 R2 并行起草） |
-| T-H iOS 工程与功能 | SwiftUI 工程骨架、relay 客户端/配对/协议、列表/对话/QuestionCard/附件查看/设置、单测、macOS CI | `apps/mobile/` | T-G 协议（UI 可先 mock 契约） |
+| T-F R3 验收固化 | 隐藏 smoke 扩展（窄窗/焦点/重连/附件/未读/搜索/编辑/更新状态）、`just`/e2e 接入、local-acceptance 手测脚本与文档 | `scripts/`、`apps/desktop/scripts/smoke*.mjs`、`docs/runbooks/`、`justfile` | 与各 track 联调 |
 
 **Wave 2**：联调 + 文档/release 更新 + 隐藏 smoke/全量 `just check` + R2/R2-U 验收 → 打包发布（含 updater 资产验证）。
-**Wave 3**：relay 本地/自托管联调 + iOS 联调（macOS CI + 模拟器验收；公网部署与真机/TestFlight 依用户提供服务器与 Apple 账号，决策 #4）→ R4 验收。
-**Wave 4**：全产品回归（U1–U21 + R2/R2-U/R4 验收矩阵）+ 发布前走查。
+**Wave 3**：全产品回归（U1–U21 + R2/R2-U/R3 验收矩阵）+ 发布前走查。（relay/iOS 不在本轮，见 §10。）
 
 ## 6. 依赖、顺序与门禁
 
 1. **先契约/ADR 后实现**：Wave 0 的契约与 ADR 合入（或同 PR）后再开对应实现；`contracts/` 改动必须过 `check-contracts`。
 2. **每次提交门禁**：`just check`（docs/layout/contracts/components/go/desktop typecheck+vitest）；涉及打包改 `scripts/` 需 `package`/`release-check` 本地验证；隐藏 smoke 不得弹可见窗口（`--hidden`/`windowsHide`），测后清理进程；不 commit/push 除非 leader 指示。
 3. **受保护组件**：新增 shadcn/AI Elements 组件必须走官方 CLI 并重建 `components.lock.json`（`node scripts/check-components.mjs --write`）；不手改 `components/ui/**`；`Attachment`/`Command`/`Progress` 等已装或按 CLI 添加。
-4. **依赖新增需理由**：`electron-updater`（官方更新客户端）；relay 如需 WebSocket 库需说明（Go 标准库无 WS；优先官方/成熟库）；iOS 用系统框架不引三方。
+4. **依赖新增需理由**：`electron-updater`（官方更新客户端）；本轮不引入 relay/iOS 相关依赖。
 5. **文档同步**：每项特性 PR 更新 `contracts/`、`docs/`（release/tech-design/roadmap/status/runbooks）；旧结论只在源文件改，不留两处半截。
-6. **ADR 清单**：ADR-0026 启用应用内自动更新（feed/资产/签名限制，替代 M1「不做更新」决定）；ADR-0027 relay 协议/配对鉴权/盲中继与部署、iOS 分发；ADR-0028（如采纳）桌面远端偏好与关闭到托盘默认行为。
+6. **ADR 清单**：ADR-0026 启用应用内自动更新（feed/资产/签名限制，替代 M1「不做更新」决定）；ADR-0028 头像=颜色+5 blob 图案/改名仅 `meta.name`/桌面偏好归 desktop 本地；ADR-0027 relay/iOS 标为**暂缓（不在本轮）**，不做实现方案。
 
 ## 7. 风险与待确认（拍板项）
 
@@ -301,10 +274,10 @@
 | 1 | **关闭窗口默认最小化到托盘** | 托盘菜单：打开 / 未读 / 退出；Settings「关闭窗口时退出 odela」开关（默认关）；Linux 无托盘降级为正常退出并隐藏托盘项；macOS 关窗隐藏不退出（Dock/⌘Q）。 |
 | 2 | **头像：颜色 + 5 个 blob 图案** | `bots.suggest/create/update` 带 `avatar`（shape 0–4）；**不做**自定义图片上传（列后续）。 |
 | 3 | **Bot 改名只改显示名** | 仅改 `meta.name`；`id`/`workspace`/`hc` 终端不变，UI 明示；名字合法且唯一，冲突返回 `-32602`；引用解析保持 id 优先、name 兜底。 |
-| 4 | **relay/iOS：代码 + 本地 e2e + CI 构建都做** | 公网域名/TLS 与 iOS TestFlight/真机签名需用户提供服务器与 Apple 开发者账号；未提供时 relay 只做本地/自托管可配 URL，iOS 只做模拟器/自签 CI 验证并在清单列明待用户输入。 |
+| 4 | **relay/iOS：移出本轮（用户最新决定，取代此前「本轮做」拍板）** | 本轮范围 = R2 + R2-U + R3；`apps/relay`、`apps/mobile` 保持 README 占位，不建工程、不写 Swift/relay Go 代码、不改 relay 契约/`remote.*` RPC、不做实现方案；后续未排期（§10，ADR-0027 暂缓）。 |
 | 5 | **自动更新：启动自动检查 + 静默下载 + 提示重启** | 不强制重启；Settings 有自动检查开关 + 手动检查 + 进度/错误/重试；mac ad-hoc 无法 `quitAndInstall` 时显示「前往下载页」。 |
 | 6 | **附件：≤20MB/文件、≤10 个/消息、不做流式** | 存储由 daemon 管；CLI/MCP 收路径由 daemon 复制归档；类型白名单、安全文件名、路径越界校验。 |
-| 7 | **契约/存储先落文档/ADR** | unread（last_read 游标/`read.json` 或 meta；`unread_count` 计数定义写清）、attachments 元数据/RPC/事件、`bots.update`/avatar/search RPC、config 与桌面本地设置边界（通知/自动更新开关/关窗行为默认放 desktop 本地设置 `preferences.json`，architect 复核）先写进契约/ADR 再实现。 |
+| 7 | **契约/存储先落文档/ADR** | unread（last_read 游标/`read.json` 或 meta；`unread_count` 计数定义写清）、attachments 元数据/RPC/事件、`bots.update`/avatar/search RPC、config 与桌面本地设置边界（通知/自动更新开关/关窗行为默认放 desktop 本地设置 `preferences.json`，architect 复核）先写进契约/ADR 再实现；ADR-0026/0028 已落，细节由 architect 定稿。 |
 
 **仅剩开放项（低风险，不阻塞 Wave1）**：桌面「开机自启」是否纳入 R2（建议本轮不做进必选或默认关；待 leader 一句话确认）；其余技术命名见 §7.2。
 
@@ -314,17 +287,14 @@
 - 头像字段 schema 与旧数据派生；编辑重名错误码；`bots.update` 与 `listing` 解析顺序。
 - 搜索 RPC schema/排序/截断（是否需索引）。
 - updater provider（generic latest/download vs github）、`publish` 配置、mac zip/blockmap 生成细节、electron-builder 版本兼容、`app-update.yml` 内容、更新源可达性（GitHub release latest 重定向/限速）、未签名校验行为。
-- relay 协议/鉴权/依赖/部署形态、core outbound 连接、远程白名单；iOS 工程形态/最低系统版本/CI xcodebuild 步骤；relay 部署域名与 Apple 账号待用户输入（决策 #4）。
 
 ### 7.3 风险
 - **macOS 自动更新受限**：ad-hoc 未公证无法真正静默更新；需按 `manual-required` 回退下载页，直到引入 Developer ID 签名/公证（本计划不含签名密钥）。
 - **Windows/Linux 未签名**：更新可运行但 SmartScreen/安全提示仍在。
-- **发布资产/流程耦合**：`release-check`/`release.yml` 与打包矩阵改动需三平台验证（mac runner 依赖 Xcode 26/icon.icon 现有流程）；本地 Windows 只能验证 win 平台打包；relay 公网部署/域名/TLS 需用户提供。
-- **iOS 验证环境**：Windows 本机无法编译/模拟器；依赖 macOS CI runner；真机/TestFlight 需用户 Apple 开发者账号（无账号只做模拟器/自签 CI 验证）。
+- **发布资产/流程耦合**：`release-check`/`release.yml` 与打包矩阵改动需三平台验证（mac runner 依赖 Xcode 26/icon.icon 现有流程）；本地 Windows 只能验证 win 平台打包。
 - **组件政策**：附件/搜索/进度条若引入新 shadcn 组件须走 CLI + lock；不手搓。
 - **测试与隐藏窗口**：新增 smoke/e2e 必须隐藏运行、清理进程，避免再出现可见窗口干扰。
 - **契约漂移**：多 track 并行易冲突 → 先落契约/类型，Go/desktop/shared 对齐测试，小 PR。
-- **relay 安全**：公网中继需严格鉴权/限流/日志脱敏；不存消息正文/token 明文；配对码一次性 + 设备可撤销。
 - **范围膨胀**：R2 功能多，按 Wave 拆小 PR；open item（开机自启等）不阻塞无关 track。
 
 ## 8. 验收矩阵（出口）
@@ -351,27 +321,27 @@
 - [ ] 真实 desktop↔daemon 隐藏 smoke 纳入 `just`（不弹可见窗口、测后无进程残留），覆盖窄窗/焦点/重连/通知/附件/未读/搜索/编辑/更新状态机。
 - [ ] `just e2e-m1` 扩展 M2 能力并通过；`local-acceptance.md`、`release.md`、`tech-design.md` 更新。
 
-### 8.4 R4（relay + iOS）出口
-- [ ] relay 服务：配对/鉴权/路由/心跳/限流/重连/日志脱敏单测与本地/部署联调。
-- [ ] 桌面「移动端连接」：开启远程、二维码/配对码、设备列表撤销、状态展示。
-- [ ] iOS：配对、Bot 列表/未读、对话流（气泡/system/QuestionCard/附件查看）、发送、回答、重连、设置；macOS CI 构建/单测通过（真机/TestFlight 依用户 Apple 账号，决策 #4）。
-- [ ] 全链路验收（远程/跨网络模拟）：消息落盘 + hc send + 事件推送 + 回答回流；失效 token/未配对/管理 RPC 被拒。
-- [ ] 文档：`contracts/relay/`、ADR、`apps/relay`/`apps/mobile` README、部署说明。
-
-### 8.5 全产品发布前走查
-- U1–U21 全通过 + R2/R2-U/R4 验收 + 手测记录齐全 + `just check`/`build`/`package`/`release-check` 绿 + 隐藏 smoke 无可见窗口/无残留进程 + 发布 notes 更新。
+### 8.4 全产品发布前走查
+- U1–U21 全通过 + R2/R2-U/R3 验收 + 手测记录齐全 + `just check`/`build`/`package`/`release-check` 绿 + 隐藏 smoke 无可见窗口/无残留进程 + 发布 notes 更新。relay/iOS 不在本轮验收（§10）。
 
 ## 9. 文档更新清单（随实施同步）
 
 - `docs/plans/odela-full-product-plan.md`（本文件）→ `docs/README.md` 索引登记。
-- `docs/roadmap.md`：M2/自动更新/relay+iOS 状态从「未开始」改为计划/进行中；`docs/status.md` 同步当前阶段。
-- `docs/scope.md`：应用边界更新（mobile/relay 进入 R4 重建；新增自动更新通道与移动端远程访问范围；按规则先 ADR）。
-- `docs/tech-design.md` + `docs/plans/odela-tech-design.md`：附件/未读/头像/搜索/autoupdater/relay 架构与模块边界。
-- `docs/decisions/`：ADR-0026 自动更新、ADR-0027 relay+iOS（+可选 0028 桌面偏好/托盘）。
-- `contracts/`：各 schema/openrpc/examples 与 `contracts/README.md`；relay 契约。
-- `docs/release.md`：自动更新与发布资产；`docs/runbooks/`：local-acceptance / rollback / incident 补充；`apps/*/README.md` 更新。
-- `options` 变更同步 `AGENTS.md` 中「M1 不引入 PixiJS/托盘」等条款（如与本计划冲突，按源改）。
+- `docs/roadmap.md`：M2/自动更新状态改为实施准备；relay/iOS 保持「后续/未开始」；`docs/status.md` 同步当前阶段。
+- `docs/scope.md`：应用边界更新（desktop 增通知/托盘/附件/头像/搜索/自动更新；mobile/relay 保持后续占位/本轮不建工程）。
+- `docs/tech-design.md` + `docs/plans/odela-tech-design.md`：附件/未读/头像/搜索/autoupdater 架构与模块边界；relay/iOS 仍为后续，不在本轮。
+- `docs/decisions/`：ADR-0026 自动更新、ADR-0028 头像/改名/桌面偏好；ADR-0027 relay/iOS 暂缓（仅记录）。
+- `contracts/`：各 schema/openrpc/examples 与 `contracts/README.md`（不含 relay/remote）。
+- `docs/release.md`：自动更新与发布资产；`docs/runbooks/`：local-acceptance / rollback / incident 补充；`apps/core|cli|desktop/README.md` 更新；`apps/relay`、`apps/mobile` 保持 README 占位不改工程。
+- 如与本计划冲突的条款（如 `AGENTS.md` 中「M1 不引入 PixiJS/托盘」等）按源同步；relay/iOS 文档在后续启动时再更新。
 
 ---
 
 *注：本文件为草案，技术细节以 architect 方案与 `contracts/` 定稿为准；拍板项（§7.1）确认后本文与 roadmap/status 同步更新。*
+
+## 10. 后续（未排期）：odela-relay + iOS 原生 App
+
+> 用户最新决定：**本轮不做**；以下仅保留产品方向，不在本轮范围、任务拆解、契约或验收内。
+
+- `apps/relay`、`apps/mobile` 保持 README 占位：不建工程、不写 Swift/relay Go 代码、不新增 `contracts/relay/` 或 `remote.*` RPC / `remote.json`；ADR-0027 标记为**暂缓（不在本轮）**。
+- 未来启动时再评估：跨网络经 relay 接入（配对/设备 token/盲中继/短期离线队列）、iOS 原生 SwiftUI（配对、Bot 列表/未读、对话/QuestionCard、附件查看、回复），以及公网部署域名/TLS、Apple 开发者账号/TestFlight/APNs 等前置条件；届时另开 ADR 与契约。

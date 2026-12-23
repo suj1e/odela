@@ -10,5 +10,5 @@
 | --- | --- | --- |
 | 0025 | 桌面 UI 栈：Electron + React + Tailwind + shadcn/ui + AI Elements（不用 CopilotKit/AG-UI） | 已接受 |
 | 0026 | 启用应用内自动更新（electron-updater + odela-releases feed，替代 M1 无更新决定） | 已采纳 |
-| 0027 | odela-relay 盲中继 + iOS 原生 App（配对/白名单/交付边界） | 已采纳 |
+| 0027 | odela-relay + iOS 原生 App | 暂缓（未开始，不在本轮；仅记录） |
 | 0028 | 头像=颜色+5 blob 图案、改名仅 meta.name、桌面偏好归 desktop 本地 | 已采纳 |
