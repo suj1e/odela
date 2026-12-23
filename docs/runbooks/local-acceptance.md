@@ -1,12 +1,12 @@
-# 本地验收（M1：新 odela）
+# 本地验收（R2 体验补齐 + R2-U 自动更新 + R3 验收固化）
 
-发布前由本人按本页操作；没有本页证据不发布。打包/发布验收另行按 [`../release.md`](../release.md)；本页覆盖源码构建的 daemon、CLI/MCP 与桌面隐藏 smoke。未验证项如实写「进行中/未跑」。
+发布前由本人按本页操作；没有本页证据不发布。打包/发布验收另行按 [`../release.md`](../release.md)；本页覆盖源码构建的 daemon、CLI/MCP、R2 真实端到端、真实 desktop↔daemon 隐藏 smoke、R2-U 更新元数据/状态机与手测项。未验证项如实写「进行中/未跑」。
 
-## 环境
+## 0. 环境
 
-- Go 1.27.4（无 cgo）、Node 22.12+、pnpm 11、just；桌面隐藏 smoke 需要 Electron（随 pnpm 依赖安装）。
-- 真实冒烟项需要本机可用 `hc`（herdr-core，`hc --version`）与默认 agent `pi` 在 PATH；按 skill 配好 `odela mcp`（见 `apps/cli/skill/odela/SKILL.md`）。
-- 建议用临时目录验收，不污染真实数据：
+- Go 1.27.4（无 cgo）、Node 22.12+、pnpm 11、just；desktop 安装依赖：`pnpm --dir apps/desktop install --frozen-lockfile`（隐藏 smoke 需要 Electron）。
+- 真实冒烟项需要本机可用 `hc`（herdr-core，`hc --version`）与默认 agent `pi` 在 PATH；真实模型手测还需按 skill 配好 `odela mcp`（见 `apps/cli/skill/odela/SKILL.md`）。
+- 自动脚本（`e2e-m1` / `e2e-r2`）自行创建隔离临时 `ODELA_HOME`、`ODELA_WORKSPACE_ROOT`、socket 与 desktop `user-data/APPDATA`，结束后清理进程、hc 终端与临时目录；**不要**把真实 `~/.odela`、`~/odela-workspace` 或真实 hc 终端交给脚本操作。手工排查 daemon/CLI 时才建议显式隔离：
 
 ```sh
 export ODELA_HOME="$HOME/.odela-accept"
@@ -17,77 +17,85 @@ export ODELA_WORKSPACE_ROOT="$HOME/odela-workspace-accept"
 ## 1. 构建与门禁
 
 ```sh
-just build          # 产出 build/bin/odelad、build/bin/odela 与 apps/desktop/out
+just build          # build/bin/odelad、build/bin/odela 与 apps/desktop/out
 just check          # check-docs/layout/contracts/components/go/desktop(typecheck+vitest)
 ```
 
 预期：
 
-- `just check` 全绿，含 `check-contracts`（OpenRPC 1.3 meta-schema + JSON Schema 2020-12 + examples）、`check-components`（lock 27 文件）、Go 测试、desktop typecheck + vitest。
-- `just build` 产出 `build/bin/odelad`、`build/bin/odela`；`./build/bin/odela --version` 和 `./build/bin/odelad --version` 有输出。
+- `just check` 全绿，含 `check-contracts`（OpenRPC 1.3 meta-schema + JSON Schema 2020-12 + examples，覆盖 R2 新方法/事件/错误码与 read/attachment schema）、`check-components`（受保护组件 lock）、Go 测试、desktop typecheck + vitest。
+- `just build` 产出 `build/bin/odelad`、`build/bin/odela`（`./build/bin/odela --version`、`./build/bin/odelad --version` 有输出）与 `apps/desktop/out`。
 
-## 2. daemon + CLI + 默认 Bot（无需真实 hc 的部分）
+## 2. 自动真实端到端（R3 固化）
 
 ```sh
-just dev-daemon     # 另开终端；或 ./build/bin/odelad serve
+just e2e-m1   # M1 回归：真实 odelad + hc + pi + CLI/MCP（隔离临时目录，不碰真实数据/hc 终端）
+just e2e-r2   # R3：先 R2 core/CLI（真实 hc+pi），再真实 desktop↔真实 daemon 隐藏 smoke
+```
+
+- `just e2e-m1`：M1 回归（`scripts/e2e-m1.mjs`），覆盖启动、默认 `odela` Bot、CLI/MCP `send_to_user`/`ask_user`/QuestionCard answer、新建/删除 Bot、重启持久、事件；不伪造真实模型自主回复。
+- `just e2e-r2`（`scripts/e2e-r2.mjs` + `scripts/e2e-r2-desktop.mjs`）：
+  - **R2 真实 odelad + 真实 hc + pi 链路**：`scripts/e2e-r2.mjs` 覆盖未读/已读（只计 `role=bot`，`message.created` 先于 `bot.unread`、CLI `odela read`/`messages.markRead`、幂等、旧/损坏 `read.json` 迁移与重启）；附件（CLI `--attach` 与 MCP `send_to_user`/`ask_user` 路径导入、元数据、分块 `attachments.read` 校验 sha256、wire/MCP 无主机路径、纯附件空 text、`[附件] name → blob` 投递文本经透明 hc 协议 tap 验证、`-32010..-32015`/discard/引用保护、删除 Bot 清理附件）；头像/编辑（`bots.suggest` avatar 无副作用、`bots.update` 改名/色/avatar、`bot.updated`、重名 `-32602`/非法名 `-32003`/非法色 `-32004`、id/workspace/terminal_ref 不变）；搜索/上下文（`search.query` 大小写不敏感字面子串/snippet/不解释正则、Bot 名命中、`messages.context` 连续窗口）；删除 Bot 后终端/记录/目录清理。
+  - **真实 desktop ↔ 真实 daemon 隐藏 smoke**：`scripts/e2e-r2-desktop.mjs` 启动隔离真实 odelad（真实 hc+pi），以 `--hidden` / `ODELA_SMOKE_HIDDEN=1` / `show:false` + 独立 `--user-data-dir` 与临时 `APPDATA/LOCALAPPDATA` 启动 Electron，经 CDP 校验：真实 Bot 列表与未读徽标、真实用户/Bot 消息、`odela-attachment://` 图片加载与文件卡/预览 Dialog、QuestionCard 点击回答写回真实 daemon、搜索命中片段高亮与 `messages.context` 定位高亮、点击 Bot 触发真实 `messages.markRead`（`read.json` 更新、徽标消失）、Settings 真实 config/版本/偏好开关/更新 disabled 分区、`preferences.json`（4 字段、无 `launchAtLogin`）原子更新、无 renderer console error；Windows 校验 `MainWindowHandle=0`（无可见窗口）。测完清理 Electron/daemon/hc 终端/临时目录。
+  - 两条脚本全程 `windowsHide:true`，不显示可见窗口/控制台；失败非零退出并输出 daemon/renderer 日志尾部。
+
+## 3. R2 手工/UI 走查项
+
+```sh
+just smoke-desktop   # mock M2 daemon 隐藏窗口冒烟/截图（搜索/头像/编辑/附件协议/偏好/未读/更新 UI、焦点走查、无 console error）
+just dev-desktop     # 人工走查（需 odelad；用临时 ODELA_HOME 等避免污染真实数据）
+```
+
+自动覆盖之外仍需人工确认的项（平台交互，不能靠离线脚本伪造）：
+
+- 通知：窗口失焦/隐藏收到 `role=bot` 消息弹系统通知（标题 Bot 名、question 前缀、纯附件文案）；同 Bot 2s 合并/最长 5s；点击通知显示/聚焦并选中+标读；关闭「桌面通知」后不再弹但未读仍计；系统权限被拒/不支持时设置显示真实状态与「打开系统通知设置」，不崩溃。
+- 托盘/窗口/快捷键/单实例：默认关闭窗口最小化到托盘且 Bot 继续跑；Settings「关闭窗口时退出 odela」关闭默认项，开启后关窗退出；托盘菜单打开/未读/设置/检查更新/退出；`CommandOrControl+Shift+O` 显示/隐藏；第二实例聚焦已有窗口；Linux 无托盘/快捷键 Wayland 失败时降级与提示（在对应平台走查）。
+- 附件人工：Composer `+` 打开系统文件选择（多选/取消/超限/失败重试/移除）；图片预览与「用系统应用打开」/「在文件夹显示」（临时副本，不暴露主机路径）；历史消息重开仍可查看；附件缺失显示「附件不可用」。
+- 头像/编辑人工：新建弹窗 8 色 + 5 blob 图案与「换一个」；编辑弹窗提示「工作目录与 hc 终端名保持不变：{workspace}」、重名/非法字段级错误保留原值、保存后列表/头部/消息流实时一致。
+- 搜索/错误恢复：上下键/Enter/Esc/清除、无结果空态、加载/错误重试；断线期间禁用写操作并可重连；失败保留输入可重试。
+- 视觉/交互门禁：无 focus ring 双层壳、Tab 键盘可达、860×600 窄窗、`prefers-reduced-motion` 生效、无 renderer console error。
+
+## 4. R2-U 自动更新验收（按 ADR-0026 / release.md）
+
+```sh
+just package -- --platform windows/amd64
+just release-check -- --platform windows/amd64
+```
+
+- 打包后检查 `build/desktop/` 含安装包与 updater 元数据：Windows `latest.yml` + `.exe.blockmap`；mac `dmg+zip`+`latest-mac.yml`；Linux AppImage+`latest-linux.yml`（+blockmap）；安装目录 `resources/app-update.yml` 指向 `github suj1e/odela-releases`；asar 含 `electron-updater` 生产闭包且仍排除源码/测试/prototype；运行期 `disableDifferentialDownload=true`；`release-check` 新规则全绿。`--publish never` 不触发上传/发布。
+- Settings 更新分区（`e2e-r2-desktop` 已自动验证 dev/未打包态 `disabled` 文案与 `autoCheckUpdates` 偏好持久化）：人工/注入演练覆盖 `checking`/`not-available`/`available`/`downloading`（进度）/`downloaded`（重启安装确认）/`error`（重试）/`manual-required`（mac ad-hoc 或 Linux 不可写时「前往下载页」）；关闭自动检查后启动不自动检查、手动检查仍可用；失败/断网不定假成功、不影响聊天/daemon；退出安装前确认不丢数据。
+- 真实安装升级链路（Windows NSIS 未签名/SmartScreen、mac ad-hoc 限制、Linux AppImage 可写性）与从 0.1.74 手动安装首个含 updater 版本（v0.1.75 起）按 [`../release.md`](../release.md) 在发布后验证；本页不重复发布步骤，**不要**在本页流程中触发 release/tag 推送。
+
+## 5. 真实模型自主调用 odela MCP/skill 手测（R3 剩余手测）
+
+自动脚本用真实 `odela mcp`/CLI **模拟 sender** 验证消息/提问/回答链路，不伪造模型自主调用；以下需用户已把 `odela mcp` 与 `apps/cli/skill/odela/SKILL.md` 配置到真实 `pi`（由用户预先配置，odela 不注入）：
+
+1. 启动隔离 odelad（或用户真实环境）与桌面/CLI；确认 `odela mcp` 能被 pi 调用（`ODELA_BOT_ID`/`ODELA_SOCKET` 由 odelad 经 `terminal.run` 注入 Bot 终端）。
+2. 在桌面或 `odela send odela "..."` 发一条需要 leader 派 worker/sender 的任务；leader 自主用 `hc` 派子终端，子终端经 odela MCP `send_to_user` / `ask_user` 回报或提问。
+3. 预期：桌面/`odela messages`/事件流出现 bot 消息或 QuestionCard（未读计数增加）；回答后 `messages.answer` 标记 `answered` 并作为用户消息经 `hc send` 回到 leader；全程 odela 不读终端输出，只通过 odela 通道记录与展示。
+4. 失败排查：确认 skill/MCP 配置与 PATH、`ODELA_BOT_ID`/`ODELA_SOCKET`、daemon socket 与日志（`daemon.log`/slog）、`hc get <terminal>` 官方状态；不要用解析终端屏幕作为证据；把复现步骤、消息 id、事件、hc 官方状态写入验收记录。
+
+## 6. CLI / MCP 无界面
+
+```sh
 ./build/bin/odela bots ls
-./build/bin/odela config
-```
-
-预期：
-
-- 首启自动存在默认 Bot：`id` 与 `name` 均为 `odela`，`workspace` 为 `$ODELA_WORKSPACE_ROOT/odela`（默认 `~/odela-workspace/odela`），`agent` 为 `pi`；没有 `default` 遗留。
-- `odela config` 返回展开后的 `data_dir` / `workspace_root` / `default_agent`；数据目录有 `config.json` 与 `bots/<id>/meta.json`。
-- `./build/bin/odela bots suggest` 返回随机名字/配色/目录预览；`odela bots new [--name NAME]` 新建随机名 Bot（目录 `$ODELA_WORKSPACE_ROOT/<name>`）；`odela bots rm <bot>` 后终端停止、记录目录与 workspace 目录被删。
-- `odela send odela "hi"` 写入时间线；`odela messages odela` 能读到。
-
-## 3. T6 自动验收（已通过：`just e2e-m1`）
-
-```sh
-just e2e-m1   # 脚本隔离临时 ODELA_HOME/ODELA_SOCKET/ODELA_WORKSPACE_ROOT，不碰用户 ~/.odela 与无关 hc 终端
-```
-
-- 已自动验收（真实 `odelad` + 真实 `hc` + 本机 `pi` + `odela` CLI/MCP，实跑两次 PASS），覆盖需求 8 条中的：启动、默认 `odela` Bot（id=name=odela）、CLI、MCP 的 `send_to_user` / `ask_user`、QuestionCard `answer`、新建/删除 Bot、重启持久、事件（`events.subscribe` 快照/状态类）、不解析终端输出。
-- 仅通过官方 `hc connect` JSON-RPC 查询终端事实；不伪造真实模型自主回复。
-- **待用户配置 / 手测项**（不在自动脚本内）：
-  - 真实模型自主调用 `odela mcp` / skill（用户把 `odela mcp` 配到 agent 并带 skill，验证 leader/sender 自主回话与提问）。
-  - 真实 desktop ↔ 真实 daemon 隐藏 smoke（`just smoke-desktop` 当前用临时 mock daemon；真实 daemon 联调需手测）。
-- 全程 odela 不解析终端输出/屏幕；`terminal.send` 失败（如 blocked 拒收）在时间线留下可见 `role=system` 消息。
-
-## 4. 桌面隐藏 smoke 与 UI 走查
-
-```sh
-just smoke-desktop   # 隐藏窗口（--hidden / ODELA_SMOKE_HIDDEN=1、show:false、windowsHide:true）
-just dev-desktop     # 人工走查
-```
-
-预期：
-
-- `just smoke-desktop` 不弹出可见窗口，截图输出到 `apps/desktop/out/smoke/`，无控制台错误。
-- 人工走查：左栏搜索/新建/Bot 列表摘要/删除/设置入口；右栏对话流（日期分隔、气泡、QuestionCard）+ Composer（`+` 首版占位提示）；新建 Bot 弹窗（随机名/配色、目录预览）；删除确认（提示停终端+删消息+删目录）；设置（默认 agent、工作空间路径、关于）。
-- `working` 显示 Drafting，`blocked`/`error` 有状态 badge，其余不显示伪造状态；空/加载/错误有可读文案与恢复路径。
-- 焦点单层（无 focus ring 双层壳）、键盘可达、prefers-reduced-motion 生效。
-
-## 5. CLI / MCP 无界面
-
-```sh
-./build/bin/odela bots ls
-./build/bin/odela send odela "hello"
+./build/bin/odela bots suggest
+./build/bin/odela bots new --name work --color '#9b5cf6' --avatar blob-2
+./build/bin/odela send odela "hello" --attach ./some.png
 ./build/bin/odela messages odela --limit 20
-./build/bin/odela mcp   # 用 MCP 客户端走 initialize/tools/list/tools/call
+./build/bin/odela read odela
+./build/bin/odela search "关键词" --bot odela --limit 10
+./build/bin/odela bots edit work --name work-2 --avatar blob-4
+./build/bin/odela mcp   # initialize/tools/list/tools/call（8 工具；send_to_user/ask_user 可带 attachments 本机路径）
 ```
 
 预期：
 
-- `odela mcp` 暴露 8 个工具：`list_bots`、`get_bot`、`create_bot`、`delete_bot`、`get_messages`、`send_to_bot`、`send_to_user`、`ask_user`；`ODELA_BOT_ID` 注入时 `send_to_user`/`ask_user`/`get_messages` 可省略 `bot`。
-- skill 文档 `apps/cli/skill/odela/SKILL.md` 已提供给 agent 配置；odela 不注入配置。
-
-## 6. 打包验收（另行）
-
-- 版本从 **v0.1.75** 起（`v0.1.74` tag 冻结未发布、不含 updater）；三平台安装包、随包二进制（`resources/bin/odelad(.exe)`、`odela(.exe)`）、旧 odela 图标资源与 updater 资产（`latest*.yml`/blockmap/zip/`app-update.yml`）按 [`../release.md`](../release.md) 验收；应用内自动更新按 ADR-0026（github feed `suj1e/odela-releases`；Win/Linux `disableDifferentialDownload=true`；macOS ad-hoc `manual-required` 前往下载页）；0.1.74/0.1.73 用户需手动安装首个含 updater 版本一次。本页不重复打包步骤。
+- `odela mcp` 暴露 8 个工具：`list_bots`、`get_bot`、`create_bot`、`delete_bot`、`get_messages`、`send_to_bot`、`send_to_user`、`ask_user`；`ODELA_BOT_ID` 注入时 `send_to_user`/`ask_user`/`get_messages` 可省略 `bot`；消息只返回附件元数据，不返回主机路径。
+- 无桌面进程时 CLI/MCP 完整可用；`read`/`search`/`bots edit`/`--attach` 与契约一致；`just e2e-m1` / `just e2e-r2` 已自动覆盖。
 
 ## 7. 发布门
 
-- `just check` 通过；`just e2e-m1` 通过（已实跑 PASS）；本节 2/4/5 项通过。
-- 待补手测：真实模型自主调用 MCP/skill、真实 desktop↔daemon 隐藏 smoke（带证据后勾选）；打包/`just release-check` 按 release 流程通过。
-- 发布动作需本人确认。
+- `just check` 通过；`just build` 产出正确；`just e2e-m1`、`just e2e-r2`、`just smoke-desktop` 通过且无残留进程/hc 终端/临时目录；`just package` / `just release-check` 按平台通过。
+- R3 剩余手测记录齐全：真实模型自主调用 odela MCP/skill（第 5 节）、真实桌面系统通知/托盘/快捷键/单实例、真实 updater 安装/签名/平台差异（第 3/4 节）。
+- 发布动作需本人确认；不移动/删除冻结 tag `v0.1.74`，新版本从 `v0.1.75` 起。
