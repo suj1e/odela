@@ -36,12 +36,12 @@ Agent 侧 odela MCP（odela mcp） ───────────┤
 - desktop UI 栈见 [`decisions/0025-desktop-ui-stack.md`](decisions/0025-desktop-ui-stack.md)：Electron + React + TS + Tailwind 4 + shadcn/ui（Radix）+ AI Elements patterns + Lucide；不采用 CopilotKit/AG-UI。
 - 组件来源与受保护目录规则见 [`design/component-policy.md`](design/component-policy.md)；UI/UX 门禁见 [`design/ui-ux-standard.md`](design/ui-ux-standard.md)。
 - 与 herdr-core 只通过官方 `hc` API 集成（`hc connect` JSON-RPC：`terminal.run/send/get/list/kill/rm` + `events.subscribe`）；不解析 CLI/终端输出、不存 agent 会话。
-- 打包：M1 产出三平台安装包版本 **0.1.74**，**无应用内自动更新**。
+- 应用内自动更新（ADR-0026）：启用 electron-updater，更新源 `publish: github suj1e/odela-releases`（公开 Release 资产 `latest*.yml`/blockmap/mac zip + 随包 `resources/app-update.yml`）；Windows/Linux 运行期 `disableDifferentialDownload=true`；macOS ad-hoc 签名未公证下进入 `manual-required`，提示前往下载页（`https://github.com/suj1e/odela-releases/releases/latest`）；版本从 **v0.1.75** 起（`v0.1.74` tag 冻结未发布、不含 updater）。
 
 ## 未定
 
 - daemon 开机自启各平台实现与 socket 路径规范细节。
 - odela-relay 协议与 iOS 客户端（移出本轮，后续未排期；ADR-0027 暂缓）。
-- 桌面签名/公证与升级签名限制（M1 之外）；自动更新按 ADR-0026 在 R2-U 实施（0.1.74 无应用内自动更新）。
+- 桌面签名/公证与升级签名限制（M1 之外）；自动更新按 ADR-0026 启用（macOS 正式应用内安装待 Developer ID 签名 + 公证；当前 ad-hoc 走 `manual-required` 前往下载页）。
 
 未定项定了先写 ADR，再更新本页与相关设计文档。

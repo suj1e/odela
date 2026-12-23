@@ -184,4 +184,4 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 - `messages.answer` 与 `send_to_bot` 的最终签名细节（以 `contracts/openrpc.json` 当前版本为准，变化需同 PR 更新）。
 - MCP 工具参数细节与 skill 文本的后续维护归属。
 - odela-relay 协议与 iOS 客户端（移出本轮，后续未排期；ADR-0027 暂缓）。
-- 0.1.74 无应用内自动更新；自动更新按 ADR-0026 在 R2-U 实施（M1 之外的后续版本）。
+- 应用内自动更新按 ADR-0026 启用 electron-updater：github feed `suj1e/odela-releases`、`latest*.yml`/blockmap/mac zip、Windows/Linux `disableDifferentialDownload=true`、macOS ad-hoc `manual-required` 前往下载页；版本从 **v0.1.75** 起（`v0.1.74` tag 冻结未发布、不含 updater）。

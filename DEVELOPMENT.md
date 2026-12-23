@@ -43,11 +43,11 @@ Go 侧不使用 cgo。本机工具链用 mise 安装：`mise use -g <tool>@<ver>
 | `just test` | Go 单测 + desktop 单测 |
 | `just e2e-m1` | M1 真实端到端验收（真实 `odelad` + `hc` + 本机 `pi` + CLI/MCP，隔离临时目录） |
 | `just smoke-desktop` | desktop 隐藏窗口冒烟与截图（`--hidden`/`ODELA_SMOKE_HIDDEN=1`，不弹可见窗口；输出 `apps/desktop/out/smoke/`） |
-| `just package -- --platform <p>` | 三平台打包（windows/amd64、darwin/arm64、linux/amd64）；不发布、无 updater feed |
-| `just release-check -- --platform <p>` | 校验版本、产物、校验值与 SHA256SUMS |
+| `just package -- --platform <p>` | 三平台打包（windows/amd64、darwin/arm64、linux/amd64）；不发布，生成 updater feed 资产（`latest*.yml`/blockmap/mac zip，见 `docs/release.md`） |
+| `just release-check -- --platform <p>` | 校验版本、产物、updater 资产（`latest*.yml`/blockmap/zip/`app-update.yml`，按 ADR-0026）、校验值与 SHA256SUMS |
 | `just status` | 当前分支与 HEAD |
 
-状态：M1 实现已落盘；`just check` 全绿；`just e2e-m1` 自动验收已通过（真实 hc+pi 两次 PASS）；0.1.74 发布暂停（`v0.1.74` tag 冻结在旧 main、未发布，待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布；relay/iOS 不在本轮、后续未排期）。待手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。详见 [`docs/status.md`](docs/status.md)。
+状态：M1 实现已落盘；R2/R2-U 进行中（core 数据面/契约 #251、CLI #253、release updater feed/发布脚本 #252 已合并；desktop R2 与 updater UI 实装在途）。`just check` 全绿；`just e2e-m1` 自动验收已通过（真实 hc+pi 两次 PASS）。0.1.74 发布暂停（`v0.1.74` tag 冻结在旧 main、未发布，不含 updater）；后续版本从 **v0.1.75** 起按 ADR-0026 启用应用内自动更新；relay/iOS 不在本轮、后续未排期。待手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。详见 [`docs/status.md`](docs/status.md)。
 
 ## 门禁
 

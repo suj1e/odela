@@ -8,21 +8,21 @@
 | 里程碑 | 主题 | 状态 |
 | --- | --- | --- |
 | M1 | 桌面核心：常驻 Bot + daemon + CLI/MCP + Electron 桌面 | 进行中（T0–T6 自动验收通过：`just e2e-m1` PASS；0.1.74 发布暂停（tag 冻结在旧 main，待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布）；手测项待补） |
-| M2 | 体验补齐：未读/通知、托盘/快捷键、附件、头像+编辑、搜索、重试细节（R2） | 实施准备（按 `plans/odela-full-product-plan.md` + `plans/odela-m2-contract-delta.md` 启动；ADR-0026/0028 已落；core 数据面已开始实现） |
-| 自动更新 | electron-updater + `suj1e/odela-releases` feed + 发布资产/流程改造（R2-U） | 实施准备（ADR-0026；与 R2 并行） |
+| M2 | 体验补齐：未读/通知、托盘/快捷键、附件、头像+编辑、搜索、重试细节（R2） | 进行中（core 数据面/契约 #251、CLI #253 已合并；desktop R2 实现进行中） |
+| 自动更新 | electron-updater + `suj1e/odela-releases` feed + 发布资产/流程改造（R2-U） | 进行中/发布侧已实现待发布（release updater feed/发布脚本已合并 #252；desktop updater UI 进行中；版本从 v0.1.75 起） |
 | 后续 | odela-relay + iOS 原生 App | 未开始（已移出本轮，后续未排期；ADR-0027 暂缓） |
 
 ## M1 桌面核心
 
 - odela 独立 daemon（`apps/core`，二进制 `odelad`）、`odela` Bot 拉起、JSONL 存储。
 - CLI + MCP/skill 最小工具集（`apps/cli`）。
-- 桌面端 Electron + React（`apps/desktop`）：Bot 列表、对话流、发送、新建/删除、QuestionCard；三平台打包配置/版本 0.1.74 已就绪但**发布暂停**（tag 已冻结在旧 main，未发布；待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布），0.1.74 无应用内自动更新（自动更新按 R2-U/ADR-0026 在本轮实现）。
+- 桌面端 Electron + React（`apps/desktop`）：Bot 列表、对话流、发送、新建/删除、QuestionCard；三平台打包配置/版本 0.1.74 已就绪但**发布暂停**（tag 已冻结在旧 main，未发布；待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布）；0.1.74 为历史冻结版本（不含 updater），应用内自动更新按 ADR-0026 自 **v0.1.75** 起启用。
 - 验收标准见需求文档 [`plans/refactor-product-requirements.md`](plans/refactor-product-requirements.md)「验收标准（M1）」。
 
 ## M2 体验补齐 + 自动更新（R2/R2-U）
 
 - 未读/已读 + 系统通知；托盘/关窗默认最小化到托盘/全局快捷键/单实例；附件实装（≤20MB/文件、≤10/消息）；头像选择（8 色 + 5 blob 图案）+ Bot 编辑（改名仅显示名）；全局搜索（Bot + 消息）；错误重试细节。
-- 自动更新：electron-updater 对接 `suj1e/odela-releases`（latest*.yml/blockmap/mac zip）、Settings 更新分区（自动检查/静默下载/重启安装/前往下载页）、发布脚本与 release 流程同步调整。
+- 自动更新（ADR-0026）：electron-updater 对接 `suj1e/odela-releases`（github feed；`latest*.yml`/blockmap/mac zip；Windows/Linux `disableDifferentialDownload=true`；macOS ad-hoc 下 `manual-required` 前往下载页）、Settings 更新分区（自动检查/静默下载/重启安装/前往下载页）、发布脚本与 release 流程已同步调整；版本从 **v0.1.75** 起（`v0.1.74` tag 冻结未发布）。
 - 详情、契约差异、任务拆解与验收见 [`plans/odela-full-product-plan.md`](plans/odela-full-product-plan.md)。
 
 ## 后续（未排期）：odela-relay + iOS
