@@ -89,7 +89,7 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 - **连接与状态**：启动拉全量（`bots.list` + 选中 Bot 的 `messages.list`），再 `events.subscribe` 增量更新；断线重连后重新拉取；写操作乐观更新、以 daemon 回执为准。
 - **界面基准**：`apps/desktop`（侧栏、对话流、QuestionCard、Composer、新建/删除/设置弹窗）。
 - **typing/working 指示**：由 `bot.status`（`hc` `events.subscribe` 快照/事件里的 `Terminal.status.state`，OSC 7501 五态或 `null`）驱动，不做 `hc get` 轮询、不用假定时器、不解析输出。`working` 显示 Drafting，`blocked`/`error` 在列表行尾用状态 badged。
-- **附件 `+`**：首版占位（提示 M2），不实现上传。
+- **附件 `+`**：M1 首版为占位；R2 按完整产品计划实装（daemon 管存储/收路径复制）。
 - **窗口生命周期**：关闭窗口即退出 desktop 进程；daemon 与 Bot 终端继续运行；托盘/开机自启后续再定。
 - **演示逻辑**（自动回复、内置种子 Bot、重置演示数据）不进入正式实现。
 
@@ -175,13 +175,13 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 
 ### mobile（后续里程碑）
 
-- 旧 ADR-0015（gluestack + UniWind）已随旧 mobile 代码删除失效（历史见 git）；后续实现用 Swift 原生 UI，待在 M2 启动时写一份 Swift UI 栈决策。
-- 结论：mobile 后续用 **Swift + SwiftUI 原生**（用户已定），不沿用 React Native/gluestack；M2 再定具体组件/样式规范。
+- 旧 ADR-0015（gluestack + UniWind）已随旧 mobile 代码删除失效（历史见 git）；`apps/mobile` 本轮不建工程、后续未排期（ADR-0027 暂缓）。
+- 结论：mobile 后续若启动，用 **Swift + SwiftUI 原生**（用户已定），启动时再写 Swift UI 栈决策与契约，不沿用 React Native/gluestack。
 
 ## 8. 未决
 
 - daemon 开机自启实现（各平台）与 socket 路径规范细节（`ODELA_SOCKET` 已可覆盖）。
 - `messages.answer` 与 `send_to_bot` 的最终签名细节（以 `contracts/openrpc.json` 当前版本为准，变化需同 PR 更新）。
 - MCP 工具参数细节与 skill 文本的后续维护归属。
-- odela-relay 协议与 iOS 客户端（后续里程碑）。
-- 后续版本更新策略（M1 打包产出版本 0.1.74，无应用内自动更新）。
+- odela-relay 协议与 iOS 客户端（移出本轮，后续未排期；ADR-0027 暂缓）。
+- 0.1.74 无应用内自动更新；自动更新按 ADR-0026 在 R2-U 实施（M1 之外的后续版本）。

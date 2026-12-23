@@ -9,8 +9,8 @@
 | core | `apps/core` | Go module；`cmd/odelad` 本地 daemon：Bot 注册表、JSONL 时间线、`hc` 集成、本地 socket 服务端 |
 | cli | `apps/cli` | Go module；`cmd/odela`：CLI 子命令 + `odela mcp`（stdio MCP bridge） |
 | desktop | `apps/desktop` | Electron + React + TypeScript；main 持有 daemon socket，preload 窄 IPC，renderer 纯 UI |
-| mobile | `apps/mobile` | 占位；后续 Swift 原生 |
-| relay | `apps/relay` | 占位；后续 odela-relay |
+| mobile | `apps/mobile` | 占位；本轮不建工程，后续未排期（原生 Swift） |
+| relay | `apps/relay` | 占位；本轮不建工程，后续未排期（odela-relay） |
 | contracts | `contracts/` | JSON-RPC 方法、事件、消息行/meta 存储格式契约与 examples |
 
 ## 数据流
@@ -41,7 +41,7 @@ Agent 侧 odela MCP（odela mcp） ───────────┤
 ## 未定
 
 - daemon 开机自启各平台实现与 socket 路径规范细节。
-- odela-relay 协议与 iOS 客户端（后续里程碑）。
-- 桌面签名/公证（不在 M1）；后续版本升级方式（0.1.74 无应用内自动更新）。
+- odela-relay 协议与 iOS 客户端（移出本轮，后续未排期；ADR-0027 暂缓）。
+- 桌面签名/公证与升级签名限制（M1 之外）；自动更新按 ADR-0026 在 R2-U 实施（0.1.74 无应用内自动更新）。
 
 未定项定了先写 ADR，再更新本页与相关设计文档。

@@ -24,7 +24,7 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 | bot-sender | leader 派出去的 `hc` 子终端；通过 odela 的 skill/MCP 把反馈和问题发给用户 |
 | worker | leader 自己用 `hc` 派生的执行子终端；odela 不感知、不编排 |
 | odela | 本地守护进程：管理 Bot 生命周期、收发与记录消息、向客户端提供同一套能力 |
-| odela-relay | 手机端跨网络连接本地 odela 的中继（后续里程碑） |
+| odela-relay | 手机端跨网络连接本地 odela 的中继（后续未排期；本轮不做） |
 
 ### 消息链路
 
@@ -51,8 +51,8 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 | 桌面（Electron + React + TypeScript） | 做 | 左栏 Bot 列表（头像/颜色 + 名字 + 最近一条消息摘要）；右栏选中 Bot 的对话流与输入框；新建/删除 Bot |
 | CLI | 做 | 与 MCP 共用同一套本地 daemon 能力 |
 | MCP + skill | 做 | odela 产品的无界面入口；skill/MCP 由用户预先配置到 agent 上，odela 不注入 |
-| iOS（原生 Swift） | 后续 | 经 odela-relay 连接；先只做桌面端 |
-| odela-relay | 后续 | 手机跨网络接入 |
+| iOS（原生 Swift） | 后续未排期 | 经 odela-relay 连接；本轮不做 |
+| odela-relay | 后续未排期 | 手机跨网络接入；本轮不做 |
 
 ## 能力清单（首版）
 
@@ -133,8 +133,8 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 ## 里程碑
 
 - **M1 桌面核心**：odela 独立 daemon、`odela` Bot 拉起、桌面端 Electron + React（Bot 列表/对话/发送/新建/删除/QuestionCard）、JSONL 存储、CLI + MCP/skill 最小工具集、三平台打包产出 **0.1.74**（无应用内自动更新）。
-- **M2 体验补齐**：通知、未读、附件、头像选择等（按需拆）。
-- **后续**：odela-relay + iOS 原生 App（列表、对话、回复）。
+- **本轮范围（R2 + R2-U + R3）**：R2 体验补齐（通知、未读、附件、头像与编辑、搜索、重试等）、R2-U 应用内自动更新、R3 验收固化；详见 [`odela-full-product-plan.md`](odela-full-product-plan.md)。
+- **后续未排期**：odela-relay + iOS 原生 App（列表、对话、回复）；`apps/relay`、`apps/mobile` 保持 README 占位。
 
 ## 验收标准（M1）
 
@@ -153,7 +153,7 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 - 随机名字生成规则、头像/颜色默认与可选范围。
 - 桌面端窗口/菜单/快捷键等平台行为与打包发布方式。
 - 打包版本决定：M1 产出 0.1.74，无应用内自动更新。
-- odela-relay 协议与是否复用现有仓库 relay 资产（后续里程碑再说）。
+- odela-relay 协议与是否复用现有仓库 relay 资产（后续未排期再说）。
 - 现有 odela 仓库哪些资产可复用（Electron 桌面、Go core、CLI、relay 等）在需求定稿后单独评估，不作为需求推导前提。
 
 技术设计（core + desktop）见 [`odela-tech-design.md`](odela-tech-design.md)。

@@ -19,7 +19,7 @@ Go 侧不使用 cgo。本机工具链用 mise 安装：`mise use -g <tool>@<ver>
 - `apps/core`：独立 Go module，`cmd/odelad` daemon（Bot 注册表/JSONL 存储、`hc connect` 官方 JSON-RPC 集成、本地 socket JSON-RPC + NDJSON 事件流）。
 - `apps/cli`：独立 Go module，`cmd/odela`（CLI 子命令 + `odela mcp`，官方 Go SDK v1.9.1）；不跨 app 引用 Go 源码。skill 在 `apps/cli/skill/odela/SKILL.md`。
 - `apps/desktop`：Electron 45 + electron-vite + React 19 + TS + Tailwind CSS 4 + shadcn/ui（Radix，`radix-vega`）+ AI Elements patterns；`src/{main,preload,renderer,shared}`。
-- `apps/mobile`、`apps/relay`：占位 README（后续里程碑：Swift / odela-relay）。
+- `apps/mobile`、`apps/relay`：占位 README（本轮不建工程；后续未排期：Swift / odela-relay）。
 - `contracts/`：`openrpc.json`（OpenRPC 1.3.2）+ `schemas/`（JSON Schema 2020-12）+ `meta/`（官方 meta 存档）+ `examples/` + 人类可读 md；M1 不做代码生成，手工类型 + 对齐测试。
 - LSP：`apps/core/go.mod`、`apps/cli/go.mod`、`apps/desktop/tsconfig.json`；不使用 `go.work`。
 
@@ -47,7 +47,7 @@ Go 侧不使用 cgo。本机工具链用 mise 安装：`mise use -g <tool>@<ver>
 | `just release-check -- --platform <p>` | 校验版本、产物、校验值与 SHA256SUMS |
 | `just status` | 当前分支与 HEAD |
 
-状态：M1 实现已落盘；`just check` 全绿；`just e2e-m1` 自动验收已通过（真实 hc+pi 两次 PASS）；0.1.74 发布暂停（`v0.1.74` tag 冻结在旧 main、未发布，待 M2/自动更新/完整产品完成后再发布）。待手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。详见 [`docs/status.md`](docs/status.md)。
+状态：M1 实现已落盘；`just check` 全绿；`just e2e-m1` 自动验收已通过（真实 hc+pi 两次 PASS）；0.1.74 发布暂停（`v0.1.74` tag 冻结在旧 main、未发布，待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布；relay/iOS 不在本轮、后续未排期）。待手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。详见 [`docs/status.md`](docs/status.md)。
 
 ## 门禁
 

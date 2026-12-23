@@ -32,7 +32,7 @@ MCP（odela mcp）+ skill ─┤
 - **Settings**：显示 daemon 的真实配置（默认 agent、工作空间路径、版本信息）。
 - **无界面使用**：CLI 与 MCP 共用同一套 daemon 能力；`odela mcp` 提供 8 个工具（`list_bots`、`get_bot`、`create_bot`、`delete_bot`、`get_messages`、`send_to_bot`、`send_to_user`、`ask_user`），配套 skill 见 [`apps/cli/skill/odela/SKILL.md`](apps/cli/skill/odela/SKILL.md)。
 
-> 附件上传入口当前是占位（M2）；0.1.74 不包含应用内自动更新。
+> 附件上传当前为占位（本轮 R2 实装）；自动更新属于本轮 R2-U 计划；0.1.74 本身不包含应用内自动更新。
 
 ## 入口
 
@@ -48,7 +48,7 @@ MCP（odela mcp）+ skill ─┤
 
 从 `suj1e/odela-releases` 获取安装包（Windows x64 NSIS、macOS arm64 dmg、Linux x64 AppImage，附 `SHA256SUMS`）：
 
-- 发布页：<https://github.com/suj1e/odela-releases/releases>（**0.1.74 发布暂停**：`v0.1.74` tag 已冻结在旧 main、未发布；待 M2/自动更新/完整产品完成后再发布）
+- 发布页：<https://github.com/suj1e/odela-releases/releases>（**0.1.74 发布暂停**：`v0.1.74` tag 已冻结在旧 main、未发布；待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布；relay/iOS 不在本轮）
 - 版本、打包产物、校验与无应用内自动更新的说明见 [`docs/release.md`](docs/release.md)
 
 前置条件：本机 `PATH` 中有 herdr-core 的 `hc` 与默认 agent `pi`（预览/开发时可用 `ODELA_HC` 指定 `hc` 路径）。
@@ -92,7 +92,7 @@ just release-check -- --platform windows/amd64
 | `apps/core` | Go module：`cmd/odelad` 本地 daemon（Bot 注册表、JSONL 时间线、`hc connect` 官方 JSON-RPC 集成、本地 socket 服务端） |
 | `apps/cli` | Go module：`cmd/odela` CLI 与 `odela mcp`；skill 在 `apps/cli/skill/odela/` |
 | `apps/desktop` | Electron + React/TS 桌面客户端（main / preload / renderer / shared） |
-| `apps/mobile`、`apps/relay` | 后续里程碑占位（原生 Swift / odela-relay） |
+| `apps/mobile`、`apps/relay` | 后续未排期占位（本轮不建工程：原生 Swift / odela-relay） |
 | `contracts/` | 单一契约源：`openrpc.json`（OpenRPC 1.3.2）、`schemas/`（JSON Schema 2020-12）、`meta/`、`examples/` |
 | `scripts/` | 门禁与打包脚本：check-docs / check-layout / check-contracts / check-components / check-go / package / release-check 等 |
 | `docs/` | 产品需求、架构、设计、决策、计划、发布与运行手册 |
@@ -116,10 +116,10 @@ just release-check -- --platform windows/amd64
 - QuestionCard 是消息模型（`kind=question` + `answered`），不是独立审批系统。
 - 不做 UI mods / 第三方 UI 扩展；不保留旧 odela 运行时、旧配置或兼容 shim。
 
-## 后续
+## 本轮计划与后续
 
-- M2：通知、未读、附件、头像选择等体验补齐。
-- 之后：odela-relay + 原生 Swift iOS App。
+- **本轮（R2 体验补齐 + R2-U 自动更新 + R3 验收固化）**：未读/通知、托盘/快捷键、附件、头像与 Bot 编辑、搜索、重试细节；electron-updater 应用内自动更新；真实 `hc`+pi 手测与隐藏 smoke 验收固化。详情见 [`docs/plans/odela-full-product-plan.md`](docs/plans/odela-full-product-plan.md)。
+- **后续未排期**：odela-relay + 原生 Swift iOS App；`apps/relay`、`apps/mobile` 保持 README 占位，本轮不建工程（ADR-0027 暂缓）。
 
 ## 贡献与许可
 
