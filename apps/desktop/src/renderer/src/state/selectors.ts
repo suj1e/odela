@@ -16,14 +16,6 @@ export function summaryOf(bot: Bot): string {
   return attachment ? `发送了附件：${attachment.name}` : '还没有消息'
 }
 
-export function filterBots(bots: Bot[], query: string): Bot[] {
-  const q = query.trim().toLowerCase()
-  if (!q) return bots
-  return bots.filter((bot) => {
-    const lastText = bot.last_message?.text.replace(/\s+/g, ' ').trim().toLowerCase() ?? ''
-    return bot.name.toLowerCase().includes(q) || lastText.includes(q)
-  })
-}
 
 export function totalUnread(bots: Bot[]): number {
   return bots.reduce((sum, bot) => sum + Math.max(0, bot.unread_count), 0)

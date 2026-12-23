@@ -1,8 +1,12 @@
 import { app, dialog, Notification, shell, type BrowserWindow } from 'electron'
+import type { DesktopCapabilities } from '@shared/bridge'
+import type { DaemonEvent } from '@shared/protocol'
 import type { Preferences } from '@shared/preferences'
 import { AttachmentsService, attachmentTempRoot } from './attachments-service'
 import { DesktopNotifier } from './notifications'
+import type { ShortcutController } from './shortcuts'
 import type { DaemonClient } from './daemon-client'
+import type { BotDirectory as Directory } from './bot-directory'
 
 export function openSystemNotificationSettings(): Promise<void> {
   if (process.platform === 'win32') return shell.openExternal('ms-settings:notifications')
@@ -73,4 +77,54 @@ export async function confirmInstallDialog(
     ? await dialog.showMessageBox(window, options)
     : await dialog.showMessageBox(options)
   return result.response === 0
+}
+
+export function buildDesktopCapabilities(
+  trayAvailable: boolean,
+  notifier: DesktopNotifier | null,
+  shortcut: ShortcutController | null,
+): DesktopCapabilities {
+  const notificationStatus = notifier?.getStatus() ?? { supported: false, error: null }
+  const shortcutStatus = shortcut?.getStatus() ?? { state: 'disabled' as const }
+  return {
+    trayAvailable,
+    notificationsSupported: notificationStatus.supported,
+    notificationsError: notificationStatus.error ?? undefined,
+    shortcutState: shortcutStatus.state,
+    shortcutError: shortcutStatus.error,
+  }
+}
+
+export function routeMainDaemonEvent(
+  event: DaemonEvent,
+  directory: Directory,
+  notifier: DesktopNotifier | null,
+): void {
+  if (event.type === 'bot.created' || event.type === 'bot.updated') {
+    directory.upsert(event.bot)
+    return
+  }
+  if (event.type === 'bot.deleted') {
+    directory.remove(event.botId)
+    return
+  }
+  if (event.type === 'message.created' && event.message.role === 'bot') {
+    notifier?.notifyBotMessage(event.botId, event.message)
+  }
+}
+
+export function resolveBotName(
+  directory: Directory & { setAll(bots: unknown[]): void },
+  client: DaemonClient,
+  botId: string,
+): Promise<string> {
+  const cached = directory.get(botId)
+  if (cached) return Promise.resolve(cached)
+  return client
+    .listBots()
+    .then((bots) => {
+      directory.setAll(bots)
+      return directory.get(botId) ?? botId
+    })
+    .catch(() => botId)
 }

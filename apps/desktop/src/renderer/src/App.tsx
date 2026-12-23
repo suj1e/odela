@@ -23,6 +23,7 @@ export default function App({ store }: { store: AppStore }) {
   const activeBotButtonRef = useRef<HTMLButtonElement>(null)
   const newBotButtonRef = useRef<HTMLButtonElement>(null)
   const lastSettingsTick = useRef(state.openSettingsTick)
+  const lastUpdaterStatus = useRef(state.updater?.status ?? null)
   const online = state.connection.state === 'connected'
   const deleteBot = deleteTarget ? state.bots.find((bot) => bot.id === deleteTarget) ?? null : null
   const editBot = editTarget ? state.bots.find((bot) => bot.id === editTarget) ?? null : null
@@ -43,6 +44,14 @@ export default function App({ store }: { store: AppStore }) {
       window.removeEventListener('blur', onBlur)
     }
   }, [store])
+
+  useEffect(() => {
+    const previous = lastUpdaterStatus.current
+    lastUpdaterStatus.current = state.updater?.status ?? null
+    if (state.updater?.status === 'downloaded' && previous !== 'downloaded') {
+      toast(`更新 v${state.updater.availableVersion ?? ''} 已下载，可在 Settings 中重启安装`)
+    }
+  }, [state.updater])
 
   useEffect(() => {
     if (state.openSettingsTick === lastSettingsTick.current) return

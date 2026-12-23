@@ -1,5 +1,5 @@
 import { app, BrowserWindow, globalShortcut, protocol } from 'electron'
-import type { BridgeEvent, DesktopCapabilities, DesktopInfo, UiReportState } from '@shared/bridge'
+import type { BridgeEvent, DesktopInfo, UiReportState } from '@shared/bridge'
 import { IPC_CHANNELS } from '@shared/bridge'
 import type { UpdaterState } from '@shared/updater'
 import { applyDockIcon } from './app-icon'
@@ -8,7 +8,15 @@ import { BotDirectory } from './bot-directory'
 import type { DaemonClient } from './daemon-client'
 import { startDaemonIfNeeded } from './daemon-launcher'
 import { registerIpcHandlers } from './ipc'
-import { confirmInstallDialog, createRuntimeAttachments, createRuntimeNotifier, openSystemNotificationSettings } from './runtime-helpers'
+import {
+  buildDesktopCapabilities,
+  resolveBotName,
+  confirmInstallDialog,
+  createRuntimeAttachments,
+  createRuntimeNotifier,
+  openSystemNotificationSettings,
+  routeMainDaemonEvent,
+} from './runtime-helpers'
 import type { DesktopNotifier } from './notifications'
 import { PreferencesStore, preferencesFilePath } from './preferences'
 import { resolveProductVersion } from './product-version'
@@ -87,7 +95,7 @@ export class DesktopRuntime {
         focused: this.mainWindow?.isFocused() ?? false,
         visible: isWindowUsable(this.mainWindow),
       }),
-      resolveBotName: (botId) => this.resolveBotName(botId),
+      resolveBotName: (botId) => resolveBotName(this.directory, this.client, botId),
       onActivate: (botId) => {
         this.showMainWindow()
         this.sendBridgeEvent({ type: 'navigate', botId })
@@ -114,7 +122,7 @@ export class DesktopRuntime {
       }
     })
     this.offConnectFailure = this.client.onConnectFailure(() => this.maybeStartDaemon())
-    this.client.onEvent((event) => this.handleDaemonEvent(event))
+    this.client.onEvent((event) => routeMainDaemonEvent(event, this.directory, this.notifier))
     this.mainWindow = createMainWindow()
     this.attachWindow(this.mainWindow)
     this.client.start()
@@ -131,7 +139,7 @@ export class DesktopRuntime {
       getWindow: () => this.mainWindow,
       desktopInfo: () => this.desktopInfo,
       preferences: this.preferencesStore,
-      capabilities: () => this.capabilities(),
+      capabilities: () => buildDesktopCapabilities(this.tray?.available ?? false, this.notifier, this.shortcut),
       attachments,
       updater: this.updater,
       openNotificationSettings: openSystemNotificationSettings,
@@ -143,17 +151,6 @@ export class DesktopRuntime {
     })
   }
 
-  private resolveBotName(botId: string): Promise<string> {
-    const cached = this.directory.get(botId)
-    if (cached) return Promise.resolve(cached)
-    return this.client
-      .listBots()
-      .then((bots) => {
-        this.directory.setAll(bots)
-        return this.directory.get(botId) ?? botId
-      })
-      .catch(() => botId)
-  }
 
   private sendBridgeEvent(event: BridgeEvent): void {
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return
@@ -194,17 +191,6 @@ export class DesktopRuntime {
     app.quit()
   }
 
-  private capabilities(): DesktopCapabilities {
-    const notificationStatus = this.notifier?.getStatus() ?? { supported: false, error: null }
-    const shortcutStatus = this.shortcut?.getStatus() ?? { state: 'disabled' as const }
-    return {
-      trayAvailable: this.tray?.available ?? false,
-      notificationsSupported: notificationStatus.supported,
-      notificationsError: notificationStatus.error ?? undefined,
-      shortcutState: shortcutStatus.state,
-      shortcutError: shortcutStatus.error,
-    }
-  }
 
   private async confirmAndInstall(): Promise<void> {
     if (!this.updater) return
@@ -249,19 +235,6 @@ export class DesktopRuntime {
     this.sendBridgeEvent({ type: 'updater-state', state })
   }
 
-  private handleDaemonEvent(event: Parameters<Parameters<DaemonClient['onEvent']>[0]>[0]): void {
-    if (event.type === 'bot.created' || event.type === 'bot.updated') {
-      this.directory.upsert(event.bot)
-      return
-    }
-    if (event.type === 'bot.deleted') {
-      this.directory.remove(event.botId)
-      return
-    }
-    if (event.type === 'message.created' && event.message.role === 'bot') {
-      this.notifier?.notifyBotMessage(event.botId, event.message)
-    }
-  }
 
   private maybeStartDaemon(): void {
     if (this.launchInFlight || this.outageHandled) return

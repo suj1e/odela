@@ -84,7 +84,7 @@ export function SettingsDialog({
     if (!open) return
     let active = true
     void onLoadConfig(false)
-    void onLoadPreferences()
+    if (!preferences) void onLoadPreferences()
     void onLoadCapabilities()
     void onLoadUpdaterState()
     desktopInfo()
@@ -210,6 +210,7 @@ export function SettingsDialog({
 
           <SettingsUpdateSection
             updater={updater}
+            platform={info?.platform ?? ''}
             autoCheckUpdates={preferences?.autoCheckUpdates ?? false}
             preferencesReady={preferences !== null}
             onUpdatePreferences={onUpdatePreferences}

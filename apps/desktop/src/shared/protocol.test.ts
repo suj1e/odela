@@ -19,12 +19,12 @@ describe('shared protocol alignment with contracts/', () => {
       'bots.update',
       'bots.delete',
       'messages.list',
+      'messages.markRead',
+      'messages.context',
       'messages.sendToBot',
       'messages.sendToUser',
       'messages.askUser',
       'messages.answer',
-      'messages.markRead',
-      'messages.context',
       'search.query',
       'attachments.import',
       'attachments.read',
@@ -48,27 +48,21 @@ describe('shared protocol alignment with contracts/', () => {
     expect([...BOT_STATUSES]).toEqual(['idle', 'working', 'done', 'blocked', 'error'])
   })
 
-  it('aligns with canonical contracts/openrpc.json (strict once M2 contracts are present)', () => {
+  it('aligns strictly with canonical contracts/openrpc.json methods, events and errors', () => {
     const openrpc = readJson(resolve(contractsDir, 'openrpc.json')) as {
       methods: Array<{ name: string }>
       'x-odela-events': { eventTypes: string[] }
       components: { errors: Record<string, { code: number }> }
     }
-    const methodNames = openrpc.methods.map((method) => method.name)
-    for (const name of methodNames) expect(RPC_METHODS).toContain(name)
-    const hasM2 = methodNames.includes('search.query')
-    if (hasM2) {
-      expect(methodNames).toEqual([...RPC_METHODS])
-      expect(openrpc['x-odela-events'].eventTypes).toEqual([...DAEMON_EVENTS])
-      const codes = Object.values(openrpc.components.errors).map((error) => error.code)
-      expect(codes).toEqual(
-        expect.arrayContaining([-32010, -32011, -32012, -32013, -32014, -32015]),
-      )
-    } else {
-      for (const type of openrpc['x-odela-events'].eventTypes) expect(DAEMON_EVENTS).toContain(type)
-      const codes = Object.values(openrpc.components.errors).map((error) => error.code)
-      expect(codes).toEqual(expect.arrayContaining([-32001, -32002, -32006, -32007]))
-    }
+    expect(openrpc.methods.map((method) => method.name)).toEqual([...RPC_METHODS])
+    expect(openrpc['x-odela-events'].eventTypes).toEqual([...DAEMON_EVENTS])
+    const codes = Object.values(openrpc.components.errors).map((error) => error.code)
+    expect(codes).toEqual(
+      expect.arrayContaining([
+        -32700, -32600, -32601, -32602, -32603, -32001, -32002, -32003, -32004, -32005,
+        -32006, -32007, -32010, -32011, -32012, -32013, -32014, -32015,
+      ]),
+    )
   })
 
   it('matches the contract palette', () => {
@@ -88,7 +82,11 @@ describe('shared protocol alignment with contracts/', () => {
     const config = readExample('jsonrpc-config-response.json') as { result: Record<string, unknown> }
     expect(Object.keys(config.result).sort()).toEqual(['data_dir', 'default_agent', 'workspace_root'])
     const suggest = readExample('jsonrpc-suggest-response.json') as { result: Record<string, unknown> }
-    expect(Object.keys(suggest.result)).toEqual(expect.arrayContaining(['color', 'name', 'workspace']))
+    expect(Object.keys(suggest.result).sort()).toEqual(['avatar', 'color', 'name', 'workspace'])
+    const bots = readExample('jsonrpc-response.json') as { result: { bots: Array<Record<string, unknown>> } }
+    expect(Object.keys(bots.result.bots[0]).sort()).toEqual(
+      ['agent','avatar','color','created_at','id','last_message','last_read_message_id','name','status','terminal_ref','unread_count','workspace'].sort(),
+    )
     const answer = readExample('jsonrpc-answer-response.json') as { result: Record<string, unknown> }
     expect(Object.keys(answer.result).sort()).toEqual(['delivered', 'message', 'question'])
     const events = readFileSync(resolve(contractsDir, 'examples', 'events.ndjson'), 'utf8')

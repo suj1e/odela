@@ -10,7 +10,13 @@ import {
   parseDeleteResult,
   parseSendToBotResult,
 } from './daemon-wire'
-import { parseAttachmentImportResult, parseMarkReadResult, parseSearchResult } from './daemon-wire-m2'
+import {
+  parseAttachmentImportResult,
+  parseAttachmentReadResult,
+  parseContextMessages,
+  parseMarkReadResult,
+  parseSearchResult,
+} from './daemon-wire-m2'
 
 const contractsDir = resolve(process.cwd(), '../../contracts/examples')
 const readExample = (name: string): Record<string, unknown> =>
@@ -32,6 +38,36 @@ const botFixture = {
 }
 
 describe('daemon-wire strictly aligns with contracts/', () => {
+  it('parses canonical M2 contract examples', () => {
+    const bots = parseBotsList(readExample('jsonrpc-response.json').result)
+    expect(bots?.[0]).toMatchObject({
+      id: 'odela',
+      avatar: 'blob-0',
+      unread_count: 0,
+      last_read_message_id: null,
+    })
+    expect(parseBotSuggestion(readExample('jsonrpc-suggest-response.json').result)?.avatar).toBeTruthy()
+    expect(parseMarkReadResult(readExample('jsonrpc-markread-response.json').result)?.unread_count).toBe(0)
+    expect(parseContextMessages(readExample('jsonrpc-context-response.json').result)?.length).toBeGreaterThan(0)
+    expect(parseSearchResult(readExample('jsonrpc-search-response.json').result)?.messages[0]?.snippet).toBeTruthy()
+    expect(parseAttachmentImportResult(readExample('jsonrpc-attachments-import-response.json').result)?.name).toBe('notes.txt')
+    expect(parseAttachmentReadResult(readExample('jsonrpc-attachments-read-response.json').result)?.eof).toBe(true)
+    const eventLines = readFileSync(resolve(contractsDir, 'events.ndjson'), 'utf8').trim().split('\n')
+    const parsedEvents = eventLines.map(parseDaemonEventLine)
+    expect(parsedEvents.every(Boolean)).toBe(true)
+    expect(parsedEvents.map((event) => event?.type)).toEqual([
+      'message.created',
+      'message.created',
+      'bot.created',
+      'bot.updated',
+      'bot.unread',
+      'bot.unread',
+      'bot.status',
+      'bot.status',
+      'bot.deleted',
+    ])
+  })
+
   it('parses config.get example and R2 config/bot payloads', () => {
     const result = readExample('jsonrpc-config-response.json').result
     expect(parseConfig(result)).toEqual({

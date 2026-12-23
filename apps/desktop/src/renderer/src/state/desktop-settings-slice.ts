@@ -8,6 +8,8 @@ import type { AppAction, AppState } from './app-reducer'
 /** 设置/偏好/能力/更新相关 IPC 动作（store 的桌面配置切片）。 */
 export class DesktopSettingsSlice {
   private configRequest: Promise<void> | null = null
+  private preferencesGeneration = 0
+  private preferencesRequest: Promise<void> | null = null
 
   constructor(
     private readonly bridge: DesktopBridge,
@@ -35,19 +37,33 @@ export class DesktopSettingsSlice {
   desktopInfo = (): Promise<DesktopInfo> => this.bridge.desktopInfo()
 
   loadPreferences = async (): Promise<void> => {
+    if (this.preferencesRequest) return this.preferencesRequest
+    const generation = ++this.preferencesGeneration
     this.dispatch({ type: 'preferences/loading' })
-    try {
-      const preferences = await this.bridge.preferencesGet()
-      this.dispatch({ type: 'preferences/loaded', preferences })
-    } catch (error) {
-      this.dispatch({ type: 'preferences/failed', error: describeBridgeError(error) })
-    }
+    const request = this.bridge
+      .preferencesGet()
+      .then((preferences) => {
+        if (generation !== this.preferencesGeneration) return
+        this.dispatch({ type: 'preferences/loaded', preferences })
+      })
+      .catch((error: unknown) => {
+        if (generation !== this.preferencesGeneration) return
+        this.dispatch({ type: 'preferences/failed', error: describeBridgeError(error) })
+      })
+      .finally(() => {
+        if (this.preferencesRequest === request) this.preferencesRequest = null
+      })
+    this.preferencesRequest = request
+    return request
   }
 
   async updatePreferences(patch: PreferencesPatch): Promise<Preferences> {
     try {
+      const generation = ++this.preferencesGeneration
       const preferences = await this.bridge.preferencesUpdate(patch)
-      this.dispatch({ type: 'preferences/loaded', preferences })
+      if (generation === this.preferencesGeneration) {
+        this.dispatch({ type: 'preferences/loaded', preferences })
+      }
       await this.loadCapabilities()
       return preferences
     } catch (error) {

@@ -87,11 +87,11 @@ export const IPC_CHANNELS = {
   attachmentsDiscard: 'odela:attachments-discard',
   attachmentsOpen: 'odela:attachments-open',
   attachmentsReveal: 'odela:attachments-reveal',
-  updaterGetState: 'odela:updater-get-state',
-  updaterCheck: 'odela:updater-check',
-  updaterDownload: 'odela:updater-download',
-  updaterInstall: 'odela:updater-install',
-  updaterOpenDownloadPage: 'odela:updater-open-download-page',
+  updaterGetState: 'updater:get-state',
+  updaterCheck: 'updater:check',
+  updaterDownload: 'updater:download',
+  updaterInstall: 'updater:install',
+  updaterOpenDownloadPage: 'updater:open-download-page',
   bridgeEvent: 'odela:bridge-event',
 } as const
 

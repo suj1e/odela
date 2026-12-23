@@ -23,6 +23,7 @@ import { SettingsInstallConfirmDialog } from './settings-install-confirm-dialog'
 
 interface SettingsUpdateSectionProps {
   updater: UpdaterState | null
+  platform?: string
   autoCheckUpdates: boolean
   preferencesReady: boolean
   onUpdatePreferences: (patch: PreferencesPatch) => Promise<unknown>
@@ -34,6 +35,7 @@ interface SettingsUpdateSectionProps {
 
 export function SettingsUpdateSection({
   updater,
+  platform = '',
   autoCheckUpdates,
   preferencesReady,
   onUpdatePreferences,
@@ -176,6 +178,11 @@ export function SettingsUpdateSection({
               {updater.releaseNotes ? (
                 <p className="line-clamp-4 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
                   {updater.releaseNotes}
+                </p>
+              ) : null}
+              {platform !== 'darwin' ? (
+                <p className="text-xs text-muted-foreground">
+                  Windows/Linux 构建未签名，系统安装时可能提示确认。
                 </p>
               ) : null}
               <div className="flex gap-2">
