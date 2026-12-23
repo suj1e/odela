@@ -33,7 +33,7 @@ Go 侧不使用 cgo。本机工具链用 mise 安装：`mise use -g <tool>@<ver>
 | `just check-docs` | 必需文件、相对链接、`AGENTS.md` 行数、ADR 命名 |
 | `just check-layout` | 文件行数上限、垃圾场目录、`package main` 位置 |
 | `just check-contracts` | OpenRPC 1.3 meta-schema + JSON Schema 2020-12 + examples（Ajv 8） |
-| `just check-components` | 受保护 shadcn/AI Elements 组件 lock（`apps/desktop/components.lock.json`，当前 27 文件） |
+| `just check-components` | 受保护 shadcn/AI Elements 组件 lock（`apps/desktop/components.lock.json`，当前 31 文件） |
 | `just check-go` | `apps/core`、`apps/cli` 的 `go vet ./...` 与 `go test ./...` |
 | `just check-desktop` | desktop `typecheck` + `vitest` |
 | `just fmt` | Go module 格式化 |
@@ -41,13 +41,15 @@ Go 侧不使用 cgo。本机工具链用 mise 安装：`mise use -g <tool>@<ver>
 | `just dev-daemon` | 运行 daemon（`go run ./cmd/odelad serve`） |
 | `just dev-desktop` | Electron 开发模式（daemon 未运行会自动拉起） |
 | `just test` | Go 单测 + desktop 单测 |
-| `just e2e-m1` | M1 真实端到端验收（真实 `odelad` + `hc` + 本机 `pi` + CLI/MCP，隔离临时目录） |
-| `just smoke-desktop` | desktop 隐藏窗口冒烟与截图（`--hidden`/`ODELA_SMOKE_HIDDEN=1`，不弹可见窗口；输出 `apps/desktop/out/smoke/`） |
+| `just e2e-m1` | M1 真实端到端回归（真实 `odelad` + `hc` + 本机 `pi` + CLI/MCP，隔离临时目录） |
+| `just e2e-r2` | R3：R2 core/CLI 真实 hc+pi + 真实 desktop↔daemon 隐藏 smoke（隔离临时目录） |
+| `just e2e-r2-desktop` | R3：真实 desktop↔真实 daemon 隐藏 smoke（`--hidden`/`show:false`，不弹可见窗口） |
+| `just smoke-desktop` | desktop mock daemon 隐藏窗口冒烟与截图（`--hidden`/`ODELA_SMOKE_HIDDEN=1`，不弹可见窗口；输出 `apps/desktop/out/smoke/`） |
 | `just package -- --platform <p>` | 三平台打包（windows/amd64、darwin/arm64、linux/amd64）；不发布，生成 updater feed 资产（`latest*.yml`/blockmap/mac zip，见 `docs/release.md`） |
 | `just release-check -- --platform <p>` | 校验版本、产物、updater 资产（`latest*.yml`/blockmap/zip/`app-update.yml`，按 ADR-0026）、校验值与 SHA256SUMS |
 | `just status` | 当前分支与 HEAD |
 
-状态：M1 实现已落盘；R2/R2-U 进行中（core 数据面/契约 #251、CLI #253、release updater feed/发布脚本 #252 已合并；desktop R2 与 updater UI 实装在途）。`just check` 全绿；`just e2e-m1` 自动验收已通过（真实 hc+pi 两次 PASS）。0.1.74 发布暂停（`v0.1.74` tag 冻结在旧 main、未发布，不含 updater）；后续版本从 **v0.1.75** 起按 ADR-0026 启用应用内自动更新；relay/iOS 不在本轮、后续未排期。待手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。详见 [`docs/status.md`](docs/status.md)。
+状态：M1 已落盘；R2/R2-U **实现已完成、待发布**（core 数据面/契约 #251、CLI #253、release updater feed/发布脚本 #252、desktop R2/updater UI #255、e2e #256、desktop 小修 #257、core/hc flake 修复 #258、文档 #250/#254 已合并）。`just check` 全绿；R3 自动验收通过（`just e2e-m1` / `just e2e-r2` / `just e2e-r2-desktop` 与隐藏 smoke PASS）。0.1.74 发布暂停（`v0.1.74` tag 冻结在旧 main、未发布、不含 updater）；下一次发布按流程升 **v0.1.75**（含 updater feed，按 ADR-0026 启用应用内自动更新）；relay/iOS 不在本轮、后续未排期。剩余手测：真实模型自主调用 odela MCP/skill、真实平台通知/托盘/快捷键、真实 updater 下载安装/升级/三平台 CI 打包。详见 [`docs/status.md`](docs/status.md)。
 
 ## 门禁
 
@@ -58,7 +60,7 @@ Go 侧不使用 cgo。本机工具链用 mise 安装：`mise use -g <tool>@<ver>
 - `check-components`：受保护文件与 `components.lock.json` sha256 一致；只允许官方 shadcn/AI Elements CLI 更新后重建 lock（`node scripts/check-components.mjs --write`）。
 - `check-go`：只允许 `apps/core`、`apps/cli` 两个 Go module；校验 module 名并跑 `go vet ./...` 与 `go test ./...`（`GOWORK=off`）。
 - `check-desktop`：`pnpm --dir apps/desktop typecheck` 与 `vitest run`。
-- 真实 `hc`+pi 冒烟（`just e2e-m1`）与打包验收不在 `just check` 内，单独记录证据；本地面板见 [`docs/runbooks/local-acceptance.md`](docs/runbooks/local-acceptance.md)。
+- 真实 `hc`+pi 与隐藏 smoke 验收（`just e2e-m1` / `just e2e-r2` / `just e2e-r2-desktop` / `just smoke-desktop`）与打包验收不在 `just check` 内，单独记录证据；本地面板见 [`docs/runbooks/local-acceptance.md`](docs/runbooks/local-acceptance.md)。
 
 ## 平台要求
 

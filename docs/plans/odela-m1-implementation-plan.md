@@ -1,6 +1,6 @@
 # odela M1 实施计划（桌面核心）
 
-状态：M1 已实现；T6 自动验收通过（`just e2e-m1`）；0.1.74 发布暂停（`v0.1.74` tag 冻结在旧 main、未发布，待本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再发布；relay/iOS 不在本轮、后续未排期），待补手测：真实模型自主调用 MCP/skill、真实 desktop↔daemon 隐藏 smoke；需求见 [`refactor-product-requirements.md`](refactor-product-requirements.md)，技术设计见 [`odela-tech-design.md`](odela-tech-design.md)。
+状态：M1 已实现；T6 自动验收通过（`just e2e-m1`）；R2/R2-U 已实现待发布、R3 自动验收通过（`e2e-m1`/`e2e-r2`/`e2e-r2-desktop` 与隐藏 smoke PASS）；0.1.74 发布暂停（`v0.1.74` tag 冻结在旧 main、未发布；下一版按流程升 v0.1.75 含 updater feed；relay/iOS 不在本轮、后续未排期），剩余手测：真实模型自主调用 MCP/skill、真实平台通知/托盘/快捷键、真实 updater 下载安装/升级/三平台 CI 打包；需求见 [`refactor-product-requirements.md`](refactor-product-requirements.md)，技术设计见 [`odela-tech-design.md`](odela-tech-design.md)。
 
 ## 1. 原则与已定决策
 
@@ -138,7 +138,7 @@ contracts/         # 新契约：contracts/openrpc.json（OpenRPC 1.3）+ schema
 - **hc send 在 blocked 状态会拒绝**：官方 `terminal.send` 错误保留 `data.kind`，失败追加 `role=system` 可见提示（`delivered=false`/`notice`），不静默。
 - **Desktop UI 基线**：已定 ADR-0025（Electron + React + TS + Tailwind 4 + shadcn/ui + AI Elements + Lucide；不用 CopilotKit；不写一次性手写 CSS）。
 - **契约标准**：`contracts/openrpc.json`（OpenRPC 1.3）+ JSON Schema 2020-12 + 官方 meta 校验；M1 手工类型 + 对齐测试，不做代码生成。
-- **表单/组件源**：按 `component-policy`（lock 27 文件；`styles.css`/`app.css` 非受保护 app 文件）执行。
+- **表单/组件源**：按 `component-policy`（lock 31 文件；`styles.css`/`app.css` 非受保护 app 文件）执行。
 - **头像 BlobAvatar**：已定（产品自有 SVG 插画，非 UI primitive；颜色来自 daemon，形状由名字 FNV 确定性派生；不引头像库）。
 - **打包版本**：M1 产出 0.1.74（冻结未发布）；应用内自动更新已由 ADR-0026 取代，自 v0.1.75 起启用。
 - 未决：daemon 开机自启各平台实现；`messages.answer` 与 `send_to_bot` 最终签名细节；desktop 签名/公证（不在 M1）。

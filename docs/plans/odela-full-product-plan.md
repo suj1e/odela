@@ -330,7 +330,7 @@
 ## 9. 文档更新清单（随实施同步）
 
 - `docs/plans/odela-full-product-plan.md`（本文件）→ `docs/README.md` 索引登记。
-- `docs/roadmap.md`：M2/自动更新状态改为实施准备；relay/iOS 保持「后续/未开始」；`docs/status.md` 同步当前阶段。
+- `docs/roadmap.md`：M2/自动更新/R3 状态随实现推进同步（当前：R2/R2-U 实现完成待发布、R3 自动验收通过、剩余手测项）；relay/iOS 保持「后续/未开始」；`docs/status.md` 同步当前阶段。
 - `docs/scope.md`：应用边界更新（desktop 增通知/托盘/附件/头像/搜索/自动更新；mobile/relay 保持后续占位/本轮不建工程）。
 - `docs/tech-design.md` + `docs/plans/odela-tech-design.md`：附件/未读/头像/搜索/autoupdater 架构与模块边界；relay/iOS 仍为后续，不在本轮。
 - `docs/decisions/`：ADR-0026 自动更新、ADR-0028 头像/改名/桌面偏好；ADR-0027 relay/iOS 暂缓（仅记录）。
