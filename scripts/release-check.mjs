@@ -192,9 +192,9 @@ async function checkBuilderConfig() {
   require(/^asar:\s*true\s*$/m, "asar: true");
   require(/output:\s*\.\.\/\.\.\/build\/desktop/, "directories.output ../../build/desktop");
   require(/buildResources:\s*resources\s*$/m, "directories.buildResources resources");
-  require(/^\s*icon:\s*icon\.icns\s*$/m, "macOS icon.icns");
-  if (!existsSync(path.join(desktopDir, "resources", "icon.icns"))) {
-    error("缺少 apps/desktop/resources/icon.icns");
+  require(/^\s*icon:\s*icon\.icon\s*$/m, "macOS icon.icon");
+  if (!existsSync(path.join(desktopDir, "resources", "icon.icon"))) {
+    error("缺少 apps/desktop/resources/icon.icon");
   }
   require(/^\s*icon:\s*icon\.ico\s*$/m, "Windows icon.ico");
   require(/^\s*icon:\s*icon-linux\.png\s*$/m, "Linux icon-linux.png");

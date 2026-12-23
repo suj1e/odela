@@ -83,8 +83,8 @@ jobs:
           - os: windows-latest
             platform: windows/amd64
             artifact: win-x64
-          # macOS 用旧 icon.icns（兼容 Xcode 16）；macos-15 可用且避免 macos-26 runner 长期排队。
-          - os: macos-15
+          # Icon Composer (.icon) 需要 Xcode 26 的 actool；macOS 打包固定用 macos-26。
+          - os: macos-26
             platform: darwin/arm64
             artifact: mac-arm64
           - os: ubuntu-latest
