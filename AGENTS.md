@@ -1,6 +1,6 @@
 # odela
 
-个人电脑上的常驻 Bot 产品：Go daemon（`apps/core`，`odelad`）+ Go CLI/MCP（`apps/cli`，`odela`）+ Electron 桌面（`apps/desktop`）；mobile / relay 为后续里程碑占位。范围见 `docs/scope.md`，架构见 `docs/tech-design.md`。
+个人电脑上的常驻 Bot 产品：Go daemon（`apps/core`，`odelad`）+ Go CLI/MCP（`apps/cli`，`odela`）+ Electron 桌面（`apps/desktop`）；mobile / relay 后续未排期（本轮只留 README 占位，不建工程）。范围见 `docs/scope.md`，架构见 `docs/tech-design.md`。
 
 ## 路由：动手前先读
 
@@ -25,7 +25,7 @@
 - `apps/core`：Go module；`cmd/odelad` + `internal/*`（Bot 注册表、JSONL 存储、`hc connect` 官方 API 集成、socket 服务端与事件流）
 - `apps/cli`：Go module；`cmd/odela`（CLI 子命令 + `odela mcp`）；skill 在 `apps/cli/skill/odela/`
 - `apps/desktop`：Electron + React/TS；`src/{main,preload,renderer,shared}`，renderer 不碰 Node 与 Electron API
-- `apps/mobile`、`apps/relay`：仅占位 README（后续 Swift / odela-relay）
+- `apps/mobile`、`apps/relay`：仅占位 README（本轮不做；后续未排期 Swift / odela-relay）
 - `contracts/`：`openrpc.json`（OpenRPC 1.3.2）、`schemas/`（JSON Schema 2020-12）、`meta/`（官方 meta 存档）、`examples/` 与人类可读 md
 - `docs/`：需求、架构、设计、决策、计划、发布与手册；入口 `docs/README.md`
 - `scripts/`：check-docs / check-layout / check-contracts / check-components / check-go / package / release-check 等

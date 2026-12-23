@@ -23,7 +23,7 @@
 - 布局/视觉以原型为参考，但不把原型手写 CSS 直接搬进正式 renderer；颜色/间距/圆角走 Tailwind token 与主题变量。
 - 不采用 CopilotKit / AG-UI（M1）；只借鉴其 slots/provider 组件组织与 interrupt 语义（见 `docs/plans/odela-tech-design.md` 第 6 节）。
 - 受保护组件目录与 `components.lock.json` 校验机制保留并重建到新 desktop；`component-policy.md` 去旧 Pi/pane 条款。
-- mobile 后续用 Swift + SwiftUI 原生（用户已定），M2 再写新的 mobile UI 栈决策；旧 ADR-0015（gluestack + UniWind）随旧 mobile 代码删除而失效。
+- mobile 后续（未排期；本轮不做）用 Swift + SwiftUI 原生（用户已定），启动时再写新的 mobile UI 栈决策；旧 ADR-0015（gluestack + UniWind）随旧 mobile 代码删除而失效。
 
 ## 后果
 

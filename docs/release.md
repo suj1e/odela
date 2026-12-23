@@ -2,13 +2,13 @@
 
 > 适用于当前 odela（`apps/core` + `apps/cli` + `apps/desktop`）的 0.1.x 发布；0.1.74 为首个新结构版本，旧运行时/配置/数据不继承。
 >
-> **状态：0.1.74 发布暂停。** `v0.1.74` tag 已冻结在旧 main、尚未发布；等 M2 / 自动更新 / 完整产品完成后再处理（不移动/删除 tag、不重用版本号；发布流程暂缓）。
+> **状态：0.1.74 发布暂停。** `v0.1.74` tag 已冻结在旧 main、尚未发布；等本轮 R2 体验补齐 + R2-U 自动更新 + R3 验收固化完成后再处理（不移动/删除 tag、不重用版本号；发布流程暂缓）。
 
 ## 决定：0.1.74 不做应用内自动更新
 
 - 0.1.74 不配置 electron-builder `publish`，不生成/上传 `latest*.yml`、`.blockmap` 或 `app-update.yml`，应用内不检查/下载更新。
 - 公开下载只走 `suj1e/odela-releases` 的 GitHub Release 资产：三平台安装包 + `SHA256SUMS`。
-- 自动更新、更新通知与下载页联动在 M2 再评估；届时另开决策并同步修改本页与 `electron-builder.yml`。
+- 自动更新、更新通知与下载页联动按 ADR-0026 在本轮 R2-U 实施；届时同步修改本页与 `electron-builder.yml`（0.1.74 本身仍不配置 publish/updater feed）。
 
 ## 仓库与权限
 
