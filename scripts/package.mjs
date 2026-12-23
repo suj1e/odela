@@ -4,13 +4,14 @@
 //
 // 一次只打一个平台，且必须与当前主机的 OS 一致（electron-builder 不做跨 OS 打包）；
 // 同 OS 下可交叉架构（例如 macOS x64 runner 打 darwin/arm64）。
-// 0.1.74 不做应用内自动更新：不产生 latest*.yml / blockmap，也不上传。
+// 启用 electron-updater 自动更新：产物包含 latest*.yml 与 blockmap，随包生成 app-update.yml。
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, statSync } from "node:fs";
 import { chmod, cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { expectedReleaseAssets, verifyUpdaterFeed } from "./updater-feed.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const desktopDir = path.join(root, "apps", "desktop");
@@ -70,13 +71,6 @@ function parsePlatform(value) {
 
 function electronArch(goarch) {
   return goarch === "amd64" ? "x64" : "arm64";
-}
-
-function artifactName(goos, goarch, version) {
-  const arch = electronArch(goarch);
-  if (goos === "windows") return `odela-${version}-win-${arch}.exe`;
-  if (goos === "darwin") return `odela-${version}-mac-${arch}.dmg`;
-  return `odela-${version}-linux-${arch}.AppImage`;
 }
 
 const argv = process.argv.slice(2);
@@ -244,6 +238,14 @@ async function checkPackagedLayout(goos, version, sameHost) {
     } catch {
       throw new Error(`${entry.rel}: 缺少非空 resources/app.asar`);
     }
+    try {
+      const update = await readFile(path.join(resources, "app-update.yml"), "utf8");
+      for (const expected of ["provider: github", "owner: suj1e", "repo: odela-releases"]) {
+        if (!update.includes(expected)) throw new Error(`app-update.yml 缺少 ${expected}`);
+      }
+    } catch (err) {
+      throw new Error(`${entry.rel}: resources/app-update.yml 无效：${err.message}`);
+    }
   }
 }
 
@@ -319,26 +321,43 @@ try {
 
   await checkPackagedLayout(goos, version, sameHost);
 
-  const name = artifactName(goos, goarch, version);
-  const artifact = path.join(outDir, name);
-  let info;
-  try {
-    info = await stat(artifact);
-  } catch {
-    throw new Error(`缺少预期产物 ${name}`);
-  }
-  if (!info.isFile() || info.size === 0) throw new Error(`产物为空 ${name}`);
+  const feedErrors = [];
+  await verifyUpdaterFeed({
+    goos,
+    goarch,
+    version,
+    outDir,
+    report: (message) => feedErrors.push(message),
+  });
+  if (feedErrors.length > 0) throw new Error(feedErrors.join("；"));
 
-  const digest = await sha256(artifact);
+  const assets = expectedReleaseAssets(goos, goarch, version);
+  const entries = [];
+  for (const name of assets) {
+    const full = path.join(outDir, name);
+    let info;
+    try {
+      info = await stat(full);
+    } catch {
+      throw new Error(`缺少预期产物 ${name}`);
+    }
+    if (!info.isFile() || info.size === 0) throw new Error(`产物为空 ${name}`);
+    const digest = await sha256(full);
+    entries.push({ name, size: info.size, digest });
+    console.log(`package: 产物 ${name} (${info.size} bytes)`);
+    console.log(`package: sha256 ${digest}`);
+  }
   const sumsPath = path.join(outDir, "SHA256SUMS");
-  await writeFile(sumsPath, `${digest}  ${name}\n`, "utf8");
-  console.log(`package: 产物 ${name} (${info.size} bytes)`);
-  console.log(`package: sha256 ${digest}`);
-  console.log(`package: 校验和 ${path.relative(root, sumsPath)}`);
+  await writeFile(
+    sumsPath,
+    entries.map((entry) => `${entry.digest}  ${entry.name}`).join("\n") + "\n",
+    "utf8",
+  );
+  console.log(`package: 校验和 ${path.relative(root, sumsPath)}（${entries.length} 个资产）`);
   console.log(
     goos === "darwin"
-      ? "package: 完成（macOS ad-hoc 签名，未公证、未签名发布）"
-      : "package: 完成（未签名、未发布）",
+      ? "package: 完成（macOS ad-hoc 签名，未公证；含 updater feed）"
+      : "package: 完成（未签名；含 updater feed）",
   );
 } catch (error) {
   console.error(`package: 失败：${error.message}`);

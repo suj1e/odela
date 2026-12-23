@@ -1,13 +1,16 @@
 #!/usr/bin/env node
-// 发布前检查：版本/tag 一致性、electron-builder 配置、安装包与 SHA256SUMS、
-// 随包 odelad/odela（含 --version）、app.asar 关键文件与禁入内容、无 updater feed。
+// 发布前检查：版本/tag 一致性、electron-builder updater/publish 配置、安装包与
+// latest*.yml/blockmap/SHA256SUMS 一致性、随包 odelad/odela（含 --version）、
+// app-update.yml、app.asar 关键文件与禁入内容。
 // 只读检查，不构建、不上传；任何一项不满足非零退出并给出精确原因。
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { closeSync, createReadStream, existsSync, openSync, readSync, statSync } from "node:fs";
+import { closeSync, createReadStream, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { expectedReleaseAssets, feedNameFor, isReleaseAssetName, verifyUpdaterFeed } from "./updater-feed.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const desktopDir = path.join(root, "apps", "desktop");
@@ -80,14 +83,7 @@ const warnings = [];
 const error = (message) => errors.push(message);
 const warn = (message) => warnings.push(message);
 const [goos, goarch] = platform.split("/");
-const archName = goarch === "amd64" ? "x64" : goarch;
 const exeSuffix = goos === "windows" ? ".exe" : "";
-
-function artifactName(version) {
-  if (goos === "windows") return `odela-${version}-win-${archName}.exe`;
-  if (goos === "darwin") return `odela-${version}-mac-${archName}.dmg`;
-  return `odela-${version}-linux-${archName}.AppImage`;
-}
 
 async function walk(dir, relative = "") {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -154,8 +150,8 @@ async function checkPackageJson() {
       error(`${path.relative(root, file)} 缺少 ${dep} 依赖`);
     }
   }
-  if (config.dependencies?.["electron-updater"] || config.devDependencies?.["electron-updater"]) {
-    error(`${path.relative(root, file)} 不应引入 electron-updater（0.1.74 不做应用内自动更新）`);
+  if (!config.dependencies?.["electron-updater"]) {
+    error(`${path.relative(root, file)} dependencies 必须包含 electron-updater（应用内自动更新 runtime 依赖）`);
   }
 
   const ref = process.env.GITHUB_REF ?? "";
@@ -208,14 +204,20 @@ async function checkBuilderConfig() {
   require(/to:\s*icon-linux\.png\s*$/m, "extraResources to icon-linux.png");
   require(/from:\s*\.\.\/\.\.\/CHANGELOG\.md/, "extraResources CHANGELOG.md");
   require(/^\s*-\s*dmg\s*$/m, "macOS dmg target");
+  require(/^\s*-\s*zip\s*$/m, "macOS zip target（自动更新）");
   require(/^\s*-\s*nsis\s*$/m, "Windows nsis target");
   require(/^\s*-\s*AppImage\s*$/m, "Linux AppImage target");
   require(/include:\s*\S*installer\.nsh\s*$/m, "nsis.include installer.nsh");
-  if (/^publish:/m.test(text)) {
-    error(`${path.relative(root, file)} 不应配置 publish（0.1.74 不做应用内自动更新）`);
+  require(/^publish:\s*$/m, "publish 配置");
+  require(/provider:\s*github\s*$/m, "publish provider github");
+  require(/owner:\s*suj1e\s*$/m, "publish owner suj1e");
+  require(/repo:\s*odela-releases\s*$/m, "publish repo odela-releases");
+  require(/releaseType:\s*release\s*$/m, "publish releaseType release");
+  if (/^\s*differentialPackage:\s*false\s*$/m.test(text)) {
+    error(`${path.relative(root, file)} nsis.differentialPackage 不能为 false（自动更新需要 blockmap）`);
   }
-  if (/electron-updater|app-update\.yml/.test(text)) {
-    error(`${path.relative(root, file)} 不应包含 updater 配置`);
+  if (/^\s*-\s*["']?!\*\*\/\*["']?\s*$/m.test(text)) {
+    error(`${path.relative(root, file)} files 不应排除全部 node_modules（electron-updater 需要随包）`);
   }
   const nsh = path.join(root, "scripts", "nsis", "installer.nsh");
   if (!existsSync(nsh)) {
@@ -237,26 +239,32 @@ async function checkArtifacts(version) {
     return;
   }
   const { files } = await walk(outDir);
-  const artifact = artifactName(version);
-  const installerExt = /\.(exe|dmg|appimage)$/i;
-  const onDisk = files.filter((entry) => !entry.rel.includes("/") && installerExt.test(entry.rel));
-  for (const entry of files) {
-    const base = path.posix.basename(entry.rel);
-    if (/^latest.*\.ya?ml$/i.test(base)) {
-      error(`发现 updater feed ${entry.rel}；0.1.74 不发布 latest*.yml`);
+  const expected = expectedReleaseAssets(goos, goarch, version);
+  const topLevel = new Map(files.filter((entry) => !entry.rel.includes("/")).map((entry) => [entry.rel, entry.full]));
+  for (const name of expected) {
+    const full = topLevel.get(name);
+    if (!full) {
+      error(`缺少 ${platform} 必需资产 ${name}`);
+      continue;
     }
-    if (/\.blockmap$/i.test(base)) {
-      error(`发现 ${entry.rel}；0.1.74 不发布差分更新元数据`);
-    }
+    const info = await stat(full);
+    if (!info.isFile() || info.size === 0) error(`资产 ${name} 为空`);
+    else console.log(`release-check: 资产 ${name} (${info.size} bytes)`);
   }
-  const found = onDisk.find((entry) => entry.rel === artifact);
-  if (!found) {
-    error(`缺少 ${platform} 必需产物 ${artifact}`);
-  } else {
-    const info = await stat(found.full);
-    if (!info.isFile() || info.size === 0) error(`产物 ${artifact} 为空`);
-    else console.log(`release-check: 产物 ${artifact} (${info.size} bytes)`);
+  for (const name of topLevel.keys()) {
+    if (isReleaseAssetName(name) && !expected.includes(name)) error(`产物目录包含未预期资产 ${name}`);
   }
+
+  const feedErrors = [];
+  const feed = await verifyUpdaterFeed({
+    goos,
+    goarch,
+    version,
+    outDir,
+    report: (message) => feedErrors.push(message),
+  });
+  for (const message of feedErrors) error(message);
+  if (feed) console.log(`release-check: updater feed ${feedNameFor(goos)} → ${feed.path}`);
 
   const sumsPath = path.join(outDir, "SHA256SUMS");
   let sumsText;
@@ -293,9 +301,32 @@ async function checkArtifacts(version) {
       error(`SHA256SUMS 列出的 ${rel} 不存在`);
     }
   }
-  for (const entry of onDisk) {
-    if (!listed.has(entry.rel)) error(`产物 ${entry.rel} 未写入 SHA256SUMS`);
+  for (const name of expected) {
+    if (!listed.has(name)) error(`必需资产 ${name} 未写入 SHA256SUMS`);
   }
+  for (const [name] of topLevel) {
+    if (isReleaseAssetName(name) && !listed.has(name)) error(`资产 ${name} 未写入 SHA256SUMS`);
+  }
+}
+// 递归收集 apps/desktop 生产依赖闭合（dependencies + 传递依赖），用于校验 asar node_modules 完整。
+function productionDependencyNames(desktopDirPath, desktopPackage) {
+  const names = new Set();
+  const visit = (fromFile, deps) => {
+    for (const dep of Object.keys(deps ?? {})) {
+      if (names.has(dep)) continue;
+      names.add(dep);
+      try {
+        const pkgFile = createRequire(fromFile).resolve(`${dep}/package.json`);
+        const pkg = JSON.parse(readFileSync(pkgFile, "utf8"));
+        visit(pkgFile, pkg.dependencies);
+      } catch (err) {
+        warn(`无法解析生产依赖 ${dep} 的 package.json：${err.message}`);
+      }
+    }
+  };
+  const rootPkg = path.join(desktopDirPath, "package.json");
+  visit(rootPkg, desktopPackage?.dependencies);
+  return [...names].sort();
 }
 
 function readAsarEntries(archive) {
@@ -355,7 +386,7 @@ function checkPackagedBinary(binary, name, version, execute) {
   }
 }
 
-async function checkPackagedLayout(version) {
+async function checkPackagedLayout(version, desktopPackage) {
   const { dirs } = await walk(outDir);
   const roots = dirs.filter((entry) => {
     if (entry.rel.includes("/Contents/Frameworks/")) return false;
@@ -384,8 +415,13 @@ async function checkPackagedLayout(version) {
       }
       if (!info.isFile() || info.size === 0) error(`${entry.rel}: resources/${file} 为空`);
     }
-    if (existsSync(path.join(resources, "app-update.yml"))) {
-      error(`${entry.rel}: 不应包含 resources/app-update.yml（0.1.74 不做应用内自动更新）`);
+    try {
+      const update = await readFile(path.join(resources, "app-update.yml"), "utf8");
+      for (const expected of ["provider: github", "owner: suj1e", "repo: odela-releases"]) {
+        if (!update.includes(expected)) error(`${entry.rel}: app-update.yml 缺少 ${expected}`);
+      }
+    } catch {
+      error(`${entry.rel}: 缺少 resources/app-update.yml（检查 publish 配置）`);
     }
     const asarPath = path.join(resources, "app.asar");
     let entries;
@@ -398,10 +434,20 @@ async function checkPackagedLayout(version) {
     for (const required of ["out/main/index.js", "out/preload/index.js", "package.json"]) {
       if (!entries.includes(required)) error(`${entry.rel}: app.asar 缺少 ${required}`);
     }
+    if (!entries.includes("node_modules/electron-updater/package.json")) {
+      error(`${entry.rel}: app.asar 缺少 node_modules/electron-updater（electron-updater 需在 dependencies 并随包）`);
+    }
+    for (const dep of productionDependencyNames(desktopDir, desktopPackage)) {
+      if (!entries.some((item) => item.endsWith(`node_modules/${dep}/package.json`))) {
+        error(`${entry.rel}: 生产依赖 ${dep} 未打进 app.asar/node_modules`);
+      }
+    }
     for (const item of entries) {
-      if (item.startsWith("node_modules/")) error(`${entry.rel}: app.asar 不应包含 ${item}（只允许 out/** 与 package.json）`);
-      else if (item.startsWith("out/smoke/")) error(`${entry.rel}: app.asar 不应包含 smoke 残留 ${item}`);
+      // 生产依赖（如 electron-updater 及其传递依赖）随 asar/node_modules 打包；跳过上游包内部文件。
+      if (item.startsWith("node_modules/")) continue;
+      if (item.startsWith("out/smoke/")) error(`${entry.rel}: app.asar 不应包含 smoke 残留 ${item}`);
       else if (/(^|\/)src\//.test(item)) error(`${entry.rel}: app.asar 不应包含源码 ${item}`);
+      else if (/prototype/i.test(item)) error(`${entry.rel}: app.asar 不应包含原型文件 ${item}`);
       else if (/\.(test|spec)\.[cm]?[jt]sx?$/.test(item) || /vitest\.config/.test(item)) {
         error(`${entry.rel}: app.asar 不应包含测试文件 ${item}`);
       }
@@ -416,7 +462,7 @@ async function main() {
   if (desktopPackage) {
     const version = desktopPackage.version;
     await checkArtifacts(version);
-    await checkPackagedLayout(version);
+    await checkPackagedLayout(version, desktopPackage);
   }
   for (const message of warnings) console.warn(`release-check: WARN ${message}`);
   if (errors.length > 0) {
