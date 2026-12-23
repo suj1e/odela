@@ -1,6 +1,6 @@
 # 状态
 
-当前阶段：新 odela 重构，分支 `refactor/bot`；M1 实现落盘，T6 自动验收（`just e2e-m1`，真实 `hc`+pi）已通过，0.1.74 发布进行中；待补手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。里程碑见 [`roadmap.md`](roadmap.md)，M1 步骤与验收见 [`plans/odela-m1-implementation-plan.md`](plans/odela-m1-implementation-plan.md)。
+当前阶段：M1 已并入 `main`；T6 自动验收（`just e2e-m1`，真实 `hc`+pi）已通过，0.1.74 发布进行中；待补手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。里程碑见 [`roadmap.md`](roadmap.md)，M1 步骤与验收见 [`plans/odela-m1-implementation-plan.md`](plans/odela-m1-implementation-plan.md)。
 
 | 项 | 状态 |
 | --- | --- |

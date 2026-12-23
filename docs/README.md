@@ -21,7 +21,7 @@
 | 命令入口 | `../justfile` |
 | 事故账本与评审 | `../LESSONS.md`、`../REVIEW.md` |
 
-旧产品文档（旧 subsystems、milestones、Pi/移动端计划与旧 ADR）已随 T0 清理删除，历史见 git。
+旧产品文档（旧 subsystems、milestones、Pi/移动端计划与旧 ADR）已删除，历史见 git。
 
 ## 规则
 

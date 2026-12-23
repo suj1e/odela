@@ -49,7 +49,7 @@
 - renderer 是纯 UI：没有 `fs`、`path`、`child_process`、`ipcRenderer` 直接引用；需要主进程能力走 preload 暴露的窄接口。
 - IPC 面保持最小：一个方法一个意图，传可序列化对象；不在 preload 暴露任意 `invoke(channel, ...)`。
 - 组件优先用 shadcn/ui 源码 + Radix 行为；需要新 primitive 时先加 shadcn 组件，不手写。
-- 样式用 Tailwind token 与主题变量；颜色、间距、圆角不写一次性魔法值；不写一次性手写 CSS（旧原型已删除，正式 `apps/desktop` 是唯一界面事实源）。
+- 样式用 Tailwind token 与主题变量；颜色、间距、圆角不写一次性魔法值；不写一次性手写 CSS（`apps/desktop` 是唯一界面事实源）。
 - 动效用 CSS / WAAPI；尊重 `prefers-reduced-motion`；动画不能阻塞输入或改变滚动位置。
 - 状态分层：daemon 数据与本地 UI 状态分开；不为方便引入可变全局单例。
 - Electron 安全：`contextIsolation` 开启、`nodeIntegration` 关闭；renderer 不拿 Node/Electron 能力。
@@ -67,12 +67,12 @@
 - 日志用 `log/slog`；库代码不 `fmt.Println`。
 - daemon 是存储的单写者；`meta.json` 原子写（临时文件 + rename），`messages.jsonl` 追加写。
 - CLI 只做参数解析、本地 socket 请求与人类/JSON 输出；业务判断留在 daemon。
-- 与 herdr-core 只通过 `hc` CLI 集成；不解析终端输出、不存 agent 会话。
+- 与 herdr-core 只通过官方 `hc` API 集成（`hc connect` JSON-RPC：`terminal.run/send/get/list/kill/rm` + `events.subscribe`）；不解析 CLI 文本输出/终端屏幕、不存 agent 会话。
 
 ## 5. UI（桌面）
 
 - 组件来源与不可修改边界以 [`design/component-policy.md`](design/component-policy.md) 为准；通用 UI/UX 门禁以 [`design/ui-ux-standard.md`](design/ui-ux-standard.md) 为准。
-- AI Elements patterns 以 composition 落在 features 层；`components/ui/**` 受保护，T5 重建 lock 与 hash 校验后禁止手改。
+- AI Elements patterns 以 composition 落在 features 层；`components/ui/**`、`lib/utils.ts`、`hooks/use-mobile.ts` 等受保护，由 `components.lock.json` 与 `just check-components` 校验，禁止手改。
 - 界面按正式 `apps/desktop` 既有布局与交互演进，用 shadcn/AI Elements 组合与 Tailwind token 实现，不新增手写 CSS 替代。
 - 只展示真实状态：消息、Bot、`bot.status` 均来自 daemon；不写伪造 badge、假数据或客户端演示逻辑。
 - 字段与交互状态（空、加载、错误、禁用）必须有具体文案与恢复路径；交互元素要有可访问名称与键盘路径。
@@ -106,6 +106,6 @@
 
 ## 8. 执行
 
-- `just check` 跑 `check-docs`、`check-layout`、`check-go`；T1/T5 落地后在同一入口接入 Go/desktop 单测与 typecheck。
+- `just check` 跑 `check-docs`、`check-layout`、`check-contracts`、`check-components`、`check-go`、`check-desktop`（typecheck + vitest）；真实 `hc`+pi 验收用 `just e2e-m1`，桌面隐藏窗口 smoke 用 `just smoke-desktop`。
 - `check-layout` 机检文件行数上限、垃圾场目录、`package main` 位置；其余靠评审。
 - 规范不是建议：评审按第 7 节打回。例外必须在 PR 写理由和后续拆分 issue，不能长期豁免。

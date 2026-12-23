@@ -39,7 +39,7 @@ pnpm smoke       # node scripts/smoke.mjs -> out/smoke/*.png（隐藏窗口 + �
 pnpm package     # electron-vite build && electron-builder（release worker 统一管理打包配置）
 ```
 
-仓库根：`node scripts/check-layout.mjs`、`node scripts/check-docs.mjs`、`node scripts/check-components.mjs`。`justfile` 已有 `check-components`/`check-desktop`/`dev-desktop`/`build-desktop`/`test-desktop`；`smoke-desktop` 仍占位，可接 `node apps/desktop/scripts/smoke.mjs`（隐藏窗口，截图输出 `apps/desktop/out/smoke/`）。
+仓库根：`node scripts/check-layout.mjs`、`node scripts/check-docs.mjs`、`node scripts/check-components.mjs`。`justfile` 已有 `check-components`/`check-desktop`/`dev-desktop`/`build-desktop`/`test-desktop`/`smoke-desktop`；`just smoke-desktop` 以隐藏窗口运行（截图输出 `apps/desktop/out/smoke/`）。
 
 ## 连接与协议适配
 

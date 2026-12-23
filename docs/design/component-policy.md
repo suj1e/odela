@@ -1,6 +1,6 @@
 # 组件规范
 
-状态：强制。本页是桌面端 UI 组件来源与修改边界的唯一规范；旧设计文档、已删除的旧原型、截图与口头约定和本页冲突时，以本页为准。
+状态：强制。本页是桌面端 UI 组件来源与修改边界的唯一规范；旧设计文档、截图与口头约定和本页冲突时，以本页为准。
 
 ## 来源顺序
 
@@ -33,9 +33,9 @@
 - `components/ui` 内不出现 `// custom`、临时覆盖或本地分叉。
 - 图标：通用图标来自 Lucide；不新增图标包。Bot 的 BlobAvatar 头像为产品自有插画（非 UI primitive），由名字确定性 SVG 生成、颜色来自 daemon（`bot.color` / `bots.suggest`）。
 
-## 重建状态（已恢复）
+## 当前状态
 
-T0 删除了旧 desktop 与旧 lock；**T5 已重建新 desktop 的受保护组件、`apps/desktop/components.lock.json`（27 个文件）与 `scripts/check-components.mjs` 校验，并已纳入 `just check`**（`just check-components`）。新增/改动组件的 PR 必须展示 lock diff 并跑 `just check-components`。
+`apps/desktop` 已按正式栈落地：受保护组件、`apps/desktop/components.lock.json`（27 个文件）与 `scripts/check-components.mjs` 校验均已就位，并纳入 `just check`（`just check-components`）。新增/改动组件的 PR 必须展示 lock diff 并跑 `just check-components`。
 
 ## AI Elements
 
@@ -58,7 +58,7 @@ pnpm dlx shadcn@latest add <component>
 安装或更新后重建 lock，并在 PR 中单独展示 lock diff：
 
 ```bash
-# 回到仓库根目录（T5 重建 hash 校验脚本后）
+# 回到仓库根目录
 node scripts/check-components.mjs --write
 just check
 ```
@@ -71,4 +71,4 @@ just check
 
 - 受保护目录出现任何 diff，先看 `apps/desktop/components.lock.json` 的官方来源更新；没有对应 registry 更新的 diff 直接拒绝。
 - 新增 UI 必须在 PR 写明使用了哪个 AI Elements/shadcn 组件；找不到就停下来，不用「最小自研」替代。
-- 不得依据已删除的旧原型或旧文档恢复旧布局、自带手写 CSS 或自写 primitive。
+- 不得依据旧文档恢复旧布局、自带手写 CSS 或自写 primitive。

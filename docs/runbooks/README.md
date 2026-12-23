@@ -4,9 +4,9 @@
 
 | 页面 | 用途 |
 | --- | --- |
-| [`../release.md`](../release.md) | 打包、发布、验证规则（0.1.74 新流程） |
+| [`../release.md`](../release.md) | 打包、发布、验证规则（含 0.1.74 无应用内自动更新） |
 | [`rollback.md`](rollback.md) | 撤回版本、恢复数据 |
-| [`incident.md`](incident.md) | 止损、取证、恢复、复盘（待补） |
+| [`incident.md`](incident.md) | 止损、取证、恢复、复盘 |
 | [`local-acceptance.md`](local-acceptance.md) | 新 odela M1 本地验收：daemon/CLI/MCP/桌面隐藏 smoke/真实 hc+pi 冒烟 |
 
 要求：每步写命令与预期输出；不可逆步骤标注确认点。发布前由本人验收。

@@ -1,6 +1,6 @@
 # odela 技术设计（core + desktop）
 
-状态：设计草案 v0，与用户对齐中；需求见 [`refactor-product-requirements.md`](refactor-product-requirements.md)。旧原型已删除，界面以正式 `apps/desktop` 为准。
+状态：M1 设计已落地；需求见 [`refactor-product-requirements.md`](refactor-product-requirements.md)。
 
 ## 1. 总体结构
 
@@ -87,11 +87,11 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 
 - **进程结构**：Electron main 持有到 daemon 的本地 socket 连接；preload 经 `contextBridge` 暴露窄 IPC；renderer（React + TypeScript）不碰 Node/Electron API。
 - **连接与状态**：启动拉全量（`bots.list` + 选中 Bot 的 `messages.list`），再 `events.subscribe` 增量更新；断线重连后重新拉取；写操作乐观更新、以 daemon 回执为准。
-- **界面基准**：正式 `apps/desktop`（侧栏、对话流、QuestionCard、Composer、新建/删除/设置弹窗）；旧原型已删除。
+- **界面基准**：`apps/desktop`（侧栏、对话流、QuestionCard、Composer、新建/删除/设置弹窗）。
 - **typing/working 指示**：由 `bot.status`（`hc` `events.subscribe` 快照/事件里的 `Terminal.status.state`，OSC 7501 五态或 `null`）驱动，不做 `hc get` 轮询、不用假定时器、不解析输出。`working` 显示 Drafting，`blocked`/`error` 在列表行尾用状态 badged。
 - **附件 `+`**：首版占位（提示 M2），不实现上传。
 - **窗口生命周期**：关闭窗口即退出 desktop 进程；daemon 与 Bot 终端继续运行；托盘/开机自启后续再定。
-- **演示逻辑**（自动回复、内置种子 Bot、重置演示数据）不进入正式实现；旧原型已删除。
+- **演示逻辑**（自动回复、内置种子 Bot、重置演示数据）不进入正式实现。
 
 ## 4. CLI / MCP / skill
 
@@ -165,7 +165,7 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 - 不采用 CopilotKit / AG-UI 前端（理由见第 6 节）。
 - 组件来源顺序保持仓库红线：AI Elements → shadcn/ui → Lucide；缺组件先停下来讨论，不自写 primitive。
 - `docs/design/component-policy.md` 为适合新 desktop 的版本（无 Pi/旧 pane 条款）；lock 口径见该页；`apps/desktop/components.lock.json` 保护 `components/ui/**`、`lib/utils.ts`、`hooks/use-mobile.ts` 等官方生成文件（当前 27 个文件，以脚本/当前 lock 为准）；`styles.css`（产品主题 token）与 `app.css`（布局/焦点中和）是非受保护 app 文件，不入 lock。
-- 旧原型已删除（由正式 `apps/desktop` 取代），不再保留参考原型；不直接拷贝任何手写 CSS 到正式 renderer。
+- 界面以正式 `apps/desktop` 为准；不写一次性手写 CSS，不直接拷贝任何手写 CSS 到 renderer。
 
 ### 头像 BlobAvatar（已定）
 

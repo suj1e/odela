@@ -14,7 +14,7 @@
 | 图标 | Lucide |
 | 动效 | CSS/Tailwind + `tw-animate-css`（或等价）；不手写 rAF 动画 |
 
-具体版本与目录以正式 `apps/desktop` 为准；旧原型已删除、不再作为参考来源；样式用 Tailwind token 与 shadcn，不写一次性手写 CSS。
+具体版本与目录以 `apps/desktop` 为准；样式用 Tailwind token 与 shadcn，不写一次性手写 CSS。
 
 ## 2. 界面结构（目标）
 
@@ -65,5 +65,5 @@
 ## 7. 验证
 
 - `just check`：文档/布局/契约（check-contracts）/组件 lock/Go 测试/desktop typecheck+vitest 全部接入。
-- T5 验收：`just dev-desktop` 走查、`just smoke-desktop`（隐藏窗口：`--hidden` / `ODELA_SMOKE_HIDDEN=1`、`show:false`、子进程 `windowsHide:true`，不弹可见窗口）生成截图。
+- 验收：`just dev-desktop` 走查、`just smoke-desktop`（隐藏窗口：`--hidden` / `ODELA_SMOKE_HIDDEN=1`、`show:false`、子进程 `windowsHide:true`，不弹可见窗口）生成截图。
 - 关键交互（发送、新建/删除 Bot、QuestionCard 回答、重连恢复）要按需求文档的 M1 验收标准走查。
