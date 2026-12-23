@@ -14,7 +14,7 @@
 | 图标 | Lucide |
 | 动效 | CSS/Tailwind + `tw-animate-css`（或等价）；不手写 rAF 动画 |
 
-具体版本与目录在 T5 脚手架落地时确定；布局与交互以 `prototype/odela-desktop/` 为参考，但样式用 Tailwind token 与 shadcn 重写，不拷贝原型手写 CSS。
+具体版本与目录以正式 `apps/desktop` 为准；旧原型已删除、不再作为参考来源；样式用 Tailwind token 与 shadcn，不写一次性手写 CSS。
 
 ## 2. 界面结构（目标）
 

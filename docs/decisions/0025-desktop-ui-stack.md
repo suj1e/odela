@@ -5,7 +5,7 @@
 
 ## 背景
 
-新产品把桌面端从「会话工作台」改为「Bot 列表 + 对话/提问卡片」。原型 `prototype/odela-desktop/` 用 React + 手写 CSS 做了可点演示；正式实现需要选定 UI 栈，并且不能照搬原型手写 CSS（仓库红线：不手搓 primitive、组件来源固定、UI/UX 是功能门禁）。
+新产品把桌面端从「会话工作台」改为「Bot 列表 + 对话/提问卡片」。旧原型（已随正式 desktop 落地删除）曾用 React + 手写 CSS 做了可点演示；正式实现需要选定 UI 栈，并且不能照搬原型手写 CSS（仓库红线：不手搓 primitive、组件来源固定、UI/UX 是功能门禁）。
 
 另外用户问到 AG-UI / CopilotKit 是否可作为现成 chat UI。调研结论：AG-UI 是协议；CopilotKit 的 React SDK（`@copilotkit/react-core` v2）提供 `CopilotChat` / `CopilotSidebar` / `CopilotPopup` 等预置组件，但它围绕「单个 agent 的 run 事件流」工作，需要 Copilot Runtime（Node 请求处理器）+ AG-UI 事件流，或至少把 odela 本地 daemon 的 JSON-RPC/NDJSON 消息翻译成 AG-UI 事件；其预置布局/样式与 odela 原型的左栏 Bot 列表 + 右栏对话相冲，也需要额外进程与依赖。
 

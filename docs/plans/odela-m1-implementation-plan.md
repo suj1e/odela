@@ -26,7 +26,7 @@
 | --- | --- | --- |
 | `apps/core/` | **保留目录**，删内部旧代码（Pi adapter/session/control 实现与旧 go.mod 依赖） | 重建为新 Go daemon 模块（`cmd/odelad` + `internal/*`） |
 | `apps/cli/` | **保留目录**，删内部旧代码 | 重建为新 Go CLI 模块（`cmd/odela`：CLI 子命令 + `odela mcp`） |
-| `apps/desktop/` | **保留目录**，删旧实现（shell/panes/session UI 与旧 contracts 生成类型），保留/重建 Electron 脚手架 | 按原型重建 Electron + React + TS |
+| `apps/desktop/` | **保留目录**，删旧实现（shell/panes/session UI 与旧 contracts 生成类型），保留/重建 Electron 脚手架 | 按新 odela 需求重建 Electron + React + TS |
 | `apps/mobile/` | **保留目录**，删内部旧实现，只留 `README.md` 占位 | 后续里程碑（原生 Swift）重建 |
 | `apps/relay/` | **保留目录**，删内部旧实现，只留 `README.md` 占位 | 后续里程碑 odela-relay 重建 |
 | `contracts/` | **保留目录**，删旧 OpenAPI/Schema/生成类型，重建为新契约 | 新 JSON-RPC 方法、事件、消息行/meta 存储格式契约 |
@@ -44,7 +44,6 @@
 - `docs/design/component-policy.md`、`docs/design/ui-ux-standard.md`（重写去旧条款；保留组件来源顺序/受保护目录/hash 校验与通用 UI/UX 门禁）
 - `docs/release.md`、`docs/runbooks/`（发布与回滚规则，按新结构后续更新）
 - `docs/design/ui-ux-standard.md` 中通用 UI/UX 门禁（可选，按需精简）
-- `prototype/odela-desktop/`（M1 期间作为桌面视觉/交互基准，不进产品包；收尾时再定去留）
 - `LESSONS.md`、`REVIEW.md`、`CONTRIBUTING.md`（流程依据，保留）
 
 ## 3. 新结构（目标）
@@ -56,18 +55,17 @@ apps/
   desktop/         # Electron + React + TypeScript + Tailwind/shadcn
     src/main/      # 窗口、daemon socket 客户端、IPC
     src/preload/   # contextBridge 窄接口
-    src/renderer/  # React UI（按 prototype/odela-desktop 布局）
+    src/renderer/  # React UI（按新 odela 布局）
     src/shared/    # 前后端共享类型/常量
   mobile/          # 占位 README（后续 Swift）
   relay/           # 占位 README（后续 odela-relay）
 contracts/         # 新契约：contracts/openrpc.json（OpenRPC 1.3）+ schemas/（JSON Schema 2020-12）+ meta/（官方 meta 存档）+ examples/
-prototype/         # 仅参考
 ```
 
 - `apps/core`、`apps/cli` 各自独立 Go module（`go 1.27.4`，无 cgo），不跨 app 引用 Go 源码；交互只走本地 socket JSON-RPC。
 - `apps/mobile`、`apps/relay` 本轮只保留目录与 README 占位，不建工程。
 - `contracts/` 保留并重写为新协议/存储契约：`openrpc.json`（OpenRPC 1.3）为机器可读单一事实源，`schemas/` 为 JSON Schema 2020-12，`meta/` 存档官方 meta-schema，Ajv / `scripts/check-contracts.mjs` 校验 schema + examples；Go 与 desktop `shared` 类型手工对齐 + 对齐测试校验，M1 不做代码生成。
-- desktop 按原型布局重建，遵循 `docs/coding-standard.md`：renderer 不碰 Node/Electron API，经 preload 通信；main 持有 daemon socket。应用图标沿用旧 odela 图标资源。
+- desktop 按新 odela 布局重建，遵循 `docs/coding-standard.md`：renderer 不碰 Node/Electron API，经 preload 通信；main 持有 daemon socket。应用图标沿用旧 odela 图标资源。
 
 ## 4. 实施步骤与每步验收
 
@@ -114,8 +112,8 @@ prototype/         # 仅参考
 
 - 脚手架：Electron main + preload + React renderer + Tailwind CSS 4；初始化 shadcn/ui（Radix，preset `radix-vega`）与 AI Elements 依赖的 shadcn 基础组件，Lucide 图标；重建 `components.lock.json` 与 hash 校验脚本；不采用 CopilotKit/AG-UI（ADR-0025）。
 - main 持 daemon socket（JSON-RPC + 事件流）、断线重连；preload 暴露窄 IPC。
-- UI 按原型布局与交互用 shadcn/AI Elements 组合实现：侧栏（搜索、新建、Bot 列表摘要、删除、设置）、对话流（日期分隔、气泡、QuestionCard）、Composer（`+` 占位）、新建 Bot 弹窗（随机名/配色+改+目录预览）、删除确认、设置弹窗；不搬原型手写 CSS，颜色/间距/圆角走 Tailwind token；应用图标沿用旧 odela 图标资源。
-- typing/working 由 `bot.status`（hc 官方事件快照/事件里的 OSC 7501 状态）驱动；不保留原型演示逻辑。
+- UI 按新 odela 布局与交互用 shadcn/AI Elements 组合实现：侧栏（搜索、新建、Bot 列表摘要、删除、设置）、对话流（日期分隔、气泡、QuestionCard）、Composer（`+` 占位）、新建 Bot 弹窗（随机名/配色+改+目录预览）、删除确认、设置弹窗；不写一次性手写 CSS，颜色/间距/圆角走 Tailwind token；应用图标沿用旧 odela 图标资源。
+- typing/working 由 `bot.status`（hc 官方事件快照/事件里的 OSC 7501 状态）驱动；不保留演示逻辑/假数据。
 - 打包：产出三平台安装包版本 **0.1.74**（`just package` / `release-check`），**不接入应用内自动更新**（不配 updater feed）。
 - **验收**：`just check` 包含 check-contracts + check-components + desktop typecheck + vitest 并全绿；`just dev-desktop` 走查；`just smoke-desktop` 以隐藏窗口方式运行（`--hidden` / `ODELA_SMOKE_HIDDEN=1`、`show:false`、子进程 `windowsHide:true`，不弹可见窗口）生成截图。
 
@@ -138,7 +136,7 @@ prototype/         # 仅参考
 - **门禁/文档重写范围**：旧 `scripts/` 与 docs 断言量大，T0 可能工作量不小；先按删除清单落地，跑到绿。
 - **真实 agent 侧约定**：sender 行为依赖用户给 agent 配好的 odela skill/MCP；M1 需提供 skill 文档与最小行为约定，否则 T6 要手工配置。
 - **hc send 在 blocked 状态会拒绝**：官方 `terminal.send` 错误保留 `data.kind`，失败追加 `role=system` 可见提示（`delivered=false`/`notice`），不静默。
-- **Desktop UI 基线**：已定 ADR-0025（Electron + React + TS + Tailwind 4 + shadcn/ui + AI Elements + Lucide；不用 CopilotKit；不搬原型手写 CSS）。
+- **Desktop UI 基线**：已定 ADR-0025（Electron + React + TS + Tailwind 4 + shadcn/ui + AI Elements + Lucide；不用 CopilotKit；不写一次性手写 CSS）。
 - **契约标准**：`contracts/openrpc.json`（OpenRPC 1.3）+ JSON Schema 2020-12 + 官方 meta 校验；M1 手工类型 + 对齐测试，不做代码生成。
 - **表单/组件源**：按 `component-policy`（lock 27 文件；`styles.css`/`app.css` 非受保护 app 文件）执行。
 - **头像 BlobAvatar**：已定（产品自有 SVG 插画，非 UI primitive；颜色来自 daemon，形状由名字 FNV 确定性派生；不引头像库）。

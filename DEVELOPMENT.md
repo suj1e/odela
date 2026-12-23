@@ -21,7 +21,6 @@ Go 侧不使用 cgo。本机工具链用 mise 安装：`mise use -g <tool>@<ver>
 - `apps/desktop`：Electron 45 + electron-vite + React 19 + TS + Tailwind CSS 4 + shadcn/ui（Radix，`radix-vega`）+ AI Elements patterns；`src/{main,preload,renderer,shared}`。
 - `apps/mobile`、`apps/relay`：占位 README（后续里程碑：Swift / odela-relay）。
 - `contracts/`：`openrpc.json`（OpenRPC 1.3.2）+ `schemas/`（JSON Schema 2020-12）+ `meta/`（官方 meta 存档）+ `examples/` + 人类可读 md；M1 不做代码生成，手工类型 + 对齐测试。
-- `prototype/odela-desktop/`：仅视觉/交互参考，不进产品包。
 - LSP：`apps/core/go.mod`、`apps/cli/go.mod`、`apps/desktop/tsconfig.json`；不使用 `go.work`。
 
 ## 命令

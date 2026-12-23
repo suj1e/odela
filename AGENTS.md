@@ -28,7 +28,6 @@
 - `apps/mobile`、`apps/relay`：仅占位 README（后续里程碑）
 - `contracts/`：JSON-RPC 方法/事件、消息行/meta 存储格式契约 + examples
 - `docs/`：需求、架构、决策、设计、手册；入口 `docs/README.md`
-- `prototype/odela-desktop/`：仅视觉/交互参考，不进产品包
 - `scripts/`：check-docs / check-layout / check-go
 - `justfile`：唯一命令入口；`just check` 是门禁，`just --list` 看全部
 
@@ -41,7 +40,7 @@
 - **desktop 与 mobile 不得互相 import 或共享 UI 实现**：只可依赖 `contracts/` 与平台无关的纯数据约定；各自独立构建，需要共享的只有协议。
 - 官方方案优先：Electron / React / Node 或 Go 标准库已有能力先用；desktop UI 用 shadcn/ui + Radix + AI Elements 模式，不手搓 primitive。改桌面 UI/UX 前先读 `.agents/skills/shadcn/SKILL.md`；确需自研先写 ADR。
 - 桌面 UI 栈固定（ADR-0025）：Electron + React + TS + Tailwind 4 + shadcn/ui（Radix）+ AI Elements + Lucide；不采用 CopilotKit/AG-UI，不引第二套组件/图标库。
-- **不搬原型 CSS**：原型只作布局/交互参考；颜色/间距/圆角走 Tailwind token 与主题变量。
+- **不写一次性手写 CSS**：旧原型已删除，不再保留参考原型；颜色/间距/圆角走 Tailwind token 与主题变量，界面由正式 `apps/desktop` 维护。
 - UX/UI 是功能门禁：任何功能先定义用户路径、状态、错误和恢复；界面不暴露 key、签名机制或内部实现；只显示真实状态，不伪造 badge/数据/演示逻辑。
 - **禁止 focus ring 双层壳**：焦点只改控件自身的 1px 边框、下划线或淡背景，不得在控件外再套 focus ring、3px ring、双层轮廓或「壳子」。
 - 程序状态遵循 OSC 7501：`idle`、`working`、`done`、`blocked`、`error`（来自 `hc get`）；禁止自造并行状态或靠输出/静默时间猜状态。

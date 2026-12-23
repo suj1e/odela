@@ -49,7 +49,7 @@
 - renderer 是纯 UI：没有 `fs`、`path`、`child_process`、`ipcRenderer` 直接引用；需要主进程能力走 preload 暴露的窄接口。
 - IPC 面保持最小：一个方法一个意图，传可序列化对象；不在 preload 暴露任意 `invoke(channel, ...)`。
 - 组件优先用 shadcn/ui 源码 + Radix 行为；需要新 primitive 时先加 shadcn 组件，不手写。
-- 样式用 Tailwind token 与主题变量；颜色、间距、圆角不写一次性魔法值；不把原型手写 CSS 直接搬进正式 renderer。
+- 样式用 Tailwind token 与主题变量；颜色、间距、圆角不写一次性魔法值；不写一次性手写 CSS（旧原型已删除，正式 `apps/desktop` 是唯一界面事实源）。
 - 动效用 CSS / WAAPI；尊重 `prefers-reduced-motion`；动画不能阻塞输入或改变滚动位置。
 - 状态分层：daemon 数据与本地 UI 状态分开；不为方便引入可变全局单例。
 - Electron 安全：`contextIsolation` 开启、`nodeIntegration` 关闭；renderer 不拿 Node/Electron 能力。
@@ -73,7 +73,7 @@
 
 - 组件来源与不可修改边界以 [`design/component-policy.md`](design/component-policy.md) 为准；通用 UI/UX 门禁以 [`design/ui-ux-standard.md`](design/ui-ux-standard.md) 为准。
 - AI Elements patterns 以 composition 落在 features 层；`components/ui/**` 受保护，T5 重建 lock 与 hash 校验后禁止手改。
-- 界面按原型 `prototype/odela-desktop/` 的布局与交互实现，但用 shadcn/AI Elements 组合与 Tailwind token 重写。
+- 界面按正式 `apps/desktop` 既有布局与交互演进，用 shadcn/AI Elements 组合与 Tailwind token 实现，不新增手写 CSS 替代。
 - 只展示真实状态：消息、Bot、`bot.status` 均来自 daemon；不写伪造 badge、假数据或客户端演示逻辑。
 - 字段与交互状态（空、加载、错误、禁用）必须有具体文案与恢复路径；交互元素要有可访问名称与键盘路径。
 - 焦点只改控件自身的 1px 边框、下划线或淡背景，不得在控件外再套 focus ring、3px ring、双层轮廓或「壳子」。

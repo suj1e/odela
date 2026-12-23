@@ -402,7 +402,6 @@ async function checkPackagedLayout(version) {
       if (item.startsWith("node_modules/")) error(`${entry.rel}: app.asar 不应包含 ${item}（只允许 out/** 与 package.json）`);
       else if (item.startsWith("out/smoke/")) error(`${entry.rel}: app.asar 不应包含 smoke 残留 ${item}`);
       else if (/(^|\/)src\//.test(item)) error(`${entry.rel}: app.asar 不应包含源码 ${item}`);
-      else if (/prototype/i.test(item)) error(`${entry.rel}: app.asar 不应包含原型文件 ${item}`);
       else if (/\.(test|spec)\.[cm]?[jt]sx?$/.test(item) || /vitest\.config/.test(item)) {
         error(`${entry.rel}: app.asar 不应包含测试文件 ${item}`);
       }

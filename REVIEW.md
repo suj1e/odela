@@ -16,7 +16,7 @@
 5. **契约**：接口、事件、错误码、存储格式变化必须同 PR 更新 `contracts/`（`openrpc.json` OpenRPC 1.3、`schemas/` JSON Schema 2020-12、`meta/` 官方 meta 存档、`examples/`、`contracts/*.md`）与相关 docs。`just check-contracts` 必须绿；错误码只来自契约。M1 不做代码生成：Go 与 desktop `shared` 类型手工对齐，必须有对齐测试。
 6. **UI 框架优先**：改 UI 必须先指出使用的 shadcn/ui、Radix 或 AI Elements 组件（ADR-0025：Electron + React + Tailwind 4 + shadcn/ui（`radix-vega`）+ AI Elements patterns + Lucide）。自写 primitive、自写 focus trap、点击外部关闭、滚动物理、每帧覆盖 `scrollTop`，直接 request changes。
    - 受保护文件（`components/ui/**`、`lib/utils.ts`、`hooks/use-mobile.ts` 及后续官方 hooks/lib，以 `apps/desktop/components.lock.json` 为准）手改或出现未登记文件直接 request changes；门禁 `just check-components`（当前 lock 27 文件）。
-   - `styles.css`（产品主题 token）与 `app.css`（布局/焦点中和）是非受保护 app 文件；颜色/间距/圆角不写一次性魔法值；原型 `prototype/odela-desktop/` 只作参考，不搬手写 CSS。
+   - `styles.css`（产品主题 token）与 `app.css`（布局/焦点中和）是非受保护 app 文件；颜色/间距/圆角不写一次性魔法值；不写一次性手写 CSS（旧原型已删除，不再保留参考原型）。
    - 禁止 focus ring 双层壳；尊重 `prefers-reduced-motion`；BlobAvatar 为产品自有插画（颜色来自 daemon，形状由名字确定性派生），不引入头像库；不引入 CopilotKit/AG-UI。
 7. **Bot 与工作空间**：默认 Bot 的 id 与名字均为 `odela`，目录 `~/odela-workspace/odela`，不写 default 兼容；新 Bot 默认随机名，目录 `~/odela-workspace/<name>`；消息时间线与元数据在 `~/.odela/`（JSONL），daemon 单写者，客户端不直接读写文件。
 8. **测试**：新增测试在撤回修复后必须变红；没跑写明「未跑」。`just check` 是唯一门禁（check-docs / check-layout / check-contracts / check-components / check-go / check-desktop=typecheck+vitest），不依赖真实模型/真实 hc。真实 `hc`+pi 冒烟单独记录（T6 手测/冒烟），不混入 `just check`。桌面 smoke 必须隐藏窗口（`--hidden` / `ODELA_SMOKE_HIDDEN=1`、`show:false`、子进程 `windowsHide:true`），不得弹出可见窗口。
