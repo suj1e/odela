@@ -69,7 +69,9 @@ nsis:
 
 linux:
   icon: icon-linux.png
-  artifactName: "${productName}-${version}-linux-${arch}.${ext}"
+  # electron-builder 的 ${arch} 在 Linux AppImage 上是 x86_64；产物命名约定为 linux-x64
+  # （与 scripts/package.mjs / release-check.mjs 的 artifactName 对齐）。
+  artifactName: "${productName}-${version}-linux-x64.${ext}"
   category: Development
   executableName: odela
   maintainer: odela <release@odela.beer>
