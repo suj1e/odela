@@ -24,23 +24,10 @@ type EventHandlers struct {
 }
 
 const (
-	eventBackoffMax     = 2 * time.Second
-	defaultEventTimeout = 45 * time.Second
+	eventBackoffMax       = 2 * time.Second
+	defaultEventTimeout   = 45 * time.Second
+	minSubscribeHandshake = 5 * time.Second
 )
-
-func (c *Client) eventBackoffBase() time.Duration {
-	if c.EventBackoff > 0 {
-		return c.EventBackoff
-	}
-	return defaultEventBackoff
-}
-
-func (c *Client) heartbeatTimeout() time.Duration {
-	if c.Heartbeat > 0 {
-		return c.Heartbeat
-	}
-	return defaultEventTimeout
-}
 
 // WatchEvents keeps a persistent official events.subscribe connection and
 // reconnects with exponential backoff on process exit, heartbeat timeout or
@@ -166,16 +153,19 @@ func (c *Client) watchOnce(ctx context.Context, labels map[string]string, handle
 	}
 
 	idle := c.heartbeatTimeout()
-	timer := time.NewTimer(idle)
+	handshake := c.subscribeTimeout()
+	timer := time.NewTimer(handshake)
 	defer timer.Stop()
-	resetTimer := func() {
+	currentTimeout := handshake
+	resetTimer := func(d time.Duration) {
 		if !timer.Stop() {
 			select {
 			case <-timer.C:
 			default:
 			}
 		}
-		timer.Reset(idle)
+		currentTimeout = d
+		timer.Reset(d)
 	}
 
 	subscribed := false
@@ -185,7 +175,10 @@ func (c *Client) watchOnce(ctx context.Context, labels map[string]string, handle
 		case <-ctx.Done():
 			return subscribed, ctx.Err()
 		case <-timer.C:
-			return subscribed, fmt.Errorf("hc events heartbeat timeout after %s", idle)
+			if !subscribed {
+				return false, fmt.Errorf("hc events.subscribe timeout after %s", currentTimeout)
+			}
+			return subscribed, fmt.Errorf("hc events heartbeat timeout after %s", currentTimeout)
 		case item := <-lines:
 			if item.err != nil {
 				if ctx.Err() != nil {
@@ -193,7 +186,11 @@ func (c *Client) watchOnce(ctx context.Context, labels map[string]string, handle
 				}
 				return subscribed, fmt.Errorf("hc events stream closed: %v: %s", item.err, tail.String())
 			}
-			resetTimer()
+			if subscribed {
+				resetTimer(idle)
+			} else {
+				resetTimer(handshake)
+			}
 			trimmed := bytes.TrimSpace(item.line)
 			if len(trimmed) == 0 {
 				continue
@@ -208,6 +205,7 @@ func (c *Client) watchOnce(ctx context.Context, labels map[string]string, handle
 				}
 				subscribed = true
 				lastSeq = snapshot.Seq
+				resetTimer(idle)
 				if handlers.Snapshot != nil {
 					handlers.Snapshot(snapshot.Terminals)
 				}
