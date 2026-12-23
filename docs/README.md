@@ -11,6 +11,7 @@
 | 新产品需求（odela） | `plans/refactor-product-requirements.md` |
 | odela core + desktop 技术设计 | `plans/odela-tech-design.md` |
 | odela M1 实施计划（T0–T6） | `plans/odela-m1-implementation-plan.md` |
+| 完整新产品计划（M2 体验补齐 + 自动更新 + relay/iOS） | `plans/odela-full-product-plan.md` |
 | 编码规范与文件边界 | `coding-standard.md` |
 | 桌面组件来源、受保护目录与 hash 规则 | `design/component-policy.md` |
 | 桌面 UI/UX 门禁 | `design/ui-ux-standard.md` |
@@ -28,4 +29,5 @@
 - 一个事实只写一处；其他文档用链接。
 - 范围变化先改 `scope.md`；里程碑变化改 `roadmap.md`；M1 执行变化改 `plans/odela-m1-implementation-plan.md`。
 - 新增文档先登记到本表，再被其他文档引用。
+- 完整新产品（M2/自动更新/relay/iOS）范围与任务拆解改 `plans/odela-full-product-plan.md`；产品决定记 `decisions/`（0026–0028 起）。
 - 文档里的旧结论被新决定取代时，改源文件；不要在两处各留一半。
