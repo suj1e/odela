@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.74] - 2026-12-23
+
+- refactor: rebuild odela as local herdr-core bot workspace (M1) (#236)
+
 ## [0.1.73] - 2026-12-14
 
 - feat(desktop): add configurable crash diagnostics (#234)
