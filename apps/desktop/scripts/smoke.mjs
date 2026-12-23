@@ -37,15 +37,15 @@ async function main() {
   const daemon = await startSmokeDaemon()
   const electronPath = require('electron')
   console.log('smoke: 启动隐藏窗口 Electron（--hidden / ODELA_SMOKE_HIDDEN=1）')
-  const child = spawn(electronPath, [`--remote-debugging-port=${port}`, '.', '--hidden'], {
+  const child = spawn(
+    electronPath,
+    [`--remote-debugging-port=${port}`, `--user-data-dir=${join(profile, 'userdata')}`, '.', '--hidden'],
+    {
     cwd: root,
     env: {
       ...process.env,
       ODELA_SOCKET: daemon.endpoint,
       ODELA_SMOKE_HIDDEN: '1',
-      APPDATA: join(profile, 'appdata'),
-      LOCALAPPDATA: join(profile, 'localappdata'),
-      XDG_CONFIG_HOME: join(profile, 'config'),
     },
     stdio: 'ignore',
     windowsHide: true,
