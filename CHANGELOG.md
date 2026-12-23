@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.75] - 2026-12-23
+
+- docs: sync pre-release status for R2, R2-U and R3 (#259)
+- fix(core/hc): decouple events.subscribe handshake from heartbeat watchdog (#258)
+- fix(desktop): harden smoke cleanup and platform shortcut copy (#257)
+- test: 固化 R3 真实端到端与 desktop↔真实 daemon 隐藏验收 (#256)
+- feat(desktop): R2/M2 体验补齐与自动更新 (#255)
+- docs: sync auto-update docs with ADR-0026 (#254)
+- docs: 对齐 R2/R2-U 契约差异（contract-delta），同步 plan/roadmap/status/README（relay/iOS 移出本轮、无 launchAtLogin） (#250)
+- feat(release): enable electron-updater feed and updater assets (#252)
+- feat(cli): R2/M2 CLI, MCP and skill (attachments, bots edit, read, search) (#253)
+- feat: implement R2/M2 contracts and core data plane (#251)
+- docs: sync scope to R2+R2-U+R3 and keep relay/iOS deferred (#249)
+- docs: finalize M2 ADRs 0026/0028 and R2/R2-U contract delta (#248)
+- docs: rescope full product plan to R2+R2-U+R3; defer relay/iOS (ADR-0027 on hold) (#247)
+- docs: add full product plan (M2 + auto-update + relay/iOS) and ADRs 0026-0028 (#246)
+- docs: mark 0.1.74 release as paused (#245)
+
 ## [0.1.74] - 2026-12-23
 
 - refactor: rebuild odela as local herdr-core bot workspace (M1) (#236)
