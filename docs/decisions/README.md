@@ -27,3 +27,4 @@
 | 0022 | 背景材质与玻璃表面 | 已采纳 |
 | 0023 | core 持有待发送 prompt 队列 | 已采纳 |
 | 0024 | harness 优先；Pi 是首个接入的 harness | 已采纳 |
+| 0025 | 桌面 UI 栈：Electron + React + Tailwind + shadcn/ui + AI Elements（不用 CopilotKit） | 已接受 |

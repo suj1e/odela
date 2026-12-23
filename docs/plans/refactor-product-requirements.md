@@ -107,7 +107,7 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 
 ## 服务形态
 
-- odela 是**独立本地 daemon**（Go 单二进制）：登录后常驻；桌面、CLI、MCP 以及后续手机都连它；桌面关闭不影响 Bot 与 daemon。
+- odela 是**独立本地 daemon**（Go）：登录后常驻；桌面、CLI、MCP 以及后续手机都连它；桌面关闭不影响 Bot 与 daemon。daemon（`apps/core`，二进制 `odelad`）与 CLI/MCP（`apps/cli`，二进制 `odela`）为两个 Go module。
 - 客户端与 daemon 的传输：本地 socket（Unix domain socket / Windows named pipe）+ JSON-RPC 2.0 + NDJSON 事件流。
 - 桌面端（Electron + React）是纯客户端，不持有 Bot 进程与业务状态。
 
