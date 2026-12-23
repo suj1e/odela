@@ -41,14 +41,14 @@
 
 - `resources/bin/odelad(.exe)`：daemon（`apps/core/cmd/odelad`）；
 - `resources/bin/odela(.exe)`：CLI 与 `odela mcp`（`apps/cli/cmd/odela`）；
-- `resources/app.asar`：只包含 `out/**` 与 `package.json`，不含 `src/`、测试、原型、`node_modules`；
+- `resources/app.asar`：只包含 `out/**` 与 `package.json`，不含 `src/`、测试、`node_modules`；
 - `resources/icon.ico`、`resources/icon-linux.png`、`resources/CHANGELOG.md`：沿用旧 odela 图标资源，供桌面 main 从 `resourcesPath` 读取窗口/运行时图标（`apps/desktop/src/main/app-icon.ts`）。
 
 打包图标沿用旧 `main` 的 `apps/desktop/resources/` 资源，不换新图标：macOS 用 `icon.icon`（Icon Composer，需 Xcode 26 / macos-26 runner；`dmg.title: odela`、ad-hoc `identity: "-"`），Windows 用 `icon.ico`（同时用于 exe 与 NSIS 安装器/快捷方式图标），Linux 用 `icon-linux.png`；`directories.buildResources` 指向 `resources`。
 
 桌面 main 查找 daemon 的约定（`apps/desktop/src/main/daemon-launcher.ts`）：打包后先查 `process.resourcesPath/bin/odelad(.exe)`（即 `resources/bin/`），再查应用可执行文件同目录，最后查 `PATH`。开发态未打包时查可执行文件同目录与 `PATH`。
 
-安装目录不包含：`prototype/`、测试文件、dev mock、源码、`node_modules`。
+安装目录不包含：测试文件、dev mock、源码、`node_modules`。
 
 ## 签名现状
 
@@ -138,7 +138,7 @@ just release-check -- --platform windows/amd64
 - `scripts/nsis/installer.nsh` 覆盖旧/新进程名且按可执行文件路径过滤；
 - 预期安装包存在且非空；`SHA256SUMS` 覆盖全部产物且校验值一致；无 `latest*.yml`/`.blockmap`/`app-update.yml`；
 - `resources/bin/odelad(.exe)` 与 `resources/bin/odela(.exe)` 存在且可执行 `--version` 等于包版本（跨架构主机跳过执行并给出警告）；
-- `app.asar` 含 `out/main/index.js`、`out/preload/index.js`、`package.json`，且不含 `node_modules/`、`src/`、原型、测试文件。
+- `app.asar` 含 `out/main/index.js`、`out/preload/index.js`、`package.json`，且不含 `node_modules/`、`src/`、测试文件。
 
 ## 旧 0.1.73 升级说明
 

@@ -18,7 +18,6 @@ const skipDirs = new Set([
   "playwright-report",
   "build",
   "vendor",
-  "prototype",
 ]);
 const dumpDirs = new Set(["utils", "common", "helpers", "misc"]);
 // shadcn/ui 的标准 cn() 工具固定放在 lib/utils.ts；这是框架约定，不是垃圾场。

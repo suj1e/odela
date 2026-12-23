@@ -1,6 +1,6 @@
 # odela 技术设计（core + desktop）
 
-状态：设计草案 v0，与用户对齐中；需求见 [`refactor-product-requirements.md`](refactor-product-requirements.md)。原型：`prototype/odela-desktop/`。
+状态：设计草案 v0，与用户对齐中；需求见 [`refactor-product-requirements.md`](refactor-product-requirements.md)。旧原型已删除，界面以正式 `apps/desktop` 为准。
 
 ## 1. 总体结构
 
@@ -87,11 +87,11 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 
 - **进程结构**：Electron main 持有到 daemon 的本地 socket 连接；preload 经 `contextBridge` 暴露窄 IPC；renderer（React + TypeScript）不碰 Node/Electron API。
 - **连接与状态**：启动拉全量（`bots.list` + 选中 Bot 的 `messages.list`），再 `events.subscribe` 增量更新；断线重连后重新拉取；写操作乐观更新、以 daemon 回执为准。
-- **界面基准**：`prototype/odela-desktop/`（侧栏、对话流、QuestionCard、Composer、新建/删除/设置弹窗）。
+- **界面基准**：正式 `apps/desktop`（侧栏、对话流、QuestionCard、Composer、新建/删除/设置弹窗）；旧原型已删除。
 - **typing/working 指示**：由 `bot.status`（`hc` `events.subscribe` 快照/事件里的 `Terminal.status.state`，OSC 7501 五态或 `null`）驱动，不做 `hc get` 轮询、不用假定时器、不解析输出。`working` 显示 Drafting，`blocked`/`error` 在列表行尾用状态 badged。
 - **附件 `+`**：首版占位（提示 M2），不实现上传。
 - **窗口生命周期**：关闭窗口即退出 desktop 进程；daemon 与 Bot 终端继续运行；托盘/开机自启后续再定。
-- **原型演示逻辑**（自动回复、内置种子 Bot、重置演示数据）只属于原型，不进入正式实现。
+- **演示逻辑**（自动回复、内置种子 Bot、重置演示数据）不进入正式实现；旧原型已删除。
 
 ## 4. CLI / MCP / skill
 
@@ -143,7 +143,7 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 - **AG-UI 是协议**（事件类型/schema/传输绑定），本身不带 React 组件或样式。
 - **CopilotKit 才是 UI 层**（MIT，`@copilotkit/react-core` 等）：提供 `CopilotKit`/`CopilotKitProvider` 与预置组件 `CopilotChat`、`CopilotSidebar`、`CopilotPopup`、Threads Drawer，以及 headless hooks/slots/CSS 变量定制；支持 React 18+ / Angular / Vue / React Native。
 - 它的运行模型是：前端 SDK → **Copilot Runtime**（Node/Express/Hono/... 请求处理器，可配内置 agent 或转发外部agent）→ 以 **AG-UI** 事件流（SSE/WebSocket）与 agent 通信；线程/持久化/记忆由可选的 CopilotKit Intelligence（商业平台，有免费层）提供。
-- **接 odela 的改造成本高、不契合**：odela daemon 不是 AG-UI run endpoint，而是本地 socket JSON-RPC + NDJSON 的多 Bot 管理/消息时间线。若用 CopilotChat：要么在 Electron main 里再跑一个 Node Copilot Runtime 并把 odela 消息/QuestionCard 翻译成 AG-UI run 事件（双向适配 + 额外进程），要么放弃现有 daemon协议；多 Bot（列表/摘要/切换）也不是 CopilotKit 的现成模型（它围绕单 agent 会话），其预置样式与 odela 原型布局（左栏 Bot 列表+状态摘要、右栏对话、QuestionCard）相冲，且与仓库“AI Elements + shadcn/ui”红线冲突。
+- **接 odela 的改造成本高、不契合**：odela daemon 不是 AG-UI run endpoint，而是本地 socket JSON-RPC + NDJSON 的多 Bot 管理/消息时间线。若用 CopilotChat：要么在 Electron main 里再跑一个 Node Copilot Runtime 并把 odela 消息/QuestionCard 翻译成 AG-UI run 事件（双向适配 + 额外进程），要么放弃现有 daemon协议；多 Bot（列表/摘要/切换）也不是 CopilotKit 的现成模型（它围绕单 agent 会话），其预置样式与 odela 布局（左栏 Bot 列表+状态摘要、右栏对话、QuestionCard）相冲，且与仓库“AI Elements + shadcn/ui”红线冲突。
 - **结论**：odela desktop 不引入 CopilotKit/AG-UI 依赖，不复用其 chat 组件；只借鉴其“chat UI 分 slots（messageView/input/welcome）+ provider 注入”的组件组织思路。UI 自己按第 7 节栈实现。
 
 ## 7. UI 栈与组件来源（已定：ADR-0025）
@@ -155,17 +155,17 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 | 层 | 选型 | 说明 |
 | --- | --- | --- |
 | 运行时/构建 | Electron 45 + electron-vite + Vite | 沿用仓库已验证脚手架；不用 MyGo |
-| UI | React 19 + TypeScript + Tailwind CSS 4 | 不用原型的手写 CSS 直接进正式实现 |
+| UI | React 19 + TypeScript + Tailwind CSS 4 | 不写一次性手写 CSS |
 | 基础组件 | shadcn/ui（Radix，preset `radix-vega`）+ Lucide 图标 | 按 shadcn 官方 CLI 生成源码进仓库；受保护目录 hash 校验（沿用 component-policy 机制，重写到新 desktop） |
 | AI 界面 | AI Elements patterns（聊天气泡、输入框、QuestionCard/确认、状态提示等）以 composition 落在 `features/` | 不手写 primitive；不做第二套组件/图标库 |
-| 布局 | 按 `prototype/odela-desktop/` 的**布局与交互作为 UX 参考**，用 shadcn 组合实现（Sidebar/Resizable/Dialog/...） | 颜色/间距/圆角一律用 Tailwind token 与主题变量，不搬原型的一次性魔法值 |
+| 布局 | 按新 odela 需求与正式 `apps/desktop` 布局，用 shadcn 组合实现（Sidebar/Resizable/Dialog/...） | 颜色/间距/圆角一律用 Tailwind token 与主题变量，不写一次性魔法值 |
 | 状态/连接 | 自写轻量 state 层（useSyncExternalStore/Zustand 二选一，M1 不引额外库优先原钩子）+ main socket 客户端 | renderer 不碰 Node；事件流由 main 转 IPC |
 | 动效 | CSS/Tailwind + tw-animate-css（或等价），尊重 reduced-motion；PixiJS 不做 |
 
 - 不采用 CopilotKit / AG-UI 前端（理由见第 6 节）。
 - 组件来源顺序保持仓库红线：AI Elements → shadcn/ui → Lucide；缺组件先停下来讨论，不自写 primitive。
 - `docs/design/component-policy.md` 为适合新 desktop 的版本（无 Pi/旧 pane 条款）；lock 口径见该页；`apps/desktop/components.lock.json` 保护 `components/ui/**`、`lib/utils.ts`、`hooks/use-mobile.ts` 等官方生成文件（当前 27 个文件，以脚本/当前 lock 为准）；`styles.css`（产品主题 token）与 `app.css`（布局/焦点中和）是非受保护 app 文件，不入 lock。
-- 原型 `prototype/odela-desktop/` 仅作视觉/交互参考，不直接 import 或拷贝其手写 CSS 到正式 renderer。
+- 旧原型已删除（由正式 `apps/desktop` 取代），不再保留参考原型；不直接拷贝任何手写 CSS 到正式 renderer。
 
 ### 头像 BlobAvatar（已定）
 
