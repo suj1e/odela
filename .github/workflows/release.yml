@@ -131,7 +131,10 @@ jobs:
           path: |
             build/desktop/odela-*.exe
             build/desktop/odela-*.dmg
+            build/desktop/odela-*.zip
             build/desktop/odela-*.AppImage
+            build/desktop/odela-*.blockmap
+            build/desktop/latest*.yml
             build/desktop/SHA256SUMS-${{ matrix.artifact }}
           if-no-files-found: error
 
@@ -159,13 +162,26 @@ jobs:
           fi
           version="${GITHUB_REF_NAME#v}"
           mkdir -p release
-          find release-artifacts -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) -exec cp -f {} release/ \;
-          count="$(find release -maxdepth 1 -type f | wc -l | tr -d ' ')"
-          if [ "$count" -ne 3 ]; then
-            echo "::error::expected 3 installers, found $count"
-            find release -maxdepth 1 -type f
-            exit 1
-          fi
+          find release-artifacts -type f \( -name 'odela-*.exe' -o -name 'odela-*.dmg' -o -name 'odela-*.zip' -o -name 'odela-*.AppImage' -o -name 'latest*.yml' -o -name '*.blockmap' \) -exec cp -f {} release/ \;
+          required=(
+            "odela-${version}-win-x64.exe"
+            "odela-${version}-win-x64.exe.blockmap"
+            "odela-${version}-mac-arm64.dmg"
+            "odela-${version}-mac-arm64.dmg.blockmap"
+            "odela-${version}-mac-arm64.zip"
+            "odela-${version}-mac-arm64.zip.blockmap"
+            "odela-${version}-linux-x64.AppImage"
+            "latest.yml"
+            "latest-mac.yml"
+            "latest-linux.yml"
+          )
+          for f in "${required[@]}"; do
+            if [ ! -s "release/$f" ]; then
+              echo "::error::missing or empty release asset $f"
+              find release -maxdepth 1 -type f
+              exit 1
+            fi
+          done
           if ! grep -q "^## \[${version}\] " CHANGELOG.md; then
             echo "::error::CHANGELOG.md has no section for version ${version}"
             exit 1
@@ -179,7 +195,7 @@ jobs:
             echo "::error::CHANGELOG.md section for ${version} is empty"
             exit 1
           fi
-          (cd release && find . -maxdepth 1 -type f -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS)
+          (cd release && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS)
           {
             echo "# odela ${version}"
             echo
@@ -187,10 +203,10 @@ jobs:
             echo
             echo "## 产物"
             echo
-            echo "- Windows x64: \`odela-${version}-win-x64.exe\` (NSIS)"
-            echo "- macOS arm64: \`odela-${version}-mac-arm64.dmg\`"
-            echo "- Linux x64: \`odela-${version}-linux-x64.AppImage\`"
-            echo "- \`SHA256SUMS\`: 以上安装包的 SHA-256 校验值"
+            echo "- Windows x64: \`odela-${version}-win-x64.exe\` (NSIS) + \`latest.yml\` + \`.exe.blockmap\`"
+            echo "- macOS arm64: \`odela-${version}-mac-arm64.dmg\`（手动安装）、\`odela-${version}-mac-arm64.zip\`（自动更新）+ \`latest-mac.yml\` + \`.dmg/.zip.blockmap\`"
+            echo "- Linux x64: \`odela-${version}-linux-x64.AppImage\` + \`latest-linux.yml\`（AppImage 内嵌 blockmap / blockMapSize）"
+            echo "- \`SHA256SUMS\`: 以上全部发布资产（安装包 + updater feed + blockmap）的 SHA-256 校验值"
             echo
             echo "安装包内随带 \`resources/bin/odelad(.exe)\`（daemon）与 \`resources/bin/odela(.exe)\`（CLI）。桌面启动时按 \`resources/bin/\` → 应用可执行文件同目录 → PATH 查找 odelad。"
             echo
@@ -198,7 +214,13 @@ jobs:
             echo
             echo "- 外部依赖：\`hc\`（herdr-core CLI）需在 PATH 中，或用 \`ODELA_HC\` 指定；默认 agent 为 pi。"
             echo "- macOS 产物为 ad-hoc 签名、未公证：首次打开需在「系统设置 → 隐私与安全性」允许；Windows/Linux 产物未签名，SmartScreen 可能提示。"
-            echo "- 0.1.74 不提供应用内自动更新：请下载新安装包手动安装；自动更新/通知在 M2 再评估。"
+            echo
+            echo "## 应用内自动更新"
+            echo
+            echo "- 应用通过 \`suj1e/odela-releases\` 的 \`latest*.yml\` / blockmap feed 检查并下载更新；Windows NSIS 与 Linux AppImage 支持应用内下载安装。"
+            echo "- macOS 当前 ad-hoc 签名、未公证，Squirrel.Mac 无法验证并安装更新：检测到新版本后提供「前往下载页」/手动下载 dmg 覆盖安装；接入 Developer ID 签名与公证后恢复应用内安装。"
+            echo "- 旧版本（含 0.1.74 / 0.1.73）需手动安装首个带 updater 的版本一次，之后才可应用内自动更新。"
+            echo "- 更新失败/网络受限时可随时从本 Release 手动下载安装包覆盖安装；详见仓库 docs/release.md。"
             echo
             echo "## 从 0.1.73 升级"
             echo

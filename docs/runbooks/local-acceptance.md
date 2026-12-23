@@ -84,7 +84,7 @@ just dev-desktop     # 人工走查
 
 ## 6. 打包验收（另行）
 
-- 0.1.74 三平台安装包、随包二进制（`resources/bin/odelad(.exe)`、`odela(.exe)`）、旧 odela 图标资源与无应用内自动更新（无 updater feed / `latest*.yml`）按 [`../release.md`](../release.md) 验收；本页不重复打包步骤。
+- 0.1.74 三平台安装包、随包二进制（`resources/bin/odelad(.exe)`、`odela(.exe)`）、旧 odela 图标资源与 updater 资产（`latest*.yml`/blockmap/`app-update.yml`，自动更新见 [`../release.md`](../release.md)）按发布文档验收；本页不重复打包步骤。
 
 ## 7. 发布门
 
