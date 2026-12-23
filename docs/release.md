@@ -58,6 +58,7 @@
 - `resources/bin/odela(.exe)`：CLI 与 `odela mcp`（`apps/cli/cmd/odela`）；
 - `resources/app.asar`：`out/**`、`package.json` 与生产依赖 `node_modules`（`electron-updater` 等）；不含 `src/`、测试/smoke 残留、原型或 devDependencies；
 - `resources/app-update.yml`：electron-builder 根据 `publish` 生成的更新源配置（provider github / owner `suj1e` / repo `odela-releases`）；
+- `resources/skill/odela/SKILL.md`：随包内置的 odela Bot 行为 skill（`scripts/package.mjs` 从仓库 `apps/cli/skill/odela/SKILL.md` 暂存并经 extraResources 放入；`release-check` 校验存在且内容/哈希与仓库源一致）；
 - `resources/icon.ico`、`resources/icon-linux.png`、`resources/CHANGELOG.md`：沿用旧 odela 图标资源，供桌面 main 从 `resourcesPath` 读取窗口/运行时图标（`apps/desktop/src/main/app-icon.ts`）。
 
 打包图标沿用旧 `main` 的 `apps/desktop/resources/` 资源，不换新图标：macOS 用 `icon.icon`（Icon Composer，需 Xcode 26；CI 用 `macos-26-intel` x64 runner 交叉构建 arm64 dmg；`dmg.title: odela`、ad-hoc `identity: "-"`），Windows 用 `icon.ico`（同时用于 exe 与 NSIS 安装器/快捷方式图标），Linux 用 `icon-linux.png`；`directories.buildResources` 指向 `resources`。
@@ -157,6 +158,7 @@ just release-check -- --platform windows/amd64
 - 预期安装包/zip、`latest.yml`/`latest-mac.yml`/`latest-linux.yml`、blockmap 存在且非空；feed 版本/path/sha512/size 与产物一致；`SHA256SUMS` 覆盖全部发布资产且校验值一致；
 - `resources/bin/odelad(.exe)` 与 `resources/bin/odela(.exe)` 存在且可执行 `--version` 等于包版本（跨架构主机跳过执行并给出警告）；
 - `resources/app-update.yml` 指向 `suj1e/odela-releases`；
+- `resources/skill/odela/SKILL.md` 存在且与仓库 `apps/cli/skill/odela/SKILL.md` 内容一致；
 - `app.asar` 含 `out/main/index.js`、`out/preload/index.js`、`package.json`；生产依赖 `dependencies` 及传递依赖闭合在 `app.asar/node_modules` 内（必须含 `node_modules/electron-updater/package.json`）；不含 `out/smoke/`、应用 `src/`、测试文件。
 
 ## 旧 0.1.73 升级说明

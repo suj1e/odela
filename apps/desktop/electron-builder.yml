@@ -26,6 +26,8 @@ files:
 extraResources:
   - from: build/bin
     to: bin
+  - from: build/skill
+    to: skill
   - from: ../../CHANGELOG.md
     to: CHANGELOG.md
   - from: resources/icon.ico

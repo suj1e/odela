@@ -77,6 +77,10 @@ MCP（odela mcp）+ skill ─┤
 
 只配 MCP 不够：agent 收到消息后可能只在终端里回答，不会主动调用 odela MCP 的 `send_to_user` / `ask_user`，桌面时间线就看不到 Bot 的回复或 QuestionCard。必须把 [`apps/cli/skill/odela/SKILL.md`](apps/cli/skill/odela/SKILL.md)（或其内容）作为 agent 的 instructions / skill 配置到 agent 上：
 
+- **安装包内置副本**：安装后在安装目录的 `resources/skill/odela/SKILL.md` 可直接找到随包 `SKILL.md`，可复制/指向给 agent，或作为 magpie library skill 的源文件：
+  - Windows：`%LOCALAPPDATA%\Programs\odela\resources\skill\odela\SKILL.md`
+  - macOS：`/Applications/odela.app/Contents/Resources/skill/odela/SKILL.md`
+  - Linux AppImage：挂载/解包目录内 `resources/skill/odela/SKILL.md`（如 `--appimage-extract` 后 `squashfs-root/resources/skill/odela/SKILL.md`）
 - **通用做法**：把 `SKILL.md` 安装/注册为 agent 的 skill，或把其中的行为指令粘贴到 agent 的 instructions / 系统提示中，要求它在 odela 拉起的 Bot 终端里工作时通过 odela MCP 回报用户、提问。
 - **magpie 示例（可选，任选其一）**：
   - 方式 A（instructions）：把含 odela 行为指令的说明文件注册为 instructions 并同步：
