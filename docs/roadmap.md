@@ -1,40 +1,31 @@
 # 路线
 
-按里程碑推进，不按版本切范围。里程碑决定做什么，版本号只是发布结果。每个里程碑启动时再写执行计划，不提前拆。
+按里程碑推进；M1 的执行步骤与验收见 [`plans/odela-m1-implementation-plan.md`](plans/odela-m1-implementation-plan.md)。
 
 ## 总览
 
-| 里程碑 | 主题 | 发布 |
+| 里程碑 | 主题 | 状态 |
 | --- | --- | --- |
-| M1 | 本地桌面核心 | 0.1.x 已公开发布 |
-| M2 | 手机、远程与中继 | 0.2.0；MVP 已并入 main |
-| M3 | 扩展与补齐 | 0.3.0 |
-| M4 | 稳定与 1.0 | 1.0.0 |
+| M1 | 桌面核心：常驻 Bot + daemon + CLI/MCP + Electron 桌面 | 进行中（T0–T6 自动验收通过：`just e2e-m1` PASS；0.1.74 发布进行中；手测项待补） |
+| M2 | 体验补齐：通知、未读、附件、头像选择、打包分发等 | 未开始 |
+| 后续 | odela-relay + iOS 原生 App | 未开始 |
 
-## M1 本地桌面核心
+## M1 桌面核心
 
-结果：Electron 桌面端和产品网站可用，0.1.x 已公开发布（首个版本 0.1.0）。
+- odela 独立 daemon（`apps/core`，二进制 `odelad`）、`odela` Bot 拉起、JSONL 存储。
+- CLI + MCP/skill 最小工具集（`apps/cli`）。
+- 桌面端 Electron + React（`apps/desktop`）：Bot 列表、对话流、发送、新建/删除、QuestionCard；打包产出三平台安装包 0.1.74，无应用内自动更新。
+- 验收标准见需求文档 [`plans/refactor-product-requirements.md`](plans/refactor-product-requirements.md)「验收标准（M1）」。
 
-范围、验收、执行波次和 justfile 见 `milestones/m1.md`。
+## M2 体验补齐
 
-## M2 手机、远程与中继
+通知、未读、附件、头像选择等，按需拆分；启动时再写计划。
 
-结果：mobile、relay、配对、remote machines、screen、语音输入可用，0.2.0 公开发布。
+## 后续
 
-范围、验收、执行波次在 M2 启动时写 `milestones/m2.md`。当前手机远程 MVP 已并入 `main`；常驻服务、多端审批、推送、正式移动发布等剩余能力未完成，边界见该页。
-
-## M3 扩展与补齐
-
-结果：Pi 能力补齐、mobile 补齐、自动化可用，0.3.0 公开发布。
-
-## M4 稳定与 1.0
-
-结果：契约冻结、兼容、性能/安全、迁移、支持矩阵完成，1.0.0 公开发布。
+- odela-relay + iOS 原生 App（列表、对话、回复）。
 
 ## 规则
 
 - 同一时间只推进一个里程碑；M2+ 只定结果，不提前拆任务。
-- 0.1.0 是 M1 的首个发布版本；M1 后续以 `0.1.N` patch 迭代。
-- patch 版本只修 bug，不加范围。
-- 1.0 前允许破坏性变更，但必须写迁移；1.0 后按 semver。
 - 范围变化先改 `scope.md`，再改本页，最后动代码。

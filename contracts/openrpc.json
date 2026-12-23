@@ -1,0 +1,558 @@
+{
+  "$schema": "https://meta.open-rpc.org/",
+  "openrpc": "1.3.2",
+  "info": {
+    "title": "odela local daemon protocol",
+    "version": "0.1.0",
+    "description": "Machine-readable canonical contract for odela's local socket JSON-RPC 2.0 API and NDJSON event stream. Transport is one JSON object per line over a Unix domain socket or Windows named pipe; requests/responses follow JSON-RPC 2.0 and events are described by x-odela-events and schemas/events.schema.json. Storage schemas live in contracts/schemas/."
+  },
+  "methods": [
+    {
+      "name": "config.get",
+      "summary": "Read the daemon's effective read-only configuration.",
+      "description": "Returns the daemon's effective configuration (expanded absolute paths, default_agent default pi). No config mutation RPC exists.",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "description": "Effective daemon configuration.",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/ConfigResult" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" }
+      ]
+    },
+    {
+      "name": "bots.list",
+      "summary": "List Bots with live status and last message summary.",
+      "description": "Stable ordering: the built-in Bot (id/name odela) first, remaining by created_at ascending then name ascending. Empty result is []. Each Bot includes current status (five OSC 7501 states or null) and last_message. Status is maintained from official hc events.subscribe snapshots/status notifications, not polling.",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "description": "All Bots.",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/ListBotsResult" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" }
+      ]
+    },
+    {
+      "name": "bots.get",
+      "summary": "Get one Bot by id or unique name.",
+      "description": "id is a Bot id or unique name. Parsing: exact id first, then exact name; not found returns bot_not_found, invalid format or ambiguous name returns invalid_params.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "id",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/BotRef" }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "The matched Bot.",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/BotResult" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" },
+        { "$ref": "#/components/errors/BotNotFound" }
+      ]
+    },
+    {
+      "name": "bots.suggest",
+      "summary": "Suggest a Bot name, color and workspace without side effects.",
+      "description": "Does not write meta.json, create directories or call hc. Generates a random valid name unique across existing Bot names and workspace directories (adding -2/-3... if needed), validates and returns color when supplied, otherwise picks an unused palette color (or random palette color when all are used), and returns the workspace path under workspace_root.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "color",
+          "description": "Optional preferred color; validated as lowercase #rrggbb (input is normalized to lowercase).",
+          "required": false,
+          "schema": { "$ref": "#/components/schemas/Color" }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "Suggested name, color and workspace path.",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/BotSuggestion" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" },
+        { "$ref": "#/components/errors/InvalidColor" }
+      ]
+    },
+    {
+      "name": "bots.create",
+      "summary": "Create a Bot, its workspace and its hc terminal.",
+      "description": "Generates a random valid name when omitted/empty, picks an unused palette color when omitted, appends a numeric suffix on name collisions, creates the workspace directory, launches the agent via hc terminal.run with ODELA_BOT_ID and ODELA_SOCKET, stores terminal_ref from hc's address, persists meta.json and publishes bot.created.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "name",
+          "description": "Optional Bot name/workspace directory name.",
+          "required": false,
+          "schema": { "$ref": "#/components/schemas/BotName" }
+        },
+        {
+          "name": "color",
+          "description": "Optional Bot color.",
+          "required": false,
+          "schema": { "$ref": "#/components/schemas/Color" }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "The created Bot (status null until a status report exists).",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/BotResult" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" },
+        { "$ref": "#/components/errors/InvalidBotName" },
+        { "$ref": "#/components/errors/InvalidColor" },
+        { "$ref": "#/components/errors/HCFailed" }
+      ]
+    },
+    {
+      "name": "bots.delete",
+      "summary": "Delete a Bot, its terminal, record directory and workspace.",
+      "description": "Resolves id or unique name, runs official hc terminal.kill then terminal.rm on terminal_ref, deletes <ODELA_HOME>/bots/<id>/ and deletes the workspace only when inside the workspace root (out-of-root paths are skipped with a warning). hc cleanup failure does not block local deletion. Publishes bot.deleted with the real Bot id.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "id",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/BotRef" }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "Deletion confirmation using the real Bot id.",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/DeleteBotResult" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" },
+        { "$ref": "#/components/errors/BotNotFound" }
+      ]
+    },
+    {
+      "name": "messages.list",
+      "summary": "Read a page of one Bot's message timeline.",
+      "description": "Returns messages oldest to newest. With after, returns up to limit messages after that message id, or [] when the cursor is absent. Without after, returns the newest up to limit messages. limit is 200 when omitted; an explicit limit must be an integer in 1..1000. Empty result is [].",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "botId",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/BotRef" }
+        },
+        {
+          "name": "after",
+          "description": "Optional message id cursor.",
+          "required": false,
+          "schema": { "$ref": "#/components/schemas/MessageId" }
+        },
+        {
+          "name": "limit",
+          "description": "Optional page size, default 200; explicit value must be 1..1000.",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 200
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "Selected timeline page.",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/ListMessagesResult" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" },
+        { "$ref": "#/components/errors/BotNotFound" }
+      ]
+    },
+    {
+      "name": "messages.sendToBot",
+      "summary": "Record a user message and deliver it to the Bot via hc terminal.send.",
+      "description": "Writes a role=user kind=text message, publishes message.created, then calls official hc terminal.send with terminal_ref and text. Delivery failure (terminal unavailable, hc blocked, etc.) is not an RPC error: it appends and publishes a visible role=system kind=text notice and returns delivered=false with notice.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "botId",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/BotRef" }
+        },
+        {
+          "name": "text",
+          "description": "Message text; must contain non-whitespace characters.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/NonEmptyText" }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "Recorded user message, delivery flag and optional visible system notice.",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/SendToBotResult" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" },
+        { "$ref": "#/components/errors/BotNotFound" }
+      ]
+    },
+    {
+      "name": "messages.sendToUser",
+      "summary": "Record a Bot-authored text message for the user.",
+      "description": "Bot side (agent/sender) reports to the user. Writes a role=bot kind=text message and publishes message.created; does not call hc. Bot-side CLI/MCP uses ODELA_BOT_ID when botId is omitted.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "botId",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/BotRef" }
+        },
+        {
+          "name": "text",
+          "description": "Message text; must contain non-whitespace characters.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/NonEmptyText" }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "The recorded message.",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/MessageResult" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" },
+        { "$ref": "#/components/errors/BotNotFound" }
+      ]
+    },
+    {
+      "name": "messages.askUser",
+      "summary": "Record a Bot question card for the user.",
+      "description": "Writes a role=bot kind=question message with answered=false and optional options (non-empty strings, max 20 items), publishes message.created; does not call hc.",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "botId",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/BotRef" }
+        },
+        {
+          "name": "text",
+          "description": "Question text; must contain non-whitespace characters.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/NonEmptyText" }
+        },
+        {
+          "name": "options",
+          "description": "Optional answer options; each must be a non-empty string, at most 20 items.",
+          "required": false,
+          "schema": {
+            "type": "array",
+            "maxItems": 20,
+            "items": { "$ref": "#/components/schemas/NonEmptyText" }
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "The recorded question message (kind=question, answered=false).",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/MessageResult" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" },
+        { "$ref": "#/components/errors/BotNotFound" }
+      ]
+    },
+    {
+      "name": "messages.answer",
+      "summary": "Answer a question card, record the user's answer and send it to the Bot.",
+      "description": "Validates that messageId exists, is kind=question and unanswered; atomically rewrites messages.jsonl with answered=true; writes a role=user kind=text answer message and publishes message.created with questionId pointing at the question; then sends the answer via official hc terminal.send. Delivery failure behaves like messages.sendToBot (delivered=false plus visible role=system notice).",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "name": "botId",
+          "description": "Bot id or unique name.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/BotRef" }
+        },
+        {
+          "name": "messageId",
+          "description": "Id of the question message being answered.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/MessageId" }
+        },
+        {
+          "name": "text",
+          "description": "Answer text; must contain non-whitespace characters.",
+          "required": true,
+          "schema": { "$ref": "#/components/schemas/NonEmptyText" }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "description": "Updated question (answered=true), recorded answer message, delivery flag and optional visible system notice.",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/AnswerResult" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" },
+        { "$ref": "#/components/errors/BotNotFound" },
+        { "$ref": "#/components/errors/MessageNotFound" },
+        { "$ref": "#/components/errors/NotAQuestion" },
+        { "$ref": "#/components/errors/QuestionAnswered" }
+      ]
+    },
+    {
+      "name": "events.subscribe",
+      "summary": "Return subscribed and stream NDJSON events on this connection.",
+      "description": "Returns {\"subscribed\":true} first, then pushes NDJSON event lines (message.created, bot.created, bot.deleted, bot.status) on the same connection. A connection may subscribe only once; repeating returns invalid_request. Slow subscribers exceeding the 64-event buffer are disconnected and must reconnect, resubscribe and refetch bots.list/messages.list. Event schema is in x-odela-events and schemas/events.schema.json.",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "description": "Subscription acknowledgement; events follow on the connection.",
+        "required": true,
+        "schema": { "$ref": "#/components/schemas/SubscribeResult" }
+      },
+      "errors": [
+        { "$ref": "#/components/errors/InvalidRequest" },
+        { "$ref": "#/components/errors/InvalidParams" },
+        { "$ref": "#/components/errors/InternalError" }
+      ]
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Timestamp": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp" },
+      "Color": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/color" },
+      "BotId": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botId" },
+      "BotName": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botName" },
+      "BotRef": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/botRef" },
+      "MessageId": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/messageId" },
+      "AbsolutePath": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/absolutePath" },
+      "NonEmptyText": { "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/nonEmptyText" },
+      "Config": { "$ref": "urn:odela:contracts:schemas:config.schema.json" },
+      "BotMeta": { "$ref": "urn:odela:contracts:schemas:meta.schema.json" },
+      "Bot": { "$ref": "urn:odela:contracts:schemas:bot.schema.json" },
+      "Message": { "$ref": "urn:odela:contracts:schemas:message.schema.json" },
+      "MessageTimeline": { "$ref": "urn:odela:contracts:schemas:messages.schema.json" },
+      "Event": { "$ref": "urn:odela:contracts:schemas:events.schema.json" },
+      "MessageCreatedEvent": { "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/MessageCreatedEvent" },
+      "BotCreatedEvent": { "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/BotCreatedEvent" },
+      "BotDeletedEvent": { "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/BotDeletedEvent" },
+      "BotStatusEvent": { "$ref": "urn:odela:contracts:schemas:events.schema.json#/$defs/BotStatusEvent" },
+      "BotSuggestion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "color", "workspace"],
+        "properties": {
+          "name": { "$ref": "#/components/schemas/BotName" },
+          "color": { "$ref": "#/components/schemas/Color" },
+          "workspace": { "$ref": "#/components/schemas/AbsolutePath" }
+        }
+      },
+      "ListBotsResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bots"],
+        "properties": {
+          "bots": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Bot" }
+          }
+        }
+      },
+      "BotResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bot"],
+        "properties": {
+          "bot": { "$ref": "#/components/schemas/Bot" }
+        }
+      },
+      "DeleteBotResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["deleted", "id"],
+        "properties": {
+          "deleted": { "const": true },
+          "id": { "$ref": "#/components/schemas/BotId" }
+        }
+      },
+      "ConfigResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["default_agent", "workspace_root", "data_dir"],
+        "properties": {
+          "default_agent": { "type": "string", "minLength": 1 },
+          "workspace_root": { "$ref": "#/components/schemas/AbsolutePath" },
+          "data_dir": { "$ref": "#/components/schemas/AbsolutePath" }
+        }
+      },
+      "ListMessagesResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["messages"],
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Message" }
+          }
+        }
+      },
+      "MessageResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["message"],
+        "properties": {
+          "message": { "$ref": "#/components/schemas/Message" }
+        }
+      },
+      "SendToBotResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["message", "delivered"],
+        "properties": {
+          "message": { "$ref": "#/components/schemas/Message" },
+          "delivered": { "type": "boolean" },
+          "notice": { "$ref": "#/components/schemas/Message" }
+        }
+      },
+      "AnswerResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["question", "message", "delivered"],
+        "properties": {
+          "question": { "$ref": "#/components/schemas/Message" },
+          "message": { "$ref": "#/components/schemas/Message" },
+          "delivered": { "type": "boolean" },
+          "notice": { "$ref": "#/components/schemas/Message" }
+        }
+      },
+      "SubscribeResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["subscribed"],
+        "properties": {
+          "subscribed": { "const": true }
+        }
+      }
+    },
+    "errors": {
+      "ParseError": {
+        "code": -32700,
+        "message": "Parse error: the line is not valid JSON (id is null).",
+        "data": { "kind": "parse_error" }
+      },
+      "InvalidRequest": {
+        "code": -32600,
+        "message": "Invalid Request: not a valid JSON-RPC 2.0 request, missing id, or duplicate events.subscribe on the same connection.",
+        "data": { "kind": "invalid_request" }
+      },
+      "MethodNotFound": {
+        "code": -32601,
+        "message": "Method not found.",
+        "data": { "kind": "method_not_found" }
+      },
+      "InvalidParams": {
+        "code": -32602,
+        "message": "Invalid params: missing/ill-typed parameter, empty text, limit out of range, or invalid/ambiguous Bot reference.",
+        "data": { "kind": "invalid_params" }
+      },
+      "InternalError": {
+        "code": -32603,
+        "message": "Internal daemon error (I/O, serialization, etc.).",
+        "data": { "kind": "internal_error" }
+      },
+      "BotNotFound": {
+        "code": -32001,
+        "message": "Bot not found.",
+        "data": { "kind": "bot_not_found" }
+      },
+      "MessageNotFound": {
+        "code": -32002,
+        "message": "Message not found (messages.answer messageId).",
+        "data": { "kind": "message_not_found" }
+      },
+      "InvalidBotName": {
+        "code": -32003,
+        "message": "Invalid Bot name (must match [a-z0-9][a-z0-9_-]{0,31}).",
+        "data": { "kind": "invalid_bot_name" }
+      },
+      "InvalidColor": {
+        "code": -32004,
+        "message": "Invalid color (must be #rrggbb).",
+        "data": { "kind": "invalid_color" }
+      },
+      "NotAQuestion": {
+        "code": -32005,
+        "message": "Message is not a question (messages.answer target must be kind=question).",
+        "data": { "kind": "not_a_question" }
+      },
+      "QuestionAnswered": {
+        "code": -32006,
+        "message": "Question is already answered.",
+        "data": { "kind": "question_answered" }
+      },
+      "HCFailed": {
+        "code": -32007,
+        "message": "hc terminal.run failed to launch the Bot terminal (bots.create rolls back the workspace).",
+        "data": { "kind": "hc_failed" }
+      }
+    }
+  },
+  "x-odela-events": {
+    "schema": "urn:odela:contracts:schemas:events.schema.json",
+    "eventTypes": ["message.created", "bot.created", "bot.deleted", "bot.status"],
+    "transport": "NDJSON lines pushed on the events.subscribe connection after {\"subscribed\":true}; each line is one Event object and has no jsonrpc/id envelope. bot.status is event-driven from official hc events.subscribe snapshot/status notifications (OSC 7501 status.state; five states or null with reason)."
+  },
+  "x-odela-storage": {
+    "config": "urn:odela:contracts:schemas:config.schema.json",
+    "meta": "urn:odela:contracts:schemas:meta.schema.json",
+    "message": "urn:odela:contracts:schemas:message.schema.json",
+    "messages": "urn:odela:contracts:schemas:messages.schema.json"
+  }
+}

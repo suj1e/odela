@@ -1,19 +1,13 @@
 #!/usr/bin/env node
-// 生成 Electron 安装包：macOS 做 ad-hoc 签名，Windows/Linux 未签名。
+// 生成 odela 桌面安装包：先带版本构建 odelad/odela，再 electron-vite build +
+// electron-builder 打包，最后校验随包二进制与产物并写 SHA256SUMS。
 //
-// 1. 为本机目标平台交叉/本机编译 core 与 CLI：
-//      build/core/<goos>-<goarch>/odela-core
-//      build/cli/<goos>-<goarch>/odela[.exe]
-// 2. 把两个可执行文件暂存到 apps/desktop/build/bin，electron-builder 通过
-//    extraResources 放进安装包的 resources/bin。
-// 3. 用 electron-vite 构建 apps/desktop/out，再调用 electron-builder。
-// 4. 对安装包写 SHA256SUMS，打印路径、大小与校验值。
-//
-// 一次只打一个平台：electron-builder 不做真正的跨平台打包。macOS 只做
-// ad-hoc 签名，不公证；不上传、不写发布仓库。
+// 一次只打一个平台，且必须与当前主机的 OS 一致（electron-builder 不做跨 OS 打包）；
+// 同 OS 下可交叉架构（例如 macOS x64 runner 打 darwin/arm64）。
+// 0.1.74 不做应用内自动更新：不产生 latest*.yml / blockmap，也不上传。
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, statSync } from "node:fs";
 import { chmod, cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,29 +16,33 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const desktopDir = path.join(root, "apps", "desktop");
 const coreDir = path.join(root, "apps", "core");
 const cliDir = path.join(root, "apps", "cli");
-const relayDir = path.join(root, "apps", "relay");
 const buildDir = path.join(root, "build");
 const stageDir = path.join(desktopDir, "build", "bin");
-const pnpm = "pnpm";
 
 const SUPPORTED = {
-  darwin: new Set(["amd64", "arm64"]),
-  linux: new Set(["amd64", "arm64"]),
-  windows: new Set(["amd64", "arm64"]),
+  windows: new Set(["amd64"]),
+  darwin: new Set(["arm64"]),
+  linux: new Set(["amd64"]),
 };
-// process.platform 用 win32，Go 的 GOOS 用 windows。
+
+// process.platform 用 win32，Go 的 GOOS 用 windows；arch 用 x64 -> amd64。
 const HOST_GOOS = process.platform === "win32" ? "windows" : process.platform;
-const HOST_PLATFORM = `${HOST_GOOS}/${process.arch === "x64" ? "amd64" : process.arch}`;
+const HOST_GOARCH = process.arch === "x64" ? "amd64" : process.arch;
+const HOST_PLATFORM = `${HOST_GOOS}/${HOST_GOARCH}`;
+
+function defaultPlatform() {
+  if (SUPPORTED[HOST_GOOS]?.has(HOST_GOARCH)) return HOST_PLATFORM;
+  if (HOST_GOOS === "darwin" && HOST_GOARCH === "amd64") return "darwin/arm64";
+  return HOST_PLATFORM;
+}
 
 function usage() {
-  console.log(`usage: node scripts/package.mjs [--platform GOOS/GOARCH] [--out DIR]
+  console.log(`usage: node scripts/package.mjs [--platform GOOS/GOARCH] [--out DIR] [--install]
 
-默认平台：${HOST_PLATFORM}（当前主机）
-支持：${Object.entries(SUPPORTED)
-    .flatMap(([os, archs]) => [...archs].map((arch) => `${os}/${arch}`))
-    .join(", ")}
-产物默认写到 build/package/，并生成其中的 SHA256SUMS。
-一次只支持一个平台；electron-builder 不会跨平台打包。`);
+默认平台：${defaultPlatform()}（当前主机 ${HOST_PLATFORM}）
+支持：windows/amd64、darwin/arm64、linux/amd64
+产物目录：build/desktop（可用 --out 覆盖）
+--install：打包前执行 pnpm --dir apps/desktop install --frozen-lockfile`);
 }
 
 function fail(message) {
@@ -56,29 +54,39 @@ function parsePlatform(value) {
   const platform = value.trim();
   const [goos, goarch, extra] = platform.split("/");
   if (!goos || !goarch || extra !== undefined) {
-    fail(`无法识别的平台 ${JSON.stringify(platform)}，应为 GOOS/GOARCH，例如 darwin/arm64`);
+    fail(`无法识别的平台 ${JSON.stringify(platform)}，应为 GOOS/GOARCH，例如 windows/amd64`);
   }
   if (!SUPPORTED[goos]?.has(goarch)) {
-    fail(`不支持的平台 ${platform}；支持 ${HOST_PLATFORM}（x64/arm64，无 32 位）`);
+    const supported = Object.entries(SUPPORTED)
+      .flatMap(([os, archs]) => [...archs].map((arch) => `${os}/${arch}`))
+      .join("、");
+    fail(`不支持的平台 ${platform}；支持 ${supported}`);
   }
-  if (platform !== HOST_PLATFORM) {
-    fail(
-      `electron-builder 只能在当前主机打包；本机是 ${HOST_PLATFORM}，请求 ${platform}。` +
-        ` 在对应平台或用对应 CI runner 打包。`,
-    );
+  if (goos !== HOST_GOOS) {
+    fail(`electron-builder 只能在当前主机 OS 打包；本机是 ${HOST_GOOS}，请求 ${platform}`);
   }
   return platform;
 }
 
+function electronArch(goarch) {
+  return goarch === "amd64" ? "x64" : "arm64";
+}
+
+function artifactName(goos, goarch, version) {
+  const arch = electronArch(goarch);
+  if (goos === "windows") return `odela-${version}-win-${arch}.exe`;
+  if (goos === "darwin") return `odela-${version}-mac-${arch}.dmg`;
+  return `odela-${version}-linux-${arch}.AppImage`;
+}
+
 const argv = process.argv.slice(2);
-let platform = HOST_PLATFORM;
-let outDir = path.join(buildDir, "package");
+let platform = defaultPlatform();
+let outDir = path.join(buildDir, "desktop");
+let install = false;
 
 for (let i = 0; i < argv.length; i += 1) {
   const arg = argv[i];
-  if (arg === "--") {
-    continue;
-  }
+  if (arg === "--") continue;
   if (arg === "--help" || arg === "-h") {
     usage();
     process.exit(0);
@@ -92,6 +100,8 @@ for (let i = 0; i < argv.length; i += 1) {
     outDir = path.resolve(root, argv[(i += 1)]);
   } else if (arg.startsWith("--out=")) {
     outDir = path.resolve(root, arg.slice("--out=".length));
+  } else if (arg === "--install") {
+    install = true;
   } else {
     fail(`未知参数 ${JSON.stringify(arg)}（见 --help）`);
   }
@@ -101,13 +111,25 @@ function run(command, args, options = {}) {
   console.log(`package: ${[command, ...args].join(" ")}`);
   const result = spawnSync(command, args, {
     stdio: "inherit",
-    shell: process.platform === "win32" && command === "pnpm",
+    cwd: root,
+    windowsHide: true,
     ...options,
   });
   if (result.error) throw new Error(`${command} 无法启动：${result.error.message}`);
   if (result.status !== 0) {
     throw new Error(`${[command, ...args].join(" ")} 退出码 ${result.status}（cwd ${options.cwd ?? root}）`);
   }
+}
+
+// pnpm 在 Windows 上通常是 .cmd shim，需要 cmd.exe；含空格的路径参数要显式加引号。
+function quoteWindowsArg(arg) {
+  if (!/[\s"&|<>^()]/.test(arg)) return arg;
+  return `"${arg.replace(/"/g, '\\"')}"`;
+}
+
+function runPnpm(args, options = {}) {
+  if (process.platform !== "win32") return run("pnpm", args, options);
+  return run("pnpm", args.map(quoteWindowsArg), { shell: true, ...options });
 }
 
 async function readVersion() {
@@ -124,35 +146,7 @@ async function readVersion() {
   if (config.name !== "odela-desktop") {
     throw new Error(`${path.relative(root, file)} name 应为 odela-desktop，实际 ${JSON.stringify(config.name)}`);
   }
-  return { version: config.version };
-}
-
-const [goos, goarch] = platform.split("/");
-const archName = goarch === "amd64" ? "x64" : "arm64";
-const exeSuffix = goos === "windows" ? ".exe" : "";
-
-function expectedArtifacts(version, slug) {
-  if (goos === "darwin") {
-    return ["dmg", "zip"].map((ext) => `${slug}-${version}-mac-${archName}.${ext}`);
-  }
-  if (goos === "windows") {
-    return [`${slug}-${version}-win-${archName}.exe`];
-  }
-  return [`${slug}-${version}-linux-x86_64.AppImage`, `${slug}-${version}-linux-amd64.deb`];
-}
-
-const ARTIFACT_PATTERNS = [
-  /\.dmg$/i,
-  /\.zip$/i,
-  /\.exe$/i,
-  /\.msi$/i,
-  /\.appimage$/i,
-  /\.deb$/i,
-  /\.rpm$/i,
-];
-
-function isArtifact(name) {
-  return ARTIFACT_PATTERNS.some((pattern) => pattern.test(name));
+  return config.version;
 }
 
 async function walk(dir, relative = "") {
@@ -184,197 +178,168 @@ function sha256(file) {
   });
 }
 
-function humanSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ["KiB", "MiB", "GiB"];
-  let value = bytes;
-  let unit = -1;
-  do {
-    value /= 1024;
-    unit += 1;
-  } while (value >= 1024 && unit < units.length - 1);
-  return `${value.toFixed(1)} ${units[unit]}`;
+function expectedVersionLine(name, version) {
+  return `${name} ${version}`;
 }
 
-async function buildGo(dir, target, ldflags) {
+function checkBinary(binary, name, version, { execute }) {
+  let info;
+  try {
+    info = statSync(binary);
+  } catch {
+    throw new Error(`缺少二进制 ${path.relative(root, binary)}`);
+  }
+  if (!info.isFile() || info.size === 0) {
+    throw new Error(`二进制为空 ${path.relative(root, binary)}`);
+  }
+  if (!execute) {
+    console.log(`package: 跳过执行校验 ${path.relative(root, binary)}（目标架构与主机不同）`);
+    return;
+  }
+  const result = spawnSync(binary, ["--version"], { encoding: "utf8", windowsHide: true });
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      `${path.relative(root, binary)} --version 失败（exit ${result.status}）：${(result.stderr ?? "").trim() || result.error?.message}`,
+    );
+  }
+  const output = result.stdout.trim().split(/\r?\n/).pop().trim();
+  const want = expectedVersionLine(name, version);
+  if (output !== want) {
+    throw new Error(`${path.relative(root, binary)} --version 输出 ${JSON.stringify(output)}，期望 ${JSON.stringify(want)}`);
+  }
+}
+
+async function buildGo(moduleDir, pkg, target, ldflags, goos, goarch) {
+  await rm(target, { force: true });
   await mkdir(path.dirname(target), { recursive: true });
-  const args = ["build", "-trimpath", "-o", target];
-  if (ldflags) args.push("-ldflags", ldflags);
-  args.push(dir === coreDir ? "./cmd/cored" : dir === relayDir ? "./cmd/relay" : "./cmd/odela");
-  run("go", args, {
-    cwd: dir,
-    env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: "0" },
+  run("go", ["build", "-trimpath", "-ldflags", ldflags, "-o", target, pkg], {
+    cwd: moduleDir,
+    env: { ...process.env, GOOS: goos, GOARCH: goarch, CGO_ENABLED: "0", GOWORK: "off" },
   });
   await chmod(target, 0o755);
+  await stat(target);
 }
 
-// Browser downloads carry the quarantine attribute; Gatekeeper then evaluates
-// the bundle signature. An unsigned .app is reported as "damaged" and cannot be
-// opened, so fail packaging if electron-builder did not produce a valid seal.
-async function verifyMacSignatures() {
-  if (goos !== "darwin") return;
-  const { dirs } = await walk(outDir);
-  const apps = dirs.filter(
-    (entry) => entry.rel.endsWith(".app") && !entry.rel.includes("/Contents/Frameworks/"),
-  );
-  if (apps.length === 0) {
-    throw new Error("没有 .app 目录，无法校验 macOS 签名");
-  }
-  for (const app of apps) {
-    run("codesign", ["--verify", "--deep", "--strict", "--verbose=2", app.full], { cwd: root });
-    console.log(`package: 签名校验通过 ${path.relative(outDir, app.full)}`);
-  }
-}
-
-// electron-builder 的镜像目录会保留 .app / -unpacked，用来确认两个可执行文件
-// 真的进了 resources/bin。
-async function checkPackagedBinaries() {
-  const binaries = [`odela-core${exeSuffix}`, `odela${exeSuffix}`, `relay${exeSuffix}`];
+async function checkPackagedLayout(goos, version, sameHost) {
   const { dirs } = await walk(outDir);
   const roots = dirs.filter((entry) => {
     if (entry.rel.includes("/Contents/Frameworks/")) return false;
-    if (entry.rel.endsWith(".app")) return true;
-    return entry.rel.endsWith("-unpacked");
+    return entry.rel.endsWith(".app") || entry.rel.endsWith("-unpacked");
   });
-  if (roots.length === 0) return [`没有 .app / -unpacked 目录，无法确认 resources/bin`];
-
-  const problems = [];
+  if (roots.length === 0) throw new Error("产物中没有 .app 或 -unpacked 目录，无法校验随包二进制与 app.asar");
+  const suffix = goos === "windows" ? ".exe" : "";
   for (const entry of roots) {
     const resources = entry.rel.endsWith(".app")
       ? path.join(entry.full, "Contents", "Resources")
       : path.join(entry.full, "resources");
-    for (const name of binaries) {
-      const file = path.join(resources, "bin", name);
-      try {
-        const info = await stat(file);
-        if (!info.isFile() || info.size === 0) {
-          problems.push(`${entry.rel}: resources/bin/${name} 为空`);
-        } else {
-          console.log(
-            `package: 校验 ${path.relative(outDir, path.join(resources, "bin", name))} (${humanSize(info.size)})`,
-          );
-        }
-      } catch {
-        problems.push(`${entry.rel}: 缺少 resources/bin/${name}（未随包）`);
-      }
+    for (const name of ["odelad", "odela"]) {
+      const binary = path.join(resources, "bin", `${name}${suffix}`);
+      checkBinary(binary, name, version, { execute: sameHost });
+    }
+    const asar = path.join(resources, "app.asar");
+    try {
+      const info = await stat(asar);
+      if (!info.isFile() || info.size === 0) throw new Error("empty");
+      console.log(`package: 校验 ${path.relative(outDir, asar)} (${info.size} bytes)`);
+    } catch {
+      throw new Error(`${entry.rel}: 缺少非空 resources/app.asar`);
     }
   }
-  return problems;
 }
+
+const [goos, goarch] = platform.split("/");
+const exeSuffix = goos === "windows" ? ".exe" : "";
+const sameHost = platform === HOST_PLATFORM;
 
 let exitCode = 0;
 
 try {
-  const { version } = await readVersion();
-  const slug = "odela";
-  console.log(`package: ${slug} ${version} → ${platform}`);
+  const version = await readVersion();
+  console.log(`package: odela ${version} → ${platform}`);
   console.log(`package: 输出目录 ${path.relative(root, outDir) || "."}`);
 
-  await rm(outDir, { recursive: true, force: true });
-  await mkdir(outDir, { recursive: true });
   await rm(stageDir, { recursive: true, force: true });
   await mkdir(stageDir, { recursive: true });
 
-  const coreTarget = path.join(buildDir, "core", `odela-core${exeSuffix}`);
-  const cliTarget = path.join(buildDir, "cli", `odela${exeSuffix}`);
-  const relayTarget = path.join(buildDir, "relay", `relay${exeSuffix}`);
-  await buildGo(coreDir, coreTarget, `-s -w -X main.version=${version}`);
-  await buildGo(cliDir, cliTarget, `-s -w -X main.version=${version}`);
-  await buildGo(relayDir, relayTarget, "-s -w");
+  const binDir = path.join(buildDir, "bin", `${goos}-${goarch}`);
+  await rm(binDir, { recursive: true, force: true });
+  await mkdir(binDir, { recursive: true });
 
-  const stagedCore = path.join(stageDir, `odela-core${exeSuffix}`);
-  const stagedCli = path.join(stageDir, `odela${exeSuffix}`);
-  const stagedRelay = path.join(stageDir, `relay${exeSuffix}`);
-  await cp(coreTarget, stagedCore);
-  await cp(cliTarget, stagedCli);
-  await cp(relayTarget, stagedRelay);
-  await chmod(stagedCore, 0o755);
-  await chmod(stagedCli, 0o755);
-  await chmod(stagedRelay, 0o755);
-  console.log(`package: core  → ${path.relative(root, coreTarget)}`);
-  console.log(`package: cli   → ${path.relative(root, cliTarget)}`);
-  console.log(`package: relay → ${path.relative(root, relayTarget)}`);
+  const coreLdflags = `-s -w -X main.version=${version}`;
+  const cliLdflags = `-s -w -X github.com/suj1e/odela/apps/cli/internal/version.Version=${version}`;
+  const coreBin = path.join(binDir, `odelad${exeSuffix}`);
+  const cliBin = path.join(binDir, `odela${exeSuffix}`);
+  await buildGo(coreDir, "./cmd/odelad", coreBin, coreLdflags, goos, goarch);
+  await buildGo(cliDir, "./cmd/odela", cliBin, cliLdflags, goos, goarch);
+  checkBinary(coreBin, "odelad", version, { execute: sameHost });
+  checkBinary(cliBin, "odela", version, { execute: sameHost });
+  console.log(`package: bin → ${path.relative(root, coreBin)}、${path.relative(root, cliBin)}`);
 
-  // node-pty 1.1 用 N-API，prebuilds/ 下的二进制跨 Electron ABI 可用，所以不跑
-  // electron-builder install-app-deps：它会强制 node-gyp 从源码编译，Windows 上还要求
-  // 本机装了 Spectre 缓解库（MSB8040）。Linux 没有 prebuilds，由 node-pty 自己的
-  // install 脚本在 pnpm install 时编译。
-  run(pnpm, ["--dir", desktopDir, "build"], { cwd: root });
+  await cp(coreBin, path.join(stageDir, `odelad${exeSuffix}`));
+  await cp(cliBin, path.join(stageDir, `odela${exeSuffix}`));
+  await chmod(path.join(stageDir, `odelad${exeSuffix}`), 0o755);
+  await chmod(path.join(stageDir, `odela${exeSuffix}`), 0o755);
+
+  if (install) runPnpm(["--dir", desktopDir, "install", "--frozen-lockfile"], { cwd: root });
+  // 清理上次构建产物（例如 smoke 截图），避免 out/smoke 之类残留被打进 asar。
+  await rm(path.join(desktopDir, "out"), { recursive: true, force: true });
+  runPnpm(["--dir", desktopDir, "run", "build"], { cwd: root });
+
+  await rm(outDir, { recursive: true, force: true });
+  await mkdir(outDir, { recursive: true });
 
   const platformFlag = { darwin: "--mac", windows: "--win", linux: "--linux" }[goos];
-  const archFlag = archName === "x64" ? "--x64" : "--arm64";
+  const archFlag = electronArch(goarch) === "x64" ? "--x64" : "--arm64";
+  // 直接通过 Node 调 electron-builder CLI：不经 shell，路径含空格也安全。
+  const builderCli = path.join(desktopDir, "node_modules", "electron-builder", "cli.js");
   run(
-    pnpm,
+    process.execPath,
     [
-      "--dir",
-      desktopDir,
-      "exec",
-      "electron-builder",
+      builderCli,
       platformFlag,
       archFlag,
       "--publish",
       "never",
       `--config.directories.output=${outDir}`,
     ],
-    { cwd: root },
+    {
+      cwd: desktopDir,
+      env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: process.env.CSC_IDENTITY_AUTO_DISCOVERY ?? "false" },
+    },
   );
 
-  await verifyMacSignatures();
-
-  const { files } = await walk(outDir);
-  const artifacts = files
-    .filter((entry) => isArtifact(entry.rel) && !entry.rel.endsWith(".blockmap"))
-    .sort((a, b) => a.rel.localeCompare(b.rel));
-
-  const blockers = [];
-  const expected = expectedArtifacts(version, slug);
-  for (const name of expected) {
-    if (!artifacts.some((entry) => path.posix.basename(entry.rel) === name)) {
-      blockers.push(`缺少 ${platform} 必需产物 ${name}`);
+  if (goos === "darwin") {
+    const { dirs } = await walk(outDir);
+    const apps = dirs.filter((entry) => entry.rel.endsWith(".app") && !entry.rel.includes("/Contents/Frameworks/"));
+    if (apps.length === 0) throw new Error("没有 .app 目录，无法校验 macOS 签名");
+    for (const app of apps) {
+      run("codesign", ["--verify", "--deep", "--strict", "--verbose=2", app.full], { cwd: root });
     }
   }
 
-  blockers.push(...(await checkPackagedBinaries()));
+  await checkPackagedLayout(goos, version, sameHost);
 
-  if (artifacts.length === 0) {
-    blockers.push("没有生成任何安装包");
-  } else {
-    const entries = [];
-    for (const artifact of artifacts) {
-      const info = await stat(artifact.full);
-      if (!info.isFile() || info.size === 0) {
-        blockers.push(`产物 ${artifact.rel} 为空`);
-        continue;
-      }
-      entries.push({ rel: artifact.rel, size: info.size, digest: await sha256(artifact.full) });
-    }
-    entries.sort((a, b) => a.rel.localeCompare(b.rel));
-
-    const sumsPath = path.join(outDir, "SHA256SUMS");
-    await writeFile(
-      sumsPath,
-      entries.map((entry) => `${entry.digest}  ${entry.rel}`).join("\n") + "\n",
-      "utf8",
-    );
-
-    console.log("package: 产物");
-    for (const entry of entries) {
-      console.log(`  ${entry.rel}  ${entry.size} bytes (${humanSize(entry.size)})`);
-      console.log(`    sha256 ${entry.digest}`);
-    }
-    console.log(`package: 校验和 ${path.relative(root, sumsPath)}`);
+  const name = artifactName(goos, goarch, version);
+  const artifact = path.join(outDir, name);
+  let info;
+  try {
+    info = await stat(artifact);
+  } catch {
+    throw new Error(`缺少预期产物 ${name}`);
   }
+  if (!info.isFile() || info.size === 0) throw new Error(`产物为空 ${name}`);
 
-  if (blockers.length > 0) {
-    for (const blocker of blockers) console.error(`package: BLOCKER ${blocker}`);
-    exitCode = 1;
-  } else {
-    console.log(
-      goos === "darwin"
-        ? "package: 完成（macOS ad-hoc 签名；未公证、未发布）"
-        : "package: 完成（未签名、未发布）",
-    );
-  }
+  const digest = await sha256(artifact);
+  const sumsPath = path.join(outDir, "SHA256SUMS");
+  await writeFile(sumsPath, `${digest}  ${name}\n`, "utf8");
+  console.log(`package: 产物 ${name} (${info.size} bytes)`);
+  console.log(`package: sha256 ${digest}`);
+  console.log(`package: 校验和 ${path.relative(root, sumsPath)}`);
+  console.log(
+    goos === "darwin"
+      ? "package: 完成（macOS ad-hoc 签名，未公证、未签名发布）"
+      : "package: 完成（未签名、未发布）",
+  );
 } catch (error) {
   console.error(`package: 失败：${error.message}`);
   exitCode = 1;

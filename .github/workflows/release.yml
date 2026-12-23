@@ -52,7 +52,7 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 11.9.0
+          version: 11.29.1
 
       - uses: actions/setup-node@v4
         with:
@@ -67,8 +67,8 @@ jobs:
 
       - uses: taiki-e/install-action@just
 
-      - name: Install dependencies
-        run: just install
+      - name: Install desktop dependencies
+        run: pnpm --dir apps/desktop install --frozen-lockfile
 
       - name: Check
         run: just check
@@ -80,14 +80,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Icon Composer (.icon) requires Xcode 26's actool; macos-15 ships Xcode 16.
+          - os: windows-latest
+            platform: windows/amd64
+            artifact: win-x64
+          # Icon Composer (.icon) 需要新版 Xcode 的 actool；沿用旧发布链验证过的 macos-26。
           - os: macos-26
             platform: darwin/arm64
             artifact: mac-arm64
-          - os: windows-2022
-            platform: windows/amd64
-            artifact: win-x64
-          - os: ubuntu-24.04
+          - os: ubuntu-latest
             platform: linux/amd64
             artifact: linux-x64
     runs-on: ${{ matrix.os }}
@@ -98,7 +98,7 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 11.9.0
+          version: 11.29.1
 
       - uses: actions/setup-node@v4
         with:
@@ -111,49 +111,27 @@ jobs:
           go-version: "1.27.x"
           cache-dependency-path: apps/core/go.sum
 
-      - name: Install just (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $version = "1.59.0"
-          $zip = Join-Path $env:RUNNER_TEMP "just.zip"
-          $out = Join-Path $env:RUNNER_TEMP "just"
-          Invoke-WebRequest "https://github.com/casey/just/releases/download/$version/just-$version-x86_64-pc-windows-msvc.zip" -OutFile $zip
-          Expand-Archive -Path $zip -DestinationPath $out -Force
-          Add-Content $env:GITHUB_PATH $out
-
-      - uses: taiki-e/install-action@just
-        if: runner.os != 'Windows'
-
-      - name: Install Linux packaging tools
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libarchive-tools rpm
-
-      - name: Install dependencies
-        run: just install
+      - name: Install desktop dependencies
+        run: pnpm --dir apps/desktop install --frozen-lockfile
 
       - name: Package
-        run: just package -- --platform ${{ matrix.platform }}
+        run: node scripts/package.mjs --platform ${{ matrix.platform }}
 
       - name: Validate artifacts
-        run: just release-check -- --platform ${{ matrix.platform }}
+        run: node scripts/release-check.mjs --platform ${{ matrix.platform }}
 
       - name: Name platform checksum
         shell: bash
-        run: cp build/package/SHA256SUMS "build/package/SHA256SUMS-${{ matrix.artifact }}"
+        run: cp build/desktop/SHA256SUMS "build/desktop/SHA256SUMS-${{ matrix.artifact }}"
 
       - uses: actions/upload-artifact@v4
         with:
           name: odela-${{ matrix.artifact }}
           path: |
-            build/package/*.dmg
-            build/package/*.zip
-            build/package/*.exe
-            build/package/*.AppImage
-            build/package/*.deb
-            build/package/*.blockmap
-            build/package/latest*.yml
-            build/package/SHA256SUMS-${{ matrix.artifact }}
+            build/desktop/odela-*.exe
+            build/desktop/odela-*.dmg
+            build/desktop/odela-*.AppImage
+            build/desktop/SHA256SUMS-${{ matrix.artifact }}
           if-no-files-found: error
 
   publish:
@@ -170,17 +148,24 @@ jobs:
 
       - name: Assemble release assets
         shell: bash
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           set -euo pipefail
-          if [ -z "${{ secrets.RELEASE_TOKEN }}" ]; then
+          if [ -z "$RELEASE_TOKEN" ]; then
             echo "::error::RELEASE_TOKEN is required to publish to $RELEASE_REPO"
             exit 1
           fi
-          mkdir -p release
-          find release-artifacts -type f -exec cp -f {} release/ \;
-          rm -f release/SHA256SUMS-*
           version="${GITHUB_REF_NAME#v}"
-          if ! grep -q "^## \\[${version}\\] " CHANGELOG.md; then
+          mkdir -p release
+          find release-artifacts -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) -exec cp -f {} release/ \;
+          count="$(find release -maxdepth 1 -type f | wc -l | tr -d ' ')"
+          if [ "$count" -ne 3 ]; then
+            echo "::error::expected 3 installers, found $count"
+            find release -maxdepth 1 -type f
+            exit 1
+          fi
+          if ! grep -q "^## \[${version}\] " CHANGELOG.md; then
             echo "::error::CHANGELOG.md has no section for version ${version}"
             exit 1
           fi
@@ -193,19 +178,33 @@ jobs:
             echo "::error::CHANGELOG.md section for ${version} is empty"
             exit 1
           fi
-          cp LICENSE release/LICENSE
-          cp CHANGELOG.md release/CHANGELOG.md
-          (cd release && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS)
+          (cd release && find . -maxdepth 1 -type f -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS)
           {
             echo "# odela ${version}"
             echo
             cat release-section.md
             echo
+            echo "## 产物"
+            echo
+            echo "- Windows x64: \`odela-${version}-win-x64.exe\` (NSIS)"
+            echo "- macOS arm64: \`odela-${version}-mac-arm64.dmg\`"
+            echo "- Linux x64: \`odela-${version}-linux-x64.AppImage\`"
+            echo "- \`SHA256SUMS\`: 以上安装包的 SHA-256 校验值"
+            echo
+            echo "安装包内随带 \`resources/bin/odelad(.exe)\`（daemon）与 \`resources/bin/odela(.exe)\`（CLI）。桌面启动时按 \`resources/bin/\` → 应用可执行文件同目录 → PATH 查找 odelad。"
+            echo
+            echo "## 安装要求"
+            echo
+            echo "- 外部依赖：\`hc\`（herdr-core CLI）需在 PATH 中，或用 \`ODELA_HC\` 指定；默认 agent 为 pi。"
+            echo "- macOS 产物为 ad-hoc 签名、未公证：首次打开需在「系统设置 → 隐私与安全性」允许；Windows/Linux 产物未签名，SmartScreen 可能提示。"
+            echo "- 0.1.74 不提供应用内自动更新：请下载新安装包手动安装；自动更新/通知在 M2 再评估。"
+            echo
+            echo "## 从 0.1.73 升级"
+            echo
+            echo "- 不迁移旧数据、不保留旧运行时。安装前请关闭旧 odela，并自行备份数据目录（\`~/.odela\`，Windows 为 \`%USERPROFILE%\\.odela\`）与 workspace（\`~/odela-workspace\`）。"
+            echo "- 安装器只会停止安装目录内运行中的 \`odela.exe\` / \`odela-core.exe\` / \`relay.exe\` / \`odelad.exe\`，不会删除用户数据；若新 daemon 读到不兼容的旧 \`config.json\` 会明确报错并给出路径，不会自动删除。"
+            echo
             echo "Built from source tag \`${{ github.ref_name }}\`."
-            echo
-            echo "macOS builds are ad-hoc signed and not notarized; first launch requires approval in System Settings, and in-app updates stay disabled until Developer ID signing is configured. Use the download page to update manually. Windows/Linux builds are unsigned; SmartScreen may show warnings."
-            echo
-            echo "This release includes the updater feed metadata (\`latest*.yml\`)."
           } > release-notes.md
           echo "VERSION=${version}" >> "$GITHUB_ENV"
 
@@ -226,36 +225,6 @@ jobs:
               --notes-file release-notes.md \
               --latest
           fi
-
-  notify-discord:
-    name: notify discord
-    needs: publish
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - name: Post release notification
-        shell: bash
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        run: |
-          set -euo pipefail
-          if [ -z "${DISCORD_WEBHOOK_URL}" ]; then
-            echo "::warning::DISCORD_WEBHOOK_URL is not configured; skipping Discord notification"
-            exit 0
-          fi
-          version="${GITHUB_REF_NAME#v}"
-          release_url="https://github.com/${RELEASE_REPO}/releases/tag/${GITHUB_REF_NAME}"
-          source_url="https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
-          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          payload="$(jq -n \
-            --arg title "odela ${version} released" \
-            --arg url "$release_url" \
-            --arg version "$version" \
-            --arg tag "$GITHUB_REF_NAME" \
-            --arg source "$source_url" \
-            --arg run "$run_url" \
-            '{username:"odela release", allowed_mentions:{parse:[]}, embeds:[{title:$title,url:$url,description:"A new odela build is live on the download page.",color:3107662,fields:[{name:"Version",value:$version,inline:true},{name:"Tag",value:$tag,inline:true},{name:"Download",value:"https://odela.beer/download",inline:false},{name:"Source",value:$source,inline:true},{name:"Run",value:$run,inline:true}],footer:{text:"odela release pipeline"}}]}')"
-          curl --fail-with-body --silent --show-error \
-            --header 'Content-Type: application/json' \
-            --data "$payload" \
-            "${DISCORD_WEBHOOK_URL}"
+          url="https://github.com/${RELEASE_REPO}/releases/tag/${tag}"
+          echo "Release published: ${url}"
+          echo "Release published: ${url}" >> "$GITHUB_STEP_SUMMARY"

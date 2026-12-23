@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:schemas:message.schema.json",
+  "title": "Message",
+  "description": "One timeline row in messages.jsonl and one wire Message object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "ts", "role", "kind", "text"],
+  "properties": {
+    "id": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/messageId"
+    },
+    "ts": {
+      "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/timestamp"
+    },
+    "role": {
+      "type": "string",
+      "enum": ["user", "bot", "system"],
+      "description": "user: sent by a user/external agent; bot: Bot feedback or question; system: visible daemon notice."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["text", "question"]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "options": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "$ref": "urn:odela:contracts:schemas:primitives.schema.json#/$defs/nonEmptyText"
+      },
+      "description": "Only for kind=question: non-empty string options, at most 20."
+    },
+    "answered": {
+      "type": "boolean",
+      "description": "Only for kind=question: false before answering, true after messages.answer."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "kind": { "const": "text" } },
+        "required": ["kind"]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            { "required": ["options"] },
+            { "required": ["answered"] }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "kind": { "const": "question" } },
+        "required": ["kind"]
+      },
+      "then": {
+        "properties": {
+          "role": { "const": "bot" }
+        }
+      }
+    }
+  ]
+}

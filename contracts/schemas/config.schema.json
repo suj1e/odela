@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:schemas:config.schema.json",
+  "title": "Config",
+  "description": "Storage format of <ODELA_HOME>/config.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["default_agent"],
+  "properties": {
+    "default_agent": {
+      "type": "string",
+      "minLength": 1,
+      "default": "pi",
+      "description": "Executable name of the agent used for newly created Bots."
+    }
+  }
+}

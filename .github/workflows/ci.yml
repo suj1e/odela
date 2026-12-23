@@ -14,13 +14,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 与 apps/desktop/package.json 的 packageManager（pnpm@11.29.1）保持一致。
       - uses: pnpm/action-setup@v4
         with:
-          version: 11.9.0
+          version: 11.29.1
 
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
 
       - uses: actions/setup-go@v5
         with:

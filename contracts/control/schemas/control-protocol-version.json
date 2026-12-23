@@ -1,9 +1,0 @@
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:odela:contracts:control/v1/control-protocol-version.json",
-  "title": "ControlProtocolVersion",
-  "description": "Control protocol version carried by every request and response frame.",
-  "type": "string",
-  "enum": ["1"],
-  "x-enum-varnames": ["ControlV1"]
-}

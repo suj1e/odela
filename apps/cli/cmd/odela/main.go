@@ -1,17 +1,17 @@
-// Command odela is the desktop control CLI. It parses ADR-0005 commands and
-// talks to the running desktop over its user-local control socket.
+// Command odela 是 odela 的本地 CLI 与 odela mcp stdio server 入口。
 package main
 
 import (
+	"context"
 	"os"
+	"os/signal"
+	"syscall"
 
-	"github.com/suj1e/odela/apps/cli/internal/control"
+	"github.com/suj1e/odela/apps/cli/internal/cli"
 )
 
-// version is the appVersion reported by `odela --skills`; installers may
-// override it with -ldflags "-X main.version=...".
-var version = control.Version
-
 func main() {
-	os.Exit(control.RunCLI(os.Args[1:], os.Stdout, os.Stderr, control.CLIOptions{Version: version}))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	os.Exit(cli.Run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }

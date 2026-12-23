@@ -52,7 +52,7 @@ jobs:
             echo "::error::$tag already exists"
             exit 1
           fi
-          if gh pr list --repo "$GITHUB_REPOSITORY" --head "release/$tag" --state open --json number --jq 'length' | grep -q '^1$'; then
+          if gh pr list --repo "$GITHUB_REPOSITORY" --head "release/$tag" --state open --json number --jq 'length' | grep -q '^[1-9]'; then
             echo "::error::release/$tag already has an open PR"
             exit 1
           fi
@@ -86,7 +86,7 @@ jobs:
           const log = execFileSync(
             'git',
             ['log', '--no-merges', '--pretty=- %s', `${latestTag}..HEAD`],
-            { encoding: 'utf8' }
+            { encoding: 'utf8' },
           ).trim()
           const today = new Date().toISOString().slice(0, 10)
           const entry = `## [${version}] - ${today}\n\n${log || '- Release build.'}\n\n`

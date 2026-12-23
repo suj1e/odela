@@ -1,9 +1,0 @@
-{
-  "id": "cmd_1",
-  "type": "session.open",
-  "protocolVersion": "1",
-  "harnessId": "pi",
-  "cwd": "/home/user/project",
-  "model": "default",
-  "title": "Browser check"
-}

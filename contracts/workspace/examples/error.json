@@ -1,7 +1,0 @@
-{
-  "code": "timeout",
-  "message": "The UI request timed out; the adapter default was used.",
-  "retryable": false,
-  "harnessId": "pi",
-  "sessionId": "ses_1"
-}

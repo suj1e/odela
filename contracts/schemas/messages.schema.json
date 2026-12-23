@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:odela:contracts:schemas:messages.schema.json",
+  "title": "MessageTimeline",
+  "description": "Ordered timeline represented by the non-empty JSON lines of messages.jsonl (oldest to newest).",
+  "type": "array",
+  "items": {
+    "$ref": "urn:odela:contracts:schemas:message.schema.json"
+  }
+}

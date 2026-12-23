@@ -1,298 +1,144 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron'
-import { join } from 'node:path'
-import { AGENTS_IPC, type AgentId } from '../shared/agents'
+import { ipcMain } from 'electron'
+import type { BrowserWindow } from 'electron'
 import {
-  NOTIFICATION_IPC,
-  type NotificationPreferences
-} from '../shared/notifications'
-import type { AppStatus, SessionExportResult, SessionSummary } from '../shared/ipc'
-import { IPC } from '../shared/ipc'
-import type { WorkspaceSessionTree, WorkspaceSnapshot, WorkspaceUiAnswer } from '../shared/protocol'
-import type { PromptImage } from '../shared/protocol'
-import type { ModelPickerResult } from '../shared/chat'
-import type { CoreService } from './core/service'
-import { setMainLanguage } from './i18n'
-import { refreshApplicationMenu } from './menu'
-import { refreshTray } from './tray'
-import { installAgent, scanAgents } from './agents'
-import { sessionExportFilename } from './session-export'
+  IPC_CHANNELS,
+  type BridgeEvent,
+  type DaemonConnectionState,
+  type DesktopInfo,
+  type IpcError,
+  type IpcResult,
+} from '@shared/bridge'
+import { DaemonRpcError } from './daemon-errors'
+import type { DaemonClient } from './daemon-client'
 
-export function registerAppIpc(
-  getStatus: () => AppStatus,
-  setTheme: (theme: 'light' | 'dark' | 'system') => void,
-  setTitleBarDimmed: (dimmed: boolean) => void,
-  setWindowControlsSide: (side: 'left' | 'right') => void,
-  setNotifications: (preferences: NotificationPreferences) => void,
-  isFullscreen: () => boolean
-): void {
-  ipcMain.handle(IPC.appGetStatus, () => getStatus())
-  ipcMain.handle(IPC.appSetTheme, (_event, theme: 'light' | 'dark' | 'system') => setTheme(theme))
-  ipcMain.handle(IPC.appSetTitleBarDimmed, (_event, dimmed: unknown) =>
-    setTitleBarDimmed(dimmed === true)
-  )
-  ipcMain.handle(IPC.appSetWindowControlsSide, (_event, side: unknown) =>
-    setWindowControlsSide(side === 'left' ? 'left' : 'right')
-  )
-  ipcMain.handle(IPC.appSetLanguage, (_event, language: unknown) => {
-    setMainLanguage(language)
-    refreshApplicationMenu()
-    refreshTray()
-  })
-  ipcMain.handle(IPC.appPopupMenu, () => {
-    const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
-    if (window) Menu.getApplicationMenu()?.popup({ window })
-  })
-  ipcMain.handle(IPC.appIsFullscreen, () => isFullscreen())
-  ipcMain.handle(IPC.appToggleMaximize, () => {
-    const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
-    if (!window) return
-    if (window.isMaximized()) window.unmaximize()
-    else window.maximize()
-  })
-  ipcMain.handle(NOTIFICATION_IPC.setPreferences, (_event, preferences: NotificationPreferences) =>
-    setNotifications({
-      turnAlerts: preferences?.turnAlerts === true,
-      approvalAlerts: preferences?.approvalAlerts === true
-    })
-  )
+export interface IpcDependencies {
+  client: DaemonClient
+  getWindow: () => BrowserWindow | null
+  desktopInfo: () => DesktopInfo
+  onReconnect?: () => void
 }
 
-export function registerAgentsIpc(): void {
-  ipcMain.handle(AGENTS_IPC.scan, () => scanAgents())
-  ipcMain.handle(AGENTS_IPC.install, (_event, agent: AgentId) => {
-    if (agent !== 'pi') throw new Error('unknown agent')
-    return installAgent(agent)
-  })
+function ok<T>(value: T): IpcResult<T> {
+  return { ok: true, value }
 }
 
-export function registerCoreIpc(
-  getService: () => CoreService | null,
-  onSessions?: (sessions: SessionSummary[]) => void
-): void {
-  const service = (): CoreService => {
-    const current = getService()
-    if (!current || current.status !== 'connected') throw new Error('core is not connected')
-    return current
-  }
-
-  ipcMain.handle(IPC.coreListSessions, async (): Promise<SessionSummary[]> => {
-    const current = getService()
-    if (!current || current.status !== 'connected') return []
-    const sessions = await current.listSessions()
-    onSessions?.(sessions)
-    return sessions
-  })
-  ipcMain.handle(
-    IPC.coreOpenSession,
-    (_event, session: SessionSummary): Promise<WorkspaceSnapshot> => service().openSession(session)
-  )
-  ipcMain.handle(
-    IPC.coreSessionArchive,
-    (_event, sessionId: string): Promise<void> => service().archiveSession(sessionId)
-  )
-  ipcMain.handle(
-    IPC.coreSessionSeen,
-    (_event, sessionId: string, completionSeq: number): Promise<void> =>
-      service().markSeen(sessionId, completionSeq)
-  )
-  ipcMain.handle(
-    IPC.coreSessionDelete,
-    (_event, sessionId: string): Promise<void> => service().deleteSession(sessionId)
-  )
-  ipcMain.handle(
-    IPC.coreCreateSession,
-    (
-      _event,
-      harnessId: 'pi',
-      cwd: string,
-      model?: string,
-    ): Promise<SessionSummary> => service().createSession(harnessId, cwd, model)
-  )
-  ipcMain.handle(IPC.coreSnapshot, (_event, sessionId: string): Promise<WorkspaceSnapshot> =>
-    service().snapshot(sessionId)
-  )
-  ipcMain.handle(
-    IPC.corePrompt,
-    (
-      _event,
-      sessionId: string,
-      text: string,
-      images?: PromptImage[],
-      streamingBehavior?: 'steer' | 'followUp',
-      replace?: boolean
-    ): Promise<void> => service().prompt(sessionId, text, images, streamingBehavior, replace)
-  )
-  ipcMain.handle(IPC.coreAbort, (_event, sessionId: string, turnId?: string): Promise<void> =>
-    service().abort(sessionId, turnId)
-  )
-  ipcMain.handle(
-    IPC.coreModelPicker,
-    (_event, sessionId: string, query?: string, limit?: number): Promise<ModelPickerResult> =>
-      service().modelPicker(sessionId, query, limit)
-  )
-  ipcMain.handle(IPC.coreSetModel, (_event, sessionId: string, model: string): Promise<void> =>
-    service().setModel(sessionId, model)
-  )
-  ipcMain.handle(IPC.coreTree, (_event, sessionId: string): Promise<WorkspaceSessionTree> =>
-    service().tree(sessionId)
-  )
-  ipcMain.handle(IPC.coreNavigate, (_event, sessionId: string, entryId: string): Promise<void> =>
-    service().navigate(sessionId, entryId)
-  )
-  ipcMain.handle(IPC.coreBranch, (_event, sessionId: string, entryId: string): Promise<void> =>
-    service().branch(sessionId, entryId)
-  )
-  ipcMain.handle(IPC.coreFork, (_event, sessionId: string): Promise<void> =>
-    service().fork(sessionId)
-  )
-  ipcMain.handle(
-    IPC.coreLabel,
-    (_event, sessionId: string, entryId: string, label: string): Promise<void> =>
-      service().label(sessionId, entryId, label)
-  )
-  ipcMain.handle(IPC.coreRename, (_event, sessionId: string, title: string): Promise<void> =>
-    service().rename(sessionId, title)
-  )
-  ipcMain.handle(
-    IPC.coreSessionControl,
-    (_event, sessionId: string, op: 'abort-retry' | 'cycle-thinking'): Promise<void> =>
-      service().sessionControl(sessionId, op)
-  )
-  ipcMain.handle(
-    IPC.coreSetTodos,
-    (
-      _event,
-      sessionId: string,
-      phases: Array<{
-        name: string
-        tasks: Array<{
-          content: string
-          status: 'pending' | 'in_progress' | 'completed' | 'abandoned'
-          blocker?: string
-        }>
-      }>
-    ): Promise<void> => service().setTodos(sessionId, phases)
-  )
-  ipcMain.handle(
-    IPC.coreSessionShell,
-    (
-      _event,
-      sessionId: string,
-      op: 'run' | 'abort',
-      command?: string,
-      excludeFromContext?: boolean,
-      requestId?: string
-    ): Promise<Record<string, unknown>> =>
-      service().sessionShell(sessionId, op, command, excludeFromContext, requestId)
-  )
-  ipcMain.handle(
-    IPC.coreSessionRefresh,
-    (_event, sessionId: string): Promise<WorkspaceSnapshot> => service().refreshSession(sessionId)
-  )
-  ipcMain.handle(
-    IPC.coreSessionQuery,
-    (
-      _event,
-      sessionId: string,
-      op: string,
-      options?: Record<string, unknown>
-    ): Promise<Record<string, unknown>> => service().sessionQuery(sessionId, op, options)
-  )
-  ipcMain.handle(
-    IPC.coreSessionExport,
-    async (event, sessionId: string, defaultName?: string): Promise<SessionExportResult> => {
-      const current = service()
-      const parent = BrowserWindow.fromWebContents(event.sender) ?? undefined
-      const options = {
-        defaultPath: join(app.getPath('downloads'), sessionExportFilename(defaultName)),
-        filters: [{ name: 'HTML', extensions: ['html'] }]
-      }
-      const result = parent
-        ? await dialog.showSaveDialog(parent, options)
-        : await dialog.showSaveDialog(options)
-      if (result.canceled || !result.filePath) return { canceled: true }
-      const data = await current.sessionQuery(sessionId, 'export', {
-        outputPath: result.filePath
-      })
-      const exported = typeof data.path === 'string' && data.path ? data.path : result.filePath
-      return { canceled: false, path: exported }
+function failure(error: unknown): IpcResult<never> {
+  let payload: IpcError = { message: '操作失败，请重试' }
+  if (error instanceof DaemonRpcError) {
+    payload = {
+      message: error.message,
+      kind: error.kind ?? (error.code === undefined ? 'transport' : undefined),
+      ...(error.code !== undefined ? { code: error.code } : {}),
     }
+  } else if (error instanceof Error && error.message) {
+    payload = { message: error.message }
+  }
+  return { ok: false, error: payload }
+}
+
+async function toResult<T>(work: () => Promise<T>): Promise<IpcResult<T>> {
+  try {
+    return ok(await work())
+  } catch (error) {
+    return failure(error)
+  }
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+}
+
+function requiredText(record: Record<string, unknown>, key: string, label: string): string {
+  const value = record[key]
+  if (typeof value !== 'string' || !value.trim()) throw new DaemonRpcError(`缺少${label}`, -32602)
+  return value
+}
+
+function optionalText(record: Record<string, unknown>, key: string): string | undefined {
+  const value = record[key]
+  return typeof value === 'string' ? value : undefined
+}
+
+const handledChannels = [
+  IPC_CHANNELS.desktopInfo,
+  IPC_CHANNELS.connectionStatus,
+  IPC_CHANNELS.reconnect,
+  IPC_CHANNELS.configGet,
+  IPC_CHANNELS.botsList,
+  IPC_CHANNELS.botsSuggest,
+  IPC_CHANNELS.botsCreate,
+  IPC_CHANNELS.botsDelete,
+  IPC_CHANNELS.messagesList,
+  IPC_CHANNELS.messagesSendToBot,
+  IPC_CHANNELS.messagesAnswer,
+]
+
+/** 注册最小 IPC 面：一个意图一个通道，并把 daemon 事件/连接状态推给 renderer。 */
+export function registerIpcHandlers({ client, getWindow, desktopInfo, onReconnect }: IpcDependencies): () => void {
+  const send = (event: BridgeEvent) => {
+    const window = getWindow()
+    if (!window || window.isDestroyed()) return
+    window.webContents.send(IPC_CHANNELS.bridgeEvent, event)
+  }
+  const offEvent = client.onEvent((event) => send({ type: 'daemon-event', event }))
+  const offStatus = client.onConnectionStatus((status: DaemonConnectionState) =>
+    send({ type: 'connection', status }),
   )
-  ipcMain.handle(
-    IPC.coreCompact,
-    (_event, sessionId: string, customInstructions?: string): Promise<void> =>
-      service().compact(sessionId, customInstructions)
+
+  ipcMain.handle(IPC_CHANNELS.desktopInfo, () => desktopInfo())
+  ipcMain.handle(IPC_CHANNELS.connectionStatus, () => client.getConnectionStatus())
+  ipcMain.handle(IPC_CHANNELS.reconnect, () => {
+    try {
+      onReconnect?.()
+      client.reconnect()
+      return ok(null)
+    } catch (error) {
+      return failure(error)
+    }
+  })
+  ipcMain.handle(IPC_CHANNELS.configGet, () => toResult(() => client.configGet()))
+  ipcMain.handle(IPC_CHANNELS.botsList, () => toResult(() => client.listBots()))
+  ipcMain.handle(IPC_CHANNELS.botsSuggest, (_event, raw: unknown) => {
+    const color = optionalText(asRecord(raw), 'color')
+    return toResult(() => client.suggestBot({ color }))
+  })
+  ipcMain.handle(IPC_CHANNELS.botsCreate, (_event, raw: unknown) => {
+    const record = asRecord(raw)
+    const name = optionalText(record, 'name')
+    const color = optionalText(record, 'color')
+    return toResult(() => client.createBot({ name, color }))
+  })
+  ipcMain.handle(IPC_CHANNELS.botsDelete, (_event, rawId: unknown) =>
+    toResult(async () => {
+      if (typeof rawId !== 'string' || !rawId) throw new DaemonRpcError('缺少要删除的 Bot', -32602)
+      await client.deleteBot(rawId)
+      return null
+    }),
   )
-  ipcMain.handle(
-    IPC.coreGoal,
-    (
-      _event,
-      sessionId: string,
-      op: 'get' | 'create' | 'resume' | 'pause' | 'drop',
-      objective?: string,
-      tokenBudget?: number
-    ): Promise<void> => service().goal(sessionId, op, objective, tokenBudget)
-  )
-  ipcMain.handle(
-    IPC.coreBtwAsk,
-    (_event, sessionId: string, question: string, recordId?: string): Promise<void> =>
-      service().btwAsk(sessionId, question, recordId)
-  )
-  ipcMain.handle(
-    IPC.coreBtwCancel,
-    (_event, sessionId: string, recordId?: string): Promise<void> =>
-      service().btwCancel(sessionId, recordId)
-  )
-  ipcMain.handle(IPC.coreBtwHistory, (_event, sessionId: string) =>
-    service().btwHistory(sessionId)
-  )
-  ipcMain.handle(IPC.coreAuthProviders, (_event, sessionId: string) =>
-    service().authProviders(sessionId)
-  )
-  ipcMain.handle(
-    IPC.coreAuthLogin,
-    (_event, sessionId: string, providerId: string): Promise<void> =>
-      service().authLogin(sessionId, providerId)
-  )
-  ipcMain.handle(
-    IPC.coreAuthAccounts,
-    (_event, sessionId: string, providerId?: string) =>
-      service().authAccounts(sessionId, providerId)
-  )
-  ipcMain.handle(
-    IPC.coreAuthLogout,
-    (_event, sessionId: string, providerId: string, credentialId: number): Promise<void> =>
-      service().authLogout(sessionId, providerId, credentialId)
-  )
-  ipcMain.handle(
-    IPC.corePredictWord,
-    (_event, sessionId: string, text: string, cursor: number): Promise<string> =>
-      service().predictWord(sessionId, text, cursor)
-  )
-  ipcMain.handle(
-    IPC.coreSetThinking,
-    (_event, sessionId: string, level: string): Promise<void> =>
-      service().setThinking(sessionId, level)
-  )
-  ipcMain.handle(
-    IPC.coreQueue,
-    (
-      _event,
-      action: 'remove' | 'promote' | 'clear',
-      sessionId: string,
-      queue?: 'steering' | 'followUp',
-      message?: string
-    ): Promise<void> => service().queue(action, sessionId, queue, message)
-  )
-  ipcMain.handle(
-    IPC.coreUiResponse,
-    (
-      _event,
-      sessionId: string,
-      requestId: string,
-      action: 'submit' | 'cancel',
-      answer?: WorkspaceUiAnswer,
-      value?: Record<string, unknown>
-    ): Promise<void> => service().respondUi(sessionId, requestId, action, answer, value)
-  )
+  ipcMain.handle(IPC_CHANNELS.messagesList, (_event, raw: unknown) => {
+    const record = asRecord(raw)
+    const botId = requiredText(record, 'botId', ' Bot')
+    const after = optionalText(record, 'after')
+    const limit = typeof record.limit === 'number' ? record.limit : undefined
+    return toResult(() => client.listMessages({ botId, after, limit }))
+  })
+  ipcMain.handle(IPC_CHANNELS.messagesSendToBot, (_event, raw: unknown) => {
+    const record = asRecord(raw)
+    const botId = requiredText(record, 'botId', ' Bot')
+    const text = requiredText(record, 'text', '消息内容')
+    return toResult(() => client.sendToBot({ botId, text }))
+  })
+  ipcMain.handle(IPC_CHANNELS.messagesAnswer, (_event, raw: unknown) => {
+    const record = asRecord(raw)
+    const botId = requiredText(record, 'botId', ' Bot')
+    const messageId = requiredText(record, 'messageId', '问题消息')
+    const text = requiredText(record, 'text', '回复内容')
+    return toResult(() => client.answer({ botId, messageId, text }))
+  })
+
+  return () => {
+    offEvent()
+    offStatus()
+    for (const channel of handledChannels) ipcMain.removeHandler(channel)
+  }
 }

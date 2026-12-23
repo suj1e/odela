@@ -4,63 +4,66 @@
 
 | 工具 | 版本 | 用途 |
 | --- | --- | --- |
-| Go | 1.27.4 | `apps/core` 与 `apps/cli`；`.mise.toml` 已固定 |
-| Node | 22.12+ | electron-vite、Vite、`scripts/` 的文档/契约/布局校验 |
-| pnpm | 11 | desktop 依赖、构建与测试；配置见下 |
+| Go | 1.27.4 | `apps/core`（`odelad`）与 `apps/cli`（`odela`） |
+| Node | 22.12+ | desktop 工具链、`scripts/` 校验与 e2e/smoke 脚本 |
+| pnpm | 11 | desktop 依赖、构建与测试 |
 | Electron | 45（随依赖安装） | 桌面运行时；自带 Node 24，不用于本机工具链 |
 | just | 最新 | 唯一命令入口 |
-| gh | 最新 | PR、发布、`just status` |
+| gh | 最新 | PR 与发布 |
+| `hc`（herdr-core） | 本机可用即可 | 真实 Bot 终端（默认 agent `pi`）；`just check` 不依赖它 |
 
-桌面端不需要全局 Electron 或 `electron` CLI；`pnpm --dir apps/desktop <script>` 即可。Go 侧不使用 cgo。终端 pane 用 `node-pty`，原生构建由 pnpm 的 `onlyBuiltDependencies` 放行。
+Go 侧不使用 cgo。本机工具链用 mise 安装：`mise use -g <tool>@<ver>`，不要手放二进制进 `mise/installs/`。
 
-## 本机工具链
+## 结构
 
-- 一律用 mise 装：`mise use -g <tool>@<ver>`。不要手放二进制进 `mise/installs/<tool>/<ver>/bin`，升级即丢；Go / Node / gopls 都走这里。
-- desktop 的 pnpm 设置写在 `apps/desktop/pnpm-workspace.yaml`：`nodeLinker: hoisted`，`onlyBuiltDependencies` / `allowBuilds` 列出需要原生构建的包（electron、electron-winstaller、node-pty）。不要另建 `.npmrc`。
-- `just doctor` 检查 Go、Node、pnpm、just、gh 与平台依赖。
-- LSP：Go 用 `gopls`，TS 用仓库的 `tsconfig.json`。本地 agent 的 LSP 解析按 cwd 找 `rootMarkers`；仓库内的 LSP 配置指向 `apps/core/go.mod`、`apps/cli/go.mod` 与 `apps/desktop/tsconfig.json`（本仓库不用 `go.work`，见 `scripts/contracts.mjs`）。改完跑 `lsp reload`，再用 `lsp definition` 验跨文件命中。
-- 浏览器：本地 agent 自带无头引擎可直接驱动；要驱动本机 Chrome，使用现有的 relay 扩展并在 `chrome://extensions` 打开开发者模式加载一次。
+- `apps/core`：独立 Go module，`cmd/odelad` daemon（Bot 注册表/JSONL 存储、`hc connect` 官方 JSON-RPC 集成、本地 socket JSON-RPC + NDJSON 事件流）。
+- `apps/cli`：独立 Go module，`cmd/odela`（CLI 子命令 + `odela mcp`，官方 Go SDK v1.9.1）；不跨 app 引用 Go 源码。skill 在 `apps/cli/skill/odela/SKILL.md`。
+- `apps/desktop`：Electron 45 + electron-vite + React 19 + TS + Tailwind CSS 4 + shadcn/ui（Radix，`radix-vega`）+ AI Elements patterns；`src/{main,preload,renderer,shared}`。
+- `apps/mobile`、`apps/relay`：占位 README（后续里程碑：Swift / odela-relay）。
+- `contracts/`：`openrpc.json`（OpenRPC 1.3.2）+ `schemas/`（JSON Schema 2020-12）+ `meta/`（官方 meta 存档）+ `examples/` + 人类可读 md；M1 不做代码生成，手工类型 + 对齐测试。
+- `prototype/odela-desktop/`：仅视觉/交互参考，不进产品包。
+- LSP：`apps/core/go.mod`、`apps/cli/go.mod`、`apps/desktop/tsconfig.json`；不使用 `go.work`。
 
 ## 命令
 
 | 命令 | 作用 |
 | --- | --- |
-| `just doctor` | 检查 Go、Node、pnpm、just、gh 与平台依赖 |
-| `just fmt` | 格式化 Go module；renderer 格式化由后续 formatter recipe 接管 |
-| `just check` | 唯一门禁：文档/布局/受保护组件 hash/状态断言 → 契约 drift → Go vet/test → desktop typecheck/test → 退役名称扫描 |
-| `just check-docs` | 检查必需文件、相对链接、ADR 命名、`AGENTS.md` 行数 |
-| `just check-layout` | 机检文件行数、垃圾场目录、`package main` 位置 |
-| `just check-components` | 校验受保护的 shadcn/AI Elements 组件与 `apps/desktop/components.lock.json` 的 sha256 一致 |
-| `just check-doc-state` | 状态表与代码事实、文档命令与 justfile、control 命令数一致 |
-| `just contracts` | 生成 `contracts/` 的 Go 与 TypeScript 类型 |
-| `just check-go` | 各 Go module 的 vet/test |
-| `just check-desktop` | desktop 的 typecheck 与单测 |
-| `just test` | Go 单测 + Electron 单测；不依赖真实模型 |
-| `just build` | 编译 core + CLI + desktop（本机平台） |
-| `just package` | 三平台安装包 + SHA256SUMS（macOS ad-hoc 签名，未公证）；不发布 |
-| `just release-check` | 校验版本、产物、校验值；不发布 |
-| `just e2e` | core + fake harness 的脚本化端到端 |
-| `just support` | 生成本地支持包；不含令牌、transcript、native session |
-| `just dev` | 启动 desktop（当前是 `dev-desktop` 的别名） |
-| `just dev-core` | 运行 core |
-| `just dev-desktop` | 用 electron-vite 热重载运行 desktop |
-| `just status` | 当前分支、未发布提交数、开放 issue |
+| `just --list` | 查看全部 recipe |
+| `just doctor` | 检查 Go、Node、pnpm、just、gh |
+| `just check` | 唯一门禁：`check-docs` + `check-layout` + `check-contracts` + `check-components` + `check-go` + `check-desktop` |
+| `just check-docs` | 必需文件、相对链接、`AGENTS.md` 行数、ADR 命名 |
+| `just check-layout` | 文件行数上限、垃圾场目录、`package main` 位置 |
+| `just check-contracts` | OpenRPC 1.3 meta-schema + JSON Schema 2020-12 + examples（Ajv 8） |
+| `just check-components` | 受保护 shadcn/AI Elements 组件 lock（`apps/desktop/components.lock.json`，当前 27 文件） |
+| `just check-go` | `apps/core`、`apps/cli` 的 `go vet ./...` 与 `go test ./...` |
+| `just check-desktop` | desktop `typecheck` + `vitest` |
+| `just fmt` | Go module 格式化 |
+| `just build` | 构建 `build/bin/odelad`、`build/bin/odela` 与 `apps/desktop/out` |
+| `just dev-daemon` | 运行 daemon（`go run ./cmd/odelad serve`） |
+| `just dev-desktop` | Electron 开发模式（daemon 未运行会自动拉起） |
+| `just test` | Go 单测 + desktop 单测 |
+| `just e2e-m1` | M1 真实端到端验收（真实 `odelad` + `hc` + 本机 `pi` + CLI/MCP，隔离临时目录） |
+| `just smoke-desktop` | desktop 隐藏窗口冒烟与截图（`--hidden`/`ODELA_SMOKE_HIDDEN=1`，不弹可见窗口；输出 `apps/desktop/out/smoke/`） |
+| `just package -- --platform <p>` | 三平台打包（windows/amd64、darwin/arm64、linux/amd64）；不发布、无 updater feed |
+| `just release-check -- --platform <p>` | 校验版本、产物、校验值与 SHA256SUMS |
+| `just status` | 当前分支与 HEAD |
 
-desktop 内部脚本：`pnpm --dir apps/desktop dev`、`typecheck`、`test`、`build`、`package`。`just dev` 当前只启动 desktop（`dev-desktop` 别名）；core 另用 `just dev-core` 起。网站是独立仓库 `suj1e/odela-website`，不在本仓库的 justfile 里。
+状态：M1 实现已落盘；`just check` 全绿；`just e2e-m1` 自动验收已通过（真实 hc+pi 两次 PASS）；0.1.74 发布进行中。待手测：真实模型自主调用 odela MCP/skill、真实 desktop↔daemon 隐藏 smoke。详见 [`docs/status.md`](docs/status.md)。
+
+## 门禁
+
+- `just check` 是唯一门禁；没跑的检查在 PR 里写成「未跑」。
+- `check-docs`：必需文件、Markdown 相对链接、`AGENTS.md` 行数、`docs/decisions/NNNN-title.md`。
+- `check-layout`：源文件行数（300 软限 / 500 硬限）、`utils`/`common`/`helpers`/`misc` 垃圾场目录、`package main` 只允许 `apps/<app>/cmd/`、desktop 不出现 Go 源码。
+- `check-contracts`：`contracts/openrpc.json` 对官方 OpenRPC 1.3 meta-schema，`contracts/schemas/*` 对 JSON Schema 2020-12，`contracts/examples/*` 全量校验。
+- `check-components`：受保护文件与 `components.lock.json` sha256 一致；只允许官方 shadcn/AI Elements CLI 更新后重建 lock（`node scripts/check-components.mjs --write`）。
+- `check-go`：只允许 `apps/core`、`apps/cli` 两个 Go module；校验 module 名并跑 `go vet ./...` 与 `go test ./...`（`GOWORK=off`）。
+- `check-desktop`：`pnpm --dir apps/desktop typecheck` 与 `vitest run`。
+- 真实 `hc`+pi 冒烟（`just e2e-m1`）与打包验收不在 `just check` 内，单独记录证据；本地面板见 [`docs/runbooks/local-acceptance.md`](docs/runbooks/local-acceptance.md)。
 
 ## 平台要求
 
-- macOS 12+、Windows 10/11、Linux（x64/arm64）：Electron 45 自带 Chromium 与 Node；browser pane 不需要系统 WebView2 / WebKitGTK。
-- Linux 需要 GTK 3 与常见桌面库；终端 pane 需要可用的 PTY。
-- macOS 安装包为 ad-hoc 签名、未公证，首次打开需在「系统设置 → 隐私与安全性」放行；Windows 安装包未签名，SmartScreen 会警告。
-
-细节以 Electron 官方文档为准：https://www.electronjs.org/docs/latest/
-
-## Windows 开发身份
-
-- dev 运行使用 AUMID `org.flooc.odela.dev`，安装版使用 `org.flooc.odela`。不要把 dev 窗口固定到开始菜单或任务栏。
-- 如果任务栏把安装版显示成 “Electron” 或 Electron 图标，删除 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Electron.lnk` 后重启 Explorer；这是 dev 快捷方式与生产 AUMID 冲突导致的。
-
-## 多应用结构
-
-`apps/desktop` 是 pnpm 工程（Electron 主进程 / preload / renderer / utility / shared）；`apps/core` 与 `apps/cli` 各自有 `go.mod`，不共享 Go 包。跨端协议写在 `contracts/`，TS 生成到 `apps/desktop/src/shared/protocol`，Go 生成到各 module 的 `internal/protocol`，不在应用之间用相对路径引源码。
+- macOS 12+、Windows 10/11、Linux（x64/arm64）。
+- daemon 使用本地 socket（Unix domain socket / Windows named pipe），可用 `ODELA_SOCKET` 覆盖；数据目录默认 `~/.odela`（`ODELA_HOME` 可覆盖），workspace 默认 `~/odela-workspace`（`ODELA_WORKSPACE_ROOT` 可覆盖）。
+- desktop 通过 Electron 45 提供 Chromium 与 Node 运行时；隐藏 smoke 需要可用的 Electron 依赖。
+- 发布/回滚见 [`docs/release.md`](docs/release.md) 与 [`docs/runbooks/`](docs/runbooks/README.md)。

@@ -1,9 +1,5 @@
-nodeLinker: hoisted
+minimumReleaseAgeExclude:
+  - '@vitejs/plugin-react@6.4.0'
+  - lucide-react@1.96.0
 allowBuilds:
-  electron: true
   electron-winstaller: true
-  node-pty: true
-onlyBuiltDependencies:
-  - electron
-  - electron-winstaller
-  - node-pty

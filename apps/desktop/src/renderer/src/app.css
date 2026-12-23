@@ -1,0 +1,117 @@
+/* 非受保护应用样式：布局、滚动条、焦点中和与减少动效。 */
+/* 不复制受保护组件文件或原型手写 CSS。 */
+
+.app-shell [data-slot="sidebar-wrapper"] {
+  --sidebar-width: 18rem !important;
+}
+
+@media (max-width: 1023px) {
+  .app-shell [data-slot="sidebar-wrapper"] {
+    --sidebar-width: 15rem !important;
+  }
+}
+
+[data-slot="sidebar-menu-button"] [data-blob-avatar] svg {
+  width: 100%;
+  height: 100%;
+}
+
+.message-bubble {
+  max-width: 78%;
+}
+
+@media (max-width: 1023px) {
+  .message-bubble {
+    max-width: 86%;
+  }
+}
+
+/* 细 overlay 滚动条（全局统一）。 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/*
+ * 焦点中和（unlayered 规则，优先级高于 Tailwind utilities 层）：
+ * 受保护 shadcn 组件自带 focus-visible:ring-* / field ring；这里只保留控件自身
+ * 1px 边框或淡背景，不产生 outline / 3px ring / 外框壳。
+ */
+:where(button, a, input, textarea, select, [tabindex], [role="button"], [role="radio"], [role="checkbox"]):focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+[data-slot="button"]:focus-visible {
+  border-color: var(--ring) !important;
+}
+
+[data-slot="input"]:focus-visible,
+[data-slot="textarea"]:focus-visible {
+  border-color: var(--ring) !important;
+}
+
+[data-slot="input-group"]:focus-within,
+[data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible) {
+  border-color: var(--ring) !important;
+  box-shadow: none !important;
+}
+
+[data-slot="input-group-control"]:focus-visible {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+[data-slot="input"][aria-invalid="true"],
+[data-slot="textarea"][aria-invalid="true"],
+[data-slot="input-group"]:has([aria-invalid="true"]) {
+  border-color: var(--destructive) !important;
+  box-shadow: none !important;
+}
+
+[data-slot="sidebar-menu-button"]:focus-visible {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+}
+
+[data-slot="sidebar-menu-action"]:focus-visible {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+}
+
+[data-slot="toggle-group-item"]:focus-visible {
+  border-color: var(--ring) !important;
+  box-shadow: none !important;
+}
+
+[data-slot="badge"]:focus-visible {
+  border-color: var(--ring) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

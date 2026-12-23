@@ -1,39 +1,25 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App } from './App'
-import { PluginProvider } from './plugins/PluginProvider'
-import { ThemeProvider } from './components/theme-provider'
-import { installPreviewMock } from './preview/mock'
-import { applyAppearance } from './features/settings/appearance'
-import { SettingsProvider } from './features/settings/SettingsContext'
-import { DEFAULT_SETTINGS } from '@shared/settings'
-import { initI18n } from './i18n'
-import './assets/fonts/fonts.css'
 import './styles.css'
+import './app.css'
+import App from './App'
+import { createDesktopBridge } from '@/bridge/desktop-bridge'
+import { AppStore } from '@/state/app-store'
 
-async function bootstrap(): Promise<void> {
-  installPreviewMock()
-  let settings = DEFAULT_SETTINGS
-  try {
-    settings = await window.odela.settings.get()
-  } catch {
-    // First launch or an unreadable settings file falls back to defaults.
-  }
-  applyAppearance(settings)
-  initI18n(settings.language)
-  void window.odela.app.setLanguage(settings.language)
+const container = document.getElementById('root')
+const root = createRoot(container!)
 
-  createRoot(document.getElementById('root')!).render(
+if (!window.odela) {
+  root.render(
+    <div className="flex h-screen w-full items-center justify-center bg-background p-6 text-center text-sm text-foreground">
+      无法初始化桌面桥接，请重新启动 odela。
+    </div>,
+  )
+} else {
+  const store = new AppStore(createDesktopBridge(window.odela))
+  root.render(
     <StrictMode>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-        <SettingsProvider initial={settings}>
-          <PluginProvider>
-            <App />
-          </PluginProvider>
-        </SettingsProvider>
-      </ThemeProvider>
-    </StrictMode>
+      <App store={store} />
+    </StrictMode>,
   )
 }
-
-void bootstrap()

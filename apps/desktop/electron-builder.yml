@@ -1,19 +1,26 @@
-# Electron packaging. The Go binaries are staged by scripts/package.mjs into
-# apps/desktop/build/bin and land in the app's resources/bin.
-appId: org.flooc.odela
+# odela 桌面打包配置。
+# 版本源：apps/desktop/package.json；Go 二进制由 scripts/package.mjs 带版本构建后
+# 暂存到 build/bin，再经 extraResources 放进安装包 resources/bin。
+# 0.1.74 不做应用内自动更新：不配置 publish / updater feed（见 docs/release.md）。
+# 图标沿用 main 分支旧 odela 资源（apps/desktop/resources/**），不换新图标。
+appId: com.odela.desktop
 productName: odela
 copyright: Copyright © 2026 odela
 
-# node-pty 1.1 是 N-API + prebuilds，跨 Electron ABI 可用；禁止 electron-builder
-# 再跑 node-gyp 从源码编译（Windows 会要求 Spectre 缓解库而失败）。
+# 新桌面无原生 Node 模块；避免 electron-builder 触发 node-gyp 重编译。
 npmRebuild: false
 
 directories:
-  output: ../../build/package
+  output: ../../build/desktop
   buildResources: resources
 
+# 先排除全部文件再只放 out/** 与 package.json：electron-builder 会把生产依赖
+# 收进 asar，前置 !**/* 也让 node_modules 收集器排除依赖（asar 仅 out/** + package.json）。
 files:
+  - "!**/*"
   - out/**/*
+  - "!out/smoke/**"
+  - package.json
   - "!**/*.map"
 
 extraResources:
@@ -27,36 +34,23 @@ extraResources:
     to: icon-linux.png
 
 asar: true
-asarUnpack:
-  - node_modules/node-pty/**
-artifactName: ${productName}-${version}-${os}-${arch}.${ext}
-
-# Public update feed and release downloads live in a separate repository.
-publish:
-  provider: github
-  owner: suj1e
-  repo: odela-releases
-  releaseType: release
 
 mac:
-  # Icon Composer asset: light and dark appearances both point at the same
-  # white artwork. A legacy .icns alone is auto-darkened by macOS.
+  artifactName: "${productName}-${version}-mac-${arch}.${ext}"
   icon: icon.icon
   category: public.app-category.developer-tools
-  # M1 ships ad-hoc signed, not notarized. Without a valid bundle signature a
-  # browser-downloaded DMG is reported as "damaged" by Gatekeeper and cannot be
-  # opened at all; an ad-hoc signature gives the normal unverified-app flow.
+  # M1 仅 ad-hoc 签名、不公证；不引入 Developer ID / notarization secret。
   identity: "-"
   hardenedRuntime: false
   target:
     - dmg
-    - zip
 
 dmg:
   title: odela
 
 win:
   icon: icon.ico
+  artifactName: "${productName}-${version}-win-${arch}.${ext}"
   target:
     - nsis
 
@@ -65,13 +59,20 @@ nsis:
   perMachine: false
   allowToChangeInstallationDirectory: true
   shortcutName: odela
+  deleteAppDataOnUninstall: false
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
+  installerHeaderIcon: resources/icon.ico
+  # 0.1.74 无应用内自动更新：不生成 .blockmap 差分更新元数据。
+  differentialPackage: false
+  include: ../../scripts/nsis/installer.nsh
 
 linux:
   icon: icon-linux.png
+  artifactName: "${productName}-${version}-linux-${arch}.${ext}"
   category: Development
-  maintainer: odela <release@odela.beer>
   executableName: odela
+  maintainer: odela <release@odela.beer>
   synopsis: odela desktop
   target:
     - AppImage
-    - deb

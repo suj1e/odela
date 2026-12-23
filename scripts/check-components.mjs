@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 受保护 UI 组件校验：components/ui 必须来自 shadcn registry，
-// 按 apps/desktop/components.lock.json 的 sha256 原样保留；任何手改或未登记文件都失败。
+// 受保护 UI 组件校验：components/ui、官方组件依赖 hooks/lib 必须与
+// apps/desktop/components.lock.json 的 sha256 一致；任何手改或未登记文件都失败。
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, readdir, writeFile } from "node:fs/promises";
@@ -10,16 +10,15 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const lockPath = path.join(root, "apps", "desktop", "components.lock.json");
 const algorithm = "sha256";
-const protectedDirs = [
-  "apps/desktop/src/renderer/src/components/ui",
-];
+const protectedDirs = ["apps/desktop/src/renderer/src/components/ui"];
 const protectedFiles = [
   "apps/desktop/src/renderer/src/lib/utils.ts",
-  "apps/desktop/src/renderer/src/styles-vega.css",
+  "apps/desktop/src/renderer/src/hooks/use-mobile.ts",
 ];
 const sources = {
   shadcn: "https://ui.shadcn.com",
   aiElements: "https://ui.shadcn.com/docs/ai-elements",
+  preset: "radix-vega",
   iconLibrary: "lucide",
 };
 
@@ -35,21 +34,19 @@ async function* walk(dir) {
   }
 }
 
-async function collectFiles(dirs) {
-  const files = {};
+async function collectFiles(dirs, files) {
+  const out = {};
   for (const dir of dirs) {
     if (!existsSync(path.join(root, dir))) continue;
     const found = [];
     for await (const full of walk(path.join(root, dir))) found.push(full);
     found.sort();
-    for (const full of found) {
-      files[relPath(full)] = sha256(await readFile(full));
-    }
+    for (const full of found) out[relPath(full)] = sha256(await readFile(full));
   }
-  for (const file of protectedFiles) {
-    if (existsSync(path.join(root, file))) files[file] = sha256(await readFile(path.join(root, file)));
+  for (const file of files) {
+    if (existsSync(path.join(root, file))) out[file] = sha256(await readFile(path.join(root, file)));
   }
-  return files;
+  return out;
 }
 
 function fail(errors) {
@@ -61,7 +58,7 @@ function fail(errors) {
 
 if (process.argv.includes("--write")) {
   const present = protectedDirs.filter((dir) => existsSync(path.join(root, dir)));
-  const files = await collectFiles(present);
+  const files = await collectFiles(present, protectedFiles);
   const payload = {
     version: 1,
     algorithm,
@@ -90,6 +87,7 @@ if (lock.algorithm !== algorithm) errors.push(`apps/desktop/components.lock.json
 if (!lock.files || typeof lock.files !== "object") errors.push("apps/desktop/components.lock.json: 缺少 files");
 if (!Array.isArray(lock.protected)) errors.push("apps/desktop/components.lock.json: 缺少 protected 目录列表");
 if (!Array.isArray(lock.protectedFiles)) errors.push("apps/desktop/components.lock.json: 缺少 protectedFiles 文件列表");
+if (lock.sources?.iconLibrary !== "lucide") errors.push("apps/desktop/components.lock.json: sources.iconLibrary 必须为 lucide");
 
 const lockedDirs = new Set(lock.protected ?? []);
 for (const dir of lockedDirs) {
@@ -109,9 +107,7 @@ for (const [file, expected] of Object.entries(lockedFiles)) {
     continue;
   }
   const actual = sha256(await readFile(full));
-  if (actual !== expected) {
-    errors.push(`${file}: 受保护组件被修改`);
-  }
+  if (actual !== expected) errors.push(`${file}: 受保护组件被修改`);
 }
 
 for (const file of protectedFiles) {

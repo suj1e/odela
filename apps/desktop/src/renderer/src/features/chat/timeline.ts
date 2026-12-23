@@ -1,56 +1,60 @@
-import type { WorkspaceSessionEntry } from '@shared/protocol'
-import type { DisplayMessage } from './session-state'
-
-export interface TimelineGroup {
-  id: string
-  role: string
-  items: DisplayMessage[]
-}
+import type { Message } from '@shared/protocol'
 
 export type TimelineItem =
-  | { kind: 'group'; group: TimelineGroup }
-  | { kind: 'compaction'; entry: WorkspaceSessionEntry; time: number }
+  | { type: 'divider'; key: string; label: string }
+  | { type: 'message'; key: string; message: Message }
 
-export function buildTimeline(
-  groups: TimelineGroup[],
-  compactions: WorkspaceSessionEntry[]
-): TimelineItem[] {
-  const markers = compactions
-    .map((entry) => ({ entry, time: entry.timestamp ? new Date(entry.timestamp).getTime() : 0 }))
-    .sort((a, b) => a.time - b.time)
-  const timeline: TimelineItem[] = []
-  let markerIndex = 0
+const GAP_MS = 15 * 60 * 1000
+const timeFormatter = new Intl.DateTimeFormat('zh-CN', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+  hourCycle: 'h23',
+})
+const monthDayFormatter = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' })
+const fullDateFormatter = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+})
 
-  for (const group of groups) {
-    const firstTime = new Date(group.items[0]?.message.createdAt ?? 0).getTime()
-    while (markerIndex < markers.length && markers[markerIndex]!.time <= firstTime) {
-      const marker = markers[markerIndex++]!
-      timeline.push({ kind: 'compaction', entry: marker.entry, time: marker.time })
+function sameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  )
+}
+
+/** 中文日期分隔（Intl 24 小时制）：今天/昨天 HH:mm、同年 M月D日 HH:mm、跨年 YYYY年M月D日 HH:mm。 */
+export function formatDivider(ts: string, now = new Date()): string {
+  const date = new Date(ts)
+  if (!Number.isFinite(date.getTime())) return ''
+  const time = timeFormatter.format(date)
+  if (sameDay(date, now)) return `今天 ${time}`
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (sameDay(date, yesterday)) return `昨天 ${time}`
+  if (date.getFullYear() === now.getFullYear()) return `${monthDayFormatter.format(date)} ${time}`
+  return `${fullDateFormatter.format(date)} ${time}`
+}
+
+export function buildTimeline(messages: Message[], now = new Date()): TimelineItem[] {
+  const items: TimelineItem[] = []
+  let previous: Date | null = null
+  for (const message of messages) {
+    const date = new Date(message.ts)
+    const current = Number.isFinite(date.getTime()) ? date : null
+    const needDivider =
+      !previous ||
+      !current ||
+      !sameDay(previous, current) ||
+      current.getTime() - previous.getTime() > GAP_MS
+    if (needDivider) {
+      items.push({ type: 'divider', key: `divider-${message.id}`, label: formatDivider(message.ts, now) })
     }
-    timeline.push({ kind: 'group', group })
+    items.push({ type: 'message', key: message.id, message })
+    if (current) previous = current
   }
-  while (markerIndex < markers.length) {
-    const marker = markers[markerIndex++]!
-    timeline.push({ kind: 'compaction', entry: marker.entry, time: marker.time })
-  }
-  return timeline
-}
-
-/** Groups consecutive messages by role before building the timeline. */
-export function groupMessages(messages: DisplayMessage[]): TimelineGroup[] {
-  const groups: TimelineGroup[] = []
-  for (const item of messages) {
-    const last = groups[groups.length - 1]
-    if (last && last.role === item.message.role) last.items.push(item)
-    else groups.push({ id: item.message.id, role: item.message.role, items: [item] })
-  }
-  return groups
-}
-
-export function buildTimelineForMessages(
-  messages: DisplayMessage[],
-  compactions: WorkspaceSessionEntry[]
-): { groups: TimelineGroup[]; timeline: TimelineItem[] } {
-  const groups = groupMessages(messages)
-  return { groups, timeline: buildTimeline(groups, compactions) }
+  return items
 }

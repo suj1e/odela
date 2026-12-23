@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","id":2,"result":{"question":{"id":"m_2c3d4e5f6071","ts":"2026-12-23T08:02:10.500Z","role":"bot","kind":"question","text":"采用方案 A 吗？","options":["采用","暂不"],"answered":true},"message":{"id":"m_4e5f60718293","ts":"2026-12-23T08:02:24.000Z","role":"user","kind":"text","text":"采用"},"delivered":true}}

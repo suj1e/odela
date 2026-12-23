@@ -1,9 +1,9 @@
-export {}
-
-import type { OmpApi } from '../../shared/ipc'
+import type { OdelaBridge } from '@shared/bridge'
 
 declare global {
   interface Window {
-    odela: OmpApi
+    odela?: OdelaBridge
   }
 }
+
+export {}
