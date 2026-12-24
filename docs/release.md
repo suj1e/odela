@@ -2,7 +2,7 @@
 
 > 适用于当前 odela（`apps/core` + `apps/cli` + `apps/desktop`）的 0.1.x 发布；0.1.74 为首个新结构版本，旧运行时/配置/数据不继承。
 >
-> **状态：v0.1.76 已发布（2026-12-23）。** Release：<https://github.com/suj1e/odela-releases/releases/tag/v0.1.76>（public 非 draft，11 资产：win `exe`+blockmap+`latest.yml`、mac `dmg`+`zip`+blockmaps+`latest-mac.yml`、linux `AppImage`+`latest-linux.yml`、`SHA256SUMS`；tag `v0.1.76`=`e556208` → main `7e87d3a`）；含随包 `resources/skill/odela/SKILL.md`（#263）。v0.1.75 release 保留（<https://github.com/suj1e/odela-releases/releases/tag/v0.1.75>；11 资产；tag `v0.1.75`=`8505f1c`→main `84b2cb5`）；旧 `v0.1.74` tag 冻结保留、无 release（不含 updater；v0.1.74/75 tag 未动）。0.1.74/0.1.73 用户需手动安装首个含 updater 版本（v0.1.75 起）一次，之后可应用内自动更新。
+> **状态：v0.1.77 已发布（2026-12-24）。** Release：<https://github.com/suj1e/odela-releases/releases/tag/v0.1.77>（public 非 draft，11 资产：win `exe`+blockmap+`latest.yml`、mac `dmg`+`zip`+blockmaps+`latest-mac.yml`、linux `AppImage`+`latest-linux.yml`、`SHA256SUMS`；tag `v0.1.77`=`1c8ffe31` → main `f9255eb`）；含 #266 `herdr-app` 可选集成（默认开启）。v0.1.75/0.1.76 release 保留（v0.1.76：<https://github.com/suj1e/odela-releases/releases/tag/v0.1.76>；11 资产；tag `v0.1.76`=`e556208`→main `7e87d3a`；v0.1.75：<https://github.com/suj1e/odela-releases/releases/tag/v0.1.75>；11 资产；tag `v0.1.75`=`8505f1c`→main `84b2cb5`）；旧 `v0.1.74` tag 冻结保留、无 release（不含 updater；v0.1.75/76 tag 未动）。0.1.74/0.1.73 用户需手动安装首个含 updater 版本（v0.1.75 起）一次，之后可应用内自动更新。
 
 ## 应用内自动更新（electron-updater）
 
