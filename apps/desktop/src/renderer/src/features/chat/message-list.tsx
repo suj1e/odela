@@ -18,7 +18,6 @@ import type { AnswerOutcome } from '@/state/app-store'
 import { MessageAttachments } from '@/features/attachments/message-attachments'
 import { QuestionCard } from './question-card'
 import { buildTimeline } from './timeline'
-import { TypingIndicator } from './typing-indicator'
 
 interface MessageListProps {
   bot: Bot
@@ -53,7 +52,6 @@ export function MessageList({
   onRevealAttachment,
 }: MessageListProps) {
   const items = buildTimeline(messages)
-  const drafting = bot.status === 'working'
   const highlightVisible =
     highlightMessageId && messages.some((message) => message.id === highlightMessageId)
       ? highlightMessageId
@@ -143,11 +141,6 @@ export function MessageList({
                 </MessageScrollerItem>
               ),
             )}
-            {drafting ? (
-              <MessageScrollerItem key="__drafting__" messageId="__drafting__">
-                <TypingIndicator />
-              </MessageScrollerItem>
-            ) : null}
           </MessageScrollerContent>
         </MessageScrollerViewport>
         <MessageScrollerButton>
