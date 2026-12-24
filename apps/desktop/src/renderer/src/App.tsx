@@ -168,6 +168,7 @@ export default function App({ store }: { store: AppStore }) {
             preferencesLoading={state.preferencesLoading}
             preferencesError={state.preferencesError}
             capabilities={state.capabilities}
+            herdrStatus={state.herdrStatus}
             updater={state.updater}
             onOpenChange={setSettingsOpen}
             onLoadConfig={(force) => store.loadConfig(force)}

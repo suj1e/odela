@@ -6,6 +6,8 @@ export interface Preferences {
   notificationsEnabled: boolean
   globalShortcutEnabled: boolean
   autoCheckUpdates: boolean
+  /** 在 herdr-app 窗口中以标签页显示 Bot 终端（可选集成，默认开启） */
+  showBotInHerdrApp: boolean
 }
 
 export type PreferencesPatch = Partial<Omit<Preferences, 'version'>>
@@ -16,4 +18,5 @@ export const DEFAULT_PREFERENCES: Preferences = {
   notificationsEnabled: true,
   globalShortcutEnabled: true,
   autoCheckUpdates: true,
+  showBotInHerdrApp: true,
 }

@@ -129,6 +129,10 @@ export class AppStore {
       this.dispatch({ type: 'ui/openSettings' })
       return
     }
+    if (event.type === 'herdr-status') {
+      this.dispatch({ type: 'herdr/status', status: event.status })
+      return
+    }
     if (event.type === 'navigate') {
       this.handleNavigate(event.botId, event.messageId)
       return

@@ -1,12 +1,14 @@
 import { app, dialog, Notification, shell, type BrowserWindow } from 'electron'
 import type { DesktopCapabilities } from '@shared/bridge'
+import type { HerdrIntegrationStatus } from '@shared/herdr'
 import type { DaemonEvent } from '@shared/protocol'
 import type { Preferences } from '@shared/preferences'
 import { AttachmentsService, attachmentTempRoot } from './attachments-service'
 import { DesktopNotifier } from './notifications'
+import { decideWindowClose } from './window-behavior'
 import type { ShortcutController } from './shortcuts'
 import type { DaemonClient } from './daemon-client'
-import type { BotDirectory as Directory } from './bot-directory'
+import type { BotDirectory } from './bot-directory'
 
 export function openSystemNotificationSettings(): Promise<void> {
   if (process.platform === 'win32') return shell.openExternal('ms-settings:notifications')
@@ -83,6 +85,7 @@ export function buildDesktopCapabilities(
   trayAvailable: boolean,
   notifier: DesktopNotifier | null,
   shortcut: ShortcutController | null,
+  herdrStatus: HerdrIntegrationStatus,
 ): DesktopCapabilities {
   const notificationStatus = notifier?.getStatus() ?? { supported: false, error: null }
   const shortcutStatus = shortcut?.getStatus() ?? { state: 'disabled' as const }
@@ -92,12 +95,13 @@ export function buildDesktopCapabilities(
     notificationsError: notificationStatus.error ?? undefined,
     shortcutState: shortcutStatus.state,
     shortcutError: shortcutStatus.error,
+    herdrStatus,
   }
 }
 
 export function routeMainDaemonEvent(
   event: DaemonEvent,
-  directory: Directory,
+  directory: BotDirectory,
   notifier: DesktopNotifier | null,
 ): void {
   if (event.type === 'bot.created' || event.type === 'bot.updated') {
@@ -114,7 +118,7 @@ export function routeMainDaemonEvent(
 }
 
 export function resolveBotName(
-  directory: Directory & { setAll(bots: unknown[]): void },
+  directory: BotDirectory,
   client: DaemonClient,
   botId: string,
 ): Promise<string> {
@@ -127,4 +131,74 @@ export function resolveBotName(
       return directory.get(botId) ?? botId
     })
     .catch(() => botId)
+}
+
+export function bindMainWindow(
+  window: BrowserWindow,
+  deps: {
+    isQuitting: () => boolean
+    closeToTray: () => boolean
+    trayAvailable: () => boolean
+    onClosed: () => void
+    onVisibilityChange: () => void
+  },
+): void {
+  window.on('close', (event) => {
+    const behavior = decideWindowClose({
+      platform: process.platform,
+      isQuitting: deps.isQuitting(),
+      closeToTray: deps.closeToTray(),
+      trayAvailable: deps.trayAvailable(),
+    })
+    if (behavior === 'hide') {
+      event.preventDefault()
+      window.hide()
+      deps.onVisibilityChange()
+    }
+  })
+  window.on('closed', deps.onClosed)
+  const refresh = deps.onVisibilityChange
+  window.on('focus', refresh)
+  window.on('blur', refresh)
+  window.on('show', refresh)
+  window.on('hide', refresh)
+  window.on('minimize', refresh)
+  window.on('restore', refresh)
+}
+
+export function bindRuntimeDaemon(deps: {
+  client: DaemonClient
+  directory: BotDirectory
+  notifier: DesktopNotifier | null
+  onConnected: () => void
+  onBotChange: () => void
+  onConnectFailure: () => void
+}): () => void {
+  const offStatus = deps.client.onConnectionStatus((status) => {
+    if (status.state !== 'connected') return
+    deps.onConnected()
+    void deps.client
+      .listBots()
+      .then((bots) => {
+        deps.directory.setAll(bots)
+        deps.onBotChange()
+      })
+      .catch(() => undefined)
+  })
+  const offFailure = deps.client.onConnectFailure(deps.onConnectFailure)
+  const offEvent = deps.client.onEvent((event) => {
+    routeMainDaemonEvent(event, deps.directory, deps.notifier)
+    if (
+      event.type === 'bot.created' ||
+      event.type === 'bot.updated' ||
+      event.type === 'bot.deleted'
+    ) {
+      deps.onBotChange()
+    }
+  })
+  return () => {
+    offStatus()
+    offFailure()
+    offEvent()
+  }
 }

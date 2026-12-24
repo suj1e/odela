@@ -14,6 +14,8 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import type { DesktopCapabilities } from '@shared/bridge'
+import type { HerdrIntegrationStatus } from '@shared/herdr'
+import { cn } from '@/lib/utils'
 import type { Preferences, PreferencesPatch } from '@shared/preferences'
 import { describeBridgeError } from '@/bridge/desktop-bridge'
 
@@ -22,6 +24,7 @@ interface SettingsPreferencesSectionProps {
   loading: boolean
   error: string | null
   capabilities: DesktopCapabilities | null
+  herdrStatus?: HerdrIntegrationStatus | null
   platform: string
   onUpdate: (patch: PreferencesPatch) => Promise<Preferences>
   onRetry: () => void
@@ -33,6 +36,7 @@ export function SettingsPreferencesSection({
   loading,
   error,
   capabilities,
+  herdrStatus,
   platform,
   onUpdate,
   onRetry,
@@ -179,6 +183,29 @@ export function SettingsPreferencesSection({
             checked={preferences.globalShortcutEnabled}
             disabled={saving}
             onCheckedChange={(checked) => void update('globalShortcutEnabled', { globalShortcutEnabled: checked })}
+          />
+        </Field>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldTitle id="pref-herdr-app-label">在 herdr-app 中显示 Bot 终端</FieldTitle>
+            <FieldDescription>
+              在 herdr-app 窗口中以标签页显示 Bot 终端（可选，herdr-app 未运行时不显示）
+            </FieldDescription>
+            <p
+              role="status"
+              className={cn(
+                'text-xs',
+                herdrStatus?.state === 'error' ? 'text-destructive' : 'text-muted-foreground',
+              )}
+            >
+              {herdrStatus?.message ?? '尚未同步到 herdr-app'}
+            </p>
+          </FieldContent>
+          <Switch
+            aria-labelledby="pref-herdr-app-label"
+            checked={preferences.showBotInHerdrApp}
+            disabled={saving}
+            onCheckedChange={(checked) => void update('showBotInHerdrApp', { showBotInHerdrApp: checked })}
           />
         </Field>
       </FieldGroup>

@@ -46,6 +46,7 @@ async function main() {
       ...process.env,
       ODELA_SOCKET: daemon.endpoint,
       ODELA_SMOKE_HIDDEN: '1',
+      HERDR_APP_HOME: join(profile, 'herdr-app'),
     },
     stdio: 'ignore',
     windowsHide: true,
@@ -155,11 +156,14 @@ async function main() {
     // Settings（通用/偏好/更新/关于）+ 偏好开关 IPC
     await cdp.click(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Settings')`, 'Settings')
     await cdp.waitFor(
-      `document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('C:/Users/me/odela-workspace') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('v${pkgVersion}') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('桌面偏好') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('按 Ctrl+Shift+O 显示或隐藏 odela 窗口。')`,
+      `document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('C:/Users/me/odela-workspace') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('v${pkgVersion}') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('桌面偏好') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('按 Ctrl+Shift+O 显示或隐藏 odela 窗口。') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('在 herdr-app 中显示 Bot 终端') && document.querySelector('[data-slot="dialog-content"]')?.innerText.includes('herdr-app 未运行或不可用')`,
       'settings real config/preferences/version',
     )
     await sleep(250)
     await cdp.screenshot(join(outDir, '07-settings.png'))
+    await cdp.evaluate(`document.querySelector('#pref-herdr-app-label')?.scrollIntoView({ block: 'center' })`)
+    await sleep(200)
+    await cdp.screenshot(join(outDir, '07a-settings-herdr.png'))
     await cdp.waitFor(
       `document.querySelector('[role="switch"][aria-labelledby="pref-notifications-label"]') && !document.querySelector('[role="switch"][aria-labelledby="pref-notifications-label"]')?.hasAttribute('disabled')`,
       'notification switch enabled',

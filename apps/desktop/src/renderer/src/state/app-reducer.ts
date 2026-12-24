@@ -2,6 +2,7 @@ import type { DaemonConnectionState, DesktopCapabilities } from '@shared/bridge'
 import type { Bot, BotStatus, DaemonConfig, Message, SearchResult } from '@shared/protocol'
 import type { Preferences } from '@shared/preferences'
 import type { UpdaterState } from '@shared/updater'
+import type { HerdrIntegrationStatus } from '@shared/herdr'
 import type { AppState } from './app-state'
 export type { AppState, SearchState } from './app-state'
 export { initialAppState } from './app-state'
@@ -30,6 +31,7 @@ export type AppAction =
   | { type: 'preferences/loaded'; preferences: Preferences }
   | { type: 'preferences/failed'; error: string }
   | { type: 'capabilities/loaded'; capabilities: DesktopCapabilities }
+  | { type: 'herdr/status'; status: HerdrIntegrationStatus }
   | { type: 'updater/state'; state: UpdaterState }
   | { type: 'search/started'; query: string }
   | { type: 'search/loaded'; query: string; result: SearchResult }
@@ -203,7 +205,13 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'preferences/failed':
       return { ...state, preferencesLoading: false, preferencesError: action.error }
     case 'capabilities/loaded':
-      return { ...state, capabilities: action.capabilities }
+      return {
+        ...state,
+        capabilities: action.capabilities,
+        herdrStatus: action.capabilities.herdrStatus,
+      }
+    case 'herdr/status':
+      return { ...state, herdrStatus: action.status }
     case 'updater/state':
       return { ...state, updater: action.state }
     case 'search/started':

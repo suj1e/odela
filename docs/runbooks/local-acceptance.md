@@ -101,3 +101,13 @@ just release-check -- --platform windows/amd64
 - `just check` 通过；`just build` 产出正确；`just e2e-m1`、`just e2e-r2`、`just smoke-desktop` 通过且无残留进程/hc 终端/临时目录；`just package` / `just release-check` 按平台通过。
 - R3 剩余手测记录齐全：真实模型自主调用 MCP/skill（Windows 实机 + magpie MCP + SKILL/instructions：默认 Bot `send_to_user` 已实测、临时 Bot `ask_user` 生成 question 已验证；桌面 QuestionCard 点击回填待手测）、真实平台通知/托盘/快捷键、真实 electron-updater 下载安装升级/旧版升级（仍待本次手测）、macOS ad-hoc `manual-required`/前往下载页、Windows 未签名 SmartScreen、Linux AppImage 自更新、macOS/Linux 随包二进制未在本机实跑（第 3/4/5 节）。
 - v0.1.76 已发布（v0.1.75 release 保留）；旧 `v0.1.74` tag 冻结保留、无 release（v0.1.74/75 tag 未动）；后续发布动作需本人确认。
+
+## 8. herdr-app 可选集成（Bot 终端标签）手测
+
+- 前提：herdr-app 窗口正在运行（只在用户本人桌面操作；不要用裸 `herdr-app` 抬升窗口；可先用 `herdr-app ls` 只读查看）。
+- 默认开启：启动 odelad + desktop，Settings → 桌面偏好中「在 herdr-app 中显示 Bot 终端」应为开，并显示真实状态（已同步/未运行/失败）。
+- 验证：`herdr-app ls` 中每个 Bot 的 `terminal_ref` 出现在标签页中；已有 pane 的终端保持原样、不重复放置；用户其它 space/tab/pane 不被关闭或改动。
+- 新建/删除/重建 Bot 或 terminal_ref 变化：`herdr-app ls` 对齐（新增 keep，失效的 owned terminal park）；daemon 重连/重启后重新对齐。
+- 关闭开关：只收回由 odela 本次放入的终端（`terminal.park`），Bot 终端继续运行；重新打开恢复同步。
+- 降级：关闭或临时 `HERDR_APP_HOME` 隔离 herdr-app 后，Settings 显示「herdr-app 未运行或不可用」，桌面功能不受影响、无可见窗口弹出。
+- 限制说明：官方 `terminal.keep` 无 focus/space 参数，可能在当前显示的 herdr-app space 新建/显示标签；odela 不调用 `space.select`/`pane.focus`/`terminal.kill`，也不 park 非 odela 放入的 pane。

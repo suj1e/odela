@@ -1,21 +1,25 @@
 import { app, BrowserWindow, globalShortcut, protocol } from 'electron'
 import type { BridgeEvent, DesktopInfo, UiReportState } from '@shared/bridge'
+import { DEFAULT_HERDR_STATUS } from '@shared/herdr'
 import { IPC_CHANNELS } from '@shared/bridge'
 import type { UpdaterState } from '@shared/updater'
 import { applyDockIcon } from './app-icon'
 import { createAttachmentProtocolHandler } from './attachment-protocol'
 import { BotDirectory } from './bot-directory'
+import { HerdrIntegration } from './herdr-integration'
+import { runHerdrCommand } from './herdr-cli'
 import type { DaemonClient } from './daemon-client'
 import { startDaemonIfNeeded } from './daemon-launcher'
 import { registerIpcHandlers } from './ipc'
 import {
+  bindMainWindow,
+  bindRuntimeDaemon,
   buildDesktopCapabilities,
   resolveBotName,
   confirmInstallDialog,
   createRuntimeAttachments,
   createRuntimeNotifier,
   openSystemNotificationSettings,
-  routeMainDaemonEvent,
 } from './runtime-helpers'
 import type { DesktopNotifier } from './notifications'
 import { PreferencesStore, preferencesFilePath } from './preferences'
@@ -24,19 +28,20 @@ import { ShortcutController } from './shortcuts'
 import { createTrayController, type TrayHandle } from './tray'
 import { createUpdaterRuntime, type UpdaterRuntime } from './updater/electron-updater'
 import { createMainWindow } from './window'
-import { decideWindowClose, isWindowUsable } from './window-behavior'
+import { isWindowUsable } from './window-behavior'
 
 /** 桌面主进程运行时：窗口/托盘/快捷键/通知/偏好/附件/更新与 IPC 装配。 */
 export class DesktopRuntime {
   private readonly directory = new BotDirectory()
   private mainWindow: BrowserWindow | null = null
   private disposeIpc: (() => void) | null = null
-  private offStatus: (() => void) | null = null
-  private offConnectFailure: (() => void) | null = null
+  private disposeDaemonBinding: (() => void) | null = null
   private tray: TrayHandle | null = null
   private shortcut: ShortcutController | null = null
   private updater: UpdaterRuntime | null = null
   private notifier: DesktopNotifier | null = null
+  private herdr: HerdrIntegration | null = null
+  private showBotInHerdrApp = true
   private preferencesStore: PreferencesStore | null = null
   private desktopInfo: DesktopInfo = { version: '0.0.0', platform: process.platform }
   private updaterState: UpdaterState = { status: 'disabled', version: '0.0.0' }
@@ -74,6 +79,13 @@ export class DesktopRuntime {
       },
     })
     this.updaterState = this.updater.controller.getState()
+    this.showBotInHerdrApp = preferences.showBotInHerdrApp
+    this.herdr = new HerdrIntegration({
+      getPreferences: () => this.preferencesStore?.get() ?? preferences,
+      getBots: () => this.client.listBots(),
+      run: (args) => runHerdrCommand(args),
+      onStatus: (status) => this.sendBridgeEvent({ type: 'herdr-status', status }),
+    })
     this.tray = createTrayController({
       onToggleWindow: () => this.toggleMainWindow(),
       onOpenSettings: () => {
@@ -112,19 +124,28 @@ export class DesktopRuntime {
     )
     this.shortcut.apply(preferences.globalShortcutEnabled)
     this.attachIpc()
-    this.offStatus = this.client.onConnectionStatus((status) => {
-      if (status.state === 'connected') {
+    this.disposeDaemonBinding = bindRuntimeDaemon({
+      client: this.client,
+      directory: this.directory,
+      notifier: this.notifier,
+      onConnected: () => {
         this.outageHandled = false
-        void this.client
-          .listBots()
-          .then((bots) => this.directory.setAll(bots))
-          .catch(() => undefined)
-      }
+      },
+      onBotChange: () => {
+        void this.herdr?.sync()
+      },
+      onConnectFailure: () => this.maybeStartDaemon(),
     })
-    this.offConnectFailure = this.client.onConnectFailure(() => this.maybeStartDaemon())
-    this.client.onEvent((event) => routeMainDaemonEvent(event, this.directory, this.notifier))
     this.mainWindow = createMainWindow()
-    this.attachWindow(this.mainWindow)
+    bindMainWindow(this.mainWindow, {
+      isQuitting: () => this.isQuitting,
+      closeToTray: () => this.preferencesStore?.get().closeToTray ?? true,
+      trayAvailable: () => this.tray?.available ?? false,
+      onClosed: () => {
+        this.mainWindow = null
+      },
+      onVisibilityChange: () => this.updateTray(),
+    })
     this.client.start()
     this.updater.start()
     this.updateTray()
@@ -139,7 +160,13 @@ export class DesktopRuntime {
       getWindow: () => this.mainWindow,
       desktopInfo: () => this.desktopInfo,
       preferences: this.preferencesStore,
-      capabilities: () => buildDesktopCapabilities(this.tray?.available ?? false, this.notifier, this.shortcut),
+      capabilities: () =>
+        buildDesktopCapabilities(
+          this.tray?.available ?? false,
+          this.notifier,
+          this.shortcut,
+          this.herdr?.getStatus() ?? DEFAULT_HERDR_STATUS,
+        ),
       attachments,
       updater: this.updater,
       openNotificationSettings: openSystemNotificationSettings,
@@ -203,31 +230,6 @@ export class DesktopRuntime {
     }
   }
 
-  private attachWindow(window: BrowserWindow): void {
-    window.on('close', (event) => {
-      const behavior = decideWindowClose({
-        platform: process.platform,
-        isQuitting: this.isQuitting,
-        closeToTray: this.preferencesStore?.get().closeToTray ?? true,
-        trayAvailable: this.tray?.available ?? false,
-      })
-      if (behavior === 'hide') {
-        event.preventDefault()
-        window.hide()
-        this.updateTray()
-      }
-    })
-    window.on('closed', () => {
-      if (this.mainWindow === window) this.mainWindow = null
-    })
-    const refreshTray = () => this.updateTray()
-    window.on('focus', refreshTray)
-    window.on('blur', refreshTray)
-    window.on('show', refreshTray)
-    window.on('hide', refreshTray)
-    window.on('minimize', refreshTray)
-    window.on('restore', refreshTray)
-  }
 
   private handleUpdaterState(state: UpdaterState): void {
     this.updaterState = state
@@ -258,8 +260,11 @@ export class DesktopRuntime {
   }
 
   private onPreferencesUpdated(preferences: ReturnType<PreferencesStore['get']>): void {
+    const herdrChanged = this.showBotInHerdrApp !== preferences.showBotInHerdrApp
+    this.showBotInHerdrApp = preferences.showBotInHerdrApp
     this.shortcut?.apply(preferences.globalShortcutEnabled)
     this.updater?.controller.setAutoCheck(preferences.autoCheckUpdates)
+    if (herdrChanged) void this.herdr?.sync()
     this.updateTray()
   }
 
@@ -281,10 +286,8 @@ export class DesktopRuntime {
     this.updater?.dispose()
     this.tray?.destroy()
     this.shortcut?.dispose()
-    this.offConnectFailure?.()
-    this.offConnectFailure = null
-    this.offStatus?.()
-    this.offStatus = null
+    this.disposeDaemonBinding?.()
+    this.disposeDaemonBinding = null
     this.disposeIpc?.()
     this.disposeIpc = null
     try {
