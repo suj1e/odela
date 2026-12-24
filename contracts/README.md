@@ -50,7 +50,7 @@ odela 的协议与存储契约单一事实源。M1 不做代码生成：Go（`ap
 | `ODELA_SOCKET` | 本地 socket 路径覆盖（Unix socket 文件 / Windows named pipe） |
 | `ODELA_WORKSPACE_ROOT` | Bot 工作空间根目录，默认 `~/odela-workspace` |
 | `ODELA_HC` | `hc` 可执行文件路径，默认 `hc`（可用 `--hc` 覆盖） |
-| `ODELA_BOT_ID` | daemon 拉起 Bot 终端时注入；CLI/MCP 在调用 `messages.sendToUser`、`messages.askUser` 且未显式传 `botId` 时用它自动归属 |
+| `ODELA_BOT_ID` | daemon 拉起 Bot 终端时注入；CLI/MCP 在调用 `messages.sendToUser`、`messages.askUser` 且未显式传 `botId` 时用它自动归属；MCP `get_messages` 省略 `bot` 时也按它归属 |
 
 ## 约定
 

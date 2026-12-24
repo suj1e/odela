@@ -1,7 +1,7 @@
 # 0028 M2 本地数据与桌面偏好：未读/附件/头像编辑/搜索/偏好边界
 
 - 日期：2026-12-23
-- 状态：已采纳（leader 2026-12-23 拍板 #1/#2/#3/#6/#7，架构细节由 architect 定稿；与 `contracts/` 差异清单见 `docs/plans/odela-m2-contract-delta.md`）
+- 状态：已采纳（leader 2026-12-23 拍板 #1/#2/#3/#6/#7，架构细节由 architect 定稿；2026-12-24 补充 herdr-app 集成与第 5 偏好字段 `showBotInHerdrApp`（#266/#269）；与 `contracts/` 差异清单见 `docs/plans/odela-m2-contract-delta.md`）
 - 关联：`docs/plans/odela-full-product-plan.md`（R2/R2-U 部分）、`docs/plans/odela-m2-contract-delta.md`、`contracts/`、`apps/core`、`apps/desktop`、`apps/cli`
 
 ## 背景
@@ -111,23 +111,38 @@
     "closeToTray": true,
     "notificationsEnabled": true,
     "globalShortcutEnabled": true,
-    "autoCheckUpdates": true
+    "autoCheckUpdates": true,
+    "showBotInHerdrApp": true
   }
   ```
   - `closeToTray` 单字段表达关窗行为（UI「关闭窗口时退出 odela」= 取反 `!closeToTray`，默认关闭即 `closeToTray:true`；不再设 `quitOnClose` 冗余字段）；Linux 无托盘降级时该设置无效并隐藏/禁用说明。
   - `globalShortcutEnabled` 默认开，固定加速键 `CommandOrControl+Shift+O`（显示/聚焦/隐藏切换；自定义录制后续；注册失败在设置显示冲突原因、可关闭、不崩溃；退出 `globalShortcut.unregisterAll()`；Wayland 不可用降级提示）。
-  - `autoCheckUpdates` 见 ADR-0026（默认开；手动检查不受开关影响）。**开机自启：leader 2026-12-23 拍板本轮不做**，不进 preferences 字段与 Settings；后续版本再评估（届时另写/更新 ADR，Win/mac `app.setLoginItemSettings`、Linux `.desktop` 等平台差异另定）。
+  - `autoCheckUpdates` 见 ADR-0026（默认开；手动检查不受开关影响）。
+  - `showBotInHerdrApp`（默认 `true`）：是否在 herdr-app 专用 space `odela bots` 中显示 Bot 终端；可在 Settings 关闭；详见下方「herdr-app 集成（补充）」。
+  - **开机自启：leader 2026-12-23 拍板本轮不做**，不进 preferences 字段与 Settings；后续版本再评估（届时另写/更新 ADR，Win/mac `app.setLoginItemSettings`、Linux `.desktop` 等平台差异另定）。
   - 通知偏好仅开关；系统权限状态由 OS 决定，不持久化伪造；`app.setAppUserModelId` 打包用 `com.odela.desktop`、dev 用 `com.odela.desktop.dev`（避免旧 LESSON dev 污染任务栏/通知身份）。
 - 窗口/托盘/通知架构（Electron 官方能力，不自写 primitive）：
   - `src/main/preferences.ts`（读写/校验）、`tray.ts`（Tray+Menu；菜单：打开 odela、未读（总未读/前几个 Bot）、设置…、检查更新/重启安装（按 updater 状态）、退出 odela；点击切换窗口；Linux 创建失败降级：无托盘、关窗退出、设置隐藏托盘项/说明）、`notifications.ts`（`Notification.isSupported()` + `new Notification`；标题 Bot 名；正文单行截断 ~120 字、question 前缀「需要你拍板：」、纯附件「发送了附件：name」；同一 Bot 批处理：2s 静默防抖、最长 5s 窗口，多条合并为「{Bot 名}：N 条新消息」；仅 `role=bot` 消息触发；用户消息/system 不触发；窗口失焦/隐藏/最小化时触发；点击 → 显示/聚焦窗口并向 renderer 发 navigate 事件（选中 Bot、标读）；`failed`/不支持 → 设置显示不可用/失败提示，不假成功）；
   - `src/main/shortcuts.ts`、`src/main/single-instance.ts`（`requestSingleInstanceLock` 失败即退出；`second-instance` 显示/聚焦窗口）；`window.ts` close 钩子：`!isQuitting && preferences.closeToTray && trayAvailable` → `preventDefault` + `hide()`；否则按 `closeToTray=false` 退出 `app.quit()`（macOS 默认隐藏到 Dock/菜单栏可恢复，Dock click/activate 显示；Cmd+Q/托盘退出真正退出；`before-quit` 置 `isQuitting` 让 close 不拦截；updater 安装前也置 `isQuitting`）；
   - renderer → main 窄 IPC `ui.reportState {selectedBotId, unreadTotal}`（renderer 从 daemon 状态计算总未读/选中 Bot；main 用于通知抑制、托盘标题/菜单/badge；`app.setBadgeCount` mac/Linux 支持时）；main → renderer `navigate {botId?, messageId?}`/`openSettings`（通知/托盘点击）；托盘菜单「设置」显示窗口并打开设置弹层；
-  - IPC 扩展全部窄方法/固定通道：`preferences.get/update`、`attachments.pick/discard/open/reveal`、`updater.*`（ADR-0026）、`ui.reportState`、`navigate` 事件；preload 不暴露任意 invoke/Node/路径；不引入远程配对/令牌（relay/iOS 本轮暂缓）。
+  - IPC 扩展全部窄方法/固定通道：`preferences.get/update`、`attachments.pick/discard/open/reveal`、`updater.*`（ADR-0026）、`ui.reportState`、`navigate` 事件、`herdrStatus` 能力与 `herdr-status` 事件（只读真实状态）；preload 不暴露任意 invoke/Node/路径；不引入远程配对/令牌（relay/iOS 本轮暂缓）。
 - 平台差异与降级：
   - Windows：通知需 AppUserModelId + NSIS 快捷方式（已有）；托盘 `Tray`；`setLoginItemSettings` 支持；`shell.openExternal('ms-settings:notifications')` 作为「打开系统通知设置」最佳努力；无托盘不会（Windows 支持）。
   - macOS：关闭窗口隐藏、Dock 恢复、Cmd+Q 退出；通知权限由系统控制（`Notification` 失败事件/不支持时设置提示；打开系统设置用 `x-apple.systempreferences:com.apple.preference.notifications` 最佳努力）；托盘为菜单栏图标（用模板图标或现有资源）；ad-hoc 签名对系统通知可能有限制，验证并文档说明。
   - Linux：`Tray` 在部分桌面/Wayland（GNOME 无扩展）不可用/不可见——尽力检测创建失败/异常（无法可靠检测所有不可见情况则设置里提示兼容性）；创建失败时 `trayAvailable=false` → 关窗退出、隐藏托盘项；`globalShortcut` 在 Wayland 可能注册失败 → 设置提示；`setLoginItemSettings` 不支持 → 自启设置显示不可用或通过 `.desktop` 实现并文档；通知依赖 libnotify/桌面环境，`isSupported` false 时禁用提示。
   - 单实例全平台；全局快捷键冲突/失败不阻塞启动；开机自启本轮不做（无 UI/字段）。
+
+### 5.1 herdr-app 集成（可选，默认开启；2026-12-24 补充，#266/#269）
+
+- **偏好**：`showBotInHerdrApp`（`preferences.json` 第 5 字段，默认 `true`，Settings 可关闭）；不写 daemon `config.json`。
+- **边界**：只调用官方 `herdr-app` CLI（`execFile('herdr-app', args)`，`windowsHide`，4s 超时，不 shell），不读写 herdr-app 内部文件/socket；herdr-app 未安装/未运行/超时/输出无法解析时静默降级，不阻塞启动、不弹窗、不伪造成功。
+- **官方命令**：`ls`（解析 spaces/tabs/terminals 与 active space/tab）；`do space.new --name "odela bots" --folder <workspaceRoot> --focus false`（不存在专用 space 且 desired 非空时创建，并清理其初始 shell tab：`do tab.close --id <id> --confirmed true`）；`do space.select --id`、`do tab.select --id`；`do terminal.keep --terminal <ref> --place tab`（把 Bot `terminal_ref` 以 tab 放入专用 space）；`do terminal.park --terminal <ref>`（收回）。
+- **专用 space**：名称固定 `odela bots`，folder = workspaceRoot（`~/odela-workspace`）；按 name + 规范化 folder 识别已有 space。
+- **owned 边界**：只 `terminal.park` 本会话记录/迁移的 owned Bot 终端；Bot 删除、`terminal_ref` 变化或关闭开关时 park owned；禁用时保留 `odela bots` space；尝试采纳已在目标 space 的 Bot 终端；不碰用户其它 space/tab/终端。
+- **恢复焦点**：操作前记录原 active space/tab；完成后（含失败路径 `finally`）尝试 `space.select`/`tab.select` 恢复原显示。
+- **状态与降级**：`HerdrIntegrationStatus.state` = `idle` / `synced` / `disabled` / `unavailable` / `error`（附真实 `message`、`managedCount`、`lastSyncAt?`）；状态经 preload/IPC（`capabilities.herdrStatus` 与 `herdr-status` 事件）展示；单飞合并重复触发。
+- **触发**：daemon 连接成功并拉取 Bot 列表、`bot.created/updated/deleted`（含 `terminal_ref` 变化）、偏好 `showBotInHerdrApp` 变化、开关切换。
+- **实现位置**：`apps/desktop/src/main/{herdr-cli,herdr-actions,herdr-layout,herdr-integration}.ts`、`src/shared/herdr.ts`、`src/main/desktop-runtime.ts` 与 `herdr-*.test.ts`。
 
 ### 6. 明确不做（本 ADR 范围外）
 

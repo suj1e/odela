@@ -92,6 +92,7 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 - **附件 `+`**：M1 首版为占位；R2 按完整产品计划实装（daemon 管存储/收路径复制）。
 - **窗口生命周期**：关闭窗口即退出 desktop 进程；daemon 与 Bot 终端继续运行；托盘/开机自启后续再定。
 - **演示逻辑**（自动回复、内置种子 Bot、重置演示数据）不进入正式实现。
+- **herdr-app 集成（可选，默认开启，#266/#269 / ADR-0028 §7）**：偏好 `showBotInHerdrApp`（`preferences.json` 第 5 字段，默认 `true`，Settings 可关闭）。main 只调用官方 `herdr-app` CLI（`execFile("herdr-app", ...)`，windowsHide、4s 超时、不 shell、不碰内部文件/socket）：`ls`、`do space.new --name "odela bots" --folder <workspaceRoot> --focus false`（不存在专用 space 且 desired 非空时创建，并清理其初始 shell tab）、`do space.select/ tab.select/ tab.close`、`do terminal.keep --terminal <ref> --place tab`、`do terminal.park --terminal <ref>`。Bot 的 `terminal_ref` 以 tab 放入专用 space `odela bots`（folder=`workspaceRoot`，按 name+规范化 folder 识别已有 space）。只 park 本会话 owned/迁移的 Bot 终端，Bot 删除/`terminal_ref` 变化/关闭开关时 park owned；禁用时保留 space、不碰用户其它 space/tab/终端。操作前记录原 active space/tab，完成后（含失败 finally）恢复。herdr-app 未安装/未运行/超时/输出无法解析 → 状态 `unavailable`/`error`（附真实 `message`），静默降级不阻塞/不弹窗；状态 `idle/synced/disabled/unavailable/error` + `managedCount`/`lastSyncAt` 经 preload/IPC（`capabilities.herdrStatus` / `herdr-status` 事件）展示。
 
 ## 4. CLI / MCP / skill
 
@@ -184,4 +185,4 @@ Agent 侧 odela MCP（odela mcp，apps/cli） ─┤
 - `messages.answer` 与 `send_to_bot` 的最终签名细节（以 `contracts/openrpc.json` 当前版本为准，变化需同 PR 更新）。
 - MCP 工具参数细节与 skill 文本的后续维护归属。
 - odela-relay 协议与 iOS 客户端（移出本轮，后续未排期；ADR-0027 暂缓）。
-- 应用内自动更新按 ADR-0026 启用 electron-updater：github feed `suj1e/odela-releases`、`latest*.yml`/blockmap/mac zip、Windows/Linux `disableDifferentialDownload=true`、macOS ad-hoc `manual-required` 前往下载页；已随 **v0.1.75** 发布（2026-12-23，<https://github.com/suj1e/odela-releases/releases/tag/v0.1.75>；`v0.1.74` tag 冻结未发布、不含 updater）。
+- 应用内自动更新按 ADR-0026 启用 electron-updater：github feed `suj1e/odela-releases`、`latest*.yml`/blockmap/mac zip；`autoDownload = !manualRequired`（Windows/Linux 自动静默下载；macOS ad-hoc `manual-required` 不自动下载、前往下载页）、`autoInstallOnAppQuit = false`、所有平台 `disableDifferentialDownload = true`；状态 `disabled/idle/checking/not-available/available/downloading/downloaded/manual-required/error`（开发/未打包 `disabled`）；已自 **v0.1.75** 起发布（当前 v0.1.78；`v0.1.74` tag 冻结未发布、不含 updater）。
