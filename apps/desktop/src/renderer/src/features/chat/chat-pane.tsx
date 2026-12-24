@@ -1,4 +1,4 @@
-import { CircleAlertIcon, PencilIcon } from 'lucide-react'
+import { CircleAlertIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -10,7 +10,7 @@ import type { Attachment, Bot } from '@shared/protocol'
 import type { AppState } from '@/state/app-reducer'
 import type { AnswerOutcome } from '@/state/app-store'
 import { selectedBot, selectedMessages } from '@/state/selectors'
-import { BlobAvatar } from '@/features/bots/blob-avatar'
+import { ChatHeader } from './chat-header'
 import { Composer } from './composer'
 import { ConnectionBanner } from './connection-banner'
 import { MessageList } from './message-list'
@@ -170,25 +170,7 @@ export function ChatPane({
         ? connectionBanner
         : null}
       {loadErrorAlert}
-      <header className="grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-4">
-        <div aria-hidden="true" />
-        <div className="flex min-w-0 items-center gap-2 rounded-full px-3 py-1.5">
-          <BlobAvatar color={bot.color} avatar={bot.avatar} seed={bot.id} className="size-6 shrink-0" />
-          <span className="truncate text-sm font-semibold">{bot.name}</span>
-        </div>
-        <div className="justify-self-end">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`编辑 ${bot.name}`}
-            disabled={!online}
-            onClick={() => onEditBot(bot)}
-          >
-            <PencilIcon aria-hidden="true" />
-          </Button>
-        </div>
-      </header>
+      <ChatHeader bot={bot} online={online} onEditBot={onEditBot} />
 
       <div className="flex min-h-0 flex-1 flex-col">
         {notice && notice.botId === bot.id ? (
