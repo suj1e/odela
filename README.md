@@ -29,7 +29,7 @@ MCP（odela mcp）+ skill ─┤
 - **真实对话与 QuestionCard**：用户消息进入 Bot 的 leader；Bot 的回复与提问经 odela MCP 发回，在对话流中展示；回答 QuestionCard 会标记已回答并送返 Bot。
 - **真实状态与断线重连**：状态来自 herdr-core 官方 `events.subscribe` 快照与事件中的 OSC 7501 五态（`idle` / `working` / `done` / `blocked` / `error`，或 `null`）；`working` 显示 Drafting，`blocked`/`error` 在列表行标出。断线后自动重连并重新拉取，不伪造状态。
 - **新建 / 删除 Bot**：新建默认随机名字与配色，可改，工作空间为 `~/odela-workspace/<名字>`；删除会停止并移除 `hc` 终端、删除记录与工作空间目录。首启自带默认 Bot `odela`（id 与名字均为 `odela`）。
-- **Settings**：显示 daemon 的真实配置（默认 agent、工作空间路径、版本信息），含通知/托盘/快捷键/自动检查更新、在 herdr-app 中显示 Bot 终端（可选集成，默认开启，可关闭）等桌面偏好。
+- **Settings**：显示 daemon 的真实配置（默认 agent、工作空间路径、版本信息），含通知/托盘/快捷键/自动检查更新、在 herdr-app 专用 space（`odela bots`）中显示 Bot 终端（可选集成，默认开启，可关闭）等桌面偏好。
 - **桌面体验**：未读/已读与系统通知；托盘/关窗默认最小化到托盘/全局快捷键/单实例；附件（≤20MB/文件、≤10/消息）；头像选择（8 色 + 5 blob 图案）与 Bot 编辑（改名仅显示名）；全局搜索（Bot + 消息）；错误重试。
 - **应用内自动更新**：electron-updater 对接 `suj1e/odela-releases`（github feed，`latest*.yml`/blockmap/mac zip、随包 `app-update.yml`）；Windows/Linux 运行期 `disableDifferentialDownload=true`；macOS ad-hoc 签名下进入 `manual-required` 提示前往下载页。
 - **无界面使用**：CLI 与 MCP 共用同一套 daemon 能力；`odela mcp` 提供 8 个工具（`list_bots`、`get_bot`、`create_bot`、`delete_bot`、`get_messages`、`send_to_bot`、`send_to_user`、`ask_user`），配套 skill 见 [`apps/cli/skill/odela/SKILL.md`](apps/cli/skill/odela/SKILL.md)。

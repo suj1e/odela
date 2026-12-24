@@ -1,91 +1,41 @@
-import type { HerdrIntegrationStatus } from '@shared/herdr'
+import { HERDR_BOTS_SPACE_NAME, type HerdrIntegrationStatus } from '@shared/herdr'
 import type { Preferences } from '@shared/preferences'
 import type { Bot } from '@shared/protocol'
 import type { HerdrCommandResult } from './herdr-cli'
+import {
+  createHerdrBotsSpace,
+  keepHerdrTerminal,
+  parkHerdrTerminal,
+  readHerdrLayout,
+  restoreHerdrView,
+} from './herdr-actions'
+import {
+  computePlacementPlan,
+  desiredTerminalRefs,
+  findBotsSpace,
+} from './herdr-layout'
 
 export interface HerdrIntegrationDeps {
   getPreferences: () => Preferences
   getBots: () => Promise<Bot[]>
+  getWorkspaceRoot: () => Promise<string>
   run: (args: readonly string[]) => Promise<HerdrCommandResult>
   now?: () => string
   onStatus?: (status: HerdrIntegrationStatus) => void
 }
 
-/** 解析 `herdr-app ls` 输出：收集所有已拥有 pane 的 terminal 地址（含嵌套 sub_agents）。 */
-export function parseHerdrLayout(stdout: string): Set<string> | null {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(stdout)
-  } catch {
-    return null
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null
-  const record = parsed as Record<string, unknown>
-  if (!Array.isArray(record.spaces)) return null
-  const panes = new Set<string>()
-  const visit = (value: unknown): void => {
-    if (Array.isArray(value)) {
-      for (const item of value) visit(item)
-      return
-    }
-    if (typeof value !== 'object' || value === null) return
-    const node = value as Record<string, unknown>
-    if (
-      typeof node.terminal === 'string' &&
-      node.terminal.length > 0 &&
-      typeof node.pane === 'string' &&
-      node.pane.length > 0
-    ) {
-      panes.add(node.terminal)
-    }
-    for (const child of Object.values(node)) visit(child)
-  }
-  visit(record.spaces)
-  return panes
-}
-
-export interface PlacementPlan {
-  /** 需要 terminal.keep 的 terminal（尚未有 pane） */
-  keep: string[]
-  /** 由 odela 放入、已不再需要且在 pane 中：terminal.park */
-  park: string[]
-  /** 由 odela 跟踪但已不在 pane 中且不再需要：只移除跟踪 */
-  forget: string[]
-}
-
-/** 幂等放置计划（纯函数）：只处理 desired 与 odela 自己拥有的 refs，绝不碰其它 pane。 */
-export function computePlacementPlan(input: {
-  desired: readonly string[]
-  panes: ReadonlySet<string>
-  owned: ReadonlySet<string>
-}): PlacementPlan {
-  const desiredSet = new Set<string>()
-  for (const ref of input.desired) {
-    if (typeof ref === 'string' && ref.trim().length > 0) desiredSet.add(ref)
-  }
-  const keep: string[] = []
-  for (const ref of desiredSet) {
-    if (!input.panes.has(ref)) keep.push(ref)
-  }
-  const park: string[] = []
-  const forget: string[] = []
-  for (const ref of input.owned) {
-    if (desiredSet.has(ref)) continue
-    if (input.panes.has(ref)) park.push(ref)
-    else forget.push(ref)
-  }
-  return { keep, park, forget }
-}
-
 /**
- * 「在 herdr-app 中显示 Bot 终端」集成：
- * - 仅用官方 CLI ls / terminal.keep / terminal.park；
- * - 只 park 本会话由 odela keep 成功的 terminal（owned）；
- * - herdr-app 不可用/命令失败静默降级并记录真实状态，不阻塞桌面；
- * - 单飞 + 合并重复触发。
+ * 「在 herdr-app 中显示 Bot 终端」集成（ADR-0028 + 专用 space）：
+ * - 只用官方 CLI：ls / space.new / space.select / tab.select / tab.close /
+ *   terminal.keep / terminal.park；不直接碰内部文件/socket；
+ * - Bot 终端统一放入专用 space `odela bots`（按名称 + workspaceRoot folder 识别）；
+ * - 操作前记录 active space/tab，完成后恢复；失败也尝试恢复；
+ * - 仅 park 本会话记录/迁移的 Bot terminal，不碰用户其它 space/tab/终端；
+ * - herdr-app 不可用/失败静默降级并记录真实状态，单飞合并重复触发。
  */
 export class HerdrIntegration {
   private readonly owned = new Set<string>()
+  private readonly pendingInitialTabs = new Map<string, string>()
   private status: HerdrIntegrationStatus = {
     state: 'idle',
     message: '尚未同步到 herdr-app',
@@ -124,35 +74,13 @@ export class HerdrIntegration {
     return this.getStatus()
   }
 
-  private setStatus(
-    state: HerdrIntegrationStatus['state'],
-    message: string,
-  ): void {
-    this.status = {
-      state,
-      message,
-      managedCount: this.owned.size,
-      lastSyncAt: this.now(),
-    }
+  private setStatus(state: HerdrIntegrationStatus['state'], message: string): void {
+    this.status = { state, message, managedCount: this.owned.size, lastSyncAt: this.now() }
     this.deps.onStatus?.(this.getStatus())
   }
 
-  private async readLayout(): Promise<Set<string> | null | 'invalid'> {
-    const result = await this.deps.run(['ls'])
-    if (!result.ok) return null
-    const panes = parseHerdrLayout(result.stdout)
-    return panes ?? 'invalid'
-  }
-
-  private async keepTerminal(ref: string): Promise<boolean> {
-    const result = await this.deps.run(['do', 'terminal.keep', '--terminal', ref, '--place', 'tab'])
-    return result.ok
-  }
-
-  private async parkTerminal(ref: string): Promise<boolean> {
-    const result = await this.deps.run(['do', 'terminal.park', '--terminal', ref])
-    return result.ok
-  }
+  private readonly run = (args: readonly string[]): Promise<HerdrCommandResult> =>
+    this.deps.run(args)
 
   private async applyDisabled(): Promise<void> {
     const disabledMessage = '已关闭：不在 herdr-app 中显示 Bot 终端'
@@ -160,7 +88,7 @@ export class HerdrIntegration {
       this.setStatus('disabled', disabledMessage)
       return
     }
-    const layout = await this.readLayout()
+    const layout = await readHerdrLayout(this.run)
     if (layout === null) {
       this.setStatus('disabled', '已关闭；herdr-app 未运行，等待可用时收回显示')
       return
@@ -171,11 +99,11 @@ export class HerdrIntegration {
     }
     let failed = 0
     for (const ref of [...this.owned]) {
-      if (!layout.has(ref)) {
+      if (!layout.panes.has(ref)) {
         this.owned.delete(ref)
         continue
       }
-      if (await this.parkTerminal(ref)) this.owned.delete(ref)
+      if (await parkHerdrTerminal(this.run, ref)) this.owned.delete(ref)
       else failed += 1
     }
     if (failed > 0) {
@@ -186,7 +114,7 @@ export class HerdrIntegration {
   }
 
   private async applyEnabled(): Promise<void> {
-    const layout = await this.readLayout()
+    const layout = await readHerdrLayout(this.run)
     if (layout === null) {
       this.setStatus('unavailable', 'herdr-app 未运行或不可用')
       return
@@ -202,30 +130,145 @@ export class HerdrIntegration {
       this.setStatus('error', '无法读取 Bot 列表，稍后重试同步')
       return
     }
-    const desired = bots
-      .map((bot) => bot.terminal_ref)
-      .filter((ref): ref is string => typeof ref === 'string' && ref.trim().length > 0)
-    const plan = computePlacementPlan({ desired, panes: layout, owned: this.owned })
-    for (const ref of plan.forget) this.owned.delete(ref)
+    const desired = desiredTerminalRefs(bots)
+    const originalSpaceId = layout.activeSpaceId
+    const originalTabId = layout.activeTabId
+    let targetSpaceId: string | null = null
     let failed = 0
+    let restoreFailed = false
+
+    if (desired.length > 0) {
+      let workspaceRoot: string
+      try {
+        workspaceRoot = await this.deps.getWorkspaceRoot()
+      } catch {
+        this.setStatus('error', '无法读取工作空间路径，稍后重试')
+        return
+      }
+      const existing = findBotsSpace(layout, HERDR_BOTS_SPACE_NAME, workspaceRoot)
+      if (existing) {
+        targetSpaceId = existing.id
+      } else {
+        const created = await createHerdrBotsSpace(this.run, HERDR_BOTS_SPACE_NAME, workspaceRoot)
+        if (!created) {
+          this.setStatus('error', `无法创建 ${HERDR_BOTS_SPACE_NAME} space，稍后重试`)
+          return
+        }
+        targetSpaceId = created.spaceId
+        if (created.initialTabId) {
+          this.pendingInitialTabs.set(targetSpaceId, created.initialTabId)
+        }
+      }
+    }
+    for (const [spaceId, tabId] of [...this.pendingInitialTabs]) {
+      const savedSpace = layout.spaces.find((space) => space.id === spaceId)
+      if (spaceId === targetSpaceId) {
+        if (savedSpace && !savedSpace.tabs.some((tab) => tab.id === tabId)) {
+          this.pendingInitialTabs.delete(spaceId)
+        }
+        continue
+      }
+      if (!savedSpace || !savedSpace.tabs.some((tab) => tab.id === tabId)) {
+        this.pendingInitialTabs.delete(spaceId)
+      }
+    }
+
+    const plan = computePlacementPlan({
+      desired,
+      layout,
+      targetSpaceId,
+      owned: this.owned,
+    })
+    for (const ref of plan.adopt) this.owned.add(ref)
+    for (const ref of plan.forget) this.owned.delete(ref)
     for (const ref of plan.park) {
-      if (await this.parkTerminal(ref)) this.owned.delete(ref)
+      if (await parkHerdrTerminal(this.run, ref)) this.owned.delete(ref)
       else failed += 1
     }
+    const keepQueue: string[] = []
     for (const ref of plan.keep) {
-      if (await this.keepTerminal(ref)) this.owned.add(ref)
-      else failed += 1
+      if (plan.migrate.includes(ref)) {
+        if (await parkHerdrTerminal(this.run, ref)) keepQueue.push(ref)
+        else failed += 1
+      } else {
+        keepQueue.push(ref)
+      }
+    }
+
+    let keptSuccess = 0
+    let viewMayChange = false
+    let selectedTarget = false
+    if (targetSpaceId) {
+      const alreadyOnTarget = layout.activeSpaceId === targetSpaceId
+      const pendingTab = this.pendingInitialTabs.get(targetSpaceId)
+      try {
+        if (keepQueue.length > 0) {
+          if (!alreadyOnTarget) {
+            const selected = await this.run(['do', 'space.select', '--id', targetSpaceId])
+            if (selected.ok) {
+              selectedTarget = true
+              viewMayChange = true
+            } else {
+              failed += keepQueue.length
+            }
+          } else {
+            viewMayChange = true
+          }
+          if (selectedTarget || alreadyOnTarget) {
+            for (const ref of keepQueue) {
+              if (await keepHerdrTerminal(this.run, ref)) {
+                this.owned.add(ref)
+                keptSuccess += 1
+              } else {
+                failed += 1
+              }
+            }
+          }
+        }
+        if (pendingTab && (plan.adopt.length > 0 || keptSuccess > 0)) {
+          const closed = await this.run([
+            'do',
+            'tab.close',
+            '--id',
+            pendingTab,
+            '--confirmed',
+            'true',
+          ])
+          if (closed.ok) this.pendingInitialTabs.delete(targetSpaceId)
+          else failed += 1
+        }
+      } finally {
+        restoreFailed = await restoreHerdrView(this.run, {
+          viewMayChange,
+          selectedTarget,
+          originalSpaceId,
+          originalTabId,
+          targetSpaceId,
+        })
+      }
+    }
+
+    for (const ref of plan.forget) this.owned.delete(ref)
+    if (restoreFailed) {
+      this.setStatus(
+        'error',
+        failed > 0
+          ? `同步 herdr-app 失败（${failed} 个终端），且无法恢复原显示`
+          : '已同步，但无法恢复 herdr-app 原显示的 space/tab',
+      )
+      return
     }
     if (failed > 0) {
       this.setStatus('error', `同步 herdr-app 失败（${failed} 个终端），稍后重试`)
       return
     }
-    const desiredCount = new Set(desired).size
     this.setStatus(
       'synced',
-      desiredCount === 0
+      desired.length === 0
         ? '已同步：没有需要显示的 Bot 终端'
-        : `已同步到 herdr-app：${desiredCount} 个 Bot 终端`,
+        : `已在 ${HERDR_BOTS_SPACE_NAME} 中显示 ${this.owned.size} 个 Bot 终端`,
     )
   }
+
+
 }

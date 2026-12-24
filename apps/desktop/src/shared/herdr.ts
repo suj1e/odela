@@ -1,3 +1,5 @@
+export const HERDR_BOTS_SPACE_NAME = 'odela bots'
+
 export const HERDR_SYNC_STATES = ['idle', 'synced', 'disabled', 'unavailable', 'error'] as const
 export type HerdrSyncState = (typeof HERDR_SYNC_STATES)[number]
 

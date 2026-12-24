@@ -189,7 +189,7 @@ export function SettingsPreferencesSection({
           <FieldContent>
             <FieldTitle id="pref-herdr-app-label">在 herdr-app 中显示 Bot 终端</FieldTitle>
             <FieldDescription>
-              在 herdr-app 窗口中以标签页显示 Bot 终端（可选，herdr-app 未运行时不显示）
+              在 herdr-app 的 odela bots space 中以标签页显示 Bot 终端（可选，herdr-app 未运行时不显示）
             </FieldDescription>
             <p
               role="status"
