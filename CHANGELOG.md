@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.78] - 2026-12-24
+
+- fix(desktop): place herdr-app Bot terminals in dedicated odela bots space (#269)
+- docs: update release status for v0.1.77 (#268)
+
 ## [0.1.77] - 2026-12-24
 
 - feat(desktop): show Bot terminals in herdr-app (optional, default on) (#266)
