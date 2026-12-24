@@ -155,7 +155,7 @@
 - renderer state：`Bot` 新字段；`bot.unread`/`bot.updated` reducer 分支；搜索状态（query/results/loading/error/context jump）；附件 chips/上传状态；未读 badge 与自动 markRead（窗口聚焦/选中/消息加载及新消息防抖）；偏好/更新/托盘相关仅通过 preload；`MessageScroller.scrollToMessage(messageId)` 定位搜索命中（先 `messages.context` 载入窗口）。
 - Bridge 错误映射 `describeBridgeError` 增新错误码中文：`-32010` 附件不存在/已删除、`-32011` 不支持的附件类型、`-32012` 附件超过 20MB、`-32013` 单条消息最多 10 个附件、`-32014` 附件已被使用、`-32015` 无法读取附件文件；`-32602` 情境化（改名冲突等）。
 - 桌面偏好（ADR-0028）：`preferences.json` 由 main 单写者；Main 跟踪 `uiReportState`、窗口焦点/可见性、托盘可用性、isQuitting；通知/托盘/快捷键/关窗/单实例实现按 ADR-0028 §5；`closeToTray` 单字段（无 `quitOnClose`）；字段 5 个：`closeToTray/notificationsEnabled/globalShortcutEnabled/autoCheckUpdates/showBotInHerdrApp`（`showBotInHerdrApp` 默认 true）；**开机自启本轮不做（leader 拍板；不设 launchAtLogin 字段/开关/UI）**。
-- herdr-app 集成（可选，默认开启；ADR-0028 §7 补充）：`showBotInHerdrApp` 控制；main 仅调用官方 `herdr-app` CLI（`ls`、`do space.new/space.select/tab.select/tab.close/terminal.keep/terminal.park`），不碰内部文件/socket；Bot `terminal_ref` 以 tab 放入专用 space `odela bots`（folder=workspaceRoot）；操作前记录并恢复 active space/tab；仅 park 本会话 owned/迁移终端的；不可用/失败降级并上报真实 `herdrStatus`（`idle/synced/disabled/unavailable/error`，经 `capabilities.herdrStatus` 与 `herdr-status` 事件）；不新增 daemon 契约。
+- herdr-app 集成（可选，默认开启；ADR-0028 §7 补充）：`showBotInHerdrApp` 控制；main 仅调用官方 `herdr-app` CLI（`ls`、`do space.new/space.select/tab.select/tab.close/terminal.keep/terminal.park`），不碰内部文件/socket；Bot `terminal_ref` 以 tab 放入专用 space `odela bots`（folder=workspaceRoot）；操作前记录并恢复 active space/tab；启用同步仅 park 本会话 owned/迁移终端，禁用状态启动/同步时仅 park 专用 space 中匹配当前 Bot `terminal_ref`/终端名或 owned 的终端（保留 space）；不可用/失败降级并上报真实 `herdrStatus`（`idle/synced/disabled/unavailable/error`，经 `capabilities.herdrStatus` 与 `herdr-status` 事件）；不新增 daemon 契约。
 
 ## 5. 行为细节（daemon）
 
