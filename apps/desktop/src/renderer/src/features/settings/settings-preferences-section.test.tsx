@@ -20,6 +20,7 @@ describe('SettingsPreferencesSection', () => {
         onOpenNotificationSettings={vi.fn().mockResolvedValue(undefined)}
       />,
     )
+    expect(screen.getByText(/最小化到托盘继续运行/)).toBeInTheDocument()
     await user.click(screen.getByRole('switch', { name: '关闭窗口时退出 odela' }))
     expect(onUpdate).toHaveBeenCalledWith({ closeToTray: false })
     await user.click(screen.getByRole('switch', { name: '桌面通知' }))
@@ -91,6 +92,8 @@ describe('SettingsPreferencesSection', () => {
       />,
     )
     expect(screen.getByText('按 ⌘⇧O 显示或隐藏 odela 窗口。')).toBeInTheDocument()
+    expect(screen.getByText(/隐藏窗口.*程序坞.*菜单栏图标/)).toBeInTheDocument()
+    expect(screen.queryByText(/最小化到托盘继续运行/)).not.toBeInTheDocument()
   })
   it('defaults herdr-app integration on, toggles preference and renders real status', async () => {
     const user = userEvent.setup()

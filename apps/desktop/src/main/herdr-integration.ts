@@ -9,6 +9,7 @@ import {
   readHerdrLayout,
   restoreHerdrView,
 } from './herdr-actions'
+import { applyDisabledHerdr } from './herdr-disabled'
 import {
   computePlacementPlan,
   desiredTerminalRefs,
@@ -30,7 +31,7 @@ export interface HerdrIntegrationDeps {
  *   terminal.keep / terminal.park；不直接碰内部文件/socket；
  * - Bot 终端统一放入专用 space `odela bots`（按名称 + workspaceRoot folder 识别）；
  * - 操作前记录 active space/tab，完成后恢复；失败也尝试恢复；
- * - 仅 park 本会话记录/迁移的 Bot terminal，不碰用户其它 space/tab/终端；
+ * - 仅 park 本会话记录/迁移的 Bot terminal 或关闭时专用 space 内匹配当前 Bot 的终端，不碰用户其它 space/tab/终端；
  * - herdr-app 不可用/失败静默降级并记录真实状态，单飞合并重复触发。
  */
 export class HerdrIntegration {
@@ -83,34 +84,13 @@ export class HerdrIntegration {
     this.deps.run(args)
 
   private async applyDisabled(): Promise<void> {
-    const disabledMessage = '已关闭：不在 herdr-app 中显示 Bot 终端'
-    if (this.owned.size === 0) {
-      this.setStatus('disabled', disabledMessage)
-      return
-    }
-    const layout = await readHerdrLayout(this.run)
-    if (layout === null) {
-      this.setStatus('disabled', '已关闭；herdr-app 未运行，等待可用时收回显示')
-      return
-    }
-    if (layout === 'invalid') {
-      this.setStatus('error', '已关闭，但 herdr-app 返回数据无法识别，未能收回显示')
-      return
-    }
-    let failed = 0
-    for (const ref of [...this.owned]) {
-      if (!layout.panes.has(ref)) {
-        this.owned.delete(ref)
-        continue
-      }
-      if (await parkHerdrTerminal(this.run, ref)) this.owned.delete(ref)
-      else failed += 1
-    }
-    if (failed > 0) {
-      this.setStatus('error', `已关闭，但有 ${failed} 个终端未能收回显示，稍后重试`)
-    } else {
-      this.setStatus('disabled', disabledMessage)
-    }
+    const result = await applyDisabledHerdr({
+      run: this.run,
+      getBots: () => this.deps.getBots(),
+      getWorkspaceRoot: () => this.deps.getWorkspaceRoot(),
+      owned: this.owned,
+    })
+    this.setStatus(result.state, result.message)
   }
 
   private async applyEnabled(): Promise<void> {

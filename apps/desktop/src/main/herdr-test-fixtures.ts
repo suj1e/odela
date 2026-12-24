@@ -31,6 +31,7 @@ export const prefs = (showBotInHerdrApp = true): Preferences => ({
 interface SimTerminal {
   terminal: string
   pane: string | null
+  name?: string | null
 }
 
 export interface SimTab {
@@ -116,6 +117,7 @@ export class HerdrSimulator {
           terminals: tab.terminals.map((terminal) => ({
             terminal: terminal.terminal,
             pane: terminal.pane,
+            name: terminal.name ?? null,
             status: 'idle',
             sub_agents: [],
           })),
@@ -165,7 +167,7 @@ export class HerdrSimulator {
             id: tabId,
             name: '1',
             active: true,
-            terminals: [{ terminal: terminalId, pane: `pane_${terminalId}` }],
+            terminals: [{ terminal: terminalId, pane: `pane_${terminalId}`, name: null }],
           },
         ],
       }
@@ -223,7 +225,7 @@ export class HerdrSimulator {
         id: tabId,
         name: terminal,
         active: true,
-        terminals: [{ terminal, pane: `pane_${terminal}` }],
+        terminals: [{ terminal, pane: `pane_${terminal}`, name: terminal }],
       })
       this.setActiveTab(active, tabId)
       return { ok: true, stdout: JSON.stringify({ space: active.id, tab: tabId, terminal }) }

@@ -1,34 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { decideWindowClose, isWindowUsable } from './window-behavior'
 
+const platforms = ['darwin', 'win32', 'linux'] as const
+
 describe('window close behavior (ADR-0028)', () => {
-  it('intercepts close to tray when enabled and tray is available (Windows/Linux)', () => {
+  it.each(platforms)('honors closeToTray on %s', (platform) => {
     expect(
-      decideWindowClose({ platform: 'win32', isQuitting: false, closeToTray: true, trayAvailable: true }),
+      decideWindowClose({ platform, isQuitting: false, closeToTray: true, trayAvailable: true }),
     ).toBe('hide')
     expect(
-      decideWindowClose({ platform: 'linux', isQuitting: false, closeToTray: true, trayAvailable: true }),
-    ).toBe('hide')
-  })
-
-  it('closes/quit when closeToTray disabled or tray unavailable', () => {
-    expect(
-      decideWindowClose({ platform: 'win32', isQuitting: false, closeToTray: false, trayAvailable: true }),
-    ).toBe('close')
-    expect(
-      decideWindowClose({ platform: 'linux', isQuitting: false, closeToTray: true, trayAvailable: false }),
+      decideWindowClose({ platform, isQuitting: false, closeToTray: false, trayAvailable: true }),
     ).toBe('close')
   })
 
-  it('always hides on macOS close (Dock restore) and closes when quitting', () => {
+  it.each(platforms)('closes when tray is unavailable or app is quitting on %s', (platform) => {
     expect(
-      decideWindowClose({ platform: 'darwin', isQuitting: false, closeToTray: false, trayAvailable: false }),
-    ).toBe('hide')
-    expect(
-      decideWindowClose({ platform: 'darwin', isQuitting: true, closeToTray: true, trayAvailable: true }),
+      decideWindowClose({ platform, isQuitting: false, closeToTray: true, trayAvailable: false }),
     ).toBe('close')
     expect(
-      decideWindowClose({ platform: 'win32', isQuitting: true, closeToTray: true, trayAvailable: true }),
+      decideWindowClose({ platform, isQuitting: true, closeToTray: true, trayAvailable: true }),
     ).toBe('close')
   })
 

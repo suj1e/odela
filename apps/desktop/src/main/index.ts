@@ -29,7 +29,7 @@ if (gotLock) {
     })
   app.on('activate', () => runtime?.showMainWindow())
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit()
+    app.quit()
   })
   app.on('before-quit', () => {
     runtime?.dispose()

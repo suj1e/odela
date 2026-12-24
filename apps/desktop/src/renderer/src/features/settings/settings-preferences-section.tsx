@@ -114,9 +114,13 @@ export function SettingsPreferencesSection({
           <FieldContent>
             <FieldTitle id="pref-quit-on-close-label">关闭窗口时退出 odela</FieldTitle>
             <FieldDescription>
-              {trayAvailable
-                ? '关闭后点击窗口关闭按钮会退出 odela；默认关闭时最小化到托盘继续运行。'
-                : '当前环境未启用系统托盘，关闭窗口将退出 odela。'}
+              {!trayAvailable
+                ? platform === 'darwin'
+                  ? '当前环境未启用菜单栏图标，关闭窗口将退出 odela。'
+                  : '当前环境未启用系统托盘，关闭窗口将退出 odela。'
+                : platform === 'darwin'
+                  ? '开启时点击窗口关闭按钮将退出 odela；关闭时隐藏窗口，可从程序坞或菜单栏图标恢复。'
+                  : '开启时点击窗口关闭按钮将退出 odela；关闭时最小化到托盘继续运行。'}
             </FieldDescription>
           </FieldContent>
           <Switch
