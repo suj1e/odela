@@ -21,7 +21,7 @@
 | 建议 Bot | `bots.suggest` 结果加 `avatar`；`bots.create` 参数加 `avatar?` |
 | 搜索 | `search.query {query, botId?, limit?}` → `{bots, messages: SearchHit[]}`（`SearchHit={botId, message, snippet}`） |
 | 搜索定位 | `messages.context {botId, messageId, limit?}` → `{messages}`（窗口） |
-| 桌面偏好 | `app.getPath('userData')/preferences.json`（`version:1, closeToTray:true, notificationsEnabled:true, globalShortcutEnabled:true, autoCheckUpdates:true`；开机自启本轮不做） |
+| 桌面偏好 | `app.getPath('userData')/preferences.json`（`version:1, closeToTray:true, notificationsEnabled:true, globalShortcutEnabled:true, autoCheckUpdates:true, showBotInHerdrApp:true`；开机自启本轮不做） |
 | 更新 IPC | `updater:*` 窄通道 + `UpdaterState`；renderer 不 import electron-updater |
 | 发布配置 | electron-updater 运行时依赖；`publish: github suj1e/odela-releases`；mac `dmg+zip`；`differentialPackage: true`；运行期 `disableDifferentialDownload=true`（Win/Linux） |
 
@@ -146,7 +146,7 @@
 
 - `protocol.ts` 增：`Attachment`、`SearchHit`、`SearchResult`、`Bot` 新字段、`Message.attachments`、`UpdateBotInput`、`MarkReadInput/Result`、`SearchInput`、`ContextInput`、`AttachmentsReadInput/Result`、`ImportAttachmentInput`、`DaemonEvent` 新变体 `bot.unread`/`bot.updated`；更新 `SendToBotInput/AnswerInput/SendToUser?/AskUser?` 的 attachments；`CreateBotInput.avatar?`、`SuggestBotResult.avatar`。
 - `bridge.ts` / IPC 通道新增（窄接口，固定通道，禁止任意 invoke）：
-  - `preferencesGet`, `preferencesUpdate`（main 读写 `preferences.json`）；
+  - `preferencesGet`, `preferencesUpdate`（main 读写 `preferences.json`）；`herdrStatus`（capabilities）+ `herdr-status` 事件（main→renderer 只读真实状态）；
   - `botsUpdate`, `messagesMarkRead`, `messagesContext`, `searchQuery`, `attachmentsPick`, `attachmentsDiscard`, `attachmentsOpen`, `attachmentsReveal`（`pick` 由 main 弹 Electron `dialog.showOpenDialog` → 调 daemon `attachments.import`，返回 `Attachment[]`；`open/reveal` main 分块写临时副本后 `shell.openPath`/`shell.showItemInFolder`）；
   - `updaterGetState`, `updaterCheck`, `updaterDownload`（/retry）, `updaterInstall`, `updaterOpenDownloadPage` + 事件 `updaterState`（见 §6）；
   - `uiReportState`（renderer→main `{selectedBotId, unreadTotal}`）、`navigate`（main→renderer `{botId?, messageId?}`）、`openSettings`（托盘/通知）；
@@ -154,7 +154,8 @@
 - 自定义协议：main 注册 `odela-attachment://`（`protocol.registerSchemesAsPrivileged` + `protocol.handle`，按 `(botId, attachmentId)` 调 daemon `attachments.read` 分块返回带 canonical MIME 的 Response；禁止任意路径/外网 URL；不通过 IPC 传大字节）。renderer 图片 `<img src="odela-attachment://...">`；文件卡打开走 `attachmentsOpen`。
 - renderer state：`Bot` 新字段；`bot.unread`/`bot.updated` reducer 分支；搜索状态（query/results/loading/error/context jump）；附件 chips/上传状态；未读 badge 与自动 markRead（窗口聚焦/选中/消息加载及新消息防抖）；偏好/更新/托盘相关仅通过 preload；`MessageScroller.scrollToMessage(messageId)` 定位搜索命中（先 `messages.context` 载入窗口）。
 - Bridge 错误映射 `describeBridgeError` 增新错误码中文：`-32010` 附件不存在/已删除、`-32011` 不支持的附件类型、`-32012` 附件超过 20MB、`-32013` 单条消息最多 10 个附件、`-32014` 附件已被使用、`-32015` 无法读取附件文件；`-32602` 情境化（改名冲突等）。
-- 桌面偏好（ADR-0028）：`preferences.json` 由 main 单写者；Main 跟踪 `uiReportState`、窗口焦点/可见性、托盘可用性、isQuitting；通知/托盘/快捷键/关窗/单实例实现按 ADR-0028 §5；`closeToTray` 单字段（无 `quitOnClose`）；字段仅 4 个：`closeToTray/notificationsEnabled/globalShortcutEnabled/autoCheckUpdates`；**开机自启本轮不做（leader 拍板；不设 launchAtLogin 字段/开关/UI）**。
+- 桌面偏好（ADR-0028）：`preferences.json` 由 main 单写者；Main 跟踪 `uiReportState`、窗口焦点/可见性、托盘可用性、isQuitting；通知/托盘/快捷键/关窗/单实例实现按 ADR-0028 §5；`closeToTray` 单字段（无 `quitOnClose`）；字段 5 个：`closeToTray/notificationsEnabled/globalShortcutEnabled/autoCheckUpdates/showBotInHerdrApp`（`showBotInHerdrApp` 默认 true）；**开机自启本轮不做（leader 拍板；不设 launchAtLogin 字段/开关/UI）**。
+- herdr-app 集成（可选，默认开启；ADR-0028 §7 补充）：`showBotInHerdrApp` 控制；main 仅调用官方 `herdr-app` CLI（`ls`、`do space.new/space.select/tab.select/tab.close/terminal.keep/terminal.park`），不碰内部文件/socket；Bot `terminal_ref` 以 tab 放入专用 space `odela bots`（folder=workspaceRoot）；操作前记录并恢复 active space/tab；仅 park 本会话 owned/迁移终端的；不可用/失败降级并上报真实 `herdrStatus`（`idle/synced/disabled/unavailable/error`，经 `capabilities.herdrStatus` 与 `herdr-status` 事件）；不新增 daemon 契约。
 
 ## 5. 行为细节（daemon）
 
@@ -238,7 +239,7 @@
 2. 附件：消息 RPC 的 `attachments` 是 **附件 id**（由 `attachments.import` 复制源路径得到，local-only），不是路径；`attachments.read` 分块返回 base64（默认 512KiB/max 1MiB）；存储文件为 `attachments/<id>/{meta.json,blob}`（不用 basename 作磁盘名）；`Attachment` 含 `sha256`；`attachments.discard` 用于未引用附件；`get_messages`/wire 不返回主机路径；纯附件消息 `text` 可空（除 askUser）；MCP 附件仅 send_to_user/ask_user（路径参数）。
 3. 头像字段统一为 `avatar: string`（`blob-0`..`blob-4`），不采用 `avatar_shape`/`{shape}` 对象；`bots.update` 重名返回 `-32602`；事件 `bot.updated`。
 4. 搜索统一为 `search.query`（bots + messages），另加 `messages.context` 供历史命中定位；`SearchHit` 含完整 `Message` + `snippet`；不加 SQLite/索引；搜索匹配消息 `text`（不搜附件名）。
-5. 桌面偏好字段只保留 4 个：`closeToTray`（不设 `quitOnClose` 冗余字段）、`notificationsEnabled`、`globalShortcutEnabled`、`autoCheckUpdates`；**开机自启本轮不做（leader 拍板，不设 launchAtLogin 字段/Settings）**；通知/托盘/快捷键按 ADR-0028。
+5. 桌面偏好字段 5 个：`closeToTray`（不设 `quitOnClose` 冗余字段）、`notificationsEnabled`、`globalShortcutEnabled`、`autoCheckUpdates`、`showBotInHerdrApp`（默认 true）；**开机自启本轮不做（leader 拍板，不设 launchAtLogin 字段/Settings）**；通知/托盘/快捷键与 herdr-app 集成按 ADR-0028（含 §7 补充）。
 6. 自动更新：provider 定 `github`（旧仓库已验证），非 generic；electron-updater 放 `dependencies` 并调整 asar/release-check；生成/上传 blockmap 但**运行期默认关闭差分下载**（旧 LESSONS 进度归零；如需差分须先做两段式进度验收）；mac 加 `zip` target；Settings 状态机/启动延迟 5s/间隔 6h/不强制重启；版本从 v0.1.75 起（v0.1.74 冻结）。
 7. 本轮不包含 relay/iOS：计划/roadmap/scope/README 的 R4 部分移出/标后续；不新增 remote/relay 契约、`relay.json`、remote RPC、apps/relay/mobile 工程；ADR-0027 仅暂缓记录。
 8. 附件/未读/头像等新增持久化与字段需同步 `docs/scope.md`/`docs/roadmap.md`/`contracts/README.md`/`docs/tech-design.md`/`docs/plans/odela-tech-design.md`/`docs/runbooks/local-acceptance.md`；`docs/README.md` 登记 full-product-plan 与本清单；**已拍板**：开机自启本轮不做；provider=github；blockmap 生成/上传 + 运行期 Win/Linux `disableDifferentialDownload=true`（ADR-0026）。

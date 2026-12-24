@@ -21,7 +21,7 @@ odela 是个人电脑上的常驻 Bot 产品：每个 Bot 是一个由 herdr-cor
 | --- | --- | --- |
 | `core` | 本地 daemon（`odelad`）：Bot 生命周期、消息时间线、`hc` 集成、本地 socket JSON-RPC/事件流 | 不渲染 UI；不解析终端输出；不存 agent 会话 |
 | `cli` | `odela` CLI 与 `odela mcp`：参数/协议转换到本地 daemon | 不持有业务状态；不直接读写 `~/.odela/` |
-| `desktop` | Electron + React 客户端：Bot 列表、对话流、QuestionCard、新建/删除/设置；通知/托盘/快捷键、附件、头像+编辑、搜索、应用内自动更新 | 不持有 Bot 进程与业务状态；不直接连 `hc`；不直接读写 `~/.odela` |
+| `desktop` | Electron + React 客户端：Bot 列表、对话流、QuestionCard、新建/删除/设置；通知/托盘/快捷键、附件、头像+编辑、搜索、应用内自动更新、herdr-app 可选集成（专用 `odela bots` space 显示 Bot 终端，默认开启） | 不持有 Bot 进程与业务状态；不直接连 `hc`；不直接读写 `~/.odela` |
 | `mobile` | 后续（未排期）：原生 Swift，经 relay 连接 | 本轮不建工程 |
 | `relay` | 后续（未排期）：手机端跨网络接入 | 本轮不建工程 |
 

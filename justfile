@@ -54,12 +54,12 @@ build-go:
 build-desktop:
     pnpm --dir apps/desktop build
 
-# 三平台打包（windows/amd64、darwin/arm64、linux/amd64）；不发布、无 updater feed
+# 三平台打包（windows/amd64、darwin/arm64、linux/amd64）；本地只打包不发布，生成 updater feed 资产（latest*.yml/blockmap/mac zip + app-update.yml）
 # 例：just package -- --platform windows/amd64
 package *args:
     node scripts/package.mjs {{args}}
 
-# 校验版本、安装包、随包二进制与 SHA256SUMS；不构建、不上传
+# 校验版本、安装包、随包二进制、updater 资产与 SHA256SUMS；不构建、不上传
 # 例：just release-check -- --platform windows/amd64
 release-check *args:
     node scripts/release-check.mjs {{args}}

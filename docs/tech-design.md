@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | core | `apps/core` | Go module；`cmd/odelad` 本地 daemon：Bot 注册表、JSONL 时间线、`hc` 集成、本地 socket 服务端 |
 | cli | `apps/cli` | Go module；`cmd/odela`：CLI 子命令 + `odela mcp`（stdio MCP bridge） |
-| desktop | `apps/desktop` | Electron + React + TypeScript；main 持有 daemon socket，preload 窄 IPC，renderer 纯 UI |
+| desktop | `apps/desktop` | Electron + React + TypeScript；main 持有 daemon socket，preload 窄 IPC，renderer 纯 UI；含 herdr-app 可选集成（main） |
 | mobile | `apps/mobile` | 占位；本轮不建工程，后续未排期（原生 Swift） |
 | relay | `apps/relay` | 占位；本轮不建工程，后续未排期（odela-relay） |
 | contracts | `contracts/` | JSON-RPC 方法、事件、消息行/meta 存储格式契约与 examples |
@@ -36,7 +36,8 @@ Agent 侧 odela MCP（odela mcp） ───────────┤
 - desktop UI 栈见 [`decisions/0025-desktop-ui-stack.md`](decisions/0025-desktop-ui-stack.md)：Electron + React + TS + Tailwind 4 + shadcn/ui（Radix）+ AI Elements patterns + Lucide；不采用 CopilotKit/AG-UI。
 - 组件来源与受保护目录规则见 [`design/component-policy.md`](design/component-policy.md)；UI/UX 门禁见 [`design/ui-ux-standard.md`](design/ui-ux-standard.md)。
 - 与 herdr-core 只通过官方 `hc` API 集成（`hc connect` JSON-RPC：`terminal.run/send/get/list/kill/rm` + `events.subscribe`）；不解析 CLI/终端输出、不存 agent 会话。
-- 应用内自动更新（ADR-0026）：启用 electron-updater，更新源 `publish: github suj1e/odela-releases`（公开 Release 资产 `latest*.yml`/blockmap/mac zip + 随包 `resources/app-update.yml`）；Windows/Linux 运行期 `disableDifferentialDownload=true`；macOS ad-hoc 签名未公证下进入 `manual-required`，提示前往下载页（`https://github.com/suj1e/odela-releases/releases/latest`）；版本从 **v0.1.75** 起（`v0.1.74` tag 冻结未发布、不含 updater）。
+- 应用内自动更新（ADR-0026）：启用 electron-updater，更新源 `publish: github suj1e/odela-releases`（公开 Release 资产 `latest*.yml`/blockmap/mac zip + 随包 `resources/app-update.yml`）；`autoDownload = !manualRequired`（Windows/Linux 自动静默下载；macOS ad-hoc `manual-required` 不自动下载，提示前往下载页 `https://github.com/suj1e/odela-releases/releases/latest`）；`autoInstallOnAppQuit = false`；所有平台 `disableDifferentialDownload = true`（blockmap 仍生成上传）；状态 `disabled/idle/checking/not-available/available/downloading/downloaded/manual-required/error`；开发/未打包态为 `disabled`；版本从 **v0.1.75** 起（`v0.1.74` tag 冻结未发布、不含 updater）。
+- herdr-app 集成（可选，默认开启；ADR-0028 §7）：desktop main 仅调用官方 `herdr-app` CLI（`ls`、`do space.new/space.select/tab.select/tab.close/terminal.keep/terminal.park`，不碰内部文件/socket），把 Bot 终端（`terminal_ref`）以 tab 放入专用 space `odela bots`（folder=`workspaceRoot`）；操作前记录 active space/tab 并在完成后（含失败）尝试恢复；仅 park 本会话 owned/迁移的 Bot 终端，不碰用户其它 space/tab/终端；herdr-app 不可用/失败/输出无法解析时静默降级并上报真实状态（`idle/synced/disabled/unavailable/error`）；偏好 `preferences.json` 第 5 字段 `showBotInHerdrApp` 默认 `true`（Settings 可关闭）；不新增 daemon 契约。
 
 ## 未定
 
