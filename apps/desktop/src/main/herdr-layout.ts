@@ -114,7 +114,9 @@ export function parseHerdrLayout(stdout: string): Set<string> | null {
 
 export function normalizeSpaceFolder(value: string): string {
   const normalized = value.trim().replace(/\\/g, '/').replace(/\/+$/, '')
-  return process.platform === 'win32' ? normalized.toLowerCase() : normalized
+  // Windows 盘符路径大小写不敏感（即使测试/解析运行在 Linux）；POSIX 路径保留大小写
+  const windowsPath = process.platform === 'win32' || /^[a-z]:\//i.test(normalized)
+  return windowsPath ? normalized.toLowerCase() : normalized
 }
 
 /** 按固定名称 + workspaceRoot folder 识别 odela 专用 space。 */
