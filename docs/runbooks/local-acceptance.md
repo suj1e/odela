@@ -64,7 +64,7 @@ just release-check -- --platform windows/amd64
 
 - 打包后检查 `build/desktop/` 含安装包与 updater 元数据：Windows `latest.yml` + `.exe.blockmap`；mac `dmg+zip`+`latest-mac.yml`；Linux AppImage+`latest-linux.yml`（+blockmap）；安装目录 `resources/app-update.yml` 指向 `github suj1e/odela-releases`；asar 含 `electron-updater` 生产闭包且仍排除源码/测试/prototype；运行期 `disableDifferentialDownload=true`；`release-check` 新规则全绿。`--publish never` 不触发上传/发布。
 - Settings 更新分区（`e2e-r2-desktop` 已自动验证 dev/未打包态 `disabled` 文案与 `autoCheckUpdates` 偏好持久化）：人工/注入演练覆盖 `checking`/`not-available`/`available`/`downloading`（进度）/`downloaded`（重启安装确认）/`error`（重试）/`manual-required`（mac ad-hoc 或 Linux 不可写时「前往下载页」）；关闭自动检查后启动不自动检查、手动检查仍可用；失败/断网不定假成功、不影响聊天/daemon；退出安装前确认不丢数据。
-- **v0.1.77 已于 2026-12-24 发布**（<https://github.com/suj1e/odela-releases/releases/tag/v0.1.77>，11 资产含 updater feed、随包 `resources/skill/odela/SKILL.md` 与 `herdr-app` 可选集成（默认开启 #266）；v0.1.75/0.1.76 release 保留；v0.1.74 tag 冻结无 release）。真实安装/升级链路仍为待手测：真实 electron-updater 下载安装升级/旧版升级（0.1.74/0.1.73 需先手动安装首个含 updater 版本一次）、macOS ad-hoc `manual-required`/前往下载页、Windows 未签名 SmartScreen、Linux AppImage 自更新（AppImage 运行 + `APPIMAGE` 环境）、macOS/Linux 随包二进制未在本机实跑；按 [`../release.md`](../release.md) 验证；本页不重复发布步骤，**不要**在本页流程中触发 release/tag 推送。
+- **v0.1.78 已于 2026-12-24 发布**（<https://github.com/suj1e/odela-releases/releases/tag/v0.1.78>，11 资产含 updater feed、随包 `resources/skill/odela/SKILL.md` 与 `herdr-app` 专用 `odela bots` space（#269；#266 可选集成默认开启）；v0.1.75/0.1.76/0.1.77 release 保留；v0.1.74 tag 冻结无 release）。真实安装/升级链路仍为待手测：真实 electron-updater 下载安装升级/旧版升级（0.1.74/0.1.73 需先手动安装首个含 updater 版本一次）、macOS ad-hoc `manual-required`/前往下载页、Windows 未签名 SmartScreen、Linux AppImage 自更新（AppImage 运行 + `APPIMAGE` 环境）、macOS/Linux 随包二进制未在本机实跑；按 [`../release.md`](../release.md) 验证；本页不重复发布步骤，**不要**在本页流程中触发 release/tag 推送。
 
 ## 5. 真实模型自主调用 odela MCP/skill 手测（R3 剩余手测）
 
@@ -99,8 +99,8 @@ just release-check -- --platform windows/amd64
 ## 7. 发布门
 
 - `just check` 通过；`just build` 产出正确；`just e2e-m1`、`just e2e-r2`、`just smoke-desktop` 通过且无残留进程/hc 终端/临时目录；`just package` / `just release-check` 按平台通过。
-- R3 剩余手测记录齐全：真实自动更新 0.1.76→0.1.77 待/进行用户手测、`herdr-app` 显示 Bot 终端（默认开启，#266）待用户手测、真实模型自主调用 MCP/skill（Windows 实机 + magpie MCP + SKILL/instructions：默认 Bot `send_to_user` 已实测、临时 Bot `ask_user` 生成 question 已验证；桌面 QuestionCard 点击回填仍待手测）、真实平台通知/托盘/快捷键、真实 electron-updater 下载安装升级/旧版升级（仍待手测）、macOS ad-hoc `manual-required`/前往下载页、Windows 未签名 SmartScreen、Linux AppImage 自更新、macOS/Linux 随包二进制未在本机实跑（第 3/4/5 节）。
-- v0.1.77 已发布（v0.1.75/0.1.76 release 保留）；旧 `v0.1.74` tag 冻结保留、无 release（v0.1.74/75/76 tag 未动）；后续发布动作需本人确认。
+- R3 剩余手测记录齐全：Windows 实机 0.1.76→0.1.77 应用内自动更新已实测成功（`updater.log` 记录下载/`quitAndInstall`，重启后版本 0.1.77）；0.1.77→0.1.78 应用内自动更新与 `herdr-app` 专用 `odela bots` space 待/进行中用户手测；真实模型自主调用 MCP/skill（Windows 实机 + magpie MCP + SKILL/instructions：默认 Bot `send_to_user` 已实测、临时 Bot `ask_user` 生成 question 已验证；桌面 QuestionCard 点击回填仍待手测）；真实平台通知/托盘/快捷键；macOS ad-hoc `manual-required`/前往下载页；Windows 未签名 SmartScreen；Linux AppImage 自更新；macOS/Linux 随包二进制未在本机实跑（第 3/4/5 节）。
+- v0.1.78 已发布（v0.1.75/0.1.76/0.1.77 release 保留）；旧 `v0.1.74` tag 冻结保留、无 release（v0.1.74/75/76/77 tag 未动）；后续发布动作需本人确认。
 
 ## 8. herdr-app 可选集成（专用 space `odela bots`）手测
 
