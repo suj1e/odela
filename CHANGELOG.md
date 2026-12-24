@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.77] - 2026-12-24
+
+- feat(desktop): show Bot terminals in herdr-app (optional, default on) (#266)
+- docs: update release status for v0.1.76 (#265)
+
 ## [0.1.76] - 2026-12-23
 
 - feat(release): bundle odela SKILL.md in installers (#263)
