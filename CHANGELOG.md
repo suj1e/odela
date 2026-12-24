@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.79] - 2026-12-24
+
+- fix(desktop): remove Drafting typing indicator from message list (#278)
+- feat(desktop): center chat header with large avatar and live bot status (#277)
+- docs(skill): define persistent leader/sender/explorer roles (#276)
+- docs: sync herdr disabled cleanup and unified close behavior (#273) (#275)
+- docs: sync herdr-app integration and updater architecture facts (#274)
+- fix(desktop): align window close behavior and clean disabled herdr tabs (#273)
+- docs: add odela architecture flows (v0.1.78 implementation) (#272)
+- docs: update release status for v0.1.78 (#271)
+
 ## [0.1.78] - 2026-12-24
 
 - fix(desktop): place herdr-app Bot terminals in dedicated odela bots space (#269)
