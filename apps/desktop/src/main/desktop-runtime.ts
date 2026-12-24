@@ -1,7 +1,6 @@
 import { app, BrowserWindow, globalShortcut, protocol } from 'electron'
-import type { BridgeEvent, DesktopInfo, UiReportState } from '@shared/bridge'
+import { IPC_CHANNELS, type BridgeEvent, type DesktopInfo, type UiReportState } from '@shared/bridge'
 import { DEFAULT_HERDR_STATUS } from '@shared/herdr'
-import { IPC_CHANNELS } from '@shared/bridge'
 import type { UpdaterState } from '@shared/updater'
 import { applyDockIcon } from './app-icon'
 import { createAttachmentProtocolHandler } from './attachment-protocol'
@@ -83,6 +82,7 @@ export class DesktopRuntime {
     this.herdr = new HerdrIntegration({
       getPreferences: () => this.preferencesStore?.get() ?? preferences,
       getBots: () => this.client.listBots(),
+      getWorkspaceRoot: async () => (await this.client.configGet()).workspace_root,
       run: (args) => runHerdrCommand(args),
       onStatus: (status) => this.sendBridgeEvent({ type: 'herdr-status', status }),
     })
