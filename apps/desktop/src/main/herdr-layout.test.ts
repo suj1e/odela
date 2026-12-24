@@ -3,6 +3,7 @@ import {
   computePlacementPlan,
   desiredTerminalRefs,
   findBotsSpace,
+  findBotsSpaceTerminals,
   normalizeSpaceFolder,
   parseHerdrLayout,
   parseHerdrSpaceLayout,
@@ -37,8 +38,12 @@ function layout(overrides: Record<string, unknown> = {}): string {
         tabs: [
           {
             id: 'tb_bot',
+            name: 'odela',
             active: true,
-            terminals: [{ terminal: 't7', pane: 'pane_t7' }],
+            terminals: [
+              { terminal: 't7', pane: 'pane_t7', name: 'odela' },
+              { terminal: 't_hidden_bot', pane: null, name: 'nimbus' },
+            ],
           },
         ],
       },
@@ -55,6 +60,12 @@ describe('herdr layout parsing and space matching', () => {
     expect(state?.activeTabId).toBe('tb_user')
     expect([...state!.panes].sort()).toEqual(['t7', 't_sub', 't_user'])
     expect(state?.locations.get('t7')).toMatchObject({ spaceId: 'sp_odela', tabId: 'tb_bot', hasPane: true })
+    expect(state?.spaces[1].tabs[0]).toMatchObject({ name: 'odela' })
+    expect(state?.spaces[1].tabs[0].terminals[0]).toMatchObject({
+      terminal: 't7',
+      pane: 'pane_t7',
+      name: 'odela',
+    })
     expect(state?.locations.has('t_hidden')).toBe(false)
     expect(parseHerdrLayout(layout())?.has('t_sub')).toBe(true)
     expect(parseHerdrSpaceLayout('not json')).toBeNull()
@@ -69,6 +80,17 @@ describe('herdr layout parsing and space matching', () => {
     expect(normalizeSpaceFolder('C:\\Users\\me\\odela-workspace/')).toBe(
       normalizeSpaceFolder('C:/Users/me/odela-workspace'),
     )
+  })
+
+  it('identifies Bot terminals in the dedicated space by terminal_ref or terminal name', () => {
+    const state = parseHerdrSpaceLayout(layout())!
+    const space = findBotsSpace(state, BOTS_SPACE_NAME, WORKSPACE_ROOT)!
+    expect(findBotsSpaceTerminals(space, [sampleBot('b1', 't7')])).toEqual(['t7'])
+    expect(findBotsSpaceTerminals(space, [{ ...sampleBot('b1', 't99'), name: 'odela' }])).toEqual([
+      't7',
+    ])
+    expect(findBotsSpaceTerminals(space, [sampleBot('nimbus', 't99')])).toEqual([])
+    expect(findBotsSpaceTerminals(space, [])).toEqual([])
   })
 
   it('computes placement plans: adopt target, keep missing, migrate non-target, park/forget owned', () => {

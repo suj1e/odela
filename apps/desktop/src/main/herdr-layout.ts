@@ -8,12 +8,18 @@ export interface HerdrTerminalLocation {
   hasPane: boolean
 }
 
+export interface HerdrTerminalInfo {
+  terminal: string
+  pane: string | null
+  name: string | null
+}
+
 export interface HerdrSpaceInfo {
   id: string
   name: string
   folder: string
   active: boolean
-  tabs: Array<{ id: string; active: boolean; terminals: Array<{ terminal: string; pane: string | null }> }>
+  tabs: Array<{ id: string; name: string; active: boolean; terminals: HerdrTerminalInfo[] }>
 }
 
 export interface HerdrLayoutState {
@@ -69,7 +75,8 @@ export function parseHerdrSpaceLayout(stdout: string): HerdrLayoutState | null {
         if (!isRecord(rawTab)) continue
         if (typeof rawTab.id !== 'string' || !rawTab.id) continue
         const tabId = rawTab.id
-        const terminals: Array<{ terminal: string; pane: string | null }> = []
+        const tabName = typeof rawTab.name === 'string' ? rawTab.name : ''
+        const terminals: HerdrTerminalInfo[] = []
         if (Array.isArray(rawTab.terminals)) {
           for (const rawTerminal of rawTab.terminals) {
             if (!isRecord(rawTerminal)) continue
@@ -78,7 +85,11 @@ export function parseHerdrSpaceLayout(stdout: string): HerdrLayoutState | null {
               typeof rawTerminal.pane === 'string' && rawTerminal.pane.length > 0
                 ? rawTerminal.pane
                 : null
-            terminals.push({ terminal: rawTerminal.terminal, pane })
+            const name =
+              typeof rawTerminal.name === 'string' && rawTerminal.name.trim().length > 0
+                ? rawTerminal.name.trim()
+                : null
+            terminals.push({ terminal: rawTerminal.terminal, pane, name })
             if (pane) {
               locations.set(rawTerminal.terminal, {
                 spaceId,
@@ -90,7 +101,7 @@ export function parseHerdrSpaceLayout(stdout: string): HerdrLayoutState | null {
             }
           }
         }
-        tabs.push({ id: tabId, active: rawTab.active === true, terminals })
+        tabs.push({ id: tabId, name: tabName, active: rawTab.active === true, terminals })
       }
     }
     spaces.push({
@@ -132,6 +143,37 @@ export function findBotsSpace(
         space.name === spaceName && normalizeSpaceFolder(space.folder) === expected,
     ) ?? null
   )
+}
+
+/**
+ * 专用 space 中属于当前 Bot 的终端（按 terminal_ref 或终端 name 精确匹配）。
+ * 只认有 pane 的顶层终端；不触碰其它名称/终端。
+ */
+export function findBotsSpaceTerminals(
+  space: HerdrSpaceInfo,
+  bots: readonly Bot[],
+): string[] {
+  const refs = new Set<string>()
+  const names = new Set<string>()
+  for (const bot of bots) {
+    if (typeof bot.terminal_ref === 'string' && bot.terminal_ref.trim()) {
+      refs.add(bot.terminal_ref.trim())
+    }
+    if (typeof bot.name === 'string' && bot.name.trim()) names.add(bot.name.trim())
+  }
+  if (refs.size === 0 && names.size === 0) return []
+  const found: string[] = []
+  const seen = new Set<string>()
+  for (const tab of space.tabs) {
+    for (const terminal of tab.terminals) {
+      if (!terminal.pane || seen.has(terminal.terminal)) continue
+      if (refs.has(terminal.terminal) || (terminal.name !== null && names.has(terminal.name))) {
+        seen.add(terminal.terminal)
+        found.push(terminal.terminal)
+      }
+    }
+  }
+  return found
 }
 
 export interface PlacementPlan {
