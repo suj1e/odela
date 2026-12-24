@@ -19,6 +19,7 @@ import type {
   UpdateBotInput,
   ContextInput,
 } from './protocol'
+import type { HerdrIntegrationStatus } from './herdr'
 import type { Preferences, PreferencesPatch } from './preferences'
 import type { UpdaterState } from './updater'
 
@@ -48,6 +49,7 @@ export interface DesktopCapabilities {
   notificationsError?: string
   shortcutState: 'registered' | 'disabled' | 'failed'
   shortcutError?: string
+  herdrStatus: HerdrIntegrationStatus
 }
 
 export interface UiReportState {
@@ -61,6 +63,7 @@ export type BridgeEvent =
   | { type: 'updater-state'; state: UpdaterState }
   | { type: 'navigate'; botId?: string; messageId?: string }
   | { type: 'open-settings' }
+  | { type: 'herdr-status'; status: HerdrIntegrationStatus }
 
 export const IPC_CHANNELS = {
   desktopInfo: 'odela:desktop-info',

@@ -24,6 +24,7 @@ import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import type { DesktopCapabilities, DesktopInfo } from '@shared/bridge'
+import type { HerdrIntegrationStatus } from '@shared/herdr'
 import type { DaemonConfig } from '@shared/protocol'
 import type { Preferences, PreferencesPatch } from '@shared/preferences'
 import type { UpdaterState } from '@shared/updater'
@@ -39,6 +40,7 @@ interface SettingsDialogProps {
   preferencesLoading: boolean
   preferencesError: string | null
   capabilities: DesktopCapabilities | null
+  herdrStatus: HerdrIntegrationStatus | null
   updater: UpdaterState | null
   onOpenChange: (open: boolean) => void
   onLoadConfig: (force?: boolean) => Promise<void>
@@ -63,6 +65,7 @@ export function SettingsDialog({
   preferencesLoading,
   preferencesError,
   capabilities,
+  herdrStatus,
   updater,
   onOpenChange,
   onLoadConfig,
@@ -200,6 +203,7 @@ export function SettingsDialog({
             loading={preferencesLoading}
             error={preferencesError}
             capabilities={capabilities}
+            herdrStatus={herdrStatus}
             platform={info?.platform ?? ''}
             onUpdate={onUpdatePreferences}
             onRetry={() => void onLoadPreferences()}

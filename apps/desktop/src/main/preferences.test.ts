@@ -20,8 +20,21 @@ describe('preferences store (ADR-0028)', () => {
     expect(normalizePreferences(null)).toEqual({ preferences: DEFAULT_PREFERENCES, corrupt: true })
     const partial = normalizePreferences({ version: 1, closeToTray: false, notificationsEnabled: 'yes' })
     expect(partial.corrupt).toBe(true)
-    expect(partial.preferences).toEqual({ ...DEFAULT_PREFERENCES, closeToTray: false })
-    expect(normalizePreferences({ version: 1, closeToTray: false, notificationsEnabled: false, globalShortcutEnabled: false, autoCheckUpdates: false }).corrupt).toBe(false)
+    expect(partial.preferences).toEqual({
+      ...DEFAULT_PREFERENCES,
+      closeToTray: false,
+      showBotInHerdrApp: true,
+    })
+    expect(
+      normalizePreferences({
+        version: 1,
+        closeToTray: false,
+        notificationsEnabled: false,
+        globalShortcutEnabled: false,
+        autoCheckUpdates: false,
+        showBotInHerdrApp: false,
+      }).corrupt,
+    ).toBe(false)
   })
 
   it('creates defaults on first load, persists updates atomically and sanitizes patches', () => {
@@ -33,13 +46,29 @@ describe('preferences store (ADR-0028)', () => {
     expect(raw).toEqual(DEFAULT_PREFERENCES)
     expect(raw).not.toHaveProperty('launchAtLogin')
     expect(raw).not.toHaveProperty('quitOnClose')
+    expect(raw.showBotInHerdrApp).toBe(true)
 
-    const updated = store.update({ closeToTray: false, notificationsEnabled: false, bogus: true } as never)
-    expect(updated).toEqual({ ...DEFAULT_PREFERENCES, closeToTray: false, notificationsEnabled: false })
-    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(updated)
-    expect(sanitizePreferencesPatch({ version: 2, closeToTray: 'x', autoCheckUpdates: false })).toEqual({
-      autoCheckUpdates: false,
+    const updated = store.update({
+      closeToTray: false,
+      notificationsEnabled: false,
+      showBotInHerdrApp: false,
+      bogus: true,
+    } as never)
+    expect(updated).toEqual({
+      ...DEFAULT_PREFERENCES,
+      closeToTray: false,
+      notificationsEnabled: false,
+      showBotInHerdrApp: false,
     })
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(updated)
+    expect(
+      sanitizePreferencesPatch({
+        version: 2,
+        closeToTray: 'x',
+        autoCheckUpdates: false,
+        showBotInHerdrApp: false,
+      }),
+    ).toEqual({ autoCheckUpdates: false, showBotInHerdrApp: false })
   })
 
   it('falls back to defaults on corrupt JSON without crashing', () => {

@@ -75,14 +75,30 @@ describe('appReducer M2 actions', () => {
         notificationsEnabled: true,
         globalShortcutEnabled: true,
         autoCheckUpdates: false,
+        showBotInHerdrApp: true,
       },
     })
     expect(state.preferences?.closeToTray).toBe(false)
     state = appReducer(state, {
       type: 'capabilities/loaded',
-      capabilities: { trayAvailable: false, notificationsSupported: false, shortcutState: 'failed' },
+      capabilities: {
+        trayAvailable: false,
+        notificationsSupported: false,
+        shortcutState: 'failed',
+        herdrStatus: {
+          state: 'unavailable',
+          message: 'herdr-app 未运行或不可用',
+          managedCount: 0,
+        },
+      },
     })
     expect(state.capabilities?.shortcutState).toBe('failed')
+    expect(state.herdrStatus?.state).toBe('unavailable')
+    state = appReducer(state, {
+      type: 'herdr/status',
+      status: { state: 'synced', message: '已同步到 herdr-app：1 个 Bot 终端', managedCount: 1 },
+    })
+    expect(state.herdrStatus?.state).toBe('synced')
     state = appReducer(state, {
       type: 'updater/state',
       state: { status: 'downloading', version: '0.1.75', percent: 40 },

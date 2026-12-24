@@ -58,6 +58,7 @@ export function createFakeBridge(overrides: Partial<DesktopBridge> = {}) {
       trayAvailable: true,
       notificationsSupported: true,
       shortcutState: 'registered' as const,
+      herdrStatus: { state: 'idle' as const, message: '尚未同步到 herdr-app', managedCount: 0 },
     })),
     openNotificationSettings: vi.fn(async () => undefined),
     connectionStatus: vi.fn(async () => ({ state: 'connected' as const })),

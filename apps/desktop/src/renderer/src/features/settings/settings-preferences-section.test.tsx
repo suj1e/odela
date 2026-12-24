@@ -13,7 +13,7 @@ describe('SettingsPreferencesSection', () => {
         preferences={DEFAULT_PREFERENCES}
         loading={false}
         error={null}
-        capabilities={{ trayAvailable: true, notificationsSupported: true, shortcutState: 'registered' }}
+        capabilities={{ trayAvailable: true, notificationsSupported: true, shortcutState: 'registered', herdrStatus: { state: 'idle', message: '尚未同步到 herdr-app', managedCount: 0 } }}
         platform="win32"
         onUpdate={onUpdate}
         onRetry={vi.fn()}
@@ -41,6 +41,7 @@ describe('SettingsPreferencesSection', () => {
           notificationsSupported: false,
           shortcutState: 'failed',
           shortcutError: '全局快捷键注册失败，可能被其他应用占用',
+          herdrStatus: { state: 'idle', message: '尚未同步到 herdr-app', managedCount: 0 },
         }}
         platform="linux"
         onUpdate={vi.fn().mockResolvedValue(DEFAULT_PREFERENCES)}
@@ -82,7 +83,7 @@ describe('SettingsPreferencesSection', () => {
         preferences={DEFAULT_PREFERENCES}
         loading={false}
         error={null}
-        capabilities={{ trayAvailable: true, notificationsSupported: true, shortcutState: 'registered' }}
+        capabilities={{ trayAvailable: true, notificationsSupported: true, shortcutState: 'registered', herdrStatus: { state: 'idle', message: '尚未同步到 herdr-app', managedCount: 0 } }}
         platform="darwin"
         onUpdate={vi.fn().mockResolvedValue(DEFAULT_PREFERENCES)}
         onRetry={vi.fn()}
@@ -90,5 +91,81 @@ describe('SettingsPreferencesSection', () => {
       />,
     )
     expect(screen.getByText('按 ⌘⇧O 显示或隐藏 odela 窗口。')).toBeInTheDocument()
+  })
+  it('defaults herdr-app integration on, toggles preference and renders real status', async () => {
+    const user = userEvent.setup()
+    const onUpdate = vi.fn(async (patch) => ({ ...DEFAULT_PREFERENCES, ...patch }))
+    const { rerender } = render(
+      <SettingsPreferencesSection
+        preferences={DEFAULT_PREFERENCES}
+        loading={false}
+        error={null}
+        capabilities={{
+          trayAvailable: true,
+          notificationsSupported: true,
+          shortcutState: 'registered',
+          herdrStatus: { state: 'idle', message: '尚未同步到 herdr-app', managedCount: 0 },
+        }}
+        herdrStatus={{ state: 'idle', message: '尚未同步到 herdr-app', managedCount: 0 }}
+        platform="win32"
+        onUpdate={onUpdate}
+        onRetry={vi.fn()}
+        onOpenNotificationSettings={vi.fn().mockResolvedValue(undefined)}
+      />,
+    )
+    const sw = screen.getByRole('switch', { name: '在 herdr-app 中显示 Bot 终端' })
+    expect(sw).toBeChecked()
+    expect(screen.getByText('尚未同步到 herdr-app')).toBeInTheDocument()
+    await user.click(sw)
+    expect(onUpdate).toHaveBeenCalledWith({ showBotInHerdrApp: false })
+
+    rerender(
+      <SettingsPreferencesSection
+        preferences={{ ...DEFAULT_PREFERENCES, showBotInHerdrApp: false }}
+        loading={false}
+        error={null}
+        capabilities={{
+          trayAvailable: true,
+          notificationsSupported: true,
+          shortcutState: 'registered',
+          herdrStatus: {
+            state: 'unavailable',
+            message: 'herdr-app 未运行或不可用',
+            managedCount: 0,
+          },
+        }}
+        herdrStatus={{
+          state: 'unavailable',
+          message: 'herdr-app 未运行或不可用',
+          managedCount: 0,
+        }}
+        platform="win32"
+        onUpdate={onUpdate}
+        onRetry={vi.fn()}
+        onOpenNotificationSettings={vi.fn().mockResolvedValue(undefined)}
+      />,
+    )
+    expect(screen.getByText('herdr-app 未运行或不可用')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: '在 herdr-app 中显示 Bot 终端' })).not.toBeChecked()
+
+    rerender(
+      <SettingsPreferencesSection
+        preferences={DEFAULT_PREFERENCES}
+        loading={false}
+        error={null}
+        capabilities={{
+          trayAvailable: true,
+          notificationsSupported: true,
+          shortcutState: 'registered',
+          herdrStatus: { state: 'error', message: '同步 herdr-app 失败（1 个终端），稍后重试', managedCount: 0 },
+        }}
+        herdrStatus={{ state: 'error', message: '同步 herdr-app 失败（1 个终端），稍后重试', managedCount: 0 }}
+        platform="win32"
+        onUpdate={onUpdate}
+        onRetry={vi.fn()}
+        onOpenNotificationSettings={vi.fn().mockResolvedValue(undefined)}
+      />,
+    )
+    expect(screen.getByText('同步 herdr-app 失败（1 个终端），稍后重试')).toBeInTheDocument()
   })
 })

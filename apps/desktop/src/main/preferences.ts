@@ -30,6 +30,7 @@ export function normalizePreferences(raw: unknown): { preferences: Preferences; 
       notificationsEnabled: readBool('notificationsEnabled'),
       globalShortcutEnabled: readBool('globalShortcutEnabled'),
       autoCheckUpdates: readBool('autoCheckUpdates'),
+      showBotInHerdrApp: readBool('showBotInHerdrApp'),
     },
     corrupt,
   }
@@ -44,6 +45,7 @@ export function sanitizePreferencesPatch(patch: unknown): PreferencesPatch {
     'notificationsEnabled',
     'globalShortcutEnabled',
     'autoCheckUpdates',
+    'showBotInHerdrApp',
   ] as const) {
     if (typeof record[key] === 'boolean') out[key] = record[key]
   }

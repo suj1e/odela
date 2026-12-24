@@ -1,5 +1,6 @@
 import type { DaemonConnectionState, DesktopCapabilities } from '@shared/bridge'
 import type { Bot, DaemonConfig, Message, SearchResult } from '@shared/protocol'
+import type { HerdrIntegrationStatus } from '@shared/herdr'
 import type { Preferences } from '@shared/preferences'
 import type { UpdaterState } from '@shared/updater'
 
@@ -30,6 +31,7 @@ export interface AppState {
   preferencesLoading: boolean
   preferencesError: string | null
   capabilities: DesktopCapabilities | null
+  herdrStatus: HerdrIntegrationStatus | null
   updater: UpdaterState | null
   search: SearchState
   highlight: { botId: string; messageId: string } | null
@@ -76,6 +78,7 @@ export const initialAppState: AppState = {
   preferencesLoading: false,
   preferencesError: null,
   capabilities: null,
+  herdrStatus: null,
   updater: null,
   search: {
     query: '',
